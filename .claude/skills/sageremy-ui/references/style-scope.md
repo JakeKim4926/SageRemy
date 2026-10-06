@@ -1,0 +1,81 @@
+# SageStyle 재정의 범위
+
+`sageremy-ui`의 상세 규격이다. `SageStyle`(Fusion 기반 `QProxyStyle`) · `QPalette` · 앱 폰트를 만들거나 고칠 때 읽는다. 구조 규칙은 `coding-design/references/style.md`, 값은 `design-values.md`. 여기서는 값을 상수 이름으로만 가리킨다.
+
+## 팔레트 역할
+
+`main.cpp`에서 한 번 적용하는 `QPalette`의 역할 대응이다. 표에 없는 역할은 Fusion 기본값을 둔다.
+
+| `QPalette` 역할 | 값 | SageSDI 용도 |
+|---|---|---|
+| `Window` | `SAGE_COLOR_APP_BACKGROUND` | 앱 배경 · 콘텐츠 영역 |
+| `Base` | `SAGE_COLOR_PANEL` | 입력칸 · 표 · 패널 면 |
+| `AlternateBase` | `SAGE_COLOR_LIST_ROW_ALT` | 표 교대 행 |
+| `WindowText` · `Text` · `ButtonText` | `SAGE_COLOR_TEXT` | 본문 · 표 · Secondary 버튼 글자 |
+| `PlaceholderText` | `SAGE_COLOR_TEXT_PLACEHOLDER` | 입력칸 안내 · 빈 값 `—` |
+| `Button` | `SAGE_COLOR_PANEL` | Secondary 버튼 면 |
+| `Highlight` | `SAGE_COLOR_LIST_ROW_SELECTED` | 표 선택 행 면 |
+| `HighlightedText` | `SAGE_COLOR_TEXT` | 표 선택 행 글자 (SageSDI 표는 선택 행 글자색을 바꾸지 않는다 — `SageListCtrl.cpp:331`) |
+| `Accent` | `SAGE_COLOR_PRIMARY` | 주요 액션 · 탭 인디케이터 · 진행 막대 |
+| `Mid` | `SAGE_COLOR_BORDER` | 구분선 `QFrame::HLine` · `VLine` (메인 창 세로선 · 헤더 하단선) |
+
+`SageSurface`의 변형은 자기 팔레트를 `SageStyle::polish`에서 받고, 자식 위젯이 물려받는다.
+
+| 변형 | `Window` · `Base` | `WindowText` · `Text` | `Mid` (구분선 `QFrame::HLine`) |
+|---|---|---|---|
+| `Sidebar` | `SAGE_COLOR_SIDEBAR` | `SAGE_COLOR_SIDEBAR_TEXT` | `SAGE_COLOR_SIDEBAR_DIVIDER` |
+| `Panel` | `SAGE_COLOR_PANEL` | 앱 팔레트 그대로 | 앱 팔레트 그대로 |
+
+`SageLabel`의 변형은 polish에서 폰트와 글자색(`WindowText`)을 받는다 — `Title`(화면 제목 · 팔레트 그대로), `SecondaryCaption`(캡션 · `SAGE_COLOR_SECONDARY_TEXT`), `MutedCaption`(캡션 · `SAGE_COLOR_TEXT_MUTED`), `Section`(섹션 제목 · 면 `SAGE_COLOR_LIST_HEADER` 채움), `FormLabel`(본문 · `SAGE_COLOR_TEXT_MUTED`), `SidebarLogo`(로고 · 면 팔레트 그대로).
+
+## 재정의하는 표준 위젯 요소
+
+| 위젯 | `QStyle` 요소 (후보) | 규격 | 변형 |
+|---|---|---|---|
+| `QPushButton` | `PE_PanelButtonCommand` · `CE_PushButtonLabel` | 높이 `SAGE_BUTTON_HEIGHT`, 테두리 `SAGE_BORDER_THICKNESS`, 글자 Regular. 면 · 테두리 · 글자색은 변형 · 상태별 (아래) | `SageButtonVariant` |
+| `QToolButton` (아이콘 단독) | `PE_PanelButtonTool` | 정사각 — 크기는 쓰는 곳의 상수 (캡션 닫기 `SAGE_DLG_CAPTION_BTN_SIZE`). SageSDI 문서의 `SAGE_ICON_BUTTON_SIZE`(32)는 코드에 없다. 아이콘 `SAGE_ICON_SIZE` · 선 `SAGE_ICON_STROKE`, 툴팁 필수. 모양은 `Ghost` 버튼과 같다 (SageSDI 캡션 닫기는 `SAGE_BUTTON_GHOST` — `SageDialogCaptionBar.cpp:27`) | — |
+| `QLineEdit` | `PE_PanelLineEdit` · `PE_FrameLineEdit` · `SE_LineEditContents` · `CT_LineEdit` | 높이 `SAGE_EDIT_HEIGHT`. 보통: 면 `SAGE_COLOR_PANEL` · 테두리 `SAGE_EDIT_BORDER_WIDTH` `SAGE_COLOR_BORDER` · 글자 `SAGE_COLOR_TEXT`. 비활성: 면 `SAGE_COLOR_LIST_HEADER` · 글자 `SAGE_COLOR_TEXT_PLACEHOLDER` (`SageEdit.cpp` `CtlColor`). **키보드 포커스: 테두리 `SAGE_COLOR_PRIMARY`** (SageSDI에는 없다 — 사용자 결정 2026-09-28). 오류 테두리가 포커스보다 우선한다. hover는 그리지 않는다. 글자 좌우 여백 `SAGE_DLG_EDIT_TEXT_PAD_X`(다이얼로그, SageSDI 리터럴 4 — `SageLoginDlg.cpp:139`), 세로는 가운데. **읽기 전용**(경로 칸): 면 `SAGE_COLOR_APP_BACKGROUND` · 글자 왼쪽 여백 `SAGE_EDIT_TEXT_LEFT_PAD` (T13, `SageWorkflowInputPanel.cpp`) | `SageLineEditVariant` (`Normal` · `Error` — 오류 테두리 `SAGE_COLOR_ERROR`) |
+| `QComboBox` | `CC_ComboBox` | 높이 `SAGE_EDIT_HEIGHT`, 필드 여백 `SAGE_COMBO_FIELD_INSET`, 화살표 `SAGE_ICON_ARROW_HALF_WIDTH` · `SAGE_ICON_ARROW_HALF_HEIGHT` | — |
+| `QTabBar` | `CT_TabBarTab` · `CE_TabBarTabShape` · `CE_TabBarTabLabel` · `PE_FrameTabBarBase` | 탭 면은 칠하지 않는다(줄 면이 보인다). 선택 탭: *본문 강조* · `SAGE_COLOR_TEXT` · 아래 인디케이터 `SAGE_TAB_INDICATOR_HEIGHT` `SAGE_COLOR_PRIMARY`. 비선택: 본문 · `SAGE_COLOR_SECONDARY_TEXT`, **마우스를 올리면 `SAGE_COLOR_TEXT`** (SageSDI에는 없다 — 사용자 결정 2026-09-29). 키보드 포커스 표시는 없다. 글자는 인디케이터를 뺀 높이에서 가운데 (`SageTabCtrl.cpp`). 탭 폭 · 줄은 `screens.md` *탭 줄*. 기본 선(`PE_FrameTabBarBase`)은 그리지 않는다 — 줄 아래선이 대신한다 | — |
+| `QHeaderView` | `CE_HeaderSection` · `CE_HeaderEmptyArea` · `CE_HeaderLabel` · `CT_HeaderSection` | 높이 `SAGE_LIST_HEADER_HEIGHT`, 면 `SAGE_COLOR_LIST_HEADER`, 글자 `SAGE_COLOR_TEXT_MUTED` · 목록 폰트 · 말줄임, 세로 구분선 · 아래선 없음, 항상 가운데. **hover · 눌림 · 포커스 없음** — 헤더는 누를 수 없다 (SageSDI와 같다, T15 사용자 결정 2026-10-01) | — |
+| `QProgressBar` (상태 카드) | `CE_ProgressBarGroove` · `CE_ProgressBarContents` | 높이 `SAGE_STATUS_CARD_PROGRESS_HEIGHT`, 트랙 `SAGE_COLOR_LIST_GRID`, 채움 `SAGE_COLOR_PRIMARY` | — |
+| `QStatusBar` | `PE_PanelStatusBar` · `PE_FrameStatusBarItem` | 면 `SAGE_COLOR_APP_BACKGROUND` · 위 1px `SAGE_COLOR_BORDER`, 항목 테두리 없음 (`screens.md` *상태 표시줄*, T16) | — |
+| `QFrame` (패널 경계 `Box`) | `CE_ShapedFrame` | 1px `SAGE_COLOR_BORDER` | — |
+| `QFrame` (구분선 `HLine` · `VLine`) | `CE_ShapedFrame` | 1px `SAGE_BORDER_THICKNESS`, 색 팔레트 `Mid` | — |
+
+표 행 · 사이드바 항목은 스타일이 아니라 delegate가 그린다 (`widgets.md`).
+
+### 버튼 변형 (`SageButtonVariant`)
+
+SageSDI `SageButton.cpp:68-93`의 그리기를 옮긴다. 글자는 모두 Regular다. **hover · 포커스 표시는 그리지 않는다** — SageSDI와 같다 (T09 세 OS 스크린샷을 보고 사용자 결정, 2026-09-28).
+
+| 값 | 면 (보통 / 눌림 / 비활성) | 테두리 (보통 / 비활성) | 글자 (보통 / 비활성) | 용도 |
+|---|---|---|---|---|
+| `Secondary` (기본) | `SAGE_COLOR_PANEL` / `SAGE_COLOR_APP_BACKGROUND` / `SAGE_COLOR_APP_BACKGROUND` | `SAGE_COLOR_BUTTON_BORDER` / `SAGE_COLOR_BORDER` | `SAGE_COLOR_TEXT` / `SAGE_COLOR_SECONDARY_TEXT` | 파일 · 폴더 선택, 취소, 폴더 열기 |
+| `Primary` | `SAGE_COLOR_PRIMARY` / `SAGE_COLOR_PRIMARY_PRESS` / `SAGE_COLOR_BORDER` | 없음 | `SAGE_COLOR_BUTTON_TEXT` / `SAGE_COLOR_SECONDARY_TEXT` | 실행 · 저장 · 확인 · 메시지 상자 「확인」 — **화면당 1개** |
+| `Ghost` | 놓인 면 `SAGE_COLOR_PANEL` / `SAGE_COLOR_LIST_HEADER` / 놓인 면 | 없음 | `SAGE_COLOR_TEXT_MUTED` / `SAGE_COLOR_BORDER` | 초기화 · 선택 해제, 캡션 닫기(`QToolButton`) |
+
+- SageSDI의 `Danger`는 메시지 상자 확인형(예 · 아니오)에서만 쓰였고, 확인형은 호출 0곳이라 옮기지 않는다 (2026-09-28). 확인형의 포커스 링(`SAGE_FOCUS_RING_WIDTH` · `SAGE_COLOR_FOCUS_RING_*`)도 같은 이유로 옮기지 않는다
+- `QPushButton` `Ghost`의 면은 **놓인 면(팔레트 `Window`)**을 칠한다 — SageSDI는 `SetSurfaceColor` 값이고, 부르지 않은 「선택 해제」는 흰 사각형이었다. 배경과 같게 하기로 정했다 (T15 사용자 결정 2026-10-01). 아이콘이 있으면 아이콘(`SAGE_ICON_SIZE`) · 6(`SAGE_ICON_TEXT_GAP`) · 글자를 가운데에 묶는다
+- (`QToolButton` 캡션 닫기) `Ghost`의 "놓인 면"은 SageSDI `SetSurfaceColor` 값이다. 부르지 않으면 `SAGE_COLOR_PANEL`이라 캡션(`SAGE_COLOR_LIST_HEADER`) 위 닫기 버튼은 흰 사각형이 된다 (`SageDialogCaptionBar.cpp` — `SetSurfaceColor` 호출 없음)
+
+## 폰트 적용
+
+- 앱 기본 폰트(본문 14px Regular)는 `main.cpp`에서 `QApplication::setFont`로 한 번 적용한다
+- 역할 폰트(제목 · 섹션 · 캡션 · 요약 수치 · 로고)는 **`SageStyle::polish(QWidget*)`가 위젯의 변형을 보고 적용한다.** 화면 · 위젯 코드에서 `setFont`를 부르지 않는다 (`style.md`)
+- delegate와 커스텀 위젯의 `paintEvent`는 `ui/style/`의 공용 함수로 역할 폰트를 얻는다 — 역할 → 폰트 대응을 한 곳에 둔다
+- **폰트 · 팔레트를 바꾸는 변형(`SageLabel` · `SageSurface`)은 생성자에서 받고 바꾸지 않는다** (`Q_PROPERTY` `CONSTANT`) — polish가 처음 한 번만 돌아도 맞다 (T11 결정). 색만 바꾸는 `SageButton`은 `setVariant` + `update()`
+
+## 미정 — 처음 쓰는 주제에서 사용자가 화면을 보고 정한다
+
+SageSDI에 규격이 없다. 추측으로 채우지 않는다 (SKILL.md *값 출처 원칙*). T08은 사용자 확인 없이 진행해 이 항목을 정하지 않았다 — 그 위젯을 처음 만드는 주제에서 세 OS 스크린샷을 사용자에게 보여 주고 정한다 (버튼 · 캡션 T09, 입력칸 T10, 탭 · 콤보 T13, 헤더 · 체크 상자 · 스크롤바 T15).
+
+| 항목 | 상태 |
+|---|---|
+| hover · focus — 콤보 (입력칸 T10 · 탭 T13 · 표 헤더 · 표 행 T15에서 결정 — 위 표 · `screens.md`) | SageSDI는 hover가 없고, 포커스 표시는 확인형 메시지 상자(옮기지 않음)에만 있다. 버튼(`QPushButton` · `QToolButton`)은 **둘 다 그리지 않는다**로 정했다 (*버튼 변형*, 사용자 결정 2026-09-28) |
+| disabled — 콤보 · 탭 · 헤더 | 그 위젯의 주제에서 SageSDI 코드를 먼저 본다. 입력칸은 코드에 있었다 (위 표) |
+| 버튼 · 입력칸 · 카드 반경 | 규격 없음. **주의**: SageSDI `RoundRect`는 타원 폭 · 높이를 받는다 — SageBadge는 반지름 상수를 그대로, 다른 곳은 `RADIUS * 2`를 넘긴다. Qt `drawRoundedRect`는 반지름을 받으므로 상수를 그대로 쓰면 배지 모서리가 두 배로 둥글어진다 |
+| 표 행 상태 색 (성공 · 실패 행 면 · 배지) | 실패 행 `#FDF6F4`만 문서에 있다. 코드(`SetRowStyle`)에서 확인 |
+| 검색 박스 면 · 필 바 선택 상태 | 규격 없음 (T15 · T16) |
+| 스크롤바 | 사이드바는 숨김(T11 완료). 표는 **Fusion 기본** (T15 세 OS 스크린샷을 보고 사용자 결정 2026-10-01) |
+| 체크 상자 (표 · 선택 바) | 표는 SageSDI `SageUiStyle::DrawCheckBox`대로 (T15, `screens.md` *결과 표*). 선택 바 「전체 선택」(SageSDI는 Windows 기본 체크 상자)도 같은 그림 — `PE_IndicatorCheckBox` 14, 글자와 사이 6 (T15 사용자 결정 2026-10-01). hover · 포커스 표시 없음 |
