@@ -1,6 +1,6 @@
 # 스타일
 
-`coding-design`의 상세 규칙이다. 모양을 바꾸거나 커스텀 위젯 · delegate를 그릴 때 읽는다. 세부 규격(색 목록, 위젯별 치수)은 `sageqt-ui` 스킬에 있다.
+`coding-design`의 상세 규칙이다. 모양을 바꾸거나 커스텀 위젯 · delegate를 그릴 때 읽는다. 세부 규격(색 목록, 위젯별 치수)은 `sageremy-ui` 스킬에 있다.
 
 ## 화면은 그리는 방법을 몰라야 한다
 
@@ -34,7 +34,7 @@ SageStyle + 디자인 값        표준 위젯의 모양 · 색 · 여백 · 폰
 - 기본 위젯에 없는 새 종류의 UI 요소가 필요하면 한 곳에서만 쓰이더라도 위젯으로 만든다. "지금은 여기서만 쓰니까"가 반복되면 그리기 코드가 화면마다 복제된다
 - **UI는 코드로 만든다. Qt Designer `.ui` 파일을 쓰지 않는다** — 위젯 생성 · 배치 방식을 하나로 유지하고, `ui-composition.md`의 *화면 클래스 작성 형태*를 모든 화면에 똑같이 적용하기 위해서다
 
-세부 규격은 `sageqt-ui` 스킬에 있다 — 값 `references/design-values.md`, `SageStyle` 재정의 범위 `references/style-scope.md`, 위젯 · 변형 목록 `references/widgets.md`, 화면별 규격 `references/screens.md`.
+세부 규격은 `sageremy-ui` 스킬에 있다 — 값 `references/design-values.md`, `SageStyle` 재정의 범위 `references/style-scope.md`, 위젯 · 변형 목록 `references/widgets.md`, 화면별 규격 `references/screens.md`.
 
 **판단 기준: 위젯을 하나 추가할 때 화면 클래스의 그리기나 스타일 코드를 함께 고쳐야 하는가.**
 고쳐야 한다면 확장점이 없다는 신호다.

@@ -7,13 +7,13 @@ SageSDI의 실행 기록 탭과 메인 창 상태 표시줄을 옮긴다. 이 �
 
 ## 시작 전에
 1. 선행 주제: 없음 (T15 완료 — 결과 표 패널 · delegate · 표 규칙이 있다)
-2. 스킬 로드: `sageqt-ui`, `coding-design`, `coding-rules`, `git-workflow`
+2. 스킬 로드: `sageremy-ui`, `coding-design`, `coding-rules`, `git-workflow`
    - 읽을 reference: `coding-design/references/model-view.md` · `ui-composition.md` (창의 앱 수준 연결), `coding-rules/references/api-shape.md`
 3. 결정 — 착수 시 사용자와 확정
    - 상태 표시줄의 키보드 표시기 (아래): MFC 마법사 기본값이다. 권장 — 옮기지 않고 상태 메시지만
 4. **T15에서 정한 표 규칙** — 실행 기록 표도 같은 delegate 규칙(행 hover `SAGE_COLOR_LIST_ROW_HOVER`, 헤더 hover 없음, 스크롤바 Fusion 기본)과 열 폭 규칙(최소 폭 아래면 가로 스크롤, `coding-design/references/model-view.md` 예외)을 따를지 확인한다 — 배지 열 · 흐린 문구 · 행 상태 색은 T15 delegate에 없다
 5. 재확인할 사실
-   - **메인 창 최소 크기** — T11에서 초기 크기만 1280 × 800으로 정했다 (사용자 결정). 모든 패널이 들어온 이 주제에서 내용이 잘리지 않는 최소 크기를 재서 사용자에게 확인한다 (`sageqt-ui/references/screens.md` *메인 창*)
+   - **메인 창 최소 크기** — T11에서 초기 크기만 1280 × 800으로 정했다 (사용자 결정). 모든 패널이 들어온 이 주제에서 내용이 잘리지 않는 최소 크기를 재서 사용자에게 확인한다 (`sageremy-ui/references/screens.md` *메인 창*)
    - `SageWorkflowHistoryPanel.cpp`의 `AppendEntry`: 응답 JSON에서 출력 경로 · 사유를 어떻게 꺼내는지, 시각 형식
    - 기록 필터(`UpdateFilterLabels` · `RebuildVisibleRows`)의 기준, 빈 상태 표시(`UpdateEmptyState`)
 
@@ -59,7 +59,7 @@ PR 1~2개: `feature/history-panel`, `feature/status-bar`
 
 ## 확인한 사실
 - 사용자 결정 (2026-10-01): (1) 상태 표시줄 키보드 표시기(CAPS · NUM · SCRL)는 옮기지 않는다. (2) 기록 시각은 SageSDI처럼 고정 형식 `MM-dd HH:mm:ss`(`SAGE_UI_HISTORY_TIME_FORMAT` `%m-%d %H:%M:%S`) — 이 파일의 "`QLocale`로" 함정은 적용하지 않는다. (3) 기록 표도 결과 표 규칙(행 hover · 헤더 hover 없음 · 스크롤바 Fusion · 좁으면 가로 스크롤)을 따른다. 실패 행 면은 SageSDI대로, hover · 선택이 이긴다
-- 행 만들기 (`AppendEntry` · `BuildRow` · `BuildFileRow`): 응답의 `files` 배열이 비면 한 행, 있으면 파일마다 한 행. 새 행은 맨 위에 넣는다. 한 행: 성공이면 저장 경로 = `filePath`, 없으면 `outputFolder`, 둘 다 없으면 「미리보기 (저장 없음)」(흐린 글자 `TEXT_PLACEHOLDER`), 사유 「—」. 실패면 저장 경로 「—」, 사유 = `error.message`, 없으면 `error.code`, 없으면 「—」. 파일 행: 성공 여부 = 파일 `status`(대소문자 무시 `"success"`), 비면 실행 성공 여부. 실패 사유는 `message`만(코드 대체 없음). 입력 경로가 비면 「—». SageSDI는 JSON 문자열 검색(`JsonExtractString` · `JsonExtractArray`)이라 키를 어디서든 처음 찾는다 — SageQt는 `payload`(결과 · `files`) · `error` 아래에서 찾는다. **`files`를 내는 핸들러가 두 앱 모두 없어 위치(`payload.files`)는 가정이다**
+- 행 만들기 (`AppendEntry` · `BuildRow` · `BuildFileRow`): 응답의 `files` 배열이 비면 한 행, 있으면 파일마다 한 행. 새 행은 맨 위에 넣는다. 한 행: 성공이면 저장 경로 = `filePath`, 없으면 `outputFolder`, 둘 다 없으면 「미리보기 (저장 없음)」(흐린 글자 `TEXT_PLACEHOLDER`), 사유 「—」. 실패면 저장 경로 「—」, 사유 = `error.message`, 없으면 `error.code`, 없으면 「—」. 파일 행: 성공 여부 = 파일 `status`(대소문자 무시 `"success"`), 비면 실행 성공 여부. 실패 사유는 `message`만(코드 대체 없음). 입력 경로가 비면 「—». SageSDI는 JSON 문자열 검색(`JsonExtractString` · `JsonExtractArray`)이라 키를 어디서든 처음 찾는다 — SageRemy는 `payload`(결과 · `files`) · `error` 아래에서 찾는다. **`files`를 내는 핸들러가 두 앱 모두 없어 위치(`payload.files`)는 가정이다**
 - 행 데이터(`SageHistoryEntry`)는 원래 값만 두고, 「—」 · 「미리보기 (저장 없음)」 · 「성공/실패」 표시 문자열은 model이 만든다. 흐린 글자 · 실패 행 면 · 배지 색은 model role(`SageTableRole::Muted` · `RowTone` · `BadgeTone`) — SageSDI의 셀 문자열 비교(`SetMutedText`)를 옮기지 않았다 (`widgets.md`)
 - 표 (`SageWorkflowHistoryPanel.cpp` · `SageListCtrl.cpp`): 열 = 실행 시각 124 · 결과 88 고정, 입력 파일 296 · 저장 경로 360 · 사유 208 늘어남(최소 폭 비율로 나눔), 모두 가운데. 가로선 켬, 교대 행, 첫 열 가운데. 결과 열은 배지: 높이 20 · 좌우 8 · 반경 4(`RoundRect` 지름 8), 캡션 폰트, 성공 면 `BADGE_BG_SUCCESS` · 글자 `STATUS_CARD_TEXT_SUCCESS`, 실패 면 `STATUS_BG_ERROR` · 글자 `INLINE_ERROR_TEXT`, 칸 가운데. 실패 행 면 `STATUS_CARD_BG_ERROR`
 - 필 바 (`SageFilterPillBar.cpp`): 「전체 N」 「성공 N」 「실패 N」, 높이 28 · 좌우 12 · 사이 8 · 반경 14(지름 28 = 알약), 캡션 폰트. 선택: 면 `ACCENT_SURFACE` · 선 · 글자 `PRIMARY`, 아니면 면 `PANEL` · 선 `BORDER` · 글자 `TEXT_MUTED`. 같은 필을 다시 누르면 아무 일도 없다. 기록이 없으면 숨기고 표가 맨 위로, 있으면 표는 필 바 아래 12(`SAGE_CARD_ROW_GAP`)

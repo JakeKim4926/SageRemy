@@ -1,7 +1,7 @@
 ---
 name: code-review-expert
 description: >
-  SageQt(C++20/Qt 6 Widgets/SQLite, Windows·macOS·Linux) 프로젝트의 코드 변경사항을 리뷰하는 전용 skill.
+  SageRemy(C++20/Qt 6 Widgets/SQLite, Windows·macOS·Linux) 프로젝트의 코드 변경사항을 리뷰하는 전용 skill.
   C++ / Qt / 위젯 / signal·slot / 백그라운드 작업 / SQLite / 크로스 플랫폼 / CMake / 구조 변경 / 리팩토링 / 버그 수정 / PR 검토 시
   반드시 이 skill을 참조한다.
   트리거 조건:
@@ -18,11 +18,11 @@ description: >
   - 네이밍 / 타입 / 반환 규약 / 소유권 / 하드코딩 / 크로스 플랫폼: coding-rules
   - 폴더 배치 / 계층 의존 / CMake 타깃 / 클래스 분할 / 화면 구성: coding-design
   - 브랜치 / 커밋 / PR: git-workflow
-  - 현재 주제 범위 적합성: sageqt-plan
+  - 현재 주제 범위 적합성: sageremy-plan
   - 이번 범위 밖으로 남긴 위험: debt-log-guard
 ---
 
-# SageQt Code Review Skill
+# SageRemy Code Review Skill
 
 ## 프로젝트 전제
 
@@ -42,7 +42,7 @@ MFC, Win32 메시지, QML, 번역, 플러그인을 전제로 한 지적은 하�
 
 ## 목적
 
-이 skill은 SageQt의 변경사항을
+이 skill은 SageRemy의 변경사항을
 **기능 동작 여부만이 아니라, 프로젝트 규칙 적합성 / 구조 안정성 / 크로스 플랫폼 동일성 / 확장성 / 유지보수성** 관점에서 검토하기 위한 기준이다.
 
 - 규칙 위반 조기 발견
@@ -77,7 +77,7 @@ MFC, Win32 메시지, QML, 번역, 플러그인을 전제로 한 지적은 하�
 - `coding-rules` — 네이밍, 타입, 반환 규약, 소유권 규약, 하드코딩 금지, 크로스 플랫폼, 주석 금지, 포맷
 - `coding-design` — 폴더 배치, 계층 의존 방향, CMake 타깃, 클래스 분할, 창 비대화, 화면 구성, 스레드 구조
 - `git-workflow` — 브랜치 / 커밋 / PR 단위
-- `sageqt-plan` — 변경이 진행 중인 주제의 범위에 맞는가, 주제 파일의 *범위 밖* 항목을 건드리지 않았는가
+- `sageremy-plan` — 변경이 진행 중인 주제의 범위에 맞는가, 주제 파일의 *범위 밖* 항목을 건드리지 않았는가
 - `debt-log-guard` — 남긴 위험 기록 여부
 
 리뷰 결과에는 "무엇이 문제인지"만이 아니라 "어떤 기준과 충돌하는지"까지 드러나야 한다.
@@ -110,7 +110,7 @@ MFC, Win32 메시지, QML, 번역, 플러그인을 전제로 한 지적은 하�
 - 워크플로 단위로 기능이 늘어나는 핸들러 확장 패턴
 - 계층 규칙을 CMake 링크가 강제하는 구조
 
-즉, "보편적으로 좋아 보이는 코드"가 아니라 **SageQt 규칙에 맞는 코드인지**를 본다.
+즉, "보편적으로 좋아 보이는 코드"가 아니라 **SageRemy 규칙에 맞는 코드인지**를 본다.
 
 ---
 

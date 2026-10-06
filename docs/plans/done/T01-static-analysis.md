@@ -24,7 +24,7 @@
    - aqtinstall 3.4.0 이상이 릴리스됐는지 (됐으면 DEBT 항목 대신 바로 되돌린다)
 
 ## SageSDI에서 옮길 것
-해당 없음. 이 주제는 SageQt의 도구 설정만 다룬다.
+해당 없음. 이 주제는 SageRemy의 도구 설정만 다룬다.
 
 ## 옮기지 않는 것
 해당 없음.
@@ -40,19 +40,19 @@
 - 설정 파일(YAML · `.clang-format` · `.clang-tidy`)에도 주석을 쓰지 않는다. action 버전은 step 이름에 적는다 (기존 `build.yml` 방식)
 - 외부 action은 커밋 해시로 고정한다
 
-공통 도구 함정은 `sageqt-plan` SKILL.md의 *공통 함정*을 따른다.
+공통 도구 함정은 `sageremy-plan` SKILL.md의 *공통 함정*을 따른다.
 
 ## 작업
 PR 1개: `chore/static-analysis`
 - [x] `.clang-format` — `format-and-tools.md`의 포맷 6개 규칙을 옮긴다
-- [x] 기존 소스(`SageQt/**`)에 clang-format을 돌려 변경이 0줄인지 확인한다. 변경이 생기면 포맷 커밋을 분리한다
+- [x] 기존 소스(`SageRemy/**`)에 clang-format을 돌려 변경이 0줄인지 확인한다. 변경이 생기면 포맷 커밋을 분리한다
 - [x] `.clang-tidy` — 네이밍 표, `auto` · `NULL` · C 스타일 캐스트 금지, `explicit` · `override` · `const`
 - [x] `build.yml`에 정적 분석 job 추가 (ubuntu-24.04): Qt 설치(기존 고정 action · aqtinstall 그대로) → configure(`linux-x64-debug` + compile commands) → clang-format 검사 → clang-tidy → clazy → 플랫폼 분기 검사
 - [x] 플랫폼 분기 검사: 소스에 `Q_OS_` · `_WIN32` · `__APPLE__` · `__linux__` · `<windows.h>`가 있으면 실패
 - [x] 빌드 job 6개의 configure에 경고 에러화 추가
 - [x] **위반 검출 테스트**: 같은 PR에서 위반을 일부러 넣은 커밋 4개(포맷 · 네이밍 · 플랫폼 분기 · 컴파일 경고)로 해당 job이 실패하는지 확인하고, 각각 되돌린다. 실행 링크를 PR 본문에 남긴다
 - [x] (승인 시) `docs/DEBT_LOG.md` 신설 + aqtinstall 항목 — 별도 `docs:` 커밋
-- [x] 도구로 검사할 수 없는 규칙이 있으면 `format-and-tools.md`에 명시 — 별도 `docs:` 커밋, `sageqt-plan` 재점검
+- [x] 도구로 검사할 수 없는 규칙이 있으면 `format-and-tools.md`에 명시 — 별도 `docs:` 커밋, `sageremy-plan` 재점검
 
 ## 완료 기준
 - `develop`에서 빌드 job 6개와 정적 분석 job이 모두 통과한다

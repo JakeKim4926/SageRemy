@@ -1,7 +1,7 @@
 ---
-name: sageqt-ui
+name: sageremy-ui
 description: >
-  SageQt(Qt 6 Widgets)의 UI 규격 skill. 디자인 값(색 · 여백 · 크기 · 폰트), 레이아웃 정책(고정 픽셀 · 최소값 · 레이아웃),
+  SageRemy(Qt 6 Widgets)의 UI 규격 skill. 디자인 값(색 · 여백 · 크기 · 폰트), 레이아웃 정책(고정 픽셀 · 최소값 · 레이아웃),
   폰트 지정 방식(픽셀 크기 · 패밀리 + 굵기), SageStyle이 재정의할 범위, 위젯 변형(Q_PROPERTY enum), 커스텀 위젯 · delegate 목록,
   화면별 규격을 정한다. SageSDI의 sagesdi-ui 규칙과 T02 폰트 측정을 근거로 만들었다.
   IMPORTANT: 화면 · 위젯 · 다이얼로그 · delegate · SageStyle · SageDesignDefine.h를 만들거나 고칠 때 반드시 이 skill을 먼저 호출한다.
@@ -12,7 +12,7 @@ description: >
   coding-rules/references/values-and-platform.md가 정한다. 이 skill은 그 위에서 규격(값 · 정책 · 목록)만 정한다.
 ---
 
-# SageQt UI 규격
+# SageRemy UI 규격
 
 ## 이 skill이 정하는 것 · 정하지 않는 것
 
@@ -28,9 +28,9 @@ description: >
 
 ## 근거
 
-- SageSDI 디자인 규칙 `sagesdi-ui` (915줄) 분석 — 유지 133 · 변경 111 · 폐기 34 (`docs/decisions/sageqt-ui/sagesdi-ui-analysis.md`)
-- SageSDI `SageDefine.h` 상수 477개 분류 (`docs/decisions/sageqt-ui/constants-classification.md`)
-- SageSDI `app/ui/drawing/` 25종 분류 (`docs/decisions/sageqt-ui/controls-classification.md`)
+- SageSDI 디자인 규칙 `sagesdi-ui` (915줄) 분석 — 유지 133 · 변경 111 · 폐기 34 (`docs/decisions/sageremy-ui/sagesdi-ui-analysis.md`)
+- SageSDI `SageDefine.h` 상수 477개 분류 (`docs/decisions/sageremy-ui/constants-classification.md`)
+- SageSDI `app/ui/drawing/` 25종 분류 (`docs/decisions/sageremy-ui/controls-classification.md`)
 - T02 폰트 · 텍스트 메트릭 3-OS 측정 (`docs/decisions/MIGRATION_PLAN.md` *폰트 · 텍스트 메트릭*)
 - 결정 기록 (2026-09-27, T07): 레이아웃 정책 · 변형 방식 · 값 출처 · 미사용 경로 · 규격 없는 상태 · 값 없는 규격
 
@@ -39,7 +39,7 @@ description: >
 ## 값 출처 원칙
 
 1. **SageSDI 코드가 기준이다.** `sagesdi-ui` 문서와 코드가 다르면 코드(실제 동작)를 따른다. 확인된 충돌은 아래와 같이 정했다
-   | 항목 | 문서 | 코드 | SageQt |
+   | 항목 | 문서 | 코드 | SageRemy |
    |---|---|---|---|
    | 입력칸 텍스트 위 여백 | 7 | 9 | 9 |
    | 제목 · 섹션 제목 서체 | SemiBold / Bold (문서 안에서도 충돌) | `SAGE_TITLE_FONT_FACE = "Pretendard SemiBold"` | SemiBold |
@@ -117,7 +117,7 @@ description: >
 1. `design-values.md` · `screens.md`의 값을 고친다 — 코드보다 먼저
 2. 그 값을 쓰는 `SageDesignDefine.h` 상수와 위젯 · 스타일을 함께 고친다 (`coding-rules` *코드를 수정할 때*)
 3. 값을 지우면 `SageDesignDefine.h`에서도 지운다 (`coding-rules` *코드를 삭제할 때*)
-4. 규칙(skill)을 고쳤으므로 `sageqt-plan` 절차 5로 진행 중인 주제를 다시 본다
+4. 규칙(skill)을 고쳤으므로 `sageremy-plan` 절차 5로 진행 중인 주제를 다시 본다
 
 ---
 
@@ -127,7 +127,7 @@ description: >
 |---|---|---|
 | `references/design-values.md` | 값이 필요할 때, `SageDesignDefine.h`를 만들거나 고칠 때 | 색 41 · 폰트 10 · 여백 · 크기 161 — 이름 · 원문 값 · px |
 | `references/style-scope.md` | `SageStyle` · 팔레트 · 앱 폰트를 만들거나 고칠 때 | 재정의할 위젯 · 요소, 팔레트 역할 대응, 폰트 적용, 미정 항목 |
-| `references/widgets.md` | 위젯 · delegate를 만들 때 | SageSDI 컨트롤 25종의 SageQt 대응, 변형 enum 목록, 커스텀 위젯 · delegate, 이관 시 바뀌는 동작 |
+| `references/widgets.md` | 위젯 · delegate를 만들 때 | SageSDI 컨트롤 25종의 SageRemy 대응, 변형 enum 목록, 커스텀 위젯 · delegate, 이관 시 바뀌는 동작 |
 | `references/screens.md` | 화면 · 다이얼로그를 만들 때 | 창 · 사이드바 · 헤더 · 탭 · 입력 · 상태 카드 · 표 · 다이얼로그 규격 |
 
 ## 하지 말 것

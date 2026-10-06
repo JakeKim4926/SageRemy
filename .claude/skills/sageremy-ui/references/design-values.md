@@ -1,8 +1,8 @@
 # 디자인 값 목록
 
-`sageqt-ui`의 상세 규격이다. `ui/style/SageDesignDefine.h`에 둘 값의 **전체 목록**이다. 파일에는 **쓰는 주제에서** 해당 값을 옮긴다 (T08은 팔레트 · 폰트 값부터 — 쓰이지 않는 상수를 미리 넣지 않는다). 스타일 · 위젯 · delegate를 그릴 때 값은 여기서 찾는다.
+`sageremy-ui`의 상세 규격이다. `ui/style/SageDesignDefine.h`에 둘 값의 **전체 목록**이다. 파일에는 **쓰는 주제에서** 해당 값을 옮긴다 (T08은 팔레트 · 폰트 값부터 — 쓰이지 않는 상수를 미리 넣지 않는다). 스타일 · 위젯 · delegate를 그릴 때 값은 여기서 찾는다.
 
-- 출처: SageSDI `SageSDI/SageDefine.h` — 값 · 줄 번호는 원문 그대로 (2026-09-27, 커밋 `2a6c179`). 분류 근거는 `docs/decisions/sageqt-ui/constants-classification.md`
+- 출처: SageSDI `SageSDI/SageDefine.h` — 값 · 줄 번호는 원문 그대로 (2026-09-27, 커밋 `2a6c179`). 분류 근거는 `docs/decisions/sageremy-ui/constants-classification.md`
 - 이름은 SageSDI 이름을 그대로 쓴다 — 원본과 대조하기 쉽게. 단위는 **96 DPI 기준 논리 픽셀**이다 (SKILL.md *레이아웃 정책*)
 - "쓰는 곳"은 SageSDI에서 그 이름을 쓰는 파일 수다. 이 목록에 없는 SageSDI 디자인 상수는 옮기지 않는다 (호출 0곳 · Win32 전용 — 분류표 참고)
 - "쓰는 방식" 열: **고정**(그 값 그대로) · **최소값**(글자 폭 — 레이아웃 · `QFontMetrics`가 더 넓힐 수 있다) · 표 열 최소 폭(`QHeaderView`) · 최대값 · 옮기지 않음(값이 효과 없음). 기준은 SKILL.md *레이아웃 정책*
@@ -55,9 +55,9 @@
 
 ## 폰트 (10개)
 
-크기는 SageSDI `CreatePointFont` 인자(0.1pt 단위)다. SageQt는 **픽셀 크기**로 지정한다: px = 포인트 × 96 / 72, 반올림 (SKILL.md *폰트*). 서체 이름은 쓰지 않고 패밀리 + 굵기로 찾는다 (T02).
+크기는 SageSDI `CreatePointFont` 인자(0.1pt 단위)다. SageRemy는 **픽셀 크기**로 지정한다: px = 포인트 × 96 / 72, 반올림 (SKILL.md *폰트*). 서체 이름은 쓰지 않고 패밀리 + 굵기로 찾는다 (T02).
 
-| 이름 | 값 (원문) | SageQt | 줄 | 쓰는 곳 | 비고 |
+| 이름 | 값 (원문) | SageRemy | 줄 | 쓰는 곳 | 비고 |
 |---|---|---|---|---|---|
 | `SAGE_TITLE_FONT_POINT_SIZE` | `143` | 14.3pt → **19px** | 150 | 1 — SageUiResources.cpp | 0.1pt 단위(14.3pt). font-probe ROLES title·logo에 같은 값 (측정 도구 전용) |
 | `SAGE_CONTROL_FONT_POINT_SIZE` | `105` | 10.5pt → **14px** | 151 | 1 — SageUiResources.cpp | 0.1pt 단위(10.5pt). SAGE_CONTENT_FONT_POINT_SIZE와 같은 값. font-probe ROLES에 같은 값 (측정 도구 전용) |
@@ -283,7 +283,7 @@
 
 합계: 색 41 · 폰트 10 · 여백 · 크기 161 = **212개** (분류표의 `SageDesignDefine.h` 행 수와 같다)
 
-## SageQt에서 정한 값
+## SageRemy에서 정한 값
 
 SageSDI 상수에 없어 사용자가 정했거나, SageSDI 코드의 리터럴에 이름을 붙인 값이다. 위 합계에 들지 않는다.
 

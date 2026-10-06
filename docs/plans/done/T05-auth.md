@@ -94,7 +94,7 @@ PR 1개: `feature/auth` (해시기가 크면 분리)
 - SageSDI `ValidatePassword`에는 길이 외에 **영문 대소문자 · 숫자만 허용** 검사가 있다 (`SAGE_UI_CHANGE_PW_INVALID_CHAR`). 검증은 `private`이고 `AddUser` · `ChangePassword`에서만 쓰인다 — `Login`은 검증하지 않는다
 - SageSDI 호출 지점: `Login`(로그인 창) · `ChangePassword`(`SagePasswordChangeDlg.cpp:221`) · 초기 관리자 생성(`SqlInitializer.cpp:170-215`). `AddUser` · `LoadAll` · `RemoveUser` · `UpdateRole`은 호출 0곳 → 사용자 관리 화면이 없다 (T12 · T10 반영)
 - SageSDI `ChangePassword`는 현재 비밀번호를 확인하지 않는다 — 다이얼로그 쪽 확인 여부는 T10 재확인 항목
-- SageSDI 해시 비교는 대소문자 무시(`CompareNoCase`, hex) — SageQt는 PBKDF2 바이트 비교
+- SageSDI 해시 비교는 대소문자 무시(`CompareNoCase`, hex) — SageRemy는 PBKDF2 바이트 비교
 - 초기 관리자 생성은 SageSDI에서 infra(`SqlInitializer`)였지만 "없으면 만든다"는 업무 규칙이라 core `SageUserService::ensureDefaultAdmin`에 두었다. 해시기 · 저장소는 경계 인터페이스로 주입
 - 해시기 반복 횟수를 생성자로 받는다 — 테스트는 1,000회. 검증은 저장된 반복 횟수를 쓰므로 나중에 횟수를 올려도 기존 해시가 검증된다 (테스트로 고정)
 

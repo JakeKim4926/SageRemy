@@ -11,13 +11,13 @@ SageSDI `CSageSDIApp::InitInstance` · `ExitInstance`가 하던 앱 시작 · �
    - 읽을 reference: `coding-design/references/threads-and-db.md` (전역 상태 · 종료 대기 · 스키마 준비 시점) · `cmake-targets.md`
 3. 결정 — 없음. 조직 이름 · 앱 이름은 T04에서 정한 앱 식별 정보를 따른다 (`MIGRATION_PLAN.md` 결정 기록)
 4. 재확인할 사실
-   - DB 경로는 `SageDbConfig::buildDefaultConfig`가 `QStandardPaths::AppDataLocation` + `sageqt.db`로 만든다 (T04). 조직 · 앱 이름(`Sage` · `SageQt`, 결정 기록)을 **먼저** 설정해야 이 경로가 맞다. 스키마 준비는 `SageSchemaInitializer::prepare`
+   - DB 경로는 `SageDbConfig::buildDefaultConfig`가 `QStandardPaths::AppDataLocation` + `sageremy.db`로 만든다 (T04). 조직 · 앱 이름(`Sage` · `SageRemy`, 결정 기록)을 **먼저** 설정해야 이 경로가 맞다. 스키마 준비는 `SageSchemaInitializer::prepare`
 
 ## SageSDI에서 옮길 것
 원본: `D:/Projects/SageSDI/SageSDI/SageSDI.cpp`
 
 `InitInstance` 순서 (`:62-116`)
-| 줄 | SageSDI | SageQt |
+| 줄 | SageSDI | SageRemy |
 |---|---|---|
 | 65 | `AfxOleInit()` | **옮기지 않음** — Qt가 필요할 때 COM을 초기화한다 |
 | 74-75 | `SetRegistryKey` · `LoadStdProfileSettings(4)` | **옮기지 않음** — 레지스트리를 읽고 쓰는 코드가 0곳 (마법사 잔재) |
@@ -26,7 +26,7 @@ SageSDI `CSageSDIApp::InitInstance` · `ExitInstance`가 하던 앱 시작 · �
 | 98-106 | 초기 관리자 비밀번호가 있으면 `SAGE_UI_INITIAL_ADMIN_PW_FORMAT`으로 한 번 안내 후 지움 | 초기 비밀번호를 받아 둔다. **안내 표시는 T09에서 연결** |
 | 110-115 | `ProcessShellCommand` → 프레임 생성 → `ShowWindow(SW_SHOW)` | 서비스를 주입해 `SageMainWindow`를 만들고 표시 |
 
-`ExitInstance` (`:119-125`): `sageDBMgr.Finalize()` → SageQt에서는 이벤트 루프가 끝난 뒤 **백그라운드 작업 완료를 기다리고** 서비스를 파괴한다 (`threads-and-db.md`)
+`ExitInstance` (`:119-125`): `sageDBMgr.Finalize()` → SageRemy에서는 이벤트 루프가 끝난 뒤 **백그라운드 작업 완료를 기다리고** 서비스를 파괴한다 (`threads-and-db.md`)
 
 ## 옮기지 않는 것
 위 표의 "옮기지 않음" 항목, 그리고:
@@ -63,9 +63,9 @@ PR 1개: `feature/app-bootstrap`
 ## 확인한 사실
 - SageSDI `SageSDI.cpp`의 줄 번호가 이 파일과 같다 (`:65 · 74-75 · 77-85 · 93-95 · 98-106 · 110-115 · 119-125`)
 - 결정: 로그 규칙(계층별 `QLoggingCategory` + `qC*`, 로그 파일 없음, 비밀번호 금지 — `coding-rules/references/api-shape.md`). 창 생성자는 이번에 바꾸지 않는다 — 서비스를 처음 쓰는 주제(T10 · T11)에서 인자를 추가한다. 실패 확인은 코드 옵션 없이 수동으로 흉내 낸다
-- Windows 로컬 실행: DB가 `C:\Users\USER\AppData\Roaming\Sage\SageQt\sageqt.db`(16,384바이트)에 생긴다. 창을 닫으면 종료 코드 0
+- Windows 로컬 실행: DB가 `C:\Users\USER\AppData\Roaming\Sage\SageRemy\sageremy.db`(16,384바이트)에 생긴다. 창을 닫으면 종료 코드 0
 - **첫 실행은 초기 관리자 해시(PBKDF2 600,000회)를 창 표시 전에 메인 스레드에서 계산한다** — 창이 뜨기까지 Debug 7.05초 / Release 1.52초, 두 번째 실행부터 Debug 0.41초 / Release 0.31초 (로컬 Windows 10). 첫 실행 1회뿐이고 SageSDI도 DB 준비를 창 전에 했으므로 그대로 둔다. 로그인 한 번도 같은 해시를 계산하므로 T10은 반드시 UI 스레드 밖에서 부른다
-- 실패 흉내: `%APPDATA%\Sage\SageQt` 자리에 같은 이름의 파일을 두고 실행 → 스스로 종료, 종료 코드 1. 되돌린 뒤 DB 정상
+- 실패 흉내: `%APPDATA%\Sage\SageRemy` 자리에 같은 이름의 파일을 두고 실행 → 스스로 종료, 종료 코드 1. 되돌린 뒤 DB 정상
 - `WIN32_EXECUTABLE` 앱이라 `qCCritical` 출력은 콘솔에 보이지 않는다 (Qt 기본 처리기 → 디버거 출력). 사용자에게 보이는 오류 표시는 T09
 - 전역 · 싱글턴 객체 0개 (`grep`). `Q_STATIC_LOGGING_CATEGORY`는 로그 규칙이 허용하는 파일 범위 함수다
 

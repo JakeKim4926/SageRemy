@@ -7,12 +7,12 @@ SageSDI의 실행 흐름 — 실행 버튼 → 백그라운드에서 핸들러 �
 
 ## 시작 전에
 1. 선행 주제: 없음 (T13 완료 — 작업 영역 탭 · 입력 카드 · 드롭이 있다)
-2. 스킬 로드: `sageqt-ui`, `coding-design`, `coding-rules`, `git-workflow`
+2. 스킬 로드: `sageremy-ui`, `coding-design`, `coding-rules`, `git-workflow`
    - 읽을 reference: `coding-design/references/threads-and-db.md` (결과 전달 구조 · 종료 대기), `coding-rules/references/ownership-and-threads.md` (스레드 금지 사항 · 람다 connect 규약 4), `coding-design/references/ui-composition.md` (컨트롤러는 위젯 API를 부르지 않는다)
 3. 결정 대기 — 사용자에게 확정받는다
    - **진행률 방식**: SageSDI의 진행률은 실제 진행이 아니라 **시간 기반 표시**다 (아래). 권장 — 이관할 때는 그대로 옮긴다 (패널의 `QTimer`). 실제 진행률은 핸들러 인터페이스를 바꿔야 하는 별도 기능이다. 이관과 섞으면 동작이 바뀐 원인을 가려낼 수 없다
 4. 재확인할 사실
-   - **T13에서 넘긴 것** — 실행 줄(실행 `Primary` · 입력 초기화 `Ghost`, 높이 `SAGE_CARD_ACTION_BUTTON_HEIGHT`)을 입력 카드 아래쪽에 넣는다 (`sageqt-ui/references/screens.md` *입력 패널*). 입력 경로 · 저장 폴더 검증 메시지(`SAGE_UI_INPUT_REQUIRED` · `SAGE_UI_OUTPUT_REQUIRED`). 드롭 · 파일 선택 뒤 입력 표 업무면 불러오기 자동 실행(`hasInputTable()`), 실행 중 드롭 무시
+   - **T13에서 넘긴 것** — 실행 줄(실행 `Primary` · 입력 초기화 `Ghost`, 높이 `SAGE_CARD_ACTION_BUTTON_HEIGHT`)을 입력 카드 아래쪽에 넣는다 (`sageremy-ui/references/screens.md` *입력 패널*). 입력 경로 · 저장 폴더 검증 메시지(`SAGE_UI_INPUT_REQUIRED` · `SAGE_UI_OUTPUT_REQUIRED`). 드롭 · 파일 선택 뒤 입력 표 업무면 불러오기 자동 실행(`hasInputTable()`), 실행 중 드롭 무시
    - **T09 · T10 · T13에서 미룬 사용자 확인** — 캡션 닫기 버튼 흰 사각형 · 96 DPI 1:1 크기를 SageSDI와 대조, 실제 OS에서 파일 끌어 놓기 · 파일/폴더 선택 창 (`DEBT_LOG.md`)
    - `SageWorkflowController::Finish` · `CaptureResult` · `RestoreResult`의 나머지 본문 (`:103-`)
    - 로그인이 필요한 업무를 로그인 없이 실행할 때의 처리 위치 (사이드바에서 막히는지, 실행 시점에도 확인하는지)
@@ -59,7 +59,7 @@ SageSDI의 실행 흐름 — 실행 버튼 → 백그라운드에서 핸들러 �
 - 예외는 작업 안에서 잡아 결과 값으로 바꾼다 — `QFuture`로 새어 나가게 두지 않는다
 - 람다 `connect`에는 수신 객체를 넘긴다 (규약 4). 가능하면 멤버 slot
 - 앱 종료 시 실행 중인 작업이 끝나기를 기다리는 것은 `main.cpp` 몫이다 (T06에서 이미 구현) — 이 주제에서 확인만 한다
-- 진행률 결정이 "실제 진행률"로 나면 핸들러 인터페이스가 바뀐다 → T03 결과물 수정, `sageqt-plan` 절차 5(재점검)
+- 진행률 결정이 "실제 진행률"로 나면 핸들러 인터페이스가 바뀐다 → T03 결과물 수정, `sageremy-plan` 절차 5(재점검)
 
 ## 작업
 PR 1~2개: `feature/workflow-controller`, `feature/status-card`
@@ -82,21 +82,21 @@ PR 1~2개: `feature/workflow-controller`, `feature/status-card`
 
 ## 확인한 사실
 - `Finish(…, bKeepResult)`: 실행 중 해제 · 마지막 업무 · 성공 여부는 늘 바꾸고, `bKeepResult`면 작업 종류 · 응답을 그대로 둔다. 작업 영역은 입력 표 업무의 생성(Generate)일 때 `bKeepResult`를 켠다 (`DisplayResponse`)
-- `CaptureResult` · `RestoreResult`는 업무 · 작업 종류 · 성공 여부 · 응답 · 실행 입력 경로를 통째로 복사한다. SageQt는 `resultState()` 하나(값 복사 = Capture)와 `restoreResult` · `clearResult`로 옮겼다. 결과 상태는 `SageWorkspaceState::m_result`에 업무별로 보존된다
-- 로그인 확인은 실행 시점에 없다 — 사이드바에서만 막는다. SageQt도 실행 시점에 확인하지 않는다
+- `CaptureResult` · `RestoreResult`는 업무 · 작업 종류 · 성공 여부 · 응답 · 실행 입력 경로를 통째로 복사한다. SageRemy는 `resultState()` 하나(값 복사 = Capture)와 `restoreResult` · `clearResult`로 옮겼다. 결과 상태는 `SageWorkspaceState::m_result`에 업무별로 보존된다
+- 로그인 확인은 실행 시점에 없다 — 사이드바에서만 막는다. SageRemy도 실행 시점에 확인하지 않는다
 - 실행 중에 다른 업무로 바꾸는 것을 SageSDI는 막지 않는다 (결과는 끝난 뒤 그때 보이는 업무 화면에 적용된다). 업무가 샘플 하나뿐이라 그대로 옮겼다
 - 입력 경로 · 저장 폴더는 앞뒤 공백을 잘라 검증한다. 저장 폴더는 생성(Generate)에만 요구한다
 - 결과 탭 선택: 입력 표 업무면 입력 탭, 아니면 문서 결과 탭. 완료 안내는 생성 성공일 때만
 - 실행 버튼은 폼 두 번째 열(입력칸 열) 왼쪽, 입력칸 두 줄 아래 `SAGE_CARD_ROW_GAP` 간격 (`LayoutActionSection`). 입력 초기화 버튼은 입력 표 업무에만 보이므로 T15로 넘긴다
-- **옮기지 않은 것**: `SAGE_UI_WORKFLOW_START_FAILED` — `QtConcurrent::run`은 시작 시점에 실패를 돌려주지 않는다 (스레드 풀 대기열에 넣는다). `SAGE_REQUEST_UNKNOWN` 값은 `"mfc-unknown"` → `"sageqt-unknown"`
+- **옮기지 않은 것**: `SAGE_UI_WORKFLOW_START_FAILED` — `QtConcurrent::run`은 시작 시점에 실패를 돌려주지 않는다 (스레드 풀 대기열에 넣는다). `SAGE_REQUEST_UNKNOWN` 값은 `"mfc-unknown"` → `"sageremy-unknown"`
 - 결과 표 채우기(T15) · 실행 기록 추가(T16)는 `onRunFinished`에 아직 없다
 - 사용자 결정 (2026-09-29): 진행률은 SageSDI처럼 시간 기반. 「폴더 열기」는 저장 경로가 파일이면 그 파일이 든 폴더를 연다 — SageSDI의 `explorer.exe /select,"경로"`(파일 선택된 탐색기)는 Windows 전용이라 `QDesktopServices::openUrl`(폴더)로 바꿨다. 경로가 없으면 `SAGE_UI_OUTPUT_PATH_MISSING` 경고
-- 진행률: `SAGE_PROGRESS_COMPLETE`(100)는 SageSDI에서 진행 막대 채움 비율의 분모로만 쓰인다 (`SageStatusCard.cpp:202`). 끝날 때 100으로 올리는 코드는 없다 — 결과 상태로 바뀌며 막대가 사라진다. 이 파일 위의 "완료: 100" 설명은 코드와 다르다. SageQt는 `QProgressBar` 범위 최대값으로 쓴다
+- 진행률: `SAGE_PROGRESS_COMPLETE`(100)는 SageSDI에서 진행 막대 채움 비율의 분모로만 쓰인다 (`SageStatusCard.cpp:202`). 끝날 때 100으로 올리는 코드는 없다 — 결과 상태로 바뀌며 막대가 사라진다. 이 파일 위의 "완료: 100" 설명은 코드와 다르다. SageRemy는 `QProgressBar` 범위 최대값으로 쓴다
 - 타이머: 실행 중이고 95 미만이면 +3, 95를 넘으면 95로 자른다 (`SageWorkflowInputPanel.cpp:372-383`). 실행이 끝나면 타이머만 멈춘다
-- 상태 카드 결과 문구는 SageSDI의 `JsonExtractString`(JSON 문자열에서 키를 처음 찾는 곳의 값)으로 읽는다. SageQt는 응답 구조로 읽는다: 실패 사유 = `error.message`, 없으면 `error.code` / 저장 경로 = `payload.filePath`, 없으면 `payload.outputFolder`. 응답에 그 키가 다른 곳에 없어서 결과는 같다
+- 상태 카드 결과 문구는 SageSDI의 `JsonExtractString`(JSON 문자열에서 키를 처음 찾는 곳의 값)으로 읽는다. SageRemy는 응답 구조로 읽는다: 실패 사유 = `error.message`, 없으면 `error.code` / 저장 경로 = `payload.filePath`, 없으면 `payload.outputFolder`. 응답에 그 키가 다른 곳에 없어서 결과는 같다
 - 결과 건수 = 결과 행 수. 입력 표 업무의 생성은 입력 표에서 체크한 행 수(`GetCheckedRowCount`)를 쓴다 — 입력 표가 T15라 지금은 결과 행 수 (T15로 넘김)
 - 상태 카드는 업무를 바꿔도 그대로 남는다 (`RestoreWorkflowState`가 상태 카드를 건드리지 않는다). 입력 초기화(`ResetInput`)에서만 대기로 돌아간다 — T15
-- 저장 경로 말줄임: `DT_PATH_ELLIPSIS`는 마지막 `\` 뒤(파일 이름)를 최대한 남긴다 (Microsoft `DrawText` 문서). SageQt는 파일 이름을 통째로 남기고 앞 폴더 부분만 가운데를 줄인다(`Qt::ElideMiddle`). 파일 이름만으로도 넘치면 전체를 가운데 줄임 — 이 경우의 Windows 동작은 재지 않았다
+- 저장 경로 말줄임: `DT_PATH_ELLIPSIS`는 마지막 `\` 뒤(파일 이름)를 최대한 남긴다 (Microsoft `DrawText` 문서). SageRemy는 파일 이름을 통째로 남기고 앞 폴더 부분만 가운데를 줄인다(`Qt::ElideMiddle`). 파일 이름만으로도 넘치면 전체를 가운데 줄임 — 이 경우의 Windows 동작은 재지 않았다
 - 완료 안내 창이 떠 있는 동안 SageSDI는 상태 카드를 아직 "처리 중"으로 둔다 (`DisplayResponse`에서 안내 창 뒤에 상태 카드를 바꾼다). 순서를 그대로 옮겼다
 - 입력 패널의 빈 상태 안내(`SAGE_UI_EMPTY_STATE_HINT`)는 입력 표 자리에 뜬다 (`UpdateInputTableVisibility`, 입력 표가 없고 실행 중이 아닐 때) — T15로 넘김. 상태 표시줄 문구(`NotifyStatus`)는 T16
 - 스크린샷에 없는 처리 중 · 완료 · 실패 카드는 오프스크린으로 그려 확인했다 (색 · 막대 · 버튼 위치는 `SageStatusCardTest`가 픽셀로 고정)

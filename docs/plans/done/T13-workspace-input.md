@@ -7,14 +7,14 @@ SageSDI의 작업 영역(업무별 탭 · 업무 전환 시 상태 보존)과 �
 
 ## 시작 전에
 1. 선행 주제: 없음 (T10 완료 — 로그인 · 비밀번호 변경까지 연결된 창. 실행 버튼의 로그인 필요 판단은 세션 `authStateChanged`를 받는다)
-2. 스킬 로드: `sageqt-ui`, `coding-design`, `coding-rules`, `git-workflow`
+2. 스킬 로드: `sageremy-ui`, `coding-design`, `coding-rules`, `git-workflow`
    - 읽을 reference: `coding-design/references/ui-composition.md` (탭은 패널 단위 · 한 위젯이 두 탭 역할 금지) · `style.md`, `coding-rules/references/values-and-platform.md` (`QFileDialog` · 경로 규칙) · `api-shape.md`
 3. 결정 — 착수 시 사용자와 확정
    - 입력 파일 필터: SageSDI는 엑셀 필터를 쓴다 (아래). 샘플 업무는 어떤 파일이든 받는다. 권장 — 필터를 핸들러가 정하게 한다 (업무마다 입력 형식이 다르다). 핸들러 인터페이스 변경이므로 T03 결과와 맞춘다
-   - 탭 구현은 `QTabBar` + `QStackedWidget` (`sageqt-ui/references/widgets.md`, `ui-composition.md` *탭은 패널 단위*). 선택 탭 Bold로 탭 폭이 흔들리는지 확인 (`screens.md`)
+   - 탭 구현은 `QTabBar` + `QStackedWidget` (`sageremy-ui/references/widgets.md`, `ui-composition.md` *탭은 패널 단위*). 선택 탭 Bold로 탭 폭이 흔들리는지 확인 (`screens.md`)
 4. 재확인할 사실
    - **T09 · T10에서 미룬 사용자 확인** — 프레임리스 다이얼로그의 캡션 닫기 버튼이 흰 사각형으로 보이는 것이 SageSDI 실제 화면과 같은지, 메시지 상자 · 로그인 창 · 메인 창을 SageSDI와 나란히 놓고 크기 · 글자 크기가 같은지(96 DPI 1:1). 스크린샷 `docs/screenshots/T09/` · `T10/`
-   - **T08에서 미룬 판정** — T08은 사용자가 화면을 볼 수 없어 규격 없는 상태를 정하지 않았다. 탭 · 콤보의 hover · focus · disabled 규격을 세 OS 스크린샷으로 사용자와 정한다 (`sageqt-ui/references/style-scope.md` *미정*)
+   - **T08에서 미룬 판정** — T08은 사용자가 화면을 볼 수 없어 규격 없는 상태를 정하지 않았다. 탭 · 콤보의 hover · focus · disabled 규격을 세 OS 스크린샷으로 사용자와 정한다 (`sageremy-ui/references/style-scope.md` *미정*)
    - `SageWorkspacePanel::ApplyDroppedInputPaths` (`:507-`): 여러 파일을 떨어뜨렸을 때의 처리
    - 자동 불러오기 플래그(`m_bAutoLoadOnInput`)를 누가 켜는지 (입력 표를 쓰는 업무?)
 
@@ -86,7 +86,7 @@ PR 2개: `feature/workspace-tabs` (탭 · 업무별 상태), `feature/input-pane
 ## 확인한 사실
 - 사용자 결정 (2026-09-28 · 29): 입력 파일 필터는 핸들러가 정한다(`inputFileFilter()`, 샘플 = 모든 파일). 탭은 모두 같은 폭(가장 긴 라벨 *본문 강조* + 좌우 `SAGE_TAB_PAD_X` 16). 탭 hover 때 비선택 탭 글자를 본문색으로, 포커스 표시 없음
 - SageSDI 코드 대조 (2026-09-29): 탭은 `TCS_FIXEDWIDTH` · 선택 `SAGE_FONT_CONTENT_SEMIBOLD` · 인디케이터 2px(`SageTabCtrl.cpp`). 탭 줄 40 흰 면 + 아래선, 콘텐츠 여백 24 · 20 (`SageWorkspacePanel.cpp`). 입력 카드: 제목 38(목록 헤더 면, `SageSectionLabel.cpp`) · 안 여백 16 · 라벨-입력칸-버튼 사이와 줄 사이 모두 `SAGE_CARD_ROW_GAP` 12 · 버튼 폭 120. 읽기 전용 경로 칸은 `CTLCOLOR_STATIC`이라 면이 앱 배경색, 글자 여백 10. 드롭은 여러 파일 중 첫 파일만(`ApplyDroppedInputPaths`), 실행 중이면 무시 · 입력 표 업무면 불러오기 실행(T14). 자동 불러오기 = `UsesInputTable()`(`:326`)
-- 인디케이터: SageSDI는 줄 아래선 위에 겹쳐 그리고, SageQt는 아래선이 별도 위젯이라 바로 위에 온다 (1px 차이, `screens.md`)
+- 인디케이터: SageSDI는 줄 아래선 위에 겹쳐 그리고, SageRemy는 아래선이 별도 위젯이라 바로 위에 온다 (1px 차이, `screens.md`)
 - Qt 함정 셋을 재서 고쳤다: (1) `QStackedWidget`에 준 contentsMargins가 적용되지 않아 카드가 가장자리에 붙었다 → 여백 컨테이너로 감쌈 (CI 실제 화면에서 발견). (2) 자식의 배경 역할은 부모를 물려받아 섹션 제목이 흰색이 됐다 → polish에서 `Window`로 지정. (3) Fusion은 `QTabBar`에 `WA_Hover`를 켜지 않아 hover가 그려지지 않았다 → polish에서 켬 (테스트로 발견)
 - 창 어디든 드롭: 창에 `SageFileDropFilter`(이벤트 필터)를 달고 `acceptDrops`를 켰다. 드롭 이벤트는 받는 위젯이 없으면 부모로 올라간다 — 경로 칸 · 결과 영역 · 사이드바 세 곳에 보낸 드롭이 모두 입력 경로가 됐다 (`SageMainWindowTest`). 경로 칸은 읽기 전용 + 드롭 끔. **실제 OS 끌어 놓기(탐색기 · Finder)는 CI에서 재현할 수 없어 확인하지 않았다** — Qt 이벤트로만 확인 (`DEBT_LOG.md`)
 - 파일 · 폴더 선택 창(`QFileDialog`)은 CI에서 띄워 조작할 수 없어 확인하지 않았다 — macOS 시트 여부 포함 (`DEBT_LOG.md`)

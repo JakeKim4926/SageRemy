@@ -1,7 +1,7 @@
 ---
 name: coding-rules
 description: >
-  SageQt(C++20/Qt 6 Widgets/SQLite, Windows·macOS·Linux)에서 코드를 어떻게 쓸지 규정하는 코딩 규칙 skill.
+  SageRemy(C++20/Qt 6 Widgets/SQLite, Windows·macOS·Linux)에서 코드를 어떻게 쓸지 규정하는 코딩 규칙 skill.
   네이밍, 타입, 반환 규약, 소유권, 스레드, 하드코딩 금지, 크로스 플랫폼 금지 사항, 주석 금지, 포맷을 다룬다.
   IMPORTANT: Claude가 스스로 코드를 작성하거나 수정하는 모든 경우에 반드시 이 skill을 먼저 호출해야 한다. 사용자가 명시적으로 요청하지 않아도 자동으로 트리거된다.
   트리거 조건: 함수/클래스/변수 추가, 기존 코드 수정, 버그 수정, 상수 선언, 반환 타입 결정, 객체 생성과 소유권 결정, signal/slot 연결, 백그라운드 작업, PR 전 코드 검토.
@@ -10,7 +10,7 @@ description: >
   새 파일이나 새 클래스를 만들거나 구조를 바꾸는 작업이면 coding-design을 함께 확인한다.
 ---
 
-# SageQt 코딩 규칙
+# SageRemy 코딩 규칙
 
 이 skill은 **정해진 자리에 코드를 어떻게 쓸지**를 다룬다.
 무엇을 어디에 만들지(폴더 배치, 계층 분리, CMake 타깃, 클래스 분할)는 **`coding-design`**을 따른다.
@@ -148,12 +148,12 @@ T10 ~ T16에서 실제로 어긴 항목은 **굵게** 표시했다 — 가장 �
 - [ ] **`\\` 경로 · 경로 문자열 자르기 없음** — 나누기는 `QFileInfo`, 화면 표시 직전에만 `QDir::toNativeSeparators`. 표시용으로 바꾼 경로를 다시 가공하지 않는다
 - [ ] 숫자 · 문자열 · 색 리터럴 없음 → `SageDefine.h` / `SageDesignDefine.h`. **0 · 1 · 2 · -1도 공통 상수**(`SAGE_NO_MARGIN` · `SAGE_CENTER_DIVISOR` 등), 그리드 행 · 열과 표 열은 enum
 - [ ] 문구 안에 다른 상수의 값을 다시 쓰지 않았다 (`arg`로 채움) · `SAGE_UI_`는 화면에 보이는 문자열에만 · 화면에도 보이는 값 집합은 enum + 표시 문구
-- [ ] **텍스트를 담는 위젯에 글자 폭 상수를 고정하지 않는다** — `design-values.md`의 *쓰는 방식*이 **최소값**이면 `setMinimumWidth`이고 `setFixedWidth`가 아니다. 그리기 계산에서도 최소값 상수를 고정 폭으로 쓰지 않는다 (`sageqt-ui` *레이아웃 정책*)
+- [ ] **텍스트를 담는 위젯에 글자 폭 상수를 고정하지 않는다** — `design-values.md`의 *쓰는 방식*이 **최소값**이면 `setMinimumWidth`이고 `setFixedWidth`가 아니다. 그리기 계산에서도 최소값 상수를 고정 폭으로 쓰지 않는다 (`sageremy-ui` *레이아웃 정책*)
 - [ ] 같은 그리기 코드가 두 곳에 생기지 않는다 — 표준 위젯 모양은 `SageStyle` 하나에서 (`coding-design/references/style.md`)
 
 ### 테스트 · 문서
 - [ ] `core` · `infra` 클래스를 추가했으면 `tests/`의 같은 계층 경로에 테스트가 있다
-- [ ] 새 폴더 · 링크 · 상수 · 위젯 · 예외를 만들었으면 그것을 정하는 스킬 문서를 같은 브랜치에서 갱신했다 (`sageqt-plan` *주제를 끝낼 때*)
+- [ ] 새 폴더 · 링크 · 상수 · 위젯 · 예외를 만들었으면 그것을 정하는 스킬 문서를 같은 브랜치에서 갱신했다 (`sageremy-plan` *주제를 끝낼 때*)
 
 ---
 

@@ -7,14 +7,14 @@ SageSDI의 프레임리스 다이얼로그 기반과 메시지 상자를 옮기�
 
 ## 시작 전에
 1. 선행 주제: 없음 (T08 완료 — `SageStyle` · 팔레트 · 폰트가 `main.cpp`에서 적용된다)
-2. 스킬 로드: `sageqt-ui`, `coding-design`, `coding-rules`, `git-workflow`
-   - 읽을 reference: `coding-design/references/ui-composition.md` (화면 클래스 작성 형태) · `style.md`, `coding-rules/references/api-shape.md` · `ownership-and-threads.md` (모달은 스택 값), `sageqt-ui`의 다이얼로그 규격
-3. 결정 — 없음 (`sageqt-ui` 규격을 따른다)
+2. 스킬 로드: `sageremy-ui`, `coding-design`, `coding-rules`, `git-workflow`
+   - 읽을 reference: `coding-design/references/ui-composition.md` (화면 클래스 작성 형태) · `style.md`, `coding-rules/references/api-shape.md` · `ownership-and-threads.md` (모달은 스택 값), `sageremy-ui`의 다이얼로그 규격
+3. 결정 — 없음 (`sageremy-ui` 규격을 따른다)
 4. 재확인할 사실
    - Qt 6.11의 `QWindow::startSystemMove()` 지원 범위 (Windows · macOS · X11 · Wayland)
    - Mac mini 준비 여부 — macOS에서 프레임리스 창의 이동 · 모양을 눈으로 확인해야 한다
-   - **T08에서 미룬 판정** — T08은 사용자가 화면을 볼 수 없어 규격 없는 상태를 정하지 않았다. 버튼 · 캡션의 hover · focus · disabled 규격, 변형 위젯의 그리기 방법, Primary 버튼 흰색 글자 상수, GDI 보정값(`SAGE_BUTTON_VERT_ADJUST` · `SAGE_BUTTON_TEXT_TOP_OFFSET`)의 필요 여부를 세 OS 스크린샷으로 사용자와 정한다 (`sageqt-ui/references/style-scope.md` *미정*)
-   - 96 DPI 1:1 대응 — 다이얼로그를 SageSDI 화면과 나란히 놓고 크기가 같은지 사용자가 확인한다 (`sageqt-ui` SKILL.md *단위*)
+   - **T08에서 미룬 판정** — T08은 사용자가 화면을 볼 수 없어 규격 없는 상태를 정하지 않았다. 버튼 · 캡션의 hover · focus · disabled 규격, 변형 위젯의 그리기 방법, Primary 버튼 흰색 글자 상수, GDI 보정값(`SAGE_BUTTON_VERT_ADJUST` · `SAGE_BUTTON_TEXT_TOP_OFFSET`)의 필요 여부를 세 OS 스크린샷으로 사용자와 정한다 (`sageremy-ui/references/style-scope.md` *미정*)
+   - 96 DPI 1:1 대응 — 다이얼로그를 SageSDI 화면과 나란히 놓고 크기가 같은지 사용자가 확인한다 (`sageremy-ui` SKILL.md *단위*)
 
 ## SageSDI에서 옮길 것
 원본 루트: `D:/Projects/SageSDI/SageSDI/app/ui/`
@@ -30,7 +30,7 @@ SageSDI의 프레임리스 다이얼로그 기반과 메시지 상자를 옮기�
 **메시지 상자** — `dialogs/SageMessageBoxDlg.h/.cpp`
 - 생성: 메시지 · 종류 · 부모. 편의 함수 `ShowSageMessageBox(text, type = MB_OK, parent = NULL)`
 - 종류는 Win32 플래그로 받는다: 아이콘 `MB_ICONERROR` · `MB_ICONWARNING` · `MB_ICONINFORMATION`, 확인형 여부(`IsConfirm`), 기본 버튼이 거부인지(`IsDefaultReject`)
-- 확인형(`MB_YESNO`)은 호출 0곳이다 (2026-09-28 — `ShowSageMessageBox` 호출 12곳 모두 아이콘 + `MB_OK`). 확인형 · `Danger` 버튼 · 포커스 링 · 기본 버튼 거부는 옮기지 않는다 (`sageqt-ui` *값 출처 원칙* 2)
+- 확인형(`MB_YESNO`)은 호출 0곳이다 (2026-09-28 — `ShowSageMessageBox` 호출 12곳 모두 아이콘 + `MB_OK`). 확인형 · `Danger` 버튼 · 포커스 링 · 기본 버튼 거부는 옮기지 않는다 (`sageremy-ui` *값 출처 원칙* 2)
 - 버튼 2개(수락 · 거부), 본문(`drawing/SageMessageBody`), 아이콘(`SageMessageIcon`), 캡션 제목은 종류에 따라 (`GetCaptionTitle`)
 - 규격: 폭 360, 본문 최대 높이 200, 아이콘 22 · 반지름 10 · 아이콘-본문 간격 12 (`SageDefine.h:119-130`의 `SAGE_MSGBOX_*` 전체)
 - 앱 전체 호출: 오류(`MB_ICONERROR`) 2곳, 경고(`MB_ICONWARNING`) 5곳, 정보(`MB_ICONINFORMATION`) 1곳 (2026-09-23)
@@ -45,7 +45,7 @@ SageSDI의 프레임리스 다이얼로그 기반과 메시지 상자를 옮기�
 | 메모리에서 대화상자 템플릿을 만드는 코드 (`BuildFramelessTemplate`, `DLGTEMPLATE`) | MFC 전용. Qt는 위젯을 코드로 만든다 |
 | `MB_*` 플래그 | Win32. `enum class`로 대체 (아이콘 종류 · 버튼 구성) |
 | `SageDialogSizer::SizeToClient` | 창 틀 크기를 빼는 Win32 계산. Qt 레이아웃과 고정 크기로 대체 |
-| 시작 시 안내에 시스템 메시지 상자(`AfxMessageBox`) 사용 | SageQt는 스타일을 먼저 적용하므로 처음부터 이 메시지 상자로 통일 |
+| 시작 시 안내에 시스템 메시지 상자(`AfxMessageBox`) 사용 | SageRemy는 스타일을 먼저 적용하므로 처음부터 이 메시지 상자로 통일 |
 
 ## 함정
 - 창 이동은 마우스 좌표를 직접 계산하지 않고 **`QWindow::startSystemMove()`**를 쓴다. Wayland는 앱이 창 위치를 직접 정할 수 없어서 좌표 계산 방식은 동작하지 않는다
@@ -67,7 +67,7 @@ PR 1~2개: `feature/frameless-dialog`, (크면) `feature/message-box`
 - 세 OS에서 캡션을 끌면 창이 이동한다 (Linux는 X11 · Wayland 각각, 확인한 환경을 기록)
 - Esc로 닫히고 Enter로 기본 버튼이 눌린다
 - DB 준비 실패와 초기 비밀번호 안내가 이 메시지 상자로 뜬다
-- `MB_` · `DLGTEMPLATE`가 SageQt 코드에 0개다
+- `MB_` · `DLGTEMPLATE`가 SageRemy 코드에 0개다
 
 ## 범위 밖
 - 로그인 · 비밀번호 변경 다이얼로그 — T10

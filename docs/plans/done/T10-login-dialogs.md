@@ -7,15 +7,15 @@ SageSDI의 로그인 다이얼로그와 비밀번호 변경 다이얼로그, 그
 
 ## 시작 전에
 1. 선행 주제: 없음 (T12 완료 — 헤더 `loginRequested` · 사이드바 `passwordChangeRequested` signal이 있고, 세션은 `authStateChanged`를 낸다. 창에서 이 signal을 다이얼로그에 연결한다)
-2. 스킬 로드: `sageqt-ui`, `coding-design`, `coding-rules`, `git-workflow`
+2. 스킬 로드: `sageremy-ui`, `coding-design`, `coding-rules`, `git-workflow`
    - 읽을 reference: `coding-design/references/ui-composition.md` · `threads-and-db.md` (UI 스레드에서 DB 작업 금지), `coding-rules/references/ownership-and-threads.md` · `api-shape.md`
 3. 결정 — 없음
 4. 재확인할 사실
    - `SagePasswordChangeDlg.cpp`의 검증 순서와 메시지 (현재 비밀번호 확인 여부, 새 비밀번호 · 확인 불일치 처리). T05 서비스의 `changePassword`는 현재 비밀번호를 확인하지 않는다 (SageSDI와 같음) — 확인이 필요하면 `login(아이디, 현재 비밀번호)`로 할지 착수 시 원문을 보고 정한다
    - 로그인 · 비밀번호 변경은 PBKDF2 600,000회 해시를 계산한다 — 시간이 걸리므로 반드시 UI 스레드 밖에서 부른다 (소요 시간은 T05에서 재지 않았다)
-   - 인라인 오류(`SageInlineError`)와 입력칸 오류 상태(`SAGE_EDIT_*`)의 표시 규격 — `sageqt-ui`
+   - 인라인 오류(`SageInlineError`)와 입력칸 오류 상태(`SAGE_EDIT_*`)의 표시 규격 — `sageremy-ui`
    - **T09에서 미룬 사용자 확인** — 같은 프레임리스 기반(`SageFramelessDlg`)을 쓴다. (1) 캡션 닫기 버튼이 흰 사각형으로 보이는 것이 SageSDI 실제 화면과 같은지, (2) 96 DPI 1:1 — 메시지 상자 · 로그인 창을 SageSDI와 나란히 놓고 크기 · 글자 크기가 같은지. 스크린샷 `docs/screenshots/T09/`
-   - **T08에서 미룬 판정** — T08은 사용자가 화면을 볼 수 없어 규격 없는 상태를 정하지 않았다. 입력칸의 hover · focus · disabled 규격을 세 OS 스크린샷으로 사용자와 정한다 (`sageqt-ui/references/style-scope.md` *미정*)
+   - **T08에서 미룬 판정** — T08은 사용자가 화면을 볼 수 없어 규격 없는 상태를 정하지 않았다. 입력칸의 hover · focus · disabled 규격을 세 OS 스크린샷으로 사용자와 정한다 (`sageremy-ui/references/style-scope.md` *미정*)
 
 ## SageSDI에서 옮길 것
 원본 루트: `D:/Projects/SageSDI/SageSDI/app/ui/`
@@ -32,7 +32,7 @@ SageSDI의 로그인 다이얼로그와 비밀번호 변경 다이얼로그, 그
    - 변경을 취소하면 → **로그아웃** → 경고 `SAGE_UI_MUST_CHANGE_PW_CANCELED` → 비밀번호 칸 비움 · 포커스, 중단 (로그인이 성립하지 않는다)
 9. 수락
 
-**규격** — 로그인 창 폭 320, 라벨 폭 64, 버튼 폭 96, 폰트 10pt (`SageDefine.h:421, 423, 425, 428`) / 비밀번호 창 폭 360, 라벨 폭 96 (`:422, 424`) — 최종 규격은 `sageqt-ui`를 따른다
+**규격** — 로그인 창 폭 320, 라벨 폭 64, 버튼 폭 96, 폰트 10pt (`SageDefine.h:421, 423, 425, 428`) / 비밀번호 창 폭 360, 라벨 폭 96 (`:422, 424`) — 최종 규격은 `sageremy-ui`를 따른다
 
 **입력칸** — 로그인: 아이디 · 비밀번호 / 비밀번호 변경: 현재 · 새 비밀번호 · 확인
 
@@ -52,7 +52,7 @@ SageSDI의 로그인 다이얼로그와 비밀번호 변경 다이얼로그, 그
 | `sageDBMgr` · `sageAuth` 전역 참조 | 서비스 · 세션을 주입받는다 |
 
 ## 함정
-- **SageSDI는 로그인을 UI 스레드에서 동기로 처리한다.** SageQt 규칙은 UI 스레드에서 DB 작업을 금지한다 → `QtConcurrent::run` + `QFutureWatcher`로 서비스를 호출하고, 결과가 오면 위 5~9단계를 이어서 한다. 기다리는 동안 버튼을 비활성화해 중복 제출을 막는다. **순서와 메시지는 바꾸지 않는다**
+- **SageSDI는 로그인을 UI 스레드에서 동기로 처리한다.** SageRemy 규칙은 UI 스레드에서 DB 작업을 금지한다 → `QtConcurrent::run` + `QFutureWatcher`로 서비스를 호출하고, 결과가 오면 위 5~9단계를 이어서 한다. 기다리는 동안 버튼을 비활성화해 중복 제출을 막는다. **순서와 메시지는 바꾸지 않는다**
 - 비밀번호 입력칸은 `QLineEdit::Password` 모드
 - 탭 순서: macOS는 시스템 설정에 따라 Tab이 입력칸 사이만 이동할 수 있다 — Qt 기본 동작을 따르고 직접 바꾸지 않는다
 - 강제 변경 취소 시 **로그아웃이 반드시 먼저** 일어나야 한다. 테스트나 수동 확인으로 고정한다
@@ -79,7 +79,7 @@ PR 1~2개: `feature/login-dialog`, `feature/password-change-dialog`
 - 사이드바의 비밀번호 변경 항목 자체 — T11 (여기서는 연결과 확인만)
 
 ## 확인한 사실
-- SageSDI 코드 대조 (2026-09-28): 비밀번호 변경은 현재 비밀번호를 `Login(아이디, 현재 비밀번호)`로 확인한 뒤 `ChangePassword` (`SagePasswordChangeDlg.cpp:208-225`) — SageQt도 같은 순서를 백그라운드 작업 하나로 한다. `ChangePassword` 실패(검증 · DB)는 새 비밀번호 칸 인라인 오류. 인라인 오류 자리는 고정 배치라 항상 비어 있다. 입력칸 비활성 색 · 오류 테두리는 코드에 있었다(`SageEdit.cpp`). 다이얼로그 입력칸 글자 여백 4는 리터럴 → `SAGE_DLG_EDIT_TEXT_PAD_X`
+- SageSDI 코드 대조 (2026-09-28): 비밀번호 변경은 현재 비밀번호를 `Login(아이디, 현재 비밀번호)`로 확인한 뒤 `ChangePassword` (`SagePasswordChangeDlg.cpp:208-225`) — SageRemy도 같은 순서를 백그라운드 작업 하나로 한다. `ChangePassword` 실패(검증 · DB)는 새 비밀번호 칸 인라인 오류. 인라인 오류 자리는 고정 배치라 항상 비어 있다. 입력칸 비활성 색 · 오류 테두리는 코드에 있었다(`SageEdit.cpp`). 다이얼로그 입력칸 글자 여백 4는 리터럴 → `SAGE_DLG_EDIT_TEXT_PAD_X`
 - 입력칸 글자 시작: Qt `QLineEdit`이 자체 가로 여백 2px를 더한다 (재서 7px로 나옴) → `SAGE_QT_LINE_EDIT_TEXT_MARGIN`를 빼서 테두리 1 + 4 = 5px에 맞추고 테스트로 고정 (`lineEditTextStartsAfterBorderAndPad`). 세로는 Qt 가운데 정렬 (SageSDI 위 여백 9와 같은지 재지 않았다)
 - 전역 상수 초기화 순서 버그: `SAGE_FONT_FILES`가 `SAGE_FONT_FAMILY_PRETENDARD`(동적 초기화 `QString`)보다 먼저 초기화돼 빈 패밀리로 폰트 등록이 실패했다 (로컬 테스트 6개). 패밀리를 `constexpr QStringView`로 바꾸고 규칙 추가 (`values-and-platform.md`)
 - 사용자 결정: 입력칸 키보드 포커스 테두리 `SAGE_COLOR_PRIMARY`(오류 우선, hover 없음). SageSDI 화면 대조(닫기 버튼 · 1:1 크기)는 T13으로
@@ -88,7 +88,7 @@ PR 1~2개: `feature/login-dialog`, `feature/password-change-dialog`
 - 일반 사용자 계정의 헤더 표시(「사용자」 배지)는 테스트 대역 저장소로만 확인했다 (`SageHeaderPanelTest`, `SageLoginDlgTest`) — 실제 DB에 넣어 보지 않았다
 - 세 OS 스크린샷 (`docs/screenshots/T10/`, 실행 36415751913): 헤더 「로그인」 → 로그인 창, 빈 아이디 Enter → 인라인 오류 · 오류 테두리, Esc로 닫힘 — `tools/dialog-capture`가 자동으로 한다
 - offscreen으로 저장한 화면에서는 버튼 글자가 굵게 보인다. 세 OS 실제 화면에서는 보통 굵기라 offscreen 캡처는 배치 · 색 확인에만 쓴다
-- 로컬 개발 DB: 확인을 위해 `%APPDATA%\Sage\SageQt`를 잠시 백업 이름으로 바꿨다가 되돌렸다. 그때 앱이 만든 새 DB는 `SageQt.t10-launch`로 남아 있다
+- 로컬 개발 DB: 확인을 위해 `%APPDATA%\Sage\SageRemy`를 잠시 백업 이름으로 바꿨다가 되돌렸다. 그때 앱이 만든 새 DB는 `SageRemy.t10-launch`로 남아 있다
 
 ## 결과
 - 작업 브랜치 CI(build · static-analysis · screenshots) 통과 후 `develop`에 squash merge. PR 없음

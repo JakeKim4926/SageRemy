@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS SageUser (
 
 ## 작업
 PR 1개: `feature/db-infra`
-- [x] `sage_infra` 타깃 생성 (`SageQt/infra/`, `Qt::Sql` PRIVATE)
+- [x] `sage_infra` 타깃 생성 (`SageRemy/infra/`, `Qt::Sql` PRIVATE)
 - [x] 연결 설정 값 타입 (경로 · 옵션) — `main.cpp`가 주입한다
 - [x] RAII 연결 스코프: 고유 이름으로 열기, busy timeout, `PRAGMA foreign_keys = ON`, 닫을 때 순서 보장
 - [x] 스키마 준비 (테이블 생성, 반복 실행해도 안전)
@@ -80,12 +80,12 @@ PR 1개: `feature/db-infra`
 - 앱 시작 시 스키마 준비 호출 — T06
 
 ## 확인한 사실
-- 결정: 앱 식별 정보는 조직 `Sage` · 앱 `SageQt` · 표시 `SageQt` · DB `sageqt.db` · 번들 ID `com.sage.sageqt` · 회사 `Sage` · 제품 `SageQt` · 저작권 `Copyright © 2026 Sage`. 레거시 마이그레이션은 옮기지 않는다 (`MIGRATION_PLAN.md` 결정 기록)
+- 결정: 앱 식별 정보는 조직 `Sage` · 앱 `SageRemy` · 표시 `SageRemy` · DB `sageremy.db` · 번들 ID `com.sage.sageremy` · 회사 `Sage` · 제품 `SageRemy` · 저작권 `Copyright © 2026 Sage`. 레거시 마이그레이션은 옮기지 않는다 (`MIGRATION_PLAN.md` 결정 기록)
 - Qt 문서: `QSQLITE_BUSY_TIMEOUT`은 밀리초, 0 이하면 끔. SQLite는 없는 DB 파일은 만들지만 **상위 폴더는 만들지 않는다** (문서에 폴더 언급 없음) — SageSDI도 `EnsureDirectoryExists`(`SqlContext.cpp:41`)로 먼저 만들었다 → `SageDbConnection`이 `QDir::mkpath`
 - SageSDI 오류 문구를 옮겼다 (`SqlContext.cpp:37 · 54 · 117 · 204 · 224`). 폴더 생성 실패의 `ErrorCode=%lu`(Win32 `GetLastError`)는 뺐다
 - 로컬 `qsqlite.dll` 1,986,872바이트 (`D:/Qt/6.11.2/msvc2022_64/plugins/sqldrivers/`)
-- "공개 헤더에 QSql 타입 0개"는 infra 밖(`main.cpp` · core · ui)이 쓰는 헤더(`SageDbConfig.h` · `SageSchemaInitializer.h`) 기준이다. 연결 스코프 `SageDbConnection.h`는 Repository가 infra 안에서 쓰는 부품이라 `QSqlDatabase`가 나온다 (사용자 확인). `grep -rl QSql SageQt/`는 `SageQt/infra/` 밖에서 0건
-- `Qt::Sql`은 `sage_infra`가 PRIVATE로 링크하지만, 정적 라이브러리라 소비 타깃에서도 이름이 해석되어야 한다 → `SageQt/CMakeLists.txt`의 `find_package`에 `Sql`
+- "공개 헤더에 QSql 타입 0개"는 infra 밖(`main.cpp` · core · ui)이 쓰는 헤더(`SageDbConfig.h` · `SageSchemaInitializer.h`) 기준이다. 연결 스코프 `SageDbConnection.h`는 Repository가 infra 안에서 쓰는 부품이라 `QSqlDatabase`가 나온다 (사용자 확인). `grep -rl QSql SageRemy/`는 `SageRemy/infra/` 밖에서 0건
+- `Qt::Sql`은 `sage_infra`가 PRIVATE로 링크하지만, 정적 라이브러리라 소비 타깃에서도 이름이 해석되어야 한다 → `SageRemy/CMakeLists.txt`의 `find_package`에 `Sql`
 - clang-format LLVM 기본값 `FixNamespaceComments`가 `} // namespace` 주석을 넣는다 — T03 테스트에 이미 들어가 있었다. `.clang-format`에서 끄고 지웠다
 
 ## 결과

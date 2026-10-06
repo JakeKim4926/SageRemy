@@ -4,7 +4,7 @@
 
 inline constexpr int SAGE_DB_BUSY_TIMEOUT_MS = 5000;
 
-inline const QString SAGE_DB_FILE_NAME = QStringLiteral("sageqt.db");
+inline const QString SAGE_DB_FILE_NAME = QStringLiteral("sageremy.db");
 inline const QString SAGE_DB_DRIVER = QStringLiteral("QSQLITE");
 inline const QString SAGE_DB_BUSY_TIMEOUT_OPTION = QStringLiteral("QSQLITE_BUSY_TIMEOUT=%1");
 inline const QString SAGE_DB_CONNECTION_NAME_PREFIX = QStringLiteral("sage-db-");

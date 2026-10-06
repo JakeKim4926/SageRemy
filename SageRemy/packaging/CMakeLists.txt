@@ -1,12 +1,12 @@
 include(GNUInstallDirs)
 
-install(TARGETS SageQt
+install(TARGETS SageRemy
     BUNDLE DESTINATION .
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
 qt_generate_deploy_app_script(
-    TARGET SageQt
+    TARGET SageRemy
     OUTPUT_SCRIPT SAGE_DEPLOY_SCRIPT
     NO_TRANSLATIONS
     NO_UNSUPPORTED_PLATFORM_ERROR
@@ -18,7 +18,7 @@ if(NOT APPLE)
 endif()
 
 if(UNIX AND NOT APPLE)
-    install(FILES ${CMAKE_CURRENT_BINARY_DIR}/../SageQt.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+    install(FILES ${CMAKE_CURRENT_BINARY_DIR}/../SageRemy.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
     install(FILES ${SAGE_APP_ICON_PNG}
         DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps
         RENAME ${SAGE_APP_ICON_NAME}.png

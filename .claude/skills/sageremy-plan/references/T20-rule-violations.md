@@ -7,8 +7,8 @@
 
 ## 시작 전에
 1. 선행 주제: 없음 (규칙 문서 정비 `docs/skill-compliance-gate` 완료 — 결정 기록 2026-10-03 세 줄)
-2. 스킬 로드: `coding-rules`(reference 다섯 파일 모두), `coding-design`, `sageqt-ui`, `git-workflow`, `code-review-expert`
-   - 이 주제에 고유한 reference: `coding-design/references/ui-composition.md`(생성자 형태), `sageqt-ui/references/design-values.md`(*쓰는 방식* 열)
+2. 스킬 로드: `coding-rules`(reference 다섯 파일 모두), `coding-design`, `sageremy-ui`, `git-workflow`, `code-review-expert`
+   - 이 주제에 고유한 reference: `coding-design/references/ui-composition.md`(생성자 형태), `sageremy-ui/references/design-values.md`(*쓰는 방식* 열)
 3. 결정 — 모두 확정됨 (`MIGRATION_PLAN.md` 결정 기록 2026-10-03). 새로 판단이 필요한 것이 나오면 멈추고 묻는다
 4. 재확인할 사실 — PR마다 착수 시 아래 *위반 목록*의 줄 번호를 다시 grep으로 확인한다 (앞 PR이 줄을 옮긴다)
 

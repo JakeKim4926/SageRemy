@@ -5,13 +5,13 @@ on:
     branches: ['**']
     paths:
       - tools/font-probe/**
-      - SageQt/resources/**
+      - SageRemy/resources/**
       - .github/workflows/font-metrics.yml
   pull_request:
     branches: [develop, main]
     paths:
       - tools/font-probe/**
-      - SageQt/resources/**
+      - SageRemy/resources/**
       - .github/workflows/font-metrics.yml
   workflow_dispatch:
 
@@ -103,7 +103,7 @@ jobs:
           QT_QPA_PLATFORM: ${{ matrix.qpa-platform }}
         run: |
           probe=$(find out/build/${{ matrix.preset }} -type f \( -name SageFontProbe -o -name SageFontProbe.exe \))
-          ${{ matrix.qpa-platform == 'xcb' && 'xvfb-run -a' || '' }} "$probe" SageQt/resources font-metrics-${{ matrix.preset }}-${{ matrix.qpa-platform }}.json
+          ${{ matrix.qpa-platform == 'xcb' && 'xvfb-run -a' || '' }} "$probe" SageRemy/resources font-metrics-${{ matrix.preset }}-${{ matrix.qpa-platform }}.json
 
       - name: Upload (actions/upload-artifact v7.0.1)
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a

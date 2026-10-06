@@ -1,7 +1,7 @@
 ---
-name: sageqt-plan
+name: sageremy-plan
 description: >
-  SageQt 개발 계획을 주제(topic) 단위로 관리하는 skill. 진행 중인 주제 목록과 절차만 두고,
+  SageRemy 개발 계획을 주제(topic) 단위로 관리하는 skill. 진행 중인 주제 목록과 절차만 두고,
   주제마다 구현 지시서(프롬프트 파일)를 references/에 둔다. 끝난 주제는 docs/plans/done/으로 옮기고 목록에서 뺀다.
   트리거 조건: 작업을 시작하거나 다시 시작할 때, 다음에 할 일을 정할 때, 주제를 끝냈을 때, 주제를 추가 · 분할 · 순서 변경할 때,
   프로젝트 규칙(skill)을 수정한 뒤.
@@ -10,7 +10,7 @@ description: >
   CRITICAL: 구현을 시작하기 전에 해당 주제 파일 하나만 읽는다. 끝난 주제 파일(docs/plans/done/)은 이력 조사가 아니면 읽지 않는다.
 ---
 
-# SageQt 개발 계획
+# SageRemy 개발 계획
 
 ## 무엇이 어디에 있는가
 
@@ -142,7 +142,7 @@ MFC → Qt 이관에서 조용히 동작이 바뀌는 지점, 도구 · 환경 �
 | 상황 | 주의 |
 |---|---|
 | SageSDI `.rc` · `.rc2` 읽기 | **UTF-16LE**다. 그냥 grep하면 0건으로 보인다 → `iconv -f UTF-16LE -t UTF-8`로 바꾼 뒤 읽는다 (이 때문에 틀린 사실을 기록했다가 정정한 적이 있다) |
-| SageSDI 소스에서 문자열 복사 | UTF-8 BOM · CRLF 파일이 있다 (`SageDefine.h` 등). SageQt는 BOM 없음 · LF |
+| SageSDI 소스에서 문자열 복사 | UTF-8 BOM · CRLF 파일이 있다 (`SageDefine.h` 등). SageRemy는 BOM 없음 · LF |
 | MSVC 로컬 빌드 | `C:/Program Files/Microsoft Visual Studio/18/Community/VC/Auxiliary/Build/vcvars64.bat`를 부른 뒤 프리셋 사용, `QTDIR=D:/Qt/6.11.2/msvc2022_64` |
 | 배치 파일 작성 | `printf`로 쓰지 않는다 — 경로의 `\18`을 8진수로 해석해 경로가 깨진다. Write 도구로 쓴다 |
 | CI 결과 확인 | 푸시 직후 "최근 실행"을 조회하면 이전 실행을 볼 수 있다 → **커밋 해시로** 실행을 찾는다. job 상태가 실행 상태보다 늦게 반영될 수 있다 → 모든 job이 completed일 때까지 확인한다 |

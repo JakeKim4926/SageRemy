@@ -3,14 +3,14 @@
 > 이 파일은 구현 지시서다. 위에서부터 순서대로 읽고 따른다.
 
 ## 목표
-SageSDI의 번들 폰트가 세 OS의 Qt에서 **어떤 이름으로 잡히는지**, 같은 한글 문자열이 **몇 픽셀로 그려지는지**를 실측한다. 이 수치가 T07(`sageqt-ui`)의 레이아웃 정책 — 고정 픽셀을 쓸지, 폰트에서 치수를 끌어낼지 — 의 근거가 된다.
+SageSDI의 번들 폰트가 세 OS의 Qt에서 **어떤 이름으로 잡히는지**, 같은 한글 문자열이 **몇 픽셀로 그려지는지**를 실측한다. 이 수치가 T07(`sageremy-ui`)의 레이아웃 정책 — 고정 픽셀을 쓸지, 폰트에서 치수를 끌어낼지 — 의 근거가 된다.
 
 ## 시작 전에
 1. 선행 주제: 없음 (T01 완료 — 정적 분석이 걸린 CI 위에서 작업한다)
 2. 스킬 로드: `git-workflow`, `coding-rules`, `coding-design`
    - 읽을 reference: `coding-design/references/cmake-targets.md`, `coding-rules/references/values-and-platform.md`, `coding-rules/references/naming.md`
 3. 결정 — 착수 시 사용자와 확정
-   - 측정 도구 위치: 권장 `tools/font-probe/` (앱이 아닌 측정 도구라 `SageQt/` 소스 루트에 두지 않는다). **`coding-design`의 폴더 구조에 `tools/`가 없으므로 규칙 추가가 필요하다** → 규칙 커밋 분리, `sageqt-plan` 재점검
+   - 측정 도구 위치: 권장 `tools/font-probe/` (앱이 아닌 측정 도구라 `SageRemy/` 소스 루트에 두지 않는다). **`coding-design`의 폴더 구조에 `tools/`가 없으므로 규칙 추가가 필요하다** → 규칙 커밋 분리, `sageremy-plan` 재점검
    - 측정 도구를 평소 빌드에 포함할지: 권장 — CI 측정 job에서만 빌드
    - Gmarket Sans의 배포 라이선스 확인 전까지 저장소에 넣을지 (아래 *함정*)
 4. 재확인할 사실

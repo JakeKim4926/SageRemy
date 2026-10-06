@@ -22,7 +22,7 @@ void SageDbConfigTest::initTestCase()
 {
     QStandardPaths::setTestModeEnabled(true);
     QCoreApplication::setOrganizationName(QStringLiteral("Sage"));
-    QCoreApplication::setApplicationName(QStringLiteral("SageQt"));
+    QCoreApplication::setApplicationName(QStringLiteral("SageRemy"));
 }
 
 void SageDbConfigTest::buildDefaultConfigUsesAppDataFolder()
@@ -33,7 +33,7 @@ void SageDbConfigTest::buildDefaultConfigUsesAppDataFolder()
     QCOMPARE(SageDbConfig::buildDefaultConfig(config, error), true);
 
     const QString dataDirectory = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    QCOMPARE(config.m_databasePath, QDir(dataDirectory).filePath(QStringLiteral("sageqt.db")));
+    QCOMPARE(config.m_databasePath, QDir(dataDirectory).filePath(QStringLiteral("sageremy.db")));
     QVERIFY(error.isEmpty());
 }
 

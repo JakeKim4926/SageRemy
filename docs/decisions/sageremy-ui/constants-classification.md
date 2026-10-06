@@ -2,7 +2,7 @@
 
 원본: `D:/Projects/SageSDI/SageSDI/SageDefine.h` (509줄, `constexpr` 477개). 사용 수 = `SageSDI/` 아래 `*.cpp` · `*.h` 중 `external/`과 `SageDefine.h` 자신을 뺀 파일에서 이름이 단어 단위로 나오는 **파일 수** (Python 정규식 `(?<![A-Za-z0-9_])NAME(?![A-Za-z0-9_])`, 주석 속 등장도 셈). 대상 파일 125개.
 
-이관 여부 확인 대상: SageQt `SageQt/define/SageDefine.h` · `infra/infra/db/SageDbDefine.h` · `infra/infra/auth/SagePasswordHashDefine.h` · `tools/font-probe/SageFontProbeDefine.h`, 그리고 T03 · T05 완료 문서의 "옮기지 않는 것" 결정.
+이관 여부 확인 대상: SageRemy `SageRemy/define/SageDefine.h` · `infra/infra/db/SageDbDefine.h` · `infra/infra/auth/SagePasswordHashDefine.h` · `tools/font-probe/SageFontProbeDefine.h`, 그리고 T03 · T05 완료 문서의 "옮기지 않는 것" 결정.
 
 `SageDesignDefine.h` 행에는 주제 번호를 붙이지 않았다 (T08이 파일을 만든다). 사용 위치 주제는 사용 파일로 알 수 있다.
 
@@ -295,10 +295,10 @@
 | 283 | 291 | `SAGE_WORKFLOW_NONE` | `0` | 업무 | 0 | 옮기지 않음 — 호출 0곳 |  |
 | 284 | 292 | `SAGE_WORKFLOW_SAMPLE` | `1` | 업무 | 3 — SageSampleWorkflowHandler.cpp, SageSidebarPanel.cpp, SageSDIView.cpp | 이관됨 (T03) `SageWorkflowType::Sample` | int → enum class |
 | 285 | 293 | `SAGE_WORKFLOW_DELIVERY` | `2` | 업무 | 1 — SageWorkspacePanel.cpp | 옮기지 않음 — 기타: 핸들러 없는 SageTaechang 잔재 — T03 결정으로 제외 (WorkspacePanel 초기값으로만 쓰임) |  |
-| 286 | 295 | `SAGE_FILTER_CRITERIA_NONE` | `-1` | 업무 | 3 — SageSampleWorkflowHandler.cpp, SageResultTablePanel.cpp, SageWorkspacePanel.h | SageDefine.h (T15) | -1 없음 표시값. SageQt 샘플 핸들러는 filterCriteria() {} 반환이라 T03엔 불필요했음. Qt에선 std::optional 후보 |
+| 286 | 295 | `SAGE_FILTER_CRITERIA_NONE` | `-1` | 업무 | 3 — SageSampleWorkflowHandler.cpp, SageResultTablePanel.cpp, SageWorkspacePanel.h | SageDefine.h (T15) | -1 없음 표시값. SageRemy 샘플 핸들러는 filterCriteria() {} 반환이라 T03엔 불필요했음. Qt에선 std::optional 후보 |
 | 287 | 296 | `SAGE_TASK_LOAD` | `1` | 업무 | 2 — SageWorkflowInputPanel.cpp, SageWorkspacePanel.cpp | 이관됨 (T03) `SageTaskType::Load` | int → enum class |
 | 288 | 297 | `SAGE_TASK_GENERATE` | `2` | 업무 | 2 — SageWorkflowInputPanel.cpp, SageWorkspacePanel.cpp | 이관됨 (T03) `SageTaskType::Generate` | int → enum class |
-| 289 | 299 | `SAGE_UI_APP_TITLE` | `L"SageSDI"` | UI 문자열 | 1 — SageSidebarPanel.cpp | SageDefine.h (T11) | 사이드바 로고 문구 "SageSDI". SageQt에 SAGE_APPLICATION_NAME · SAGE_UI_MAIN_WINDOW_TITLE = "SageQt"가 있음 — 재사용 여부 T11에서 결정 |
+| 289 | 299 | `SAGE_UI_APP_TITLE` | `L"SageSDI"` | UI 문자열 | 1 — SageSidebarPanel.cpp | SageDefine.h (T11) | 사이드바 로고 문구 "SageSDI". SageRemy에 SAGE_APPLICATION_NAME · SAGE_UI_MAIN_WINDOW_TITLE = "SageRemy"가 있음 — 재사용 여부 T11에서 결정 |
 | 290 | 300 | `SAGE_UI_RECEIVABLES_NAME` | `L"미수금 내역서"` | UI 문자열 | 1 — SageHeaderPanel.cpp | SageDefine.h (T12) | "미수금" = SageTaechang 잔재로 보임. 헤더 제목 초기값이고 SetWindowTextW(pszTitle)로 곧 교체됨 (SageHeaderPanel.cpp:30, 54) |
 | 291 | 301 | `SAGE_UI_EMPTY_STATE_HINT` | `L"파일을 선택하여 업무를 시작하세요"` | UI 문자열 | 1 — SageWorkflowInputPanel.cpp | SageDefine.h (T13) |  |
 | 292 | 302 | `SAGE_UI_INPUT_BUTTON` | `L"파일 선택"` | UI 문자열 | 1 — SageWorkflowInputPanel.cpp | SageDefine.h (T13) |  |
@@ -367,7 +367,7 @@
 | 355 | 365 | `SAGE_UI_INPUT_RESET_BTN` | `L"초기화"` | UI 문자열 | 1 — SageWorkflowInputPanel.cpp | SageDefine.h (T13) | SAGE_UI_RESULT_RESET_BTN과 같은 값 "초기화" |
 | 356 | 366 | `SAGE_JSON_KEY_FILES` | `L"files"` | 업무 | 1 — SageWorkflowHistoryPanel.cpp | SageDefine.h (T16) |  |
 | 357 | 367 | `SAGE_JSON_KEY_STATUS` | `L"status"` | 업무 | 1 — SageWorkflowHistoryPanel.cpp | 이관됨 (T03) `SAGE_JSON_KEY_STATUS` | SageSDI 사용처는 HistoryPanel → T16이 재사용 |
-| 358 | 368 | `SAGE_JSON_VALUE_SUCCESS` | `L"success"` | 업무 | 1 — SageWorkflowHistoryPanel.cpp | SageDefine.h (T16) | SageQt SAGE_RESULT_STATUS_SUCCESS · SAGE_JSON_KEY_SUCCESS와 같은 값 "success"(뜻은 파일별 status 값). CompareNoCase로 비교 |
+| 358 | 368 | `SAGE_JSON_VALUE_SUCCESS` | `L"success"` | 업무 | 1 — SageWorkflowHistoryPanel.cpp | SageDefine.h (T16) | SageRemy SAGE_RESULT_STATUS_SUCCESS · SAGE_JSON_KEY_SUCCESS와 같은 값 "success"(뜻은 파일별 status 값). CompareNoCase로 비교 |
 | 359 | 369 | `SAGE_JSON_KEY_FILE_PATH` | `L"filePath"` | 업무 | 2 — SageWorkflowHistoryPanel.cpp, SageWorkspacePanel.cpp | SageDefine.h (T14, T16) |  |
 | 360 | 370 | `SAGE_JSON_KEY_OUTPUT_FOLDER` | `L"outputFolder"` | 업무 | 3 — SageSampleWorkflowHandler.cpp, SageWorkflowHistoryPanel.cpp, SageWorkspacePanel.cpp | 이관됨 (T03) `SAGE_JSON_KEY_OUTPUT_FOLDER` | T14 · T16도 씀 (WorkspacePanel · HistoryPanel) |
 | 361 | 371 | `SAGE_JSON_KEY_MESSAGE` | `L"message"` | 업무 | 2 — SageWorkflowHistoryPanel.cpp, SageWorkspacePanel.cpp | 이관됨 (T03) `SAGE_JSON_KEY_MESSAGE` | T14 · T16도 씀 (WorkspacePanel · HistoryPanel) |
@@ -381,7 +381,7 @@
 | 369 | 379 | `SAGE_UI_SAMPLE_INPUT_DIALOG_TITLE` | `L"샘플 입력 파일 선택"` | UI 문자열 | 1 — SageSampleWorkflowHandler.cpp | 이관됨 (T03) `SAGE_UI_SAMPLE_INPUT_DIALOG_TITLE` |  |
 | 370 | 380 | `SAGE_UI_SAMPLE_COMPLETED` | `L"샘플 업무가 완료되었습니다."` | UI 문자열 | 1 — SageSampleWorkflowHandler.cpp | 이관됨 (T03) `SAGE_UI_SAMPLE_COMPLETED` |  |
 | 371 | 381 | `SAGE_UI_SAMPLE_STATUS_DONE` | `L"완료"` | UI 문자열 | 1 — SageSampleWorkflowHandler.cpp | 이관됨 (T03) `SAGE_UI_SAMPLE_STATUS_DONE` |  |
-| 372 | 382 | `SAGE_REQUEST_SAMPLE_RUN` | `L"mfc-sample-run"` | 업무 | 1 — SageSampleWorkflowHandler.cpp | 이관됨 (T03) `SAGE_REQUEST_SAMPLE_RUN` | 값이 바뀜: SageQt는 "sample-run" (mfc- 접두 제거) |
+| 372 | 382 | `SAGE_REQUEST_SAMPLE_RUN` | `L"mfc-sample-run"` | 업무 | 1 — SageSampleWorkflowHandler.cpp | 이관됨 (T03) `SAGE_REQUEST_SAMPLE_RUN` | 값이 바뀜: SageRemy는 "sample-run" (mfc- 접두 제거) |
 | 373 | 383 | `SAGE_SAMPLE_PAYLOAD_FORMAT` | `L"{\"status\":\"%s\",\"fileName\":\"%s\",\"outputFolder\":\"%s\",\"totalFiles\":1,\"passedFiles\":1,\"failedFiles\":0}"` | 업무 | 1 — SageSampleWorkflowHandler.cpp | 이관됨 (T03) `SAGE_JSON_KEY_FILE_NAME · SAGE_JSON_KEY_TOTAL_FILES · SAGE_JSON_KEY_PASSED_FILES · SAGE_JSON_KEY_FAILED_FILES + SAGE_SAMPLE_TOTAL_FILES/PASSED_FILES/FAILED_FILES` | 원문 여러 줄(383~) 이어 붙인 값 / 형식 문자열 대신 QJsonObject 키 + 숫자 상수로 분해. 숫자 1·1·0이 문자열에 하드코딩돼 있었음 |
 | 374 | 386 | `SAGE_JSON_KEY_INPUT_PATH` | `L"inputPath"` | 업무 | 1 — SageSampleWorkflowHandler.cpp | 이관됨 (T03) `SAGE_JSON_KEY_INPUT_PATH` |  |
 | 375 | 387 | `SAGE_PATH_SEPARATOR` | `L'\\'` | 업무 | 1 — SageSampleWorkflowHandler.cpp | 옮기지 않음 — 기타: L'\\'로 경로 자르기 — 크로스 플랫폼 위반, T03 결정으로 QFileInfo 대체 | 타입 wchar_t |
@@ -405,7 +405,7 @@
 | 393 | 405 | `SAGE_UI_HISTORY_EMPTY_DESC` | `L"문서를 생성하면 여기에 쌓입니다"` | UI 문자열 | 1 — SageWorkflowHistoryPanel.cpp | SageDefine.h (T16) |  |
 | 394 | 406 | `SAGE_UI_HISTORY_FILTER_EMPTY_TITLE` | `L"조건에 맞는 기록이 없습니다"` | UI 문자열 | 1 — SageWorkflowHistoryPanel.cpp | SageDefine.h (T16) |  |
 | 395 | 407 | `SAGE_UI_HISTORY_FILTER_EMPTY_DESC` | `L"다른 항목을 선택해 보세요"` | UI 문자열 | 1 — SageWorkflowHistoryPanel.cpp | SageDefine.h (T16) |  |
-| 396 | 408 | `SAGE_REQUEST_UNKNOWN` | `L"mfc-unknown"` | 업무 | 1 — SageWorkflowController.cpp | SageDefine.h (T14) | 값 `"sageqt-unknown"`으로 바꿈 (T14) |
+| 396 | 408 | `SAGE_REQUEST_UNKNOWN` | `L"mfc-unknown"` | 업무 | 1 — SageWorkflowController.cpp | SageDefine.h (T14) | 값 `"sageremy-unknown"`으로 바꿈 (T14) |
 | 397 | 410 | `ID_SAGE_LOGIN_BTN` | `41021` | 컨트롤 ID | 1 — SageHeaderPanel.cpp | 옮기지 않음 — 컨트롤 ID |  |
 | 398 | 411 | `ID_SAGE_LOGOUT_BTN` | `41022` | 컨트롤 ID | 1 — SageHeaderPanel.cpp | 옮기지 않음 — 컨트롤 ID |  |
 | 399 | 412 | `ID_SAGE_USER_LABEL` | `41023` | 컨트롤 ID | 1 — SageHeaderPanel.cpp | 옮기지 않음 — 컨트롤 ID |  |
@@ -459,7 +459,7 @@
 | 447 | 463 | `SAGE_UI_CHANGE_PW_COMPLETED` | `L"비밀번호가 변경되었습니다."` | UI 문자열 | 1 — SagePasswordChangeDlg.cpp | SageDefine.h (T10) |  |
 | 448 | 465 | `SAGE_UI_INITIAL_ADMIN_PW_FORMAT` | `L"관리자 계정을 새로 만들었습니다.\n\n아이디: %s\n초기 비밀번호: %s\n\n이 비밀번호는 지금 한 번만 표시됩니다. 적어 두고 첫 로그인에서 변경하세요."` | UI 문자열 | 1 — SageSDI.cpp | SageDefine.h (T09) | 원문 여러 줄(465~) 이어 붙인 값 / 두 줄 문자열 이어 붙임. \n 줄바꿈, %s 두 개 → QString::arg. T09 지시서가 명시 |
 | 449 | 468 | `SAGE_UI_MUST_CHANGE_PW_REQUIRED` | `L"초기 비밀번호를 변경해야 로그인할 수 있습니다."` | UI 문자열 | 1 — SageLoginDlg.cpp | SageDefine.h (T10) | T10 지시서가 명시 |
-| 450 | 469 | `SAGE_UI_INITIAL_PW_GENERATE_FAILED` | `L"초기 비밀번호를 생성할 수 없습니다."` | UI 문자열 | 1 — SqlInitializer.cpp | 옮기지 않음 — 기타: BCryptGenRandom 실패 메시지 — SageQt(T05)는 QRandomGenerator::system()이라 실패 경로 없음 |  |
+| 450 | 469 | `SAGE_UI_INITIAL_PW_GENERATE_FAILED` | `L"초기 비밀번호를 생성할 수 없습니다."` | UI 문자열 | 1 — SqlInitializer.cpp | 옮기지 않음 — 기타: BCryptGenRandom 실패 메시지 — SageRemy(T05)는 QRandomGenerator::system()이라 실패 경로 없음 |  |
 | 451 | 470 | `SAGE_UI_MUST_CHANGE_PW_CANCELED` | `L"비밀번호를 변경하지 않아 로그인을 취소했습니다."` | UI 문자열 | 1 — SageLoginDlg.cpp | SageDefine.h (T10) | T10 지시서가 명시 |
 | 452 | 472 | `SAGE_DEFAULT_ADMIN_ID` | `L"admin"` | 업무 | 2 — SageSDI.cpp, SqlInitializer.cpp | 이관됨 (T05) `SAGE_DEFAULT_ADMIN_ID` | SageSDI는 SageSDI.cpp(안내 표시)에서도 씀 → T09가 재사용 |
 | 453 | 473 | `SAGE_INITIAL_PW_LENGTH` | `14` | 업무 | 1 — SqlInitializer.cpp | 이관됨 (T05) `SAGE_INITIAL_PW_LENGTH` |  |
@@ -480,7 +480,7 @@
 | 468 | 491 | `ID_SAGE_WORKSPACE_PANEL` | `41088` | 컨트롤 ID | 1 — SageSDIView.cpp | 옮기지 않음 — 컨트롤 ID |  |
 | 469 | 492 | `ID_STATUS_CARD_OPEN_FOLDER` | `41090` | 컨트롤 ID | 1 — SageStatusCard.cpp | 옮기지 않음 — 컨트롤 ID |  |
 | 470 | 493 | `ID_SAGE_OPEN_OUTPUT_FOLDER` | `41092` | 컨트롤 ID | 1 — SageWorkflowInputPanel.cpp | 옮기지 않음 — 컨트롤 ID |  |
-| 471 | 496 | `SAGE_UI_SIDEBAR_GROUP_SAMPLE` | `L"샘플"` | UI 문자열 | 1 — SageSidebarPanel.cpp | 이관됨 (T03) `SAGE_UI_SAMPLE_CATEGORY` | 같은 값 "샘플"·같은 뜻(사이드바 그룹). SageQt는 핸들러 category로 제공 |
+| 471 | 496 | `SAGE_UI_SIDEBAR_GROUP_SAMPLE` | `L"샘플"` | UI 문자열 | 1 — SageSidebarPanel.cpp | 이관됨 (T03) `SAGE_UI_SAMPLE_CATEGORY` | 같은 값 "샘플"·같은 뜻(사이드바 그룹). SageRemy는 핸들러 category로 제공 |
 | 472 | 497 | `SAGE_UI_SIDEBAR_GROUP_ETC` | `L"기타"` | UI 문자열 | 1 — SageSidebarPanel.cpp | SageDefine.h (T11) |  |
 | 473 | 498 | `SAGE_UI_CHANGE_PW_MENU` | `L"비밀번호 변경"` | UI 문자열 | 1 — SageSidebarPanel.cpp | SageDefine.h (T11) | SAGE_UI_CHANGE_PW_TITLE과 같은 값 "비밀번호 변경" |
 | 474 | 502 | `SAGE_UI_NUMBER_FORMAT` | `L"%I64d"` | UI 문자열 | 1 — SageNumberFormat.cpp | 옮기지 않음 — 기타: SageNumberFormat(FormatPrice 등) 함수 4개 모두 호출 0곳 | "%I64d"는 MSVC 전용 형식 |
@@ -556,15 +556,15 @@
 | `SAGE_TITLE_FONT_FACE` · `SAGE_CONTROL_FONT_FACE` · `SAGE_LOGO_FONT_FACE` | SageDesignDefine.h | 요청 규칙에는 폰트 **크기**만 SageDesignDefine.h로 가게 되어 있고, 폰트 이름은 따로 정해져 있지 않다. 또 GDI식 이름("Pretendard SemiBold")은 Qt에서 패밀리 + 굵기로 바뀐다 (T02). font-probe(`SAGE_FONT_PROBE_LEGACY_FACES` · `FAMILY_*`)에 같은 값이 있지만 측정 도구 전용이라 "이관됨"으로 보지 않았다 |
 | 폰트 크기 7개 (`SAGE_*_FONT_POINT_SIZE`) | SageDesignDefine.h | font-probe `SAGE_FONT_PROBE_ROLES`에 같은 값이 있지만 측정 도구 전용이라 "이관됨"으로 보지 않았다 |
 | `SAGE_UI_LOGIN_EMPTY_PW` | 이관됨 (T05) `SAGE_UI_PW_EMPTY` | 값("비밀번호를 입력하세요.")과 뜻(빈 비밀번호)은 같다. 다만 SageSDI 사용처는 로그인 창(T10)이고, T10 지시서는 옛 이름으로 적혀 있다. T10이 `SAGE_UI_PW_EMPTY`를 그대로 쓸지 확인해야 한다 |
-| `SAGE_UI_SIDEBAR_GROUP_SAMPLE` | 이관됨 (T03) `SAGE_UI_SAMPLE_CATEGORY` | 값 "샘플"과 쓰임(사이드바 그룹 이름)이 같다. 다만 SageQt에서는 핸들러가 category로 주는 값이고, SageSDI는 사이드바가 직접 가지고 있었다. T11 지시서는 옛 이름으로 적혀 있다 |
+| `SAGE_UI_SIDEBAR_GROUP_SAMPLE` | 이관됨 (T03) `SAGE_UI_SAMPLE_CATEGORY` | 값 "샘플"과 쓰임(사이드바 그룹 이름)이 같다. 다만 SageRemy에서는 핸들러가 category로 주는 값이고, SageSDI는 사이드바가 직접 가지고 있었다. T11 지시서는 옛 이름으로 적혀 있다 |
 | `SAGE_MUST_CHANGE_PW_NONE` · `_REQUIRED` | 이관됨 (T05) `m_isPasswordChangeRequired` | 이름이 같은 상수는 없다. `SageUserDto`의 bool 필드로 바뀐 것을 같은 개념으로 보았다 |
 | `SAGE_SAMPLE_PAYLOAD_FORMAT` | 이관됨 (T03) | 형식 문자열은 없어지고, JSON 키 상수와 `SAGE_SAMPLE_*_FILES` 숫자 상수로 나뉘어 옮겨졌다 |
-| `SAGE_UI_APP_TITLE` ("SageSDI") | SageDefine.h (T11) | SageQt에 `SAGE_APPLICATION_NAME` · `SAGE_UI_MAIN_WINDOW_TITLE` = "SageQt"가 있다. 사이드바 로고 문구로 이것을 다시 쓸지, 따로 상수를 둘지 T11에서 정한다 |
+| `SAGE_UI_APP_TITLE` ("SageSDI") | SageDefine.h (T11) | SageRemy에 `SAGE_APPLICATION_NAME` · `SAGE_UI_MAIN_WINDOW_TITLE` = "SageRemy"가 있다. 사이드바 로고 문구로 이것을 다시 쓸지, 따로 상수를 둘지 T11에서 정한다 |
 | `SAGE_UI_RECEIVABLES_NAME` · `SAGE_UI_RECEIVABLES_GENERATE_BUTTON` | SageDefine.h (T12) · (T13) | "미수금 내역서"는 SageTaechang에서 남은 것으로 보인다. 둘 다 컨트롤을 만들 때 넣는 초기값이고 곧 `SetWindowTextW`로 바뀐다. Qt에서는 빈 값으로 시작하면 필요 없을 수도 있다 |
 | `SAGE_UI_DROP_PATH_SEPARATOR` ("\r\n") | SageDefine.h (T13) | 드롭된 경로들을 한 문자열로 이었다가 다시 자르는 MFC 방식이다. Qt는 `QMimeData::urls()`로 목록을 받으므로 필요 없을 수 있다 |
 | `SAGE_UI_EXCEL_DEFAULT_EXT` | 옮기지 않음 — 기타 | 열기 대화상자의 기본 확장자 인자다. Qt 열기 대화상자에서는 쓸 곳이 없다고 **판단**했다 (측정한 것 아님) |
 | `SAGE_UI_EXCEL_FILTER` | 옮기지 않음 — 기타 | 요청에 적힌 예시(MFC 필터 형식)를 따랐다. 필터 문구 자체는 T13에서 Qt 형식으로 다시 필요하다 |
-| `SAGE_UI_INITIAL_PW_GENERATE_FAILED` | 옮기지 않음 — 기타 | `BCryptGenRandom`이 실패할 때만 쓰인다. SageQt T05의 `generateInitialPassword`에는 실패하는 경로가 없어서 옮기지 않은 것으로 보았다. 옮기지 않는다는 결정 기록은 T05 문서에 없다 |
+| `SAGE_UI_INITIAL_PW_GENERATE_FAILED` | 옮기지 않음 — 기타 | `BCryptGenRandom`이 실패할 때만 쓰인다. SageRemy T05의 `generateInitialPassword`에는 실패하는 경로가 없어서 옮기지 않은 것으로 보았다. 옮기지 않는다는 결정 기록은 T05 문서에 없다 |
 | `SAGE_LIST_CHECK_IMAGE_WIDTH` (20) | 옮기지 않음 — 기타 | CImageList의 이미지 폭이다. 다만 체크 열의 실제 폭 역할도 하므로, T15 delegate가 같은 폭을 쓰려면 디자인 값으로 다시 필요할 수 있다 |
 | `SAGE_LIST_BOX_ROW_HEIGHT` · `SAGE_LIST_BOX_TEXT_PAD_X` · `SAGE_COMBO_FIT_MAX_PASS` | 옮기지 않음 — 기타 | 사용 수는 1이지만, 그것을 쓰는 클래스 `CSageListBox` · `CSageComboBox`를 include하거나 쓰는 곳이 0곳이다 (grep으로 확인). 규칙에 있는 "호출 0곳"(사용 수 0)과는 다른 경우다 |
 | `SAGE_PROCESS_TIMEOUT_MS` | 옮기지 않음 — 기타 | 사용 수는 1이지만, 쓰는 곳이 `RunProcessAndWait` 한 곳이고 이 함수는 호출 0곳이다 (MIGRATION_PLAN 죽은 코드 목록) |
@@ -573,7 +573,7 @@
 | `SAGE_RESULT_FIELD_WIDTH` · `_STATUS_WIDTH` · `_REASON_WIDTH` · `_MIN_VALUE_WIDTH`, `SAGE_HISTORY_*_WIDTH` 5개 | SageDesignDefine.h | 픽셀 열 폭 분배(`DistributeColumnWidths`)에 쓰이는 값이다. T03에서 이 함수를 옮기지 않고 `QHeaderView`로 바꾸기로 했으므로, T15 · T16에서 픽셀 폭이 여전히 필요한지 확인해야 한다 |
 | `SAGE_BUTTON_VERT_ADJUST` · `SAGE_BUTTON_TEXT_TOP_OFFSET` · `SAGE_EDIT_TEXT_TOP_PAD` · `SAGE_EDIT_TEXT_LEFT_PAD` | SageDesignDefine.h | GDI · `EM_SETRECT`에 맞춘 보정값이다. Qt에서도 필요한지는 화면에서 재 봐야 안다 |
 | `SAGE_RESULT_CRITERIA_DROP_ROWS` | SageDefine.h (T15), 종류 업무 | 드롭다운에 보이는 행 **개수**라서 픽셀 값이 아니다. 그래서 디자인 값이 아니라 업무 값으로 분류했다 |
-| `SAGE_JSON_VALUE_SUCCESS` ("success") | SageDefine.h (T16) | SageQt의 `SAGE_RESULT_STATUS_SUCCESS` · `SAGE_JSON_KEY_SUCCESS`와 값은 같다. 하지만 뜻(파일별 status 값)이 달라서 "이관됨"으로 보지 않았다 |
+| `SAGE_JSON_VALUE_SUCCESS` ("success") | SageDefine.h (T16) | SageRemy의 `SAGE_RESULT_STATUS_SUCCESS` · `SAGE_JSON_KEY_SUCCESS`와 값은 같다. 하지만 뜻(파일별 status 값)이 달라서 "이관됨"으로 보지 않았다 |
 | `SAGE_SIDEBAR_ACTION_NONE` · `_CHANGE_PASSWORD` | SageDefine.h (T11) | Win32 트리 항목 데이터(`DWORD_PTR`)다. Qt에서는 enum class와 item data role로 바꿀 후보다 |
 | `SAGE_UI_ROW_NUM_FORMAT` · `SAGE_UI_ROW_NUM_SEPARATOR` | SageDefine.h (T15, T14) | 이름은 `SAGE_UI_`로 시작하지만 화면 문자열이 아니다. 체크한 행 번호를 `rowNums` payload로 만드는 데 쓰여서 종류를 업무로 적었다 |
 | `SAGE_UI_EXPLORER_*` 3개 | 옮기지 않음 — 기타 | 이름은 `SAGE_UI_`지만 화면 문자열이 아니고 Windows 전용이다 (`ShellExecuteW` · `explorer.exe /select`). "폴더 열기"를 OS마다 어떻게 할지는 T14에서 정한다 |

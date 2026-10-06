@@ -1,6 +1,6 @@
 # SageStyle 재정의 범위
 
-`sageqt-ui`의 상세 규격이다. `SageStyle`(Fusion 기반 `QProxyStyle`) · `QPalette` · 앱 폰트를 만들거나 고칠 때 읽는다. 구조 규칙은 `coding-design/references/style.md`, 값은 `design-values.md`. 여기서는 값을 상수 이름으로만 가리킨다.
+`sageremy-ui`의 상세 규격이다. `SageStyle`(Fusion 기반 `QProxyStyle`) · `QPalette` · 앱 폰트를 만들거나 고칠 때 읽는다. 구조 규칙은 `coding-design/references/style.md`, 값은 `design-values.md`. 여기서는 값을 상수 이름으로만 가리킨다.
 
 ## 팔레트 역할
 

@@ -474,7 +474,7 @@
 9. **이관 주제**: T15
 10. **주의**:
    - 셀 x 좌표를 패널이 열 폭으로 계산해 넘김 — Qt에서는 `QHeaderView::sectionViewportPosition` · `sectionResized` · 가로 스크롤에 맞춰야 하며, 안 맞추면 스크롤 시 합계가 열과 어긋남
-   - 헤더가 core 헤더(`app/core/workflow/SageWorkflowResultTable.h`)를 include — ui → core 의존(SageQt 계층 규칙과 맞는지 T15에서 확인)
+   - 헤더가 core 헤더(`app/core/workflow/SageWorkflowResultTable.h`)를 include — ui → core 의존(SageRemy 계층 규칙과 맞는지 T15에서 확인)
    - 한 줄, 말줄임 없음
 
 ### 24. SageUiResources
@@ -513,7 +513,7 @@
 8. **변형 후보**: —
 9. **이관 주제**: T08
 10. **주의**:
-   - 화살표 좌표의 숫자(±4, −2, +3)가 상수 없이 박혀 있다 — SageQt 하드코딩 금지 규칙상 디자인 값으로 올려야 함
+   - 화살표 좌표의 숫자(±4, −2, +3)가 상수 없이 박혀 있다 — SageRemy 하드코딩 금지 규칙상 디자인 값으로 올려야 함
    - 체크 상자 disabled 모양이 없음 → Qt에서 비활성 체크 상자 모양을 새로 정해야 함
    - GDI 펜 선은 반픽셀 보정 없이 정수 좌표로 그림 — QPainter 안티에일리어싱을 켜면 선이 번져 보일 수 있음
 

@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE_DIRECTORIES = ("SageQt/", "tests/")
+SOURCE_DIRECTORIES = ("SageRemy/", "tests/")
 SOURCE_PATTERNS = ("*.cpp", "*.h")
 BACKSLASH_PAIR = "\\" * 2
 HANDOFF_NEW = re.compile(

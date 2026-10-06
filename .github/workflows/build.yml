@@ -82,25 +82,25 @@ jobs:
       - name: Check app metadata
         shell: bash
         run: |
-          expected=$(sed -nE 's/^project\(SageQt VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)
-          dir=out/build/${{ matrix.preset }}/SageQt
+          expected=$(sed -nE 's/^project\(SageRemy VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)
+          dir=out/build/${{ matrix.preset }}/SageRemy
           case "$RUNNER_OS" in
             Windows)
-              actual=$(pwsh -NoProfile -Command "(Get-Item '$dir/SageQt.exe').VersionInfo.ProductVersion" | tr -d '\r')
+              actual=$(pwsh -NoProfile -Command "(Get-Item '$dir/SageRemy.exe').VersionInfo.ProductVersion" | tr -d '\r')
               licenses=$dir/licenses
               ;;
             macOS)
-              plist=$dir/SageQt.app/Contents/Info.plist
+              plist=$dir/SageRemy.app/Contents/Info.plist
               actual=$(plutil -extract CFBundleShortVersionString raw "$plist")
               echo "bundle identifier: $(plutil -extract CFBundleIdentifier raw "$plist")"
-              test "$(plutil -extract CFBundleIdentifier raw "$plist")" = "com.sage.sageqt"
-              licenses=$dir/SageQt.app/Contents/Resources/licenses
-              test "$(plutil -extract CFBundleIconFile raw "$plist")" = "sageqt.icns"
-              test -f "$dir/SageQt.app/Contents/Resources/sageqt.icns"
+              test "$(plutil -extract CFBundleIdentifier raw "$plist")" = "com.sage.sageremy"
+              licenses=$dir/SageRemy.app/Contents/Resources/licenses
+              test "$(plutil -extract CFBundleIconFile raw "$plist")" = "sageremy.icns"
+              test -f "$dir/SageRemy.app/Contents/Resources/sageremy.icns"
               ;;
             Linux)
-              actual=$(sed -n 's/^X-AppVersion=//p' "$dir/SageQt.desktop")
-              grep -qx 'Icon=sageqt' "$dir/SageQt.desktop"
+              actual=$(sed -n 's/^X-AppVersion=//p' "$dir/SageRemy.desktop")
+              grep -qx 'Icon=sageremy' "$dir/SageRemy.desktop"
               licenses=$dir/licenses
               ;;
           esac
@@ -126,10 +126,10 @@ jobs:
         with:
           name: package-${{ matrix.preset }}
           path: |
-            out/package/SageQt-*.zip
-            out/package/SageQt-*.dmg
-            out/package/SageQt-*.tar.gz
-            out/package/SageQt-*.sha256
+            out/package/SageRemy-*.zip
+            out/package/SageRemy-*.dmg
+            out/package/SageRemy-*.tar.gz
+            out/package/SageRemy-*.sha256
           if-no-files-found: error
 
   verify-package:
@@ -174,21 +174,21 @@ jobs:
           launcher=""
           case "$RUNNER_OS" in
             Windows)
-              unzip -q package/SageQt-*.zip -d app
-              exe=$(find app -name SageQt.exe | head -n 1)
-              data_dir="$APPDATA/Sage/SageQt"
+              unzip -q package/SageRemy-*.zip -d app
+              exe=$(find app -name SageRemy.exe | head -n 1)
+              data_dir="$APPDATA/Sage/SageRemy"
               ;;
             macOS)
-              hdiutil attach package/SageQt-*.dmg -mountpoint /Volumes/SageQtPackage -nobrowse -quiet
-              cp -R /Volumes/SageQtPackage/SageQt.app app/
-              hdiutil detach /Volumes/SageQtPackage -quiet
-              exe=app/SageQt.app/Contents/MacOS/SageQt
-              data_dir="$HOME/Library/Application Support/Sage/SageQt"
+              hdiutil attach package/SageRemy-*.dmg -mountpoint /Volumes/SageRemyPackage -nobrowse -quiet
+              cp -R /Volumes/SageRemyPackage/SageRemy.app app/
+              hdiutil detach /Volumes/SageRemyPackage -quiet
+              exe=app/SageRemy.app/Contents/MacOS/SageRemy
+              data_dir="$HOME/Library/Application Support/Sage/SageRemy"
               ;;
             Linux)
-              tar -xzf package/SageQt-*.tar.gz -C app
-              exe=$(find app -path '*/bin/SageQt' -type f | head -n 1)
-              data_dir="$HOME/.local/share/Sage/SageQt"
+              tar -xzf package/SageRemy-*.tar.gz -C app
+              exe=$(find app -path '*/bin/SageRemy' -type f | head -n 1)
+              data_dir="$HOME/.local/share/Sage/SageRemy"
               launcher="xvfb-run -a"
               ;;
           esac
@@ -208,7 +208,7 @@ jobs:
           echo "--- data directory"
           ls -la "$data_dir" || true
           test "$alive" = 1
-          test -f "$data_dir/sageqt.db"
+          test -f "$data_dir/sageremy.db"
 
   static-analysis:
     name: static-analysis

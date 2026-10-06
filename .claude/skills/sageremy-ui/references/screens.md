@@ -1,6 +1,6 @@
 # 화면별 규격
 
-`sageqt-ui`의 상세 규격이다. 화면 · 다이얼로그를 만들 때 읽는다. 값은 `design-values.md`의 상수 이름으로 가리킨다 — "쓰는 방식"(고정 · 최소값 · 표 열 최소 폭 · 최대값)도 그 파일에 있다. 패널 구성은 `coding-design/references/ui-composition.md`.
+`sageremy-ui`의 상세 규격이다. 화면 · 다이얼로그를 만들 때 읽는다. 값은 `design-values.md`의 상수 이름으로 가리킨다 — "쓰는 방식"(고정 · 최소값 · 표 열 최소 폭 · 최대값)도 그 파일에 있다. 패널 구성은 `coding-design/references/ui-composition.md`.
 
 ## 메인 창
 
@@ -51,7 +51,7 @@ SageSDI `SageHeaderPanel.cpp` · `SageBadge.cpp` · `SageSDIView.cpp`에서 옮�
 |---|---|
 | 탭 줄 | 높이 `SAGE_TAB_HEIGHT`(아래 1px `SAGE_COLOR_BORDER` 포함), 면 `SAGE_COLOR_PANEL`(`SageSurface` `Panel`), 줄 전체 폭. 탭은 왼쪽 `SAGE_CONTENT_PAD_X`부터 (`SageWorkspacePanel.cpp` `LayoutTabRow` · `OnEraseBkgnd`) |
 | 탭 | `QTabBar` — 그리기는 `style-scope.md`. **모든 탭 같은 폭** = 가장 긴 라벨을 *본문 강조*로 잰 폭 + 좌우 `SAGE_TAB_PAD_X` (SageSDI `TCS_FIXEDWIDTH`, 여백은 사용자 결정 2026-09-28). 선택이 바뀌어도 폭이 흔들리지 않는다 |
-| 인디케이터 | 선택 탭 아래 `SAGE_TAB_INDICATOR_HEIGHT` `SAGE_COLOR_PRIMARY`. SageSDI는 줄 아래선 위에 겹쳐 그리지만, SageQt는 아래선이 별도 위젯이라 인디케이터가 아래선 바로 위에 온다 (1px 차이) |
+| 인디케이터 | 선택 탭 아래 `SAGE_TAB_INDICATOR_HEIGHT` `SAGE_COLOR_PRIMARY`. SageSDI는 줄 아래선 위에 겹쳐 그리지만, SageRemy는 아래선이 별도 위젯이라 인디케이터가 아래선 바로 위에 온다 (1px 차이) |
 | 탭 전환 | 탭 = `QStackedWidget`의 패널 교체 — 입력 · 결과 · 실행 기록 패널 (`ui-composition.md`). 탭 목록은 핸들러의 `tabs()`(보이는 순서 → 의미 종류). 저장된 종류가 핸들러 탭에 없으면 입력 탭 |
 | 업무별 상태 | 업무를 바꿨다 돌아오면 선택 탭 · 입력 경로 · 저장 폴더를 되살린다 (결과 · 필터는 T14 · T15) |
 | 콘텐츠 여백 | `SAGE_CONTENT_PAD_X` · `SAGE_CONTENT_PAD_Y`, 공통 여백 `SAGE_MARGIN`, 행 간격 `SAGE_ROW_GAP` |
@@ -79,7 +79,7 @@ SageSDI `SageWorkflowInputPanel.cpp` · `SageSectionLabel.cpp`에서 옮긴다 (
 | 항목 | 규격 |
 |---|---|
 | 카드 | `SageStatusCard` — 높이 `SAGE_STATUS_CARD_HEIGHT` 고정 |
-| 상태 4개 | 대기 · 처리 중 · 완료 · 실패 — 면 · 테두리 · 점 · 아이콘 · 글자색은 `docs/decisions/sageqt-ui/sagesdi-ui-analysis.md` §4.7과 `design-values.md` *상태 카드* |
+| 상태 4개 | 대기 · 처리 중 · 완료 · 실패 — 면 · 테두리 · 점 · 아이콘 · 글자색은 `docs/decisions/sageremy-ui/sagesdi-ui-analysis.md` §4.7과 `design-values.md` *상태 카드* |
 | 줄 높이 | 제목 `SAGE_STATUS_CARD_TITLE_LINE_HEIGHT` · 상세 `SAGE_STATUS_CARD_DETAIL_LINE_HEIGHT` · 진행 막대 `SAGE_STATUS_CARD_PROGRESS_HEIGHT` |
 | 액션 칸 | 「폴더 열기」 — `SAGE_STATUS_CARD_ACTION_WIDTH`는 최소값. 진행률 `%` 글자 칸 `SAGE_PROGRESS_TEXT_WIDTH`도 최소값 |
 | 저장 경로 | 넘치면 말줄임 (`widgets.md` *경로 말줄임*) |

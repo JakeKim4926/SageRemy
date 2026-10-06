@@ -26,12 +26,12 @@ enum class SageUserRole
     Admin = 1
 };
 
-inline const QString SAGE_APP_ICON_RESOURCE = QStringLiteral(":/icons/sageqt-256.png");
+inline const QString SAGE_APP_ICON_RESOURCE = QStringLiteral(":/icons/sageremy-256.png");
 inline constexpr char SAGE_LOG_CATEGORY_APP[] = "sage.app";
 inline constexpr char SAGE_LOG_CATEGORY_UI[] = "sage.ui";
 
-inline const QString SAGE_UI_MAIN_WINDOW_TITLE = QStringLiteral("SageQt");
-inline const QString SAGE_UI_APP_TITLE = QStringLiteral("SageQt");
+inline const QString SAGE_UI_MAIN_WINDOW_TITLE = QStringLiteral("SageRemy");
+inline const QString SAGE_UI_APP_TITLE = QStringLiteral("SageRemy");
 inline const QString SAGE_UI_SIDEBAR_GROUP_ETC = QStringLiteral("기타");
 inline const QString SAGE_UI_CHANGE_PW_MENU = QStringLiteral("비밀번호 변경");
 inline const QString SAGE_UI_LOGIN_BTN = QStringLiteral("로그인");
@@ -166,7 +166,7 @@ inline const QString SAGE_UI_SAMPLE_INPUT_FILTER = QStringLiteral("모든 파일
 inline const QString SAGE_UI_SAMPLE_COMPLETED = QStringLiteral("샘플 업무가 완료되었습니다.");
 inline const QString SAGE_UI_SAMPLE_STATUS_DONE = QStringLiteral("완료");
 inline const QString SAGE_REQUEST_SAMPLE_RUN = QStringLiteral("sample-run");
-inline const QString SAGE_REQUEST_UNKNOWN = QStringLiteral("sageqt-unknown");
+inline const QString SAGE_REQUEST_UNKNOWN = QStringLiteral("sageremy-unknown");
 inline const QString SAGE_ERROR_CODE_WORKFLOW_EXCEPTION = QStringLiteral("SNX_SAGE_WORKFLOW_001");
 inline const QString SAGE_ERROR_CODE_WORKFLOW_NOT_FOUND = QStringLiteral("SNX_SAGE_WORKFLOW_002");
 inline const QString SAGE_UI_WORKFLOW_EXCEPTION = QStringLiteral("작업 처리 중 예기치 못한 오류가 발생했습니다.");

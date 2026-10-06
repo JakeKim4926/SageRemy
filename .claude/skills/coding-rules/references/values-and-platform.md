@@ -15,7 +15,7 @@ if (selectedCount > 12) { ... }
 constexpr int SAGE_RESULT_PAGE_MAX_ROWS = 12;
 ```
 
-**0 · 1 · 2 · -1도 예외가 아니다** (사용자 결정 2026-10-03). 앱 코드(`SageQt/`)의 모든 숫자 리터럴은 이름 붙은 상수다.
+**0 · 1 · 2 · -1도 예외가 아니다** (사용자 결정 2026-10-03). 앱 코드(`SageRemy/`)의 모든 숫자 리터럴은 이름 붙은 상수다.
 - **같은 뜻은 공통 상수 하나**를 쓴다. 기하 값은 `SageDesignDefine.h`, 나머지는 `SageDefine.h`에 둔다
   - 기하: `SAGE_NO_MARGIN`(여백 · 간격 0), `SAGE_CENTER_DIVISOR`(가운데 맞춤 2), `SAGE_RECT_EDGE_OFFSET`(`QRect`의 `right() + 1` 보정 1)
   - 그 밖: `SAGE_INDEX_NONE`(없음 -1), `SAGE_FIRST_INDEX`(첫 번째 0)
@@ -44,12 +44,12 @@ inline const QString SAGE_UI_FILE_NOT_FOUND = QStringLiteral("파일을 찾을 �
 ### 디자인 값 (색 · 여백 · 폰트 크기)
 위젯·화면 코드에 색 리터럴(`QColor(...)`, `"#RRGGBB"`)과 여백·크기 숫자를 쓰지 않는다.
 디자인 값은 **`ui/style/SageDesignDefine.h` 한 곳**에 둔다. `SageStyle`, delegate, 커스텀 위젯이 모두 이 값을 쓴다.
-세부 목록은 `sageqt-ui/references/design-values.md`에 있다.
+세부 목록은 `sageremy-ui/references/design-values.md`에 있다.
 
 ### 파일 경로 / 폴더명
 ```cpp
 // 금지
-QString dataPath = QStringLiteral("C:/SageQt/data/");
+QString dataPath = QStringLiteral("C:/SageRemy/data/");
 
 // 올바름 — QStandardPaths / QCoreApplication::applicationDirPath / 앱 설정 서비스
 ```
@@ -130,7 +130,7 @@ Qt 대안이 없어 보이면 **작업을 멈추고 승인을 받는다.**
 | 날짜·숫자 표시 형식 | `QLocale` |
 | DB | `QSqlDatabase` / `QSqlQuery` (`QSQLITE`) |
 
-비밀번호 해시는 단순 해시(`QCryptographicHash` 포함)로 만들지 않는다. 방식은 인증 이관 주제(`sageqt-plan`)에서 결정해 이 문서에 반영한다.
+비밀번호 해시는 단순 해시(`QCryptographicHash` 포함)로 만들지 않는다. 방식은 인증 이관 주제(`sageremy-plan`)에서 결정해 이 문서에 반영한다.
 
 ### Qt가 제공하는 기능을 직접 구현하지 않는다
 JSON 파싱, 경로 조작, 날짜·숫자 형식, 인코딩 변환, 해시를 문자열 처리로 직접 만들지 않는다. 위 표의 Qt 클래스를 쓴다.

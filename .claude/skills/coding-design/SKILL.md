@@ -1,7 +1,7 @@
 ---
 name: coding-design
 description: >
-  SageQt(C++20/Qt 6 Widgets/SQLite)에서 무엇을 어디에 만들지 결정할 때 반드시 확인하는 구조 설계 skill.
+  SageRemy(C++20/Qt 6 Widgets/SQLite)에서 무엇을 어디에 만들지 결정할 때 반드시 확인하는 구조 설계 skill.
   파일 배치, 계층 분리, 의존 방향, CMake 타깃, 클래스 분할, 확장점 설계, 화면 구성, 스레드 구조를 다룬다.
   IMPORTANT: Claude가 새 파일이나 새 클래스를 만들거나 구조를 변경하는 모든 경우에 반드시 이 skill을 먼저 호출해야 한다. 사용자가 명시적으로 요청하지 않아도 자동으로 트리거된다.
   트리거 조건: 새 파일 생성, 새 클래스 생성, 파일 이동, 폴더 구조 변경, 계층 분리, 리팩토링, 워크플로 추가, 화면 추가, 클래스 분할, CMakeLists.txt 수정.
@@ -9,7 +9,7 @@ description: >
   CRITICAL: 파일을 생성하기 전에 이 skill로 배치를 먼저 확정한다. 배치가 정해진 뒤 코드를 작성할 때는 coding-rules를 함께 따른다.
 ---
 
-# SageQt 구조 설계 규칙
+# SageRemy 구조 설계 규칙
 
 이 skill은 **무엇을 어디에 만들지**를 다룬다.
 배치가 정해진 뒤 **그 자리에 코드를 어떻게 쓸지**는 `coding-rules`를 따른다.
@@ -48,15 +48,15 @@ description: >
 **CRITICAL: 신규 파일은 반드시 아래 구조에 맞는 위치에 배치한다. 임의 위치에 생성하지 않는다.**
 
 ```
-SageQt/                                 ← 저장소 루트
+SageRemy/                                 ← 저장소 루트
 ├── CMakeLists.txt                      ← 최상위 (project() · 앱 식별 정보 SAGE_* 변수 · 하위 디렉터리 추가 · enable_testing(), T17)
 ├── CMakePresets.json                   ← OS별 세팅 — OS는 코드가 아니라 여기서 갈린다
 ├── CLAUDE.md
 ├── docs/
 │   ├── DEBT_LOG.md
 │   ├── RELEASE_NOTES.md
-│   ├── decisions/                      ← PR_LOG.md, MIGRATION_PLAN.md, sageqt-ui/ (UI 규격 분류표, T07)
-│   ├── plans/done/                     ← 끝난 계획 주제 파일 (이력, sageqt-plan)
+│   ├── decisions/                      ← PR_LOG.md, MIGRATION_PLAN.md, sageremy-ui/ (UI 규격 분류표, T07)
+│   ├── plans/done/                     ← 끝난 계획 주제 파일 (이력, sageremy-plan)
 │   └── screenshots/<주제 ID>/          ← UI 확인 스크린샷 (git-workflow)
 ├── tests/                              ← Qt Test. 소스 계층 구조를 따라간다
 │   ├── app/                            ← 조립 수준 흐름 (실제 DB · 해시 + 창, main.cpp와 같은 조립). 공용 테스트 대역은 tests/ui/의 SageTest*.h, core 인터페이스(ISageWorkflowHandler)의 대역은 tests/core/workflow/의 SageTestWorkflowHandler.h (T14)
@@ -69,7 +69,7 @@ SageQt/                                 ← 저장소 루트
 │   ├── app-icon/                       ← 앱 아이콘 생성 (Python + Pillow → resources/icons)
 │   └── rule-check/                     ← 코딩 규칙 기계 검사 (Python 표준 라이브러리, CI static-analysis)
 │
-└── SageQt/                             ← 소스 루트
+└── SageRemy/                             ← 소스 루트
     ├── CMakeLists.txt                  ← 실행 파일 타깃 + 하위 타깃 추가
     ├── main.cpp                        ← 조립 지점 (모든 계층을 아는 유일한 파일)
     │

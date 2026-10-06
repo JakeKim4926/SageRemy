@@ -7,7 +7,7 @@ SageSDI의 헤더(업무 제목 · 분류 · 로그인 상태 · 로그인/로�
 
 ## 시작 전에
 1. 선행 주제: 없음 (T11 완료 — `SageMainWindow`에 사이드바가 배치됐다. 헤더는 오른쪽 영역 맨 위에 둔다)
-2. 스킬 로드: `sageqt-ui`, `coding-design`, `coding-rules`, `git-workflow`
+2. 스킬 로드: `sageremy-ui`, `coding-design`, `coding-rules`, `git-workflow`
    - 읽을 reference: `coding-design/references/ui-composition.md` · `style.md` (배지 등 변형은 `Q_PROPERTY`), `coding-rules/references/api-shape.md`
 3. 결정 — 없음
 4. 재확인할 사실
@@ -23,13 +23,13 @@ SageSDI의 헤더(업무 제목 · 분류 · 로그인 상태 · 로그인/로�
 **인증 표시** (`UpdateAuthState`)
 - 로그인 안 함: 로그인 버튼만 보임
 - 로그인함: 로그아웃 버튼 · 사용자 라벨(로그인 아이디) · 역할 배지 보임
-- 역할 배지: 관리자면 `SAGE_UI_ROLE_ADMIN`, 아니면 `SAGE_UI_ROLE_USER`. 색은 목록 헤더 배경 · 목록 헤더 테두리 · 주 색 (`SAGE_COLOR_LIST_HEADER` · `SAGE_COLOR_LIST_HEADER_BORDER` · `SAGE_COLOR_PRIMARY`) — 최종은 `sageqt-ui`
+- 역할 배지: 관리자면 `SAGE_UI_ROLE_ADMIN`, 아니면 `SAGE_UI_ROLE_USER`. 색은 목록 헤더 배경 · 목록 헤더 테두리 · 주 색 (`SAGE_COLOR_LIST_HEADER` · `SAGE_COLOR_LIST_HEADER_BORDER` · `SAGE_COLOR_PRIMARY`) — 최종은 `sageremy-ui`
 
 **버튼 동작** (`:152-161`)
 - 로그인 → 로그인 요청 signal. 로그인 창을 열고 수락 시 인증 표시를 갱신하는 연결은 T10
 - 로그아웃 → 세션 로그아웃 → 인증 표시 갱신
 
-**규격** — 높이 56 · 간격 12 · 제목 간격 10 · 분류 폭 80 · 제목 폰트 `SAGE_FONT_TITLE`(14.3pt → 19px SemiBold — 2026-09-28 코드 확인, 이전 기록의 11.3pt는 틀렸다) · 로그인 버튼 폭 68 · 사용자 라벨 폭 150 (`SageDefine.h:153, 164-166, 173, 419-420`) — 최종은 `sageqt-ui`
+**규격** — 높이 56 · 간격 12 · 제목 간격 10 · 분류 폭 80 · 제목 폰트 `SAGE_FONT_TITLE`(14.3pt → 19px SemiBold — 2026-09-28 코드 확인, 이전 기록의 11.3pt는 틀렸다) · 로그인 버튼 폭 68 · 사용자 라벨 폭 150 (`SageDefine.h:153, 164-166, 173, 419-420`) — 최종은 `sageremy-ui`
 
 ## 옮기지 않는 것
 | 대상 | 이유 |

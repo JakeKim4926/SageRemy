@@ -5,8 +5,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-FONT_PATH = REPO_ROOT / 'SageQt' / 'resources' / 'GmarketSansTTFBold.ttf'
-OUTPUT_DIR = REPO_ROOT / 'SageQt' / 'resources' / 'icons'
+FONT_PATH = REPO_ROOT / 'SageRemy' / 'resources' / 'GmarketSansTTFBold.ttf'
+OUTPUT_DIR = REPO_ROOT / 'SageRemy' / 'resources' / 'icons'
 
 DESIGN_SIZE = 1024
 RENDER_SIZE = 4096
@@ -80,10 +80,10 @@ def render_master():
 def main():
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     master = render_master()
-    master.save(OUTPUT_DIR / 'sageqt-1024.png')
-    master.resize((LINUX_SIZE, LINUX_SIZE), Image.LANCZOS).save(OUTPUT_DIR / 'sageqt-256.png')
-    master.save(OUTPUT_DIR / 'sageqt.ico', sizes=ICO_SIZES)
-    master.save(OUTPUT_DIR / 'sageqt.icns', sizes=ICNS_SIZES)
+    master.save(OUTPUT_DIR / 'sageremy-1024.png')
+    master.resize((LINUX_SIZE, LINUX_SIZE), Image.LANCZOS).save(OUTPUT_DIR / 'sageremy-256.png')
+    master.save(OUTPUT_DIR / 'sageremy.ico', sizes=ICO_SIZES)
+    master.save(OUTPUT_DIR / 'sageremy.icns', sizes=ICNS_SIZES)
     print(f'icons written to {OUTPUT_DIR}')
     return 0
 

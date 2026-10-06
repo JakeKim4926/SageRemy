@@ -1,9 +1,9 @@
-# T07 분석 — `sagesdi-ui/SKILL.md` → SageQt 대응
+# T07 분석 — `sagesdi-ui/SKILL.md` → SageRemy 대응
 
 - 원본: `D:/Projects/SageSDI/.claude/skills/sagesdi-ui/SKILL.md` (916줄, 전부 읽음)
-- 판정 기준: SageQt `coding-design/references/style.md` · `ui-composition.md` · `model-view.md`, `coding-rules/references/values-and-platform.md`, `docs/decisions/MIGRATION_PLAN.md` *폰트 · 텍스트 메트릭 (T02)*
+- 판정 기준: SageRemy `coding-design/references/style.md` · `ui-composition.md` · `model-view.md`, `coding-rules/references/values-and-platform.md`, `docs/decisions/MIGRATION_PLAN.md` *폰트 · 텍스트 메트릭 (T02)*
 - 「근거가 삭제된 화면」 판정에 쓴 사실은 SageSDI 현재 코드에서 확인했다 (아래 *0. 현재 SageSDI에 있는 화면*). 스킬 본문 외 값은 모두 「코드 대조」로 표시했다
-- 판정 표기: **유지** / **변경** / **폐기**. 「SageQt 대응」 열의 `SageDesignDefine.h`는 `ui/style/SageDesignDefine.h`
+- 판정 표기: **유지** / **변경** / **폐기**. 「SageRemy 대응」 열의 `SageDesignDefine.h`는 `ui/style/SageDesignDefine.h`
 
 ---
 
@@ -23,15 +23,15 @@
 
 ### 1.1 목적 (8-22)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 10 | ERP형 데스크톱 업무 도구로 설계 | **유지** | 제품 성격은 같다 | 불필요 (방향) |
-| 12-20 | 적용 범위: MFC 화면 구조, 사이드메뉴 · 탭, 문서 생성, PDF/HWP 표지 검수, 결과 테이블 · 상세 로그, 색 · 폰트 · 여백 · 상태, 접근성 | **변경** | 「MFC 화면 구조」→ Qt 화면 구성. PDF/HWP 검수 화면은 SageSDI에 현재 없음(핸들러 0개, MIGRATION_PLAN 23줄) — 범위 문구로만 남음 | `sageqt-ui` 스킬 적용 범위 |
+| 12-20 | 적용 범위: MFC 화면 구조, 사이드메뉴 · 탭, 문서 생성, PDF/HWP 표지 검수, 결과 테이블 · 상세 로그, 색 · 폰트 · 여백 · 상태, 접근성 | **변경** | 「MFC 화면 구조」→ Qt 화면 구성. PDF/HWP 검수 화면은 SageSDI에 현재 없음(핸들러 0개, MIGRATION_PLAN 23줄) — 범위 문구로만 남음 | `sageremy-ui` 스킬 적용 범위 |
 | 22 | 마케팅 · 랜딩 · 장식적 SaaS 대시보드처럼 디자인하지 않는다 | **유지** | 목표 2(디자인 자유도)와 충돌하지 않는 톤 규칙 | 불필요 (방향) |
 
 ### 1.2 핵심 방향 (26-35)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 30 | 업무 탐색이 명확 | **유지** | 플랫폼 무관 | 불필요 |
 | 31 | 파일 선택 → 실행 → 결과 확인 → 저장 흐름이 빠르게 반복 | **유지** | 플랫폼 무관 | 패널 구성(`ui-composition.md`) |
@@ -42,33 +42,33 @@
 
 ### 1.3 제품 사용 흐름 (39-50)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 43-48 | 1 업무 선택 · 2 입력 파일 · 3 출력 폴더/옵션 · 4 미리보기 · 생성 · 검수 · 5 결과 확인 · 6 저장 | **유지** | 업무 흐름 | 패널 구성 |
 | 50 | 흐름을 설명문 없이 구조만으로 드러낸다 | **유지** | | layout |
 
 ### 1.4 기본 레이아웃 (54-77)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 56 | 좌측 고정 사이드바 + 우측 작업 영역 | **유지** | 구조 | layout (`SageMainWindow` 최상위 `QHBoxLayout`) |
 | 58-65 | Top/Header · Sidebar · Workspace Header · Tabs · Task Body · Result Area | **유지** | `ui-composition.md` 화면 클래스 구성과 일치 | 패널: Header · Sidebar · Workspace(+탭) · Input · Result · History |
-| 69-73 | 사이드바 그룹: 업무 그룹(의뢰처/업무 성격) + 기타 > 비밀번호 변경 | **유지** | 비밀번호 변경 화면은 SageSDI에 있음 · SageQt 이관 대상(T10) | 핸들러 등록부가 사이드바 분류 답함 |
+| 69-73 | 사이드바 그룹: 업무 그룹(의뢰처/업무 성격) + 기타 > 비밀번호 변경 | **유지** | 비밀번호 변경 화면은 SageSDI에 있음 · SageRemy 이관 대상(T10) | 핸들러 등록부가 사이드바 분류 답함 |
 | 75 | 베이스에는 `샘플 > 샘플 업무` 하나 | **유지** | 핸들러 1개(샘플) 사실과 일치 | 핸들러 |
 | 77 | 탭은 선택 업무 안 보조 단계, 사이드바 대체 안 함 | **유지** | | QTabBar + QStackedWidget |
 
 ### 1.5 탭 구성 (81-91)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
-| 83 | 탭 구성은 `ISageWorkflowHandler::GetTab`이 답한다 | **변경** | 의도 유지, 이름은 SageQt 핸들러 API로 | 워크플로 핸들러(`core/workflow/`) |
+| 83 | 탭 구성은 `ISageWorkflowHandler::GetTab`이 답한다 | **변경** | 의도 유지, 이름은 SageRemy 핸들러 API로 | 워크플로 핸들러(`core/workflow/`) |
 | 85-87 | 기본: 입력 · 결과 · 실행 기록 | **유지** | | 패널 3개 |
 | 89 | 탭은 선택 업무 안 보조 단계 | **유지** | | |
-| 91 | 탭 전환 시 입력 · 결과 · 상세 · 내보내기 영역 가시성이 함께 바뀜 | **변경** | SageQt는 `setVisible` 행렬 금지, 탭 = 패널 교체 | `QStackedWidget` 현재 패널 교체 (`ui-composition.md` 72-81) |
+| 91 | 탭 전환 시 입력 · 결과 · 상세 · 내보내기 영역 가시성이 함께 바뀜 | **변경** | SageRemy는 `setVisible` 행렬 금지, 탭 = 패널 교체 | `QStackedWidget` 현재 패널 교체 (`ui-composition.md` 72-81) |
 
 ### 1.6 업무 화면 패턴 (95-115)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 97-104 | 문서 생성 화면: 입력 파일 · 저장 위치 · 미리보기 · 생성 실행 · 결과 표 · 상세 | **유지** | 구성 요소 규칙 | 패널 |
 | 106-113 | 검수 화면: 다중 파일 · 파일 목록/경로 · 검수 실행 · 결과 표 · 상세 로그 · CSV 저장 | **유지** | 현재 검수 업무는 없음(핸들러 0) — 향후 업무용 규칙이라 유지 | 패널 |
@@ -78,7 +78,7 @@
 
 #### SURFACE / TEXT (123-151)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 121 | 팔레트는 고정, 설계 판단은 역할 지키기 | **유지** | 목표 3(일관성) | `SageDesignDefine.h` 색 상수 + QPalette 역할 매핑 |
 | 127 | 앱 배경 `#F8F6F1` | **유지** | 색값 | QPalette `Window` 후보 · `SageDesignDefine.h` |
@@ -98,12 +98,12 @@
 | 141 | 인라인 경고 텍스트 `#8A6A32` | **유지** | | 같음 |
 | 142 | 인라인 경고 박스 `#FBF5EE` / `#EBDCC6` | **유지** | | 같음 |
 | 143 | 강조 면(합계 박스 · 필터 pill) `#F7F2EA` | **유지** | | 필 바 · 합계 박스 위젯 |
-| 145-147 | 표 하단 합계 밴드 = `#F2EEE7`(LIST_HEADER), 카드 안 합계 박스 = `#F7F2EA`(ACCENT_SURFACE). 같은 「합계」라도 색이 다름 | **변경** | 규칙 자체는 유지할 가치. 단 근거인 **목업 3-2 카드 안 합계 박스**는 현재 SageSDI 화면에 없음(카드 합계 박스 컨트롤 없음, 표 합계 밴드 `CSageTableTotalBar`만 있음) → **근거가 삭제된 화면**(3-2 쪽). SageQt 기준으로는 「표 합계 밴드 = 헤더 위계」만 현재 필요 | 합계 밴드 위젯이 `SageDesignDefine.h` 값 사용 |
+| 145-147 | 표 하단 합계 밴드 = `#F2EEE7`(LIST_HEADER), 카드 안 합계 박스 = `#F7F2EA`(ACCENT_SURFACE). 같은 「합계」라도 색이 다름 | **변경** | 규칙 자체는 유지할 가치. 단 근거인 **목업 3-2 카드 안 합계 박스**는 현재 SageSDI 화면에 없음(카드 합계 박스 컨트롤 없음, 표 합계 밴드 `CSageTableTotalBar`만 있음) → **근거가 삭제된 화면**(3-2 쪽). SageRemy 기준으로는 「표 합계 밴드 = 헤더 위계」만 현재 필요 | 합계 밴드 위젯이 `SageDesignDefine.h` 값 사용 |
 | 149-151 | 인라인 메시지 글자는 배지 색보다 어둡게. `ERROR #B85C4A` · `WARNING #B88746`는 아이콘 · 에디트 테두리에만, 12px 글자엔 어두운 짝 | **변경** | 의도 유지. 「12px」은 캡션 크기 — T02에 따라 픽셀 크기 지정으로 옮김 | 인라인 메시지 위젯 · SageStyle(에디트 오류 테두리) |
 
 #### ACCENT (153-161)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 157 | 주요 액션 카멜 `#9A6B3F` | **유지** | | SageStyle 버튼 Primary · QPalette `Accent`(Qt 6.6+) 후보 |
 | 158 | 카멜 press `#76502A` | **유지** | | SageStyle (`State_Sunken`) |
@@ -113,7 +113,7 @@
 
 #### 사용량 규칙 (163-194)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 165 | 갈색은 강조에만, 넓은 면 채우지 않음 | **유지** | | 불필요 (설계 규칙) |
 | 167-171 | 채워진 카멜/브라운 면은 셋뿐: Primary 버튼(카드마다 1개), 사이드바 선택(`#3A3129` + 좌측 3px 카멜 바), 표 선택 행 | **변경** | 셋 목록은 유지. 「카드마다 1개」의 근거는 삭제된 화면(목업 3-6, 594줄) — 1.12 *버튼 위계 배분* 참조 | variant 규칙 · delegate |
@@ -127,7 +127,7 @@
 
 ### 1.8 폰트 (198-237)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 200 | 본문 서체 Pretendard, Gmarket Sans는 로고만 | **유지** | | 앱 폰트(main.cpp 1회) + 로고 위젯 |
 | 202-203 | Gmarket Sans는 숫자 폭 불균일 → 본문에서 제외 | **유지** | | |
@@ -138,7 +138,7 @@
 
 #### 타입 스케일 (216-237)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 220 | 화면 제목 19px / Bold, `CreatePointFont` `143`, `SAGE_TITLE_FONT_POINT_SIZE` | **변경** | 위계 · px 값 유지, 포인트 지정은 macOS에서 약 25% 작아짐(T02) → 픽셀 지정 | `SageDesignDefine.h` 픽셀 크기 + `QFont::setPixelSize` |
 | 221 | 섹션 제목 15px / Bold, `113`, `SAGE_HEADER_FONT_POINT_SIZE` | **변경** | 같음 | 같음 |
@@ -147,23 +147,23 @@
 | 224 | 캡션 · 인라인 메시지 12px, `90`, `SAGE_CAPTION_FONT_POINT_SIZE` (D5a 도입) | **변경** | 같음 | 캡션 폰트 |
 | 225 | 요약 수치 17px / SemiBold, `128`, 미도입 — D5c | **변경** | 「미도입」 상태가 현재도 맞는지 **확인 못함**(SummaryBar는 D5c 구현됨, 526줄) | 같음 |
 | 227-229 | 이 값은 목업(18/14/13/12/11px)보다 한 단계 큼 — 의도된 이탈(기존 앱 14.7px 대비, `DESIGN_PLAN` R1). 목업 px를 그대로 상수로 옮기지 않음 | **유지** | 결정 이력으로 유효 | `SageDesignDefine.h` 값은 이 표 기준 |
-| 231 | 본문 · 컨트롤 폰트가 같은 값(`105`)이지만 상수 둘 | **변경** | SageQt는 앱 폰트 1개를 main.cpp에서 적용 — 둘로 나눌지 결정 필요(7장) | 앱 폰트 |
+| 231 | 본문 · 컨트롤 폰트가 같은 값(`105`)이지만 상수 둘 | **변경** | SageRemy는 앱 폰트 1개를 main.cpp에서 적용 — 둘로 나눌지 결정 필요(7장) | 앱 폰트 |
 | 233 | 표 셀 · 캡션은 본문과 분리된 폰트 | **유지** | 역할 분리 | 역할별 폰트 상수 |
 | 235 | 과도한 대형 타이포 금지 | **유지** | | |
 
 ### 1.9 버튼과 상태 (239-261)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 241-247 | 버튼명은 업무 행동: 미리보기 · 실행 · 저장 · CSV 저장 · 설정 저장 | **유지** | | `SageDefine.h` `SAGE_UI_` 문자열 |
-| 249 | 실행 버튼 라벨은 `ISageWorkflowHandler::GetActionButtonLabel` | **변경** | 이름만 SageQt 핸들러 API로 | 핸들러 |
+| 249 | 실행 버튼 라벨은 `ISageWorkflowHandler::GetActionButtonLabel` | **변경** | 이름만 SageRemy 핸들러 API로 | 핸들러 |
 | 251 | 필수 입력 없으면 실행 버튼 비활성 | **유지** | | `setEnabled` (패널) |
 | 253 | 처리 중엔 관련 업무 컨트롤만 비활성, 화면 맥락 유지 | **유지** | | 패널이 컨트롤러 signal 받아 처리 |
 | 255-261 | 상태는 색만으로 표현 금지, 텍스트 동반: 성공 · 주의 · 실패 · 처리 중 · 대기 중 | **유지** | 접근성 | 문자열 상수 + 배지/상태 카드 |
 
 ### 1.10 결과 테이블 (265-377)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 267 | 결과 테이블이 주요 출력 영역 | **유지** | | layout stretch |
 | 269-274 | 문서 생성 기본 컬럼: 항목 · 값 · 상태 · 사유 | **유지** | | 핸들러 결과 컬럼 정의 |
@@ -173,7 +173,7 @@
 
 #### 표 렌더링 규격 (288-326)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 290 | `CSageListCtrl` 쓰는 모든 표가 규격 공유 | **변경** | 공유 대상이 model/view + 공용 delegate | `QTableView` + `Sage*Delegate` + SageStyle |
 | 294 | 행 높이 34 고정, `CListCtrl`은 못 정하므로 1×34 더미 이미지리스트 | **변경** | 34는 유지, 더미 이미지리스트 트릭은 폐기. 단 13px 텍스트를 34 고정 박스에 넣는 것이므로 텍스트 높이 의존(5장) | `QHeaderView::setDefaultSectionSize` (vertical, `Fixed`) + `SageDesignDefine.h` |
@@ -193,13 +193,13 @@
 | 308 | 행 상태 색 `SetRowStyle(nState, ...)` — 행 배경 · 배지 색, 교대 행보다 우선 | **변경** | | model `BackgroundRole` / 상태 role + delegate |
 | 310-312 | 행 높이 화면마다 다르게 안 함. 목업 3-5(실행 기록)는 40, 3-1은 34 → 34. 규격이 목업을 이김. 셀 2줄이 필요하면 열로 뺌(실패 사유 → 「사유」 열, D7-5) | **유지** | 실행 기록 · 결과 표 둘 다 현재 있음. D7-5는 결과 열 추가 결정 — 근거 화면 존재 | vertical header 고정 크기 |
 | 314-315 | 컨트롤은 행 상태 의미를 모름. `SetItemData`에 상태 번호, 번호에 색 등록, 판정은 화면 | **변경** | 원칙 유지, 수단 변경 | model 커스텀 role(상태 번호) + delegate의 번호→색 표 |
-| 317-320 | 컬럼 폭 배분은 `SageWorkflowResultTable::DistributeColumnWidths`(core) 하나. 고정 열은 정의 폭, stretch 열은 정의 폭 비율. 2026-08-07까지 버그(D7-5) | **변경** | SageQt `model-view.md`: core 열 정의에 픽셀 금지, 열 폭은 `QHeaderView` 모드. **비율 stretch**(stretch 열 둘 이상일 때 정의 폭 비율)는 `QHeaderView::Stretch`가 균등 분배라 그대로 안 됨 — 결정 필요(7장) | `QHeaderView` (`Stretch` · `ResizeToContents` · `Fixed`) |
+| 317-320 | 컬럼 폭 배분은 `SageWorkflowResultTable::DistributeColumnWidths`(core) 하나. 고정 열은 정의 폭, stretch 열은 정의 폭 비율. 2026-08-07까지 버그(D7-5) | **변경** | SageRemy `model-view.md`: core 열 정의에 픽셀 금지, 열 폭은 `QHeaderView` 모드. **비율 stretch**(stretch 열 둘 이상일 때 정의 폭 비율)는 `QHeaderView::Stretch`가 균등 분배라 그대로 안 됨 — 결정 필요(7장) | `QHeaderView` (`Stretch` · `ResizeToContents` · `Fixed`) |
 | 322-323 | `LVS_EX_GRIDLINES` 쓰지 않음 (가로·세로 묶음) | **폐기** | Win32 전용 | `setShowGrid(false)` (1.10 295줄 행) |
 | 325-326 | 빈 격자 채우지 않음, 데이터 없으면 `CSageEmptyState` | **변경** | | 빈 상태 커스텀 위젯 + `QStackedWidget`(표 ↔ 빈 상태) |
 
 #### 정렬 — 목업에서 의도적으로 벗어난 지점 (328-345)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 330-331 | 헤더 · 셀 전부 가운데. 목업(숫자 우측 · 텍스트 좌측) 안 따름(사용자 결정) | **유지** | 사용자 결정 | `TextAlignmentRole` · 헤더 정렬 |
 | 335 | 헤더: `CSageHeaderCtrl::OnPaint`가 `HDF_*` 무시, 항상 `DT_CENTER` | **변경** | | SageStyle / `setDefaultAlignment` |
@@ -211,7 +211,7 @@
 
 #### 반복 값을 축약하지 않는다 (347-372)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 349-351 | 연속 같은 값도 그대로. 행 표시가 앞 행에 의존하면 안 됨 | **유지** | proxy 필터 · 정렬과 맞는 원칙 | model / proxy |
 | 353-355 | 축약 비용: 필터 · 정렬 · 복사 | **유지** | `QSortFilterProxyModel` 구조에서 더 강하게 성립 | |
@@ -222,14 +222,14 @@
 
 #### 결과 요약 (374-377)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 376 | 표 상단 `CSageSummaryBar`로 결과를 수치로 먼저(총 건수 · 합계 · 예외 건수) | **변경** | 의도 유지, 커스텀 위젯(Qt에 없음) | 요약 바 커스텀 위젯 |
 | 377 | 하단 상태바는 진행 · 경로 전용, 「완료」 한 단어로 결과 알리지 않음 | **유지** | | `QStatusBar` |
 
 ### 1.11 접근성 (381-412)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 383 | 텍스트 · 배경 대비 충분 | **유지** | | QPalette |
 | 385-392 | 키보드 순서: 사이드바 → 탭 → 입력 파일 → 실행 → 결과 표 → 상세 | **변경** | 의도 유지. 패널 단위라 창 전체 순서는 `setTabOrder`를 패널 간에 걸 수 없음(다른 부모) — 레이아웃 순서/`setTabOrder` 조합 결정 필요 | layout 추가 순서 + `QWidget::setTabOrder` (확인 못함: 패널 경계 처리) |
@@ -237,23 +237,23 @@
 
 #### 아이콘 (396-412)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 400 | 아이콘 세트 규격 16px · 선 굵기 1.5px, 버튼 32×32 정사각 | **변경** | **776-777줄(「세트 전체 2px」)과 모순** — 7장. 32×32는 1.14와 같음 | `SageDesignDefine.h` + 아이콘 그리기 조각(`ui/style/`) |
 | 401 | 툴팁 필수 | **유지** | | `setToolTip` |
-| 402 | 세트에 정의된 것만, `SageButtonIcon` 값이 곧 세트 | **변경** | SageQt enum으로 | `Q_ENUM` 아이콘 enum (`Q_PROPERTY` 후보) |
-| 404-408 | 이력: 6종 → D7-6이 목업 3-6 `↑ ↓` 넣어 8종(`MOVE_UP` · `MOVE_DOWN`), 실제는 `CALCULATE` · `CLOSE` 있고 「더보기」 없음 | **폐기** | **근거가 삭제된 화면**(목업 3-6 데이터 관리, D7-6). 코드 대조: 현재 enum은 `NONE · SEARCH · RESET · ADD · CLOSE · MOVE_UP · MOVE_DOWN`, 화면 사용은 SEARCH·RESET·CLOSE 쪽만(ADD · MOVE_* 사용처 0 — grep). 규칙(「헤더를 가리킨다」 · 「목업에 있는지 먼저 확인」)은 유지할 가치 있음 → SageQt에서는 **실제 쓰는 아이콘만** 옮김 | `Q_ENUM` 아이콘 목록 |
+| 402 | 세트에 정의된 것만, `SageButtonIcon` 값이 곧 세트 | **변경** | SageRemy enum으로 | `Q_ENUM` 아이콘 enum (`Q_PROPERTY` 후보) |
+| 404-408 | 이력: 6종 → D7-6이 목업 3-6 `↑ ↓` 넣어 8종(`MOVE_UP` · `MOVE_DOWN`), 실제는 `CALCULATE` · `CLOSE` 있고 「더보기」 없음 | **폐기** | **근거가 삭제된 화면**(목업 3-6 데이터 관리, D7-6). 코드 대조: 현재 enum은 `NONE · SEARCH · RESET · ADD · CLOSE · MOVE_UP · MOVE_DOWN`, 화면 사용은 SEARCH·RESET·CLOSE 쪽만(ADD · MOVE_* 사용처 0 — grep). 규칙(「헤더를 가리킨다」 · 「목업에 있는지 먼저 확인」)은 유지할 가치 있음 → SageRemy에서는 **실제 쓰는 아이콘만** 옮김 | `Q_ENUM` 아이콘 목록 |
 | 410-412 | 유니코드 글리프를 아이콘으로 안 씀(`↺` · `…`), 드로잉 또는 리소스 | **유지** | T02 결과(서체별 차이)와도 일치 | 그리기 조각 또는 `QIcon`(SVG 리소스) — 방식 결정 필요 |
 
 ### 1.12 MFC 공통 컨트롤 규격 (416-643)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
-| 418-419 | 기본 컨트롤을 화면마다 스타일링하지 않음, `app/ui/drawing/` 공통 컨트롤로 감쌈 | **변경** | SageQt는 **기본 위젯 서브클래싱 금지** — 모양은 SageStyle. 감싸는 건 Qt에 없는 요소만 | SageStyle + (없는 것만) 커스텀 위젯 |
+| 418-419 | 기본 컨트롤을 화면마다 스타일링하지 않음, `app/ui/drawing/` 공통 컨트롤로 감쌈 | **변경** | SageRemy는 **기본 위젯 서브클래싱 금지** — 모양은 SageStyle. 감싸는 건 Qt에 없는 요소만 | SageStyle + (없는 것만) 커스텀 위젯 |
 | 423-432 | 새 화면은 선언 · 생성 · 변형 지정뿐, 그리기 코드 화면에 없음 (`CSageButton` + `SetVariant(SAGE_BUTTON_PRIMARY)`) | **변경** | 의도 = `style.md` 5-8줄. 수단: `QPushButton` + variant `Q_PROPERTY` | `Q_PROPERTY` variant (SageStyle이 읽음) |
 | 436-441 | 메시지 리플렉션으로 컨트롤이 자기 그리기, 부모 `OnDrawItem`/`OnCtlColor`에 분기 없음 | **변경** | 원칙 유지 (화면 클래스에 `paintEvent`/`setPalette` 금지) | SageStyle |
 | 443-444 | `CSageFilterComboBox`가 `CBS_OWNERDRAWFIXED` + `DrawItem` | **폐기** | MFC 구현 예시. 게다가 코드 대조상 이 컨트롤 화면 사용처 0 | 불필요 |
-| 446-458 | 금지: 부모가 ID 나열로 스타일 분기 / 올바름: `CSageButton : CButton` + `SetVariant` + `DrawItem` | **변경** | 금지 쪽 유지. 「올바름」 예시는 SageQt에서 **위반**(QPushButton 서브클래싱) | `QPushButton` + variant `Q_PROPERTY`는 어디에? — 7장(기본 위젯에 property를 붙이는 방식) |
+| 446-458 | 금지: 부모가 ID 나열로 스타일 분기 / 올바름: `CSageButton : CButton` + `SetVariant` + `DrawItem` | **변경** | 금지 쪽 유지. 「올바름」 예시는 SageRemy에서 **위반**(QPushButton 서브클래싱) | `QPushButton` + variant `Q_PROPERTY`는 어디에? — 7장(기본 위젯에 property를 붙이는 방식) |
 | 460-461 | 상태는 `itemState`(`ODS_SELECTED`/`ODS_DISABLED`), `CDC::FromHandle` | **폐기** | MFC/GDI 전용 | SageStyle은 `QStyleOption::state` |
 | 465-478 | 컨트롤은 도메인 개념 모름, 렌더링 속성만(`SetHighlightColumns(5, 3)`), 업무 판단은 View/핸들러 | **유지** | 원칙 그대로 | delegate · 위젯 속성 / 핸들러 |
 | 482-488 | 세 계층: View/Panel → CSage* 컨트롤 → SageUiStyle | **변경** | = `style.md` 11-15줄 계층 (Panel → Sage* 위젯/Delegate → SageStyle + 디자인 값) | SageStyle |
@@ -263,7 +263,7 @@
 
 #### 공통 컨트롤 목록 (513-536)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 517 | `CSageHeaderCtrl` 헤더 배경 · 구분선 · 정렬 (`OnPaint`) | **변경** | Qt에 있음 → 서브클래싱 금지 | SageStyle (`QHeaderView`) |
 | 518 | `CSageTabCtrl` 탭 배경 · 선택 인디케이터 | **변경** | 같음 | SageStyle (`QTabBar`, `CE_TabBarTabShape`) |
@@ -283,20 +283,20 @@
 | 532 | `CSageInlineError` 인라인 오류 · 경고 1줄, 값이 비면 숨김 | **변경** | 숨기면 자리 이동 — 743줄(「자리 항상 비워 둠」)과 조율 필요 | `QLabel` + variant(오류/경고) — `QSizePolicy::setRetainSizeWhenHidden` |
 | 533 | `CSageSelectionBar` `N건 중 M건 선택됨` + 액션 묶음 | **변경** | | 커스텀 위젯 또는 QLabel + 버튼 layout |
 | 534 | `CSageEdit` 테두리 1px + 오류 상태, 다이얼로그만 구현 | **변경** | Qt에 있음 → 서브클래싱 금지 | SageStyle (`PE_PanelLineEdit`/`PE_FrameLineEdit`) + 오류 variant `Q_PROPERTY` |
-| 536 | 클래스당 파일, `app/ui/drawing/` | **변경** | SageQt 폴더 배치(`coding-design`) 따름 | `ui/widgets/` 등 — coding-design 기준(확인 못함: 폴더명) |
+| 536 | 클래스당 파일, `app/ui/drawing/` | **변경** | SageRemy 폴더 배치(`coding-design`) 따름 | `ui/widgets/` 등 — coding-design 기준(확인 못함: 폴더명) |
 
 #### `CSageEdit`은 화면에 따라 갈린다 (538-558)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
-| 540-549 | 다이얼로그 7종은 적용, 패널·View 16곳은 보류(부모가 `InflateRect(1,1)`로 바깥 1px) | **폐기** | **근거가 삭제된 화면**(다이얼로그 7종 → 현재 3종, 패널·View 16곳 → 현재 `DrawEditBorder` 2곳). 게다가 SageQt에서는 두 방식이 모두 없음(테두리 = SageStyle 하나) | SageStyle |
+| 540-549 | 다이얼로그 7종은 적용, 패널·View 16곳은 보류(부모가 `InflateRect(1,1)`로 바깥 1px) | **폐기** | **근거가 삭제된 화면**(다이얼로그 7종 → 현재 3종, 패널·View 16곳 → 현재 `DrawEditBorder` 2곳). 게다가 SageRemy에서는 두 방식이 모두 없음(테두리 = SageStyle 하나) | SageStyle |
 | 551-553 | `WS_BORDER` 제거 + `WM_NCCALCSIZE` 1px 확보 + `WM_NCPAINT`, `SetWindowTheme(hwnd, L"", L"")` | **폐기** | Win32 전용 | 불필요 |
 | 555 | 덧칠 방식은 깨짐 — 그릴 주체를 하나로 | **유지** | 원칙 = SageStyle 단일 | SageStyle |
-| 557-558 | 화면이 `SetFont()` 나눠주는 구조(`ApplyControlFonts`) → 컨트롤이 자기 폰트 알게, 공용 폰트 저장소 필요 | **변경** | SageQt: 앱 폰트 1회 적용, 화면 `setFont` 금지. 역할별 폰트(표 셀 · 캡션 · 제목)를 누가 적용하는지는 결정 필요(7장) | 앱 폰트 + SageStyle/variant |
+| 557-558 | 화면이 `SetFont()` 나눠주는 구조(`ApplyControlFonts`) → 컨트롤이 자기 폰트 알게, 공용 폰트 저장소 필요 | **변경** | SageRemy: 앱 폰트 1회 적용, 화면 `setFont` 금지. 역할별 폰트(표 셀 · 캡션 · 제목)를 누가 적용하는지는 결정 필요(7장) | 앱 폰트 + SageStyle/variant |
 
 #### 버튼 변형 (560-571)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 564 | PRIMARY: 배경 카멜 · 테두리 카멜 · 텍스트 흰색 · Bold · 생성/실행/저장/확인 | **유지** | 값 유지 | variant `Q_PROPERTY` + SageStyle |
 | 565 | SECONDARY: 패널 흰색 · 중성 `#C9BFB1` · 본문색 · Regular · 파일 선택/폴더 선택/취소/수정 | **유지** | | 같음 |
@@ -306,9 +306,9 @@
 
 #### 버튼 위계 배분 (573-596)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
-| 575 | 한 카드에 Primary 하나, 카드 없으면 화면에 하나 | **변경** | 「카드 단위」의 근거는 **삭제된 화면**(목업 3-6: 목록 카드 「항목 추가」 + 편집 카드 「저장」, 590-593줄). 현재 SageSDI 화면은 카드 2개가 Primary를 가진 곳이 없음(확인: 데이터 관리 화면 없음). 「화면당 1개」(766 · 897줄)와 모순 — SageQt에서 어느 쪽을 쓸지 결정 필요(7장) | 설계 규칙 |
+| 575 | 한 카드에 Primary 하나, 카드 없으면 화면에 하나 | **변경** | 「카드 단위」의 근거는 **삭제된 화면**(목업 3-6: 목록 카드 「항목 추가」 + 편집 카드 「저장」, 590-593줄). 현재 SageSDI 화면은 카드 2개가 Primary를 가진 곳이 없음(확인: 데이터 관리 화면 없음). 「화면당 1개」(766 · 897줄)와 모순 — SageRemy에서 어느 쪽을 쓸지 결정 필요(7장) | 설계 규칙 |
 | 577-581 | 완료 동작 1개 = Primary, 보조 = Secondary, 되돌림 = Ghost, 삭제만 Danger, 읽기 화면은 Primary 없어도 됨 | **유지** | | variant |
 | 583-585 | 카드가 단위인 이유 (컨텍스트) | **변경** | 575와 같은 근거(삭제된 화면) | |
 | 587-588 | 파괴적 동작이 추가와 같은 무게 금지(「항목 추가 / 하위 항목 추가 / 수정 / 삭제」 묶음) | **유지** | 예시는 삭제된 화면이지만 원칙은 일반적 | variant |
@@ -317,7 +317,7 @@
 
 #### 새 UI 요소는 처음부터 공통 컨트롤로 (598-611)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 600-601 | 없던 종류는 한 곳만 쓰여도 컨트롤로 | **유지** | = `style.md` 33줄 | 커스텀 위젯 |
 | 603-605 | 버튼 그리기 코드가 View 1곳 · 다이얼로그 7곳에 358줄 복제 | **폐기** | SageSDI 이력(다이얼로그 7종도 현재 3종) | 불필요 |
@@ -325,21 +325,21 @@
 
 #### 승격 절차 (613-621)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 615-618 | 1 기존 컨트롤 확인 → 2 선언·생성·변형 → 3 없으면 최소 컨트롤 추가 + 리플렉션 → 4 차이는 variant/property | **변경** | 3의 「리플렉션」 → SageStyle 재정의 우선, Qt에 없을 때만 커스텀 위젯 | SageStyle → `Q_PROPERTY` → 커스텀 위젯 순 |
 | 620-621 | 부모 `OnDrawItem`/`OnCtlColor`에 새 분기 금지 — 그러고 싶으면 승격 신호 | **변경** | = `style.md` 38-39줄 판단 기준 | SageStyle |
 
 #### 직접 클릭을 받는 컨트롤의 함정 (623-633)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 625-629 | `SS_NOTIFY` 정적은 창 ID · 명령 ID 다르게(`STN_CLICKED` = `BN_CLICKED` = 0). `CSageSearchBox` 버그(D7-6) | **폐기** | Win32 전용 | 불필요 (signal/slot) |
 | 631-633 | `CHeaderCtrl`의 `fmt` 바꾸지 않음(셀 정렬까지 바뀜). 데이터 관리 표 이름 컬럼 원인(D7-6) | **폐기** | Win32 전용 + **근거가 삭제된 화면**(데이터 관리 표) | 불필요 (Qt 헤더 정렬과 셀 정렬은 독립) |
 
 #### 에딧 안 글자를 세로 가운데로 두는 법 (635-643)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 639 | `ES_MULTILINE`: `EM_SETRECT`로 `top += SAGE_EDIT_TEXT_TOP_PAD` | **폐기** | Win32. `QLineEdit`은 세로 가운데가 기본 | 불필요 |
 | 640 | 단일 행: `EM_SETRECT` 안 먹음 → 높이를 글줄 높이에 맞추고 부모 안 가운데 | **폐기** | Win32 | 불필요 |
@@ -347,9 +347,9 @@
 
 ### 1.13 MFC 화면 패널 규격 (647-696)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
-| 649-650 | 패널 규격 = 화면 영역이 자기를 소유, 전문은 `coding-design` | **유지** | SageQt `ui-composition.md`가 대체 | `ui-composition.md` |
+| 649-650 | 패널 규격 = 화면 영역이 자기를 소유, 전문은 `coding-design` | **유지** | SageRemy `ui-composition.md`가 대체 | `ui-composition.md` |
 | 654-664 | 패널 트리: CSageSDIView → Sidebar · Header · Workspace(Input · Result · History), 업무 전용 패널은 형제 | **변경** | = `ui-composition.md` 54-67 (`SageMainWindow` · `QStackedWidget`) | 패널 구성 |
 | 666-668 | 탭 하나 = 패널 하나, `SageResultTablePanel` 두 인스턴스 | **유지** | = `ui-composition.md` 72-81 | QStackedWidget |
 | 670-671 | 패널은 `CWnd` 파생 자식 윈도우, 자기 컨트롤·메시지맵·레이아웃, 위임 스텁 없음, `C` 접두 없음 | **변경** | `QWidget` 파생 + 자기 `QLayout` + `createWidgets/createLayout/connectSignals` | layout |
@@ -362,7 +362,7 @@
 
 #### 폰트 (704-710)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 705-708 | 크기는 타입 스케일 표 하나만 본다. 옛 `g_fontControl` 9.8pt · 표 셀 9pt · 캡션 8.3pt는 낡은 값(D1 이후 105 · 98 · 90) | **유지** | 「값은 한 곳」 = `SageDesignDefine.h` 한 곳. 낡은 값 서술 자체는 폐기 대상 | `SageDesignDefine.h` |
 | 709 | 폰트는 `SageUiResources` 공용 저장소, 화면이 서체명 · 크기 직접 안 씀 | **변경** | | 앱 폰트(main.cpp) + `SageDesignDefine.h` |
@@ -370,7 +370,7 @@
 
 #### 에디트 박스 (712-726)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 713 | 스타일 `ES_MULTILINE \| ES_READONLY` (WS_BORDER 없음) | **폐기** | Win32. 입력 경로 표시는 `QLineEdit::setReadOnly(true)` | 불필요 |
 | 714-715 | 패널 · View 기존: 부모가 `DrawEditBorder()`로 `SAGE_COLOR_BORDER` 1px, 신규는 복제 금지 | **폐기** | MFC 구현 이력 | SageStyle이 `#DCD6CD` 1px |
@@ -379,24 +379,24 @@
 | 719 | `WS_BORDER`를 다시 넣지 않음 | **폐기** | Win32 | |
 | 720 | 텍스트 수직: `EM_SETRECT` top+7px (`SAGE_EDIT_TEXT_TOP_PAD = 7`) | **폐기** | Win32. 코드 대조: 현재 `SageDefine.h:143`은 `9` — 스킬과 불일치 | 불필요 |
 | 721 | 높이 `SAGE_EDIT_HEIGHT = 32` (버튼 높이와 동일) | **변경** | 32 유지. 고정 높이 vs 14px 폰트 + 여백 — 5장 | `SageDesignDefine.h` + SageStyle `sizeFromContents` 또는 `setFixedHeight`(값은 디자인 값) |
-| 722 | 레이블-에디트 간격 `SAGE_LABEL_EDIT_GAP = 4` (좌측 테두리 가림 방지) | **변경** | 4 유지. 「테두리 가림 방지」 이유는 GDI 바깥 테두리 때문 — SageQt에서는 이유 소멸, 간격 값만 | layout spacing (`SageDesignDefine.h`) |
+| 722 | 레이블-에디트 간격 `SAGE_LABEL_EDIT_GAP = 4` (좌측 테두리 가림 방지) | **변경** | 4 유지. 「테두리 가림 방지」 이유는 GDI 바깥 테두리 때문 — SageRemy에서는 이유 소멸, 간격 값만 | layout spacing (`SageDesignDefine.h`) |
 | 723-726 | `WS_BORDER` 재추가 금지는 View 한정, 다이얼로그는 사용, 이유는 `DEBT_LOG` | **폐기** | Win32 + SageSDI `DEBT_LOG` 참조 | 불필요 |
 
 #### 다이얼로그 (728-763)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 730-731 | 창 높이 상수 금지, `LayoutControls()` 바닥 → `SageDialogSizer::SizeToClient` | **변경** | 의도 유지, 수단은 layout `sizeHint` | `QLayout::setSizeConstraint(SetFixedSize)` 또는 `adjustSize()` |
 | 733-736 | 높이 상수 수동 동기화 금지 (D5a 7종 `+30` 사례) | **유지** | 원칙. 사례는 7종 시절 이력 | layout |
 | 738 | 폭은 상수 — 콘텐츠가 정하는 값 아님 | **변경** | 폭 상수는 텍스트 폭 가정과 충돌할 수 있음(5장) | `SageDesignDefine.h` 최소 폭 + layout |
 | 740-741 | 예외: 늘어나는 자식 있는 창(목록 선택 다이얼로그)은 고정 높이 | **폐기** | **근거가 삭제된 화면**(목록 선택 다이얼로그 없음) | 불필요(현재) |
 | 743 | 인라인 오류 자리는 항상 비워 둠(버튼 안 움직이게) | **유지** | | `setRetainSizeWhenHidden(true)` 또는 빈 텍스트 유지 |
-| 745-746 | 본문은 흰 면(`PANEL`), 캡션 밴드만 `#F2EEE7` (목업 3-9 `background:#fff`) | **변경** | 색 규칙 유지. 캡션 밴드는 프레임리스 다이얼로그 전제 — SageQt에서 프레임리스를 유지하는지 확인 못함(7장) | QPalette(다이얼로그 `Window` = 흰색?) · 캡션 밴드 위젯 |
+| 745-746 | 본문은 흰 면(`PANEL`), 캡션 밴드만 `#F2EEE7` (목업 3-9 `background:#fff`) | **변경** | 색 규칙 유지. 캡션 밴드는 프레임리스 다이얼로그 전제 — SageRemy에서 프레임리스를 유지하는지 확인 못함(7장) | QPalette(다이얼로그 `Window` = 흰색?) · 캡션 밴드 위젯 |
 | 747-748 | `CSageLabel` · `CSageInlineError`는 자기 배경을 칠하므로 다이얼로그에선 `SetBackgroundRole(SAGE_BG_PANEL)` | **폐기** | GDI 배경 칠 문제. Qt 라벨은 기본 투명(autoFillBackground false) | 불필요 |
 | 750-751 | 모달 알림은 `ShowSageMessageBox`, `AfxMessageBox` 신규 금지 (D9). `SageFramelessDialog` 파생 | **변경** | 의도(앱 모양 통일) 유지 | `QMessageBox`를 SageStyle로 그릴지, 전용 다이얼로그인지 결정 필요(7장) |
 | 755 | 진입점 `int ShowSageMessageBox(LPCWSTR, UINT nType = MB_OK, CWnd* pParent = NULL)` — `AfxMessageBox` 호환 | **폐기** | Win32 시그니처 | Qt API로 새로 |
 | 756 | 아이콘 3종(정보 `PRIMARY` · 경고 `WARNING` · 오류 `ERROR`), 22px 원 + 2px 획. 「?」 안 만듦, `MB_ICONQUESTION` → 경고 | **변경** | 3종 · 22 · 2 유지 | 그리기 조각 + `SageDesignDefine.h` |
-| 757 | 버튼: 확인 = Primary / 예 = Danger · 아니오 = Secondary. `MB_YESNO`는 전부 삭제 확인 | **변경** | 「`MB_YESNO`는 전부 삭제 확인」은 SageSDI 사용처 사실 — SageQt 확인 대상 화면이 현재 무엇인지 확인 못함 | variant |
+| 757 | 버튼: 확인 = Primary / 예 = Danger · 아니오 = Secondary. `MB_YESNO`는 전부 삭제 확인 | **변경** | 「`MB_YESNO`는 전부 삭제 확인」은 SageSDI 사용처 사실 — SageRemy 확인 대상 화면이 현재 무엇인지 확인 못함 | variant |
 | 758 | 취소: Esc · 캡션 X = `IDCANCEL`, `MB_YESNO`에선 `IDNO`. Enter는 기본 포커스 쪽 | **변경** | 동작 의도 유지 | `QDialog::reject` / default button |
 | 759 | 다이얼로그 위에서는 `pParent = this`, 패널은 기본값 | **변경** | Qt에선 부모 지정이 모달 위치 · 소유 결정 | 부모 `QWidget*` |
 | 760 | 예외: `SageSDI.cpp` 앱 초기화 실패 1곳은 `AfxMessageBox` (`InitInstance`) | **변경** | main.cpp 시점의 실패 알림 방식 — T06에서 이미 정했는지 확인 못함 | main.cpp |
@@ -404,7 +404,7 @@
 
 #### 버튼 (765-772)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 766 | 변형은 *버튼 변형* 표, **화면당 Primary 1개** | **변경** | 575줄(카드당 1개)과 모순 — 7장 | variant |
 | 767 | 높이 `SAGE_BUTTON_HEIGHT = 32`, 아이콘 버튼 32×32 | **변경** | 값 유지, 고정 높이는 텍스트 높이 의존(5장) | `SageDesignDefine.h` + SageStyle `sizeFromContents(CT_PushButton)` |
@@ -414,7 +414,7 @@
 
 #### 아이콘 (774-781)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 776 | 그린다, 유니코드 글리프 안 씀(D6, 진단 9) | **유지** | | 그리기 조각 / SVG |
 | 777 | 굵기 세트 전체 2px. 목업 실측 1.2~1.5px지만 GDI 1px 선은 약함. 예외 없음 | **변경** | 400줄(1.5px)과 모순. 「GDI 1px 선이 약하다」는 GDI 근거 — `QPainter` 안티앨리어싱에서는 1.5px 가능. 값 재결정 필요(7장) | `SageDesignDefine.h` + `QPen` |
@@ -425,7 +425,7 @@
 
 #### 앱 셸 — 헤더와 탭 줄은 흰 면 (783-806)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 785-786 | 흰 면은 위쪽 두 줄(헤더 · 탭), 콘텐츠는 아이보리. 콘텐츠 안 요소(요약 바 · 선택 바)에 흰 박스 금지 | **유지** | | QPalette + 패널 배경 역할 |
 | 790 | 헤더(제목 · 인증) 높이 56, `#FFFFFF`, 하단 1px `#DCD6CD` | **변경** | 값 유지. 56 고정 안에 19px 제목 + 32 버튼 — 5장 | `SageDesignDefine.h` + 헤더 패널 최소/고정 높이 |
@@ -434,7 +434,7 @@
 
 #### 탭 (794-806)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 795 | `CSageTabCtrl` 서브클래스 `OnPaint`(시스템 테마 구분선 제거) | **폐기** | MFC. Fusion은 테마 선 없음 | SageStyle |
 | 796 | 줄 전체 흰 면, 선택 · 비선택 배경 같음 | **유지** | | SageStyle |
@@ -445,7 +445,7 @@
 
 #### 사이드바 (808-815)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 809 | 배경 `SAGE_COLOR_SIDEBAR = RGB(36, 31, 26)` | **유지** | = `#241F1A` | `SageDesignDefine.h` · 사이드바 view 배경 |
 | 810 | 텍스트 `SAGE_COLOR_SIDEBAR_TEXT = RGB(205, 196, 185)` | **유지** | = `#CDC4B9` (환산) | delegate |
@@ -456,7 +456,7 @@
 
 #### 진행바 / 상태 표시 — `CSageStatusCard` (817-838)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 819-820 | 한 컨트롤이 대기 · 처리 중 · 완료 · 실패, 높이 70 고정(가장 높은 처리 중에 맞춤, 나머지 세로 가운데) | **변경** | 의도 유지. 70 고정은 줄 높이 합(코드 대조: 제목 줄 20 · 상세 줄 16 · 진행바 6) 전제 — 5장 | 커스텀 위젯 + 상태 `Q_PROPERTY` + `sizeHint` |
 | 824 | 대기: 흰 면 / `#DCD6CD`, 회색 dot `#B4ABA0` + 안내 한 줄, 진행바 없음 | **유지** | | 커스텀 위젯 |
@@ -465,14 +465,14 @@
 | 827 | 실패: `#FDF6F4` / `#E0BDB6`, 느낌표 18px `#B85C4A` + 제목 `#9C4433` + 사유 | **유지** | | 커스텀 위젯 |
 | 829-830 | 대기 · 실패는 목업에 없음. 실패 색은 목업 3-5 실패 행(`#FDF6F4`). 배지용 `#F8EBE9`(`STATUS_BG_ERROR`)는 pill 전용 | **유지** | 3-5(실행 기록) 존재 | `SageDesignDefine.h` |
 | 831-833 | 후속 버튼은 완료 + 저장 경로 있을 때만, 「폴더 열기」 하나, Secondary. 「결과 보기」 걷어냄(D7-4 3단계) | **유지** | D7-4는 입력 패널 상태 카드 — 현재 존재 | 패널 + `QDesktopServices::openUrl` |
-| 834-835 | 처리 중 문구 고정, %는 타이머 흉내. 세분화하려면 통지부터 (`DEBT_LOG`) | **변경** | SageSDI `DEBT_LOG` 참조. SageQt에서는 T14(진행률) 결정 대상 (MIGRATION_PLAN 46줄) | 컨트롤러 진행 signal — T14 |
+| 834-835 | 처리 중 문구 고정, %는 타이머 흉내. 세분화하려면 통지부터 (`DEBT_LOG`) | **변경** | SageSDI `DEBT_LOG` 참조. SageRemy에서는 T14(진행률) 결정 대상 (MIGRATION_PLAN 46줄) | 컨트롤러 진행 signal — T14 |
 | 836 | 헤더 우측 상태 텍스트(`m_wndHeaderStatus`) 함께 갱신 | **변경** | 컨트롤러 signal을 헤더 패널도 받음 | signal |
 | 837 | 없는 기능 안내 안 함(「예상 소요 · Esc 취소」 뺌) | **유지** | | |
 | 838 | 워크플로 바꾸거나 초기화하면 대기로, 워크플로별 저장 · 복원 안 함 | **유지** | | 패널 |
 
 #### 빈 화면 (840-844)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 841 | 파일 미선택 / 결과 없음: `CSageEmptyState` 안내문 + 1차 액션을 표 영역 중앙 | **변경** | | 빈 상태 위젯 + layout 가운데 정렬 |
 | 842-843 | 안내문은 「무엇이 없다」 + 「무엇을 하면 되는지」 (「등록된 항목이 없습니다 / 대상을 선택한 뒤 항목을 추가하세요」) | **유지** | 예문의 「항목 추가」는 데이터 관리 화면 쪽 표현으로 보이나 확인 못함 | `SAGE_UI_` 문자열 |
@@ -480,28 +480,28 @@
 
 #### 워크플로우 전환 (846-847)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 847 | 다른 업무 선택 시 입력 경로 · 저장 위치 · 상태 텍스트 · 결과 표 자동 초기화 | **유지** | | 패널 slot |
 
 #### 크기와 좌표 (849-873)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 850 | 크기 상수는 96dpi 기준 논리 픽셀(컨트롤 높이 32, 라벨 폭 64, 행 높이 34) | **변경** | Qt 논리 픽셀은 macOS에서도 같은 크기(장치 픽셀 비율은 Qt가 처리). 텍스트는 T02대로 픽셀 크기 지정 시 ±4% | `SageDesignDefine.h` (논리 px) |
 | 851 | 간격은 4의 배수만 | **유지** | | `SageDesignDefine.h` 값 규칙 |
 | 852-854 | 컨트롤 높이 32 기본, 예외는 카드 안 액션 행 34 하나(목업 3-4 실측). 목업이 30이어도 32 (D7-4 3단계). 높이 셋이면 잡음 | **유지** | 입력 카드 존재(코드 대조) | `SageDesignDefine.h` |
-| 855 | 폼 라벨 폭 64 단일, 긴 라벨 폼만 96(비밀번호 변경 — 「변경할 비밀번호」 88px). 본문 · 다이얼로그 구분 없음 | **변경** | **고정 텍스트 폭 가정**. 88px은 Windows GDI 실측. SageQt 규칙(「텍스트 폭을 숫자로 가정하지 않는다」)과 충돌 → 라벨 열 폭은 `QFormLayout`/`QGridLayout`이 라벨 `sizeHint`로 정함 | layout (`QFormLayout`) |
+| 855 | 폼 라벨 폭 64 단일, 긴 라벨 폼만 96(비밀번호 변경 — 「변경할 비밀번호」 88px). 본문 · 다이얼로그 구분 없음 | **변경** | **고정 텍스트 폭 가정**. 88px은 Windows GDI 실측. SageRemy 규칙(「텍스트 폭을 숫자로 가정하지 않는다」)과 충돌 → 라벨 열 폭은 `QFormLayout`/`QGridLayout`이 라벨 `sizeHint`로 정함 | layout (`QFormLayout`) |
 | 858-862 | 이력: 80(목업 CSS `width:80px`) 도입 → 라벨이 40px 떨어져 보임, 두 라벨 다 52px 실측 → 64로 | **폐기** | 이력. 교훈(목업 CSS 폭을 그대로 옮기지 않음)은 layout 방식에서 자동 해소 | 불필요 |
 | 863-866 | 라벨 폭 실측: PowerShell `AddFontResourceEx(FR_PRIVATE)` + `CreateFontW(lfHeight=-14)` + `GetTextExtentPoint32W`. GDI+ 금지, `GetTextFaceW`로 face 확인 | **변경** | 「실측 · face 확인」 원칙 유지, 도구는 T02 `tools/font-probe`(Qt) | `QFontMetrics` · `QFontInfo::family()` |
-| 867-868 | 모든 좌표는 `LayoutChildControls`/`LayoutControls` 안, 생성 시점 rect 쓰는 컨트롤 금지 | **변경** | SageQt는 좌표 계산 자체 금지 | QLayout |
+| 867-868 | 모든 좌표는 `LayoutChildControls`/`LayoutControls` 안, 생성 시점 rect 쓰는 컨트롤 금지 | **변경** | SageRemy는 좌표 계산 자체 금지 | QLayout |
 | 869 | 요약 바 · 선택 바 폭은 표 폭에서 파생, 고정 폭 금지 | **변경** | | 같은 `QVBoxLayout`에 넣어 폭 공유 |
 | 870-871 | 컬럼 폭은 `SageWorkflowColumn` 비율 배분(`MulDiv`), 컬럼 증감 시 정의 폭 합 재조정 | **변경** | core 픽셀 금지(`model-view.md` 22줄), Win32 `MulDiv` core 위반(MIGRATION_PLAN 29줄) | `QHeaderView` 모드 — 비율 stretch는 7장 |
 | 872-873 | 좌표 계산에 숫자 직접 금지, DPI 배율 대응 시 상수 지점에 스케일 변환 | **변경** | 하드코딩 금지는 유지, DPI는 Qt가 처리 | `SageDesignDefine.h` |
 
 #### UI 텍스트 언어 (875-878)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
 | 876 | 레이블 · 버튼 · 컬럼 헤더 한국어 통일 | **유지** | `values-and-platform.md` 30줄(다국어 없음)과 일치 | `SAGE_UI_` 상수 |
 | 877 | Input→파일, Output→폴더, Status→상태, Reason→사유 | **유지** | | 같음 |
@@ -509,19 +509,19 @@
 
 ### 1.15 디자인 검토 체크리스트 (882-904)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
-| 886-893 | 사이드바로 업무 찾기 · 현재 업무/단계 · 영역 구분 · 생성/검수 구분 · 표 스캔 · 상태 정의 · ERP 톤 · 효율 우선 | **유지** | 플랫폼 무관 | `sageqt-ui` 체크리스트 |
+| 886-893 | 사이드바로 업무 찾기 · 현재 업무/단계 · 영역 구분 · 생성/검수 구분 · 표 스캔 · 상태 정의 · ERP 톤 · 효율 우선 | **유지** | 플랫폼 무관 | `sageremy-ui` 체크리스트 |
 | 897 | 한 화면에 Primary 버튼 하나인가? | **변경** | 575줄(카드 단위)과 모순 — 7장 | |
 | 898 | 갈색 채운 면이 카드당 Primary 1개 · 사이드바 선택 · 선택 행뿐인가? | **변경** | 같은 모순 | |
 | 899-904 | 파괴적 동작 무게 · 세로 격자/금액 배경 없음 · 요약 바 수치 · 빈 상태 · 창 크기 변화 시 요약/선택 바 정렬 · 아이콘 툴팁/글리프 | **유지** | 903은 layout이면 자동 성립하지만 점검 항목으로 유효 | 체크리스트 |
 
 ### 1.16 참조 (908-915)
 
-| 줄 | 규칙 / 규격 | 판정 | 이유 | SageQt에서의 대응 |
+| 줄 | 규칙 / 규격 | 판정 | 이유 | SageRemy에서의 대응 |
 |---|---|---|---|---|
-| 910-911 | 단계 · 명세 · 리스크는 `docs/decisions/DESIGN_PLAN.md`(SageSDI) | **폐기** | SageSDI 문서. SageQt 계획은 `sageqt-plan` | 불필요 |
-| 913-915 | 원본 디자인: Claude Design 프로젝트 `d4a524f6-c20a-4550-879c-772ca9fbb521` (`SageSDI 디자인 개선안.dc.html` — 목업 9세트 + 다이얼로그 6종). UI 수정 시 목업 기준 | **유지** | 목업은 디자인 원본으로 여전히 유효(단 삭제된 화면 목업 포함) | `sageqt-ui`가 참조 |
+| 910-911 | 단계 · 명세 · 리스크는 `docs/decisions/DESIGN_PLAN.md`(SageSDI) | **폐기** | SageSDI 문서. SageRemy 계획은 `sageremy-plan` | 불필요 |
+| 913-915 | 원본 디자인: Claude Design 프로젝트 `d4a524f6-c20a-4550-879c-772ca9fbb521` (`SageSDI 디자인 개선안.dc.html` — 목업 9세트 + 다이얼로그 6종). UI 수정 시 목업 기준 | **유지** | 목업은 디자인 원본으로 여전히 유효(단 삭제된 화면 목업 포함) | `sageremy-ui`가 참조 |
 
 ---
 
@@ -697,7 +697,7 @@
 
 ## 5. 폰트 규칙
 
-| 역할 | 서체(원문) | SageQt 지정(T02) | 크기(원문) | `CreatePointFont` | 상수 |
+| 역할 | 서체(원문) | SageRemy 지정(T02) | 크기(원문) | `CreatePointFont` | 상수 |
 |---|---|---|---|---|---|
 | 본문 · 라벨 · 버튼 · 표 | Pretendard | `Pretendard` + Regular | 14px | `105` | `SAGE_CONTROL_FONT_FACE`, `SAGE_CONTENT_FONT_POINT_SIZE` · `SAGE_CONTROL_FONT_POINT_SIZE` |
 | 화면 제목 | Pretendard SemiBold(208) / **Bold**(220) | `Pretendard` + ? | 19px / Bold | `143` | `SAGE_TITLE_FONT_FACE`, `SAGE_TITLE_FONT_POINT_SIZE` |
@@ -763,11 +763,11 @@
 
 ## 8. 질문 / 확인 못함
 
-1. **Primary 개수 기준** — 575줄(카드당 1개, 근거는 삭제된 목업 3-6) vs 766 · 897줄(화면당 1개). SageQt `sageqt-ui`에 어느 쪽을 쓸지
+1. **Primary 개수 기준** — 575줄(카드당 1개, 근거는 삭제된 목업 3-6) vs 766 · 897줄(화면당 1개). SageRemy `sageremy-ui`에 어느 쪽을 쓸지
 2. **아이콘 선 굵기** — 400줄 1.5px vs 777줄 2px(GDI 근거). `QPainter` 안티앨리어싱에서 값을 무엇으로 할지
 3. **제목 · 섹션 제목 굵기** — 208줄 Pretendard SemiBold vs 220-221줄 Bold
 4. **사이드바/표 선택 바 상수** — 812줄 「같은 상수 공유」는 302줄 · 코드(3 / 4 별 상수)와 모순. 낡은 문장으로 보고 3 / 4 별도로 가도 되는지
-5. **스킬 값 vs 코드 값 불일치** — `SAGE_EDIT_TEXT_TOP_PAD` 스킬 7 / 코드 9, `SAGE_BUTTON_TEXT_TOP_OFFSET` 스킬 2 / 코드 0. 둘 다 SageQt에서 폐기 예정이라 영향은 없으나, 스킬 수치를 원본으로 믿을 수 없는 사례 — 다른 값도 코드와 대조할지
+5. **스킬 값 vs 코드 값 불일치** — `SAGE_EDIT_TEXT_TOP_PAD` 스킬 7 / 코드 9, `SAGE_BUTTON_TEXT_TOP_OFFSET` 스킬 2 / 코드 0. 둘 다 SageRemy에서 폐기 예정이라 영향은 없으나, 스킬 수치를 원본으로 믿을 수 없는 사례 — 다른 값도 코드와 대조할지
 6. **값이 없는 규격** — `SAGE_COLOR_LIST_ROW_ALT`(코드 `#FAF8F4`), 행 상태 색(`SetRowStyle` 성공/실패 값), 강조 열 색, 헤더 「관리자」 배지 색, 사이드바 선택 글자색, 검색 박스 「아이보리」 값, 필 바 선택 상태, 로고 크기. 코드에서 옮길지, 목업을 실측할지
 7. **없는 상태 규격** — 버튼 hover · focus · disabled 색, 에디트 focus · hover · disabled · readonly, 탭 hover · focus, 표 헤더 hover/정렬 표시, 표 focus, 포커스 표시 전반(394줄은 「명확해야 한다」만). Fusion 기본을 쓸지, 새로 정할지
 8. **radius** — 배지 radius 4 외에 버튼 · 에디트 · 카드 · 상태 카드 radius가 스킬에 없음 (확인 못함)
@@ -776,15 +776,15 @@
 11. **합계 밴드 정렬** — `CSageTableTotalBar`가 표 열과 같은 정렬(338)을 하려면 열 경계를 알아야 함. 별도 위젯 + 헤더 추종인지, 표의 마지막 고정 행인지
 12. **역할별 폰트 적용 주체** — 앱 폰트는 1개(main.cpp). 표 셀 13px · 캡션 12px · 제목 19px · 섹션 15px를 누가 적용하는가(SageStyle의 `polish`에서 위젯 variant를 보고 `setFont`? 커스텀 위젯 자체?) — `style.md`는 위젯 · 화면의 `setFont` 값 지정 금지만 말함. 본문 · 컨트롤 두 상수(231)를 하나로 합칠지도
 13. **기본 위젯 variant 붙이는 방법** — `Q_PROPERTY`는 클래스 선언이 필요하므로 `QPushButton`에 variant를 주려면 서브클래스가 필요해 보임 → 「기본 위젯 서브클래싱 금지」와 충돌. 동적 property(`setProperty`) 허용인지, variant만 가진 얇은 서브클래스 허용인지 (확인 못함 — `style.md` 29 · 32줄 해석 문제)
-14. **프레임리스 다이얼로그 · 캡션 밴드** — 745-751줄 캡션 밴드 `#F2EEE7`는 `SageFramelessDialog` 전제. SageQt가 프레임리스를 유지하는지(macOS 네이티브 타이틀바와의 관계) 확인 못함
-15. **메시지 박스** — `ShowSageMessageBox` 대체를 `QMessageBox` + SageStyle로 할지 전용 다이얼로그로 할지. `MB_YESNO` = 삭제 확인이라는 사실(757)이 SageQt 화면에도 맞는지, main.cpp 초기화 실패 알림(760)을 T06에서 어떻게 했는지 확인 못함
+14. **프레임리스 다이얼로그 · 캡션 밴드** — 745-751줄 캡션 밴드 `#F2EEE7`는 `SageFramelessDialog` 전제. SageRemy가 프레임리스를 유지하는지(macOS 네이티브 타이틀바와의 관계) 확인 못함
+15. **메시지 박스** — `ShowSageMessageBox` 대체를 `QMessageBox` + SageStyle로 할지 전용 다이얼로그로 할지. `MB_YESNO` = 삭제 확인이라는 사실(757)이 SageRemy 화면에도 맞는지, main.cpp 초기화 실패 알림(760)을 T06에서 어떻게 했는지 확인 못함
 16. **폼 라벨 폭** — 64 / 96 고정을 버리고 `QFormLayout` 라벨 `sizeHint`로 갈지(텍스트 폭 정책 결정 대상). 「앱의 모든 폼 라벨 폭이 하나」(861)라는 일관성 의도를 layout에서 어떻게 지킬지
 17. **고정 높이(32 · 34 · 40 · 56 · 70)** — 고정 값 유지(`setFixedHeight`/`sizeFromContents`)인지, 최소 높이인지
 18. **인라인 오류 숨김 vs 자리 유지** — 532줄(값이 비면 숨김)과 743줄(자리 항상 비워 둠)
 19. **키보드 순서** — 패널 경계를 넘는 탭 순서(385-392)를 어떻게 보장할지
 20. **사이드바 스크롤바 비표시**(815) — 업무가 많아 넘칠 때의 동작 규격 없음
 21. **767-768줄 참조 방향** — 「위 *크기와 좌표* 참조」인데 해당 절은 아래(849줄). 문서 오기로 봄
-22. **SageQt 폴더명** — `app/ui/drawing/` 대응 폴더(`ui/widgets/`?)는 `coding-design`에서 확인 못함 (이 분석에서 읽지 않은 파일)
+22. **SageRemy 폴더명** — `app/ui/drawing/` 대응 폴더(`ui/widgets/`?)는 `coding-design`에서 확인 못함 (이 분석에서 읽지 않은 파일)
 
 ---
 

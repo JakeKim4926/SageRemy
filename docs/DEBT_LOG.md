@@ -6,55 +6,55 @@
 ## 열린 항목
 
 ### [2026-10-03] 임시구현 — Windows 글자 엔진을 Qt의 예전 엔진(GDI)으로 바꿨다
-- 위치: CMakePresets.json (`SAGE_QPA_PLATFORM_ARGUMENTS`), SageQt/main.cpp, SageQt/define/SageAppInfo.h.in
+- 위치: CMakePresets.json (`SAGE_QPA_PLATFORM_ARGUMENTS`), SageRemy/main.cpp, SageRemy/define/SageAppInfo.h.in
 - 설명: SageSDI와 같은 글자 모양을 위해 `windows:fontengine=gdi`를 쓴다 (사용자 결정). Qt 6.8부터 기본은 DirectWrite이고, GDI 엔진은 컬러 이모지 글꼴을 그리지 못한다. 앞으로 Qt 버전에서 GDI 엔진이 빠지거나 바뀌면 앱이 기본 엔진으로 돌아간다
 - 위험도: 낮음 — 지금 앱은 이모지를 쓰지 않는다. Qt를 올릴 때 확인할 항목이다
 - 후속: Qt 버전을 올릴 때 GDI 엔진이 남아 있는지 · 같은 모양인지 SageSDI 화면과 다시 대조한다. 고해상도(125% · 150%) 화면에서는 재지 않았다 — 실제 PC에서 확인한다
 
 ### [2026-10-02] 검증누락 — 배포 결과물로 로그인 · 샘플 업무를 해 보지 않았다
-- 위치: .github/workflows/build.yml (`verify-package`), SageQt/packaging/CMakeLists.txt
+- 위치: .github/workflows/build.yml (`verify-package`), SageRemy/packaging/CMakeLists.txt
 - 설명: Qt가 없는 새 러너에서 세 결과물이 실행되고 DB가 만들어지는 것까지만 CI로 확인했다. 로그인 창 · 샘플 업무 실행 · 파일 선택 창은 결과물로 해 보지 않았다. Linux tar.gz는 시스템 라이브러리(`libopengl0 libegl1 libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0`)가 있어야 실행된다 — 배포 안내에 아직 적지 않았다
 - 위험도: 중 — 배포 직전 확인이다
 - 후속: 세 OS 실제 PC(Mac mini 포함)에 결과물을 풀어 로그인 · 샘플 업무 · 기록까지 해 본다 (2026-10-02 "샘플 업무 전 구간" 항목과 함께). Linux 시스템 라이브러리 목록을 배포 안내(릴리스 노트 · README)에 적는다
 
 ### [2026-10-02] 검증누락 — 샘플 업무 전 구간(입력 → 실행 → 결과 → 기록)을 사람이 세 OS에서 실행해 보지 않았다
-- 위치: SageQt/ui/ui/panels/SageWorkspacePanel.cpp, SageWorkflowHistoryPanel.cpp, SageQt/ui/ui/window/SageMainWindow.cpp
+- 위치: SageRemy/ui/ui/panels/SageWorkspacePanel.cpp, SageWorkflowHistoryPanel.cpp, SageRemy/ui/ui/window/SageMainWindow.cpp
 - 설명: T16 완료 기준의 "세 OS에서 샘플 업무 전 구간 동작 (Mac mini 포함, 확인 표)"은 세 OS CI의 오프스크린 테스트(`SageWorkspacePanelTest` — 실행 · 결과 표 · 상태 카드 · 기록 · 상태 문자열)로만 확인했다. CI 스크린샷은 실행 전 화면(입력 · 결과 · 기록 탭)뿐이다 — 파일 선택 창을 CI에서 조작할 수 없어 실제 실행 후 화면은 없다. Mac mini가 아직 없다
 - 위험도: 중 — UI 이관의 마지막 확인이다. 실제 실행 후 결과 표 · 기록 표 · 상태 표시줄을 사람이 보지 않았다
 - 후속: Mac mini 준비 뒤 세 OS에서 샘플 업무를 한 번씩 실행하고 확인 표(사이드바 → 입력 → 실행 → 결과 → 기록 · 상태 표시줄)를 채운다. 파일 끌어 놓기 · 선택 창 확인(2026-09-29 항목)과 함께 한다
 
 ### [2026-10-02] 가정 — 실행 기록의 파일별 행(`files` 배열) 위치를 `payload.files`로 가정했다
-- 위치: SageQt/core/core/workflow/SageWorkflowHistory.cpp
+- 위치: SageRemy/core/core/workflow/SageWorkflowHistory.cpp
 - 설명: SageSDI는 응답 JSON 문자열에서 `"files"`를 처음 찾는 곳을 썼다. 이 배열을 내는 핸들러가 두 앱 모두 없어 실제 위치를 확인할 수 없었다
 - 위험도: 낮음 — 지금 업무에는 영향이 없다. `files`를 내는 업무를 붙이면 기록이 파일별로 나뉘지 않을 수 있다
 - 후속: 파일별 결과를 내는 업무를 추가하는 주제에서 응답 형식을 정하고 `SageWorkflowHistoryTest`를 맞춘다
 
 ### [2026-10-01] 검증누락 — 입력 표 · 검색 · 선택 막대 · 요약 · 합계를 실제 업무로 확인하지 않았다
-- 위치: SageQt/ui/ui/panels/SageResultTablePanel.cpp, SageQt/ui/ui/panels/SageWorkspacePanel.cpp, SageQt/ui/ui/widgets/SageSearchBox.cpp · SageSelectionBar.cpp · SageSummaryBar.cpp · SageTableTotalBar.cpp
+- 위치: SageRemy/ui/ui/panels/SageResultTablePanel.cpp, SageRemy/ui/ui/panels/SageWorkspacePanel.cpp, SageRemy/ui/ui/widgets/SageSearchBox.cpp · SageSelectionBar.cpp · SageSummaryBar.cpp · SageTableTotalBar.cpp
 - 설명: 두 앱의 유일한 업무(샘플)는 이 기능들을 켜지 않는다. 테스트용 핸들러(오프스크린)로만 확인했고, 세 OS 실제 화면은 빈 결과 표와 빈 상태 안내뿐이다. 기준 콤보를 펼친 목록 · 검색창 포커스 · 가로 스크롤 시 합계 칸 맞춤은 실제 화면에서 보지 않았다
 - 위험도: 중 — 입력 표 업무를 처음 붙일 때 모양 · 동작 차이가 한꺼번에 드러날 수 있다
 - 후속: 입력 표 업무를 추가하는 주제에서 세 OS 실제 화면으로 확인한다 (입력 표 · 선택 · 검색 · 요약 · 합계 · 업무 전환 복원)
 
 ### [2026-10-01] 검증누락 — 표에서 마우스가 나갈 때 hover 행이 풀리는지 확인하지 않았다
-- 위치: SageQt/ui/ui/panels/SageResultTablePanel.cpp (`eventFilter`의 `QEvent::Leave`)
+- 위치: SageRemy/ui/ui/panels/SageResultTablePanel.cpp (`eventFilter`의 `QEvent::Leave`)
 - 설명: 오프스크린 테스트에서는 viewport `Leave` 이벤트를 만들 수 없어 hover 해제를 테스트하지 않았다. 행이 바뀔 때(리셋 · 필터)의 해제는 코드로만 넣었다
 - 위험도: 낮음 — 틀리면 마우스가 표 밖으로 나가도 마지막 행이 옅게 남는다
 - 후속: 실제 화면에서 결과 표에 행이 있을 때 마우스를 넣었다 빼 본다
 
 ### [2026-09-29] 검증누락 — 실제 OS 파일 끌어 놓기와 파일 · 폴더 선택 창을 사람이 확인하지 않았다
-- 위치: SageQt/ui/ui/window/SageFileDropFilter.cpp, SageQt/ui/ui/panels/SageWorkflowInputPanel.cpp
+- 위치: SageRemy/ui/ui/window/SageFileDropFilter.cpp, SageRemy/ui/ui/panels/SageWorkflowInputPanel.cpp
 - 설명: 드롭은 Qt 드래그 이벤트를 위젯에 보내는 테스트로만 확인했다 (탐색기 · Finder · 파일 관리자에서 실제로 끌어 놓지 않았다). `QFileDialog` 파일 · 폴더 선택 창은 CI에서 띄워 조작할 수 없어 확인하지 않았다 (macOS 시트 여부 포함)
 - 위험도: 중 — 입력 경로를 넣는 두 경로라 동작하지 않으면 업무를 시작할 수 없다
 - 후속: 세 OS 실제 화면에서 창의 세 곳에 파일을 끌어 놓고, 파일 · 폴더 선택 창을 한 번씩 띄운다 (Mac mini 준비 뒤 macOS)
 
 ### [2026-09-28] 임시구현 — design-values.md 생성 스크립트와 입력 분류표가 저장소 밖(임시 폴더)에 있다
-- 위치: .claude/skills/sageqt-ui/references/design-values.md (생성물), 생성 스크립트 gen_design_values.py · t07-constants.md (`D:\ClaudeWork\SageQt\scratch\29665854-ab1b-4256-8f1f-688b9eeceb19\`)
+- 위치: .claude/skills/sageremy-ui/references/design-values.md (생성물), 생성 스크립트 gen_design_values.py · t07-constants.md (`D:\ClaudeWork\SageQt\scratch\29665854-ab1b-4256-8f1f-688b9eeceb19\`)
 - 설명: T07부터 design-values.md를 스크립트로 생성해 왔는데, 스크립트와 입력 분류표가 세션 임시 폴더에만 있다. 임시 폴더가 지워지면 표를 다시 생성할 수 없고, 손으로 고치면 생성 규칙과 어긋난다
 - 위험도: 중 — 다음 규격 수정 때 생성 경로를 잃을 수 있다
 - 후속: 스크립트와 분류표를 tools/design-values/로 옮기거나, 생성을 그만두고 표를 직접 관리하는 쪽으로 정한다 (사용자 확인)
 
 ### [2026-09-28] 검증누락 — Linux에서 캡션 끌어서 이동이 요청한 거리만큼 움직이는지 확인하지 못했다
-- 위치: SageQt/ui/ui/widgets/SageDialogCaptionBar.cpp (`startSystemMove`), tools/dialog-capture/capture.py
+- 위치: SageRemy/ui/ui/widgets/SageDialogCaptionBar.cpp (`startSystemMove`), tools/dialog-capture/capture.py
 - 설명: CI(Xvfb + openbox + pyautogui)에서 (150, 100)을 끌면 창이 (600, 340) 움직여 화면 끝으로 밀려난다 (실행 36372865888 · 36373636749, 두 번 같음). Windows · macOS는 같은 스크립트로 정확히 (150, 100) 움직였다. 앱 문제인지 가짜 창 관리자 · 가짜 입력 문제인지 가르지 못했다. Wayland는 CI 환경이 없어 재지 않았다
 - 위험도: 중 — Linux 사용자가 다이얼로그를 옮길 때 창이 튈 수 있다
 - 후속: 실제 Linux 데스크톱(X11 · Wayland 각각)에서 메시지 상자를 끌어 본다. 튀면 `startSystemMove`의 X11 경로를 조사한다
@@ -83,7 +83,7 @@
 ## 해결됨
 
 ### [2026-10-02] 임시구현 — 앱 아이콘이 없다 (고해상도 원본 대기)
-- 위치: SageQt/packaging/ (windows `SageQt.rc.in` · linux `SageQt.desktop.in`), SageQt/CMakeLists.txt (macOS `.icns`)
+- 위치: SageRemy/packaging/ (windows `SageRemy.rc.in` · linux `SageRemy.desktop.in`), SageRemy/CMakeLists.txt (macOS `.icns`)
 - 설명: SageSDI 아이콘은 32×32 한 장뿐이라 macOS(최대 1024) · Linux(256)에 부족하다. 사용자가 고해상도 원본을 주기로 했다 (T17 결정). 그전까지 세 OS 모두 기본 아이콘이다
 - 위험도: 중 — 배포 전에 반드시 채워야 한다
 - 후속: 원본(1024 PNG 또는 SVG)을 받으면 `.ico`(16~256) · `.icns` · Linux PNG를 만들고 rc · `Info.plist` · `.desktop` · 창 아이콘에 연결한다. T18 착수 전에 확인한다

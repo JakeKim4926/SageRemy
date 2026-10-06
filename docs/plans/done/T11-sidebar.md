@@ -7,11 +7,11 @@ SageSDI의 사이드바(앱 제목 · 업무 트리 · 기타 동작)를 옮긴�
 
 ## 시작 전에
 1. 선행 주제: 없음 (T09 완료 — `SageButton` · 메시지 상자 · `SageStyle` 버튼 그리기가 있다) (로그인 필요 경고가 메시지 상자로 뜬다. T03의 핸들러 사이드바 정보를 쓴다)
-2. 스킬 로드: `sageqt-ui`, `coding-design`, `coding-rules`, `git-workflow`
+2. 스킬 로드: `sageremy-ui`, `coding-design`, `coding-rules`, `git-workflow`
    - 읽을 reference: `coding-design/references/ui-composition.md` (창 역할 · 소유 규칙 · 작성 형태) · `style.md` · `model-view.md`, `coding-rules/references/api-shape.md` (signal/slot)
 3. 결정 — 없음. 사이드바 맨 위 앱 제목은 T04에서 정한 앱 식별 정보의 표시 이름을 따른다 (`MIGRATION_PLAN.md` 결정 기록)
 4. 재확인할 사실
-   - **메인 창 초기 · 최소 크기** — SageSDI에 없다. T08 스크린샷에서 내용 없는 창은 Qt 기본값(약 200×100)으로 떴다. 첫 패널을 넣을 때 사용자에게 확인한다 (`sageqt-ui/references/screens.md`)
+   - **메인 창 초기 · 최소 크기** — SageSDI에 없다. T08 스크린샷에서 내용 없는 창은 Qt 기본값(약 200×100)으로 떴다. 첫 패널을 넣을 때 사용자에게 확인한다 (`sageremy-ui/references/screens.md`)
    - T03에서 핸들러에 추가한 사이드바 정보 필드: `sidebarLabel()`(샘플 "샘플 업무") · `category()`(샘플 "샘플" — 트리의 그룹). 등록부는 지금 `findHandler`만 있다 — 트리를 만들 핸들러 목록 접근은 이 주제에서 추가한다
 
 ## SageSDI에서 옮길 것
@@ -35,7 +35,7 @@ SageSDI의 사이드바(앱 제목 · 업무 트리 · 기타 동작)를 옮긴�
 
 **앱 제목** — 트리 위 라벨 (`:37`), 로고 폰트 `SAGE_LOGO_FONT_FACE = L"Gmarket Sans TTF Bold"`, 크기 `SAGE_TITLE_FONT_POINT_SIZE` (143 = 14.3pt) (`SageUiResources.cpp:70`)
 
-**규격** — 폭 220 · 좌우 여백 20 · 분류 글자 간격 +1 · 트리 위 여백 16 · 항목 높이 34 (`SageDefine.h:157, 167-170`) — 최종은 `sageqt-ui`
+**규격** — 폭 220 · 좌우 여백 20 · 분류 글자 간격 +1 · 트리 위 여백 16 · 항목 높이 34 (`SageDefine.h:157, 167-170`) — 최종은 `sageremy-ui`
 
 ## 옮기지 않는 것
 | 대상 | 이유 |
@@ -44,7 +44,7 @@ SageSDI의 사이드바(앱 제목 · 업무 트리 · 기타 동작)를 옮긴�
 | 항목 데이터에 업무 번호와 동작 번호를 같은 정수로 섞기 (`SetItemData`, 동작 10001) | 역할(role)을 분리한다 — 항목 종류 · 업무 · 동작 |
 | `SendMessage(WM_SAGE_SIDEBAR_WORKFLOW / ACTION)`로 부모에 알림 | 의미 있는 signal (`workflowSelected` · `passwordChangeRequested` 등) |
 | `sageAuth` 전역 참조 | 세션을 주입받는다 |
-| `CSageSidebarTree` 커스텀 그리기 | `QTreeView` + `SageSidebarDelegate` (`sageqt-ui/references/widgets.md`) |
+| `CSageSidebarTree` 커스텀 그리기 | `QTreeView` + `SageSidebarDelegate` (`sageremy-ui/references/widgets.md`) |
 
 ## 함정
 - "이전 선택으로 되돌림"을 선택 변경 signal 안에서 하면 **signal이 다시 발생해 재진입**할 수 있다. 되돌리는 동안 신호를 막거나 선택 모델로 처리한다
@@ -73,7 +73,7 @@ PR 1개: `feature/sidebar`
 ## 확인한 사실
 - SageSDI 코드 대조 (2026-09-28, `SageSidebarPanel.cpp` · `SageSidebarTree.cpp`): 선택 글자색은 `SAGE_COLOR_SIDEBAR_SELECTED_TEXT`(흰색 — 스킬의 "미정"은 틀렸다), 분류 줄은 캡션 폰트 · `SAGE_COLOR_SIDEBAR_CATEGORY` · 선택 표시 없음, 선택 줄은 `SAGE_FONT_CONTENT_SEMIBOLD`. 제목 칸 높이는 `SAGE_HEADER_HEIGHT`(56)이고 바로 아래 1px `SAGE_COLOR_SIDEBAR_DIVIDER`, 트리는 56 + 16에서 시작하고 아래 `SAGE_MARGIN`. 분류 · 업무 모두 글자 왼쪽 `SAGE_SIDEBAR_PAD_X`(들여쓰기 없음). 스크롤 없음(`TVS_NOSCROLL`)
 - 샘플 업무는 로그인이 필요 없다 (`isLoginRequired` false) — 시작 시 경고가 뜨지 않는다
-- 분류 줄: SageSDI는 선택만 되고 표시가 없어 업무 선택 표시가 사라졌다. SageQt는 분류 줄을 선택할 수 없게 하고, Qt가 선택을 비우면 마지막 업무로 되돌린다 (`clickingGroupKeepsWorkflowSelected`)
+- 분류 줄: SageSDI는 선택만 되고 표시가 없어 업무 선택 표시가 사라졌다. SageRemy는 분류 줄을 선택할 수 없게 하고, Qt가 선택을 비우면 마지막 업무로 되돌린다 (`clickingGroupKeepsWorkflowSelected`)
 - 되돌림 재진입: 되돌리면 선택 signal이 다시 오지만 같은 업무라 4단계에서 끝난다 — 신호를 막지 않았다 (막으면 view의 선택 표시도 갱신되지 않는다)
 - 등록부에 `handlers()` · `registerHandler` 추가. 테스트 핸들러 2개(`tests/ui/panels/SageTestWorkflowHandler.h`)를 등록하면 사이드바 코드 수정 없이 분류별로 트리에 나타난다
 - 선택 처리 1 · 2 · 3 · 4단계는 자동 테스트로 확인했다 — 3단계는 테스트에서 로그인 상태를 만들어 T10을 기다리지 않았다. 사람이 누르는 수동 확인은 하지 않았다

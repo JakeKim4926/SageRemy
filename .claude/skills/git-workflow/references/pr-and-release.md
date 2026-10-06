@@ -11,7 +11,7 @@ PR 없이 반영한다. CI가 작업 브랜치 push에서도 돌기 때문에 �
    - 점검 결과(각 등급 개수와 남긴 항목)를 PR_LOG의 *규칙 점검* 칸에 적는다
    - CI가 통과했다는 사실은 규칙 점검을 대신하지 않는다. CI는 기계로 잡을 수 있는 일부 규칙만 본다
 2. 작업 브랜치를 push한다 (`git push -u origin <브랜치명>`)
-3. **그 커밋 해시로** CI 실행을 찾아 모든 job이 `success`인지 확인한다 (`sageqt-plan` 공통 함정: 최근 실행이 아니라 해시로)
+3. **그 커밋 해시로** CI 실행을 찾아 모든 job이 `success`인지 확인한다 (`sageremy-plan` 공통 함정: 최근 실행이 아니라 해시로)
 4. 로컬에서 `develop`을 최신으로 받고 squash merge한다
    ```bash
    git checkout develop

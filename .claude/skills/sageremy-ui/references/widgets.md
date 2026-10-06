@@ -1,6 +1,6 @@
 # 위젯 · 변형 · delegate
 
-`sageqt-ui`의 상세 규격이다. 위젯 · delegate를 만들 때 읽는다. SageSDI `app/ui/drawing/` 25종의 조사 원문(줄 번호 · 상태별 색 · 사용처)은 `docs/decisions/sageqt-ui/controls-classification.md`.
+`sageremy-ui`의 상세 규격이다. 위젯 · delegate를 만들 때 읽는다. SageSDI `app/ui/drawing/` 25종의 조사 원문(줄 번호 · 상태별 색 · 사용처)은 `docs/decisions/sageremy-ui/controls-classification.md`.
 
 ## 분류 기준
 
@@ -12,7 +12,7 @@
 
 ## SageSDI 컨트롤 25종
 
-| SageSDI | 분류 | SageQt | 변형 enum | 주제 |
+| SageSDI | 분류 | SageRemy | 변형 enum | 주제 |
 |---|---|---|---|---|
 | `SageButton` | 기본 위젯 + SageStyle | `SageButton : QPushButton` (아이콘 단독은 `QToolButton`) | `SageButtonVariant { Secondary, Primary, Ghost }` (`Danger`는 호출 0곳 — `style-scope.md`) | T08 · T09 · T10 · T12 ~ T16 |
 | `SageEdit` | 기본 위젯 + SageStyle | `SageLineEdit : QLineEdit` | `SageLineEditVariant { Normal, Error }` — 색만 바꾸므로 `setVariant` + `update()` | T10 · T13 |
@@ -43,7 +43,7 @@
 | `SageListBox` | 옮기지 않음 | — | — | 사용처 0 (근거 화면 삭제) |
 | `SageOptionCheck` | 옮기지 않음 | — | — | 사용처 0 (`SageResultTablePanel.h`가 include만) |
 
-행 수 28 (SageSDI 25종 + 패널 면 `SageSurface` + SageQt에서 나눈 `SageSelectionCountLabel` · `SageTableView`). 이름(`SageButton` · `SageLineEdit` 등)은 후보다 — 착수 주제에서 `coding-rules/references/naming.md`로 확정한다.
+행 수 28 (SageSDI 25종 + 패널 면 `SageSurface` + SageRemy에서 나눈 `SageSelectionCountLabel` · `SageTableView`). 이름(`SageButton` · `SageLineEdit` 등)은 후보다 — 착수 주제에서 `coding-rules/references/naming.md`로 확정한다.
 
 ### 옮기지 않는 경로 (SageSDI 사용처 0)
 
@@ -53,7 +53,7 @@
 
 ## 이관할 때 조용히 바뀌는 것
 
-| 지점 | SageSDI | SageQt에서 할 일 |
+| 지점 | SageSDI | SageRemy에서 할 일 |
 |---|---|---|
 | hover · 포커스 표시 | hover 없음, 포커스 표시는 일부 버튼에만 | Fusion은 그린다 — 규격은 그 위젯을 처음 만드는 주제에서 사용자와 정한다 (`style-scope.md` *미정*) |
 | 모서리 반경 | `RoundRect`는 타원 폭 · 높이 — 배지는 상수 그대로, 나머지는 `RADIUS * 2` | `drawRoundedRect`는 반지름 — 배지만 절반으로 |

@@ -17,7 +17,7 @@ add_subdirectory(core)
 add_subdirectory(infra)
 add_subdirectory(ui)
 
-qt_add_executable(SageQt
+qt_add_executable(SageRemy
     main.cpp
 )
 
@@ -29,25 +29,25 @@ set(SAGE_FONT_RESOURCES
     ${SAGE_FONT_RESOURCE_DIR}/PretendardSemiBold.ttf
 )
 
-qt_add_resources(SageQt "sage_fonts"
+qt_add_resources(SageRemy "sage_fonts"
     PREFIX "/fonts"
     BASE ${SAGE_FONT_RESOURCE_DIR}
     FILES ${SAGE_FONT_RESOURCES}
 )
 
 set(SAGE_APP_ICON_DIR ${CMAKE_CURRENT_SOURCE_DIR}/resources/icons)
-set(SAGE_APP_ICON_NAME "sageqt")
-set(SAGE_APP_ICON_ICO ${SAGE_APP_ICON_DIR}/sageqt.ico)
-set(SAGE_APP_ICON_ICNS ${SAGE_APP_ICON_DIR}/sageqt.icns)
-set(SAGE_APP_ICON_PNG ${SAGE_APP_ICON_DIR}/sageqt-256.png)
+set(SAGE_APP_ICON_NAME "sageremy")
+set(SAGE_APP_ICON_ICO ${SAGE_APP_ICON_DIR}/sageremy.ico)
+set(SAGE_APP_ICON_ICNS ${SAGE_APP_ICON_DIR}/sageremy.icns)
+set(SAGE_APP_ICON_PNG ${SAGE_APP_ICON_DIR}/sageremy-256.png)
 
-qt_add_resources(SageQt "sage_icons"
+qt_add_resources(SageRemy "sage_icons"
     PREFIX "/icons"
     BASE ${SAGE_APP_ICON_DIR}
     FILES ${SAGE_APP_ICON_PNG}
 )
 
-set_target_properties(SageQt
+set_target_properties(SageRemy
     PROPERTIES
         WIN32_EXECUTABLE TRUE
         MACOSX_BUNDLE TRUE
@@ -56,7 +56,7 @@ set_target_properties(SageQt
         MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION}
         MACOSX_BUNDLE_GUI_IDENTIFIER ${SAGE_BUNDLE_IDENTIFIER}
         MACOSX_BUNDLE_COPYRIGHT ${SAGE_COPYRIGHT}
-        MACOSX_BUNDLE_ICON_FILE sageqt.icns
+        MACOSX_BUNDLE_ICON_FILE sageremy.icns
         XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER ${SAGE_BUNDLE_IDENTIFIER}
 )
 
@@ -66,27 +66,27 @@ set(SAGE_LICENSE_FILES
 )
 
 if(WIN32)
-    configure_file(packaging/windows/SageQt.rc.in ${CMAKE_CURRENT_BINARY_DIR}/SageQt.rc @ONLY)
-    target_sources(SageQt PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/SageQt.rc)
+    configure_file(packaging/windows/SageRemy.rc.in ${CMAKE_CURRENT_BINARY_DIR}/SageRemy.rc @ONLY)
+    target_sources(SageRemy PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/SageRemy.rc)
 endif()
 
 if(APPLE)
-    target_sources(SageQt PRIVATE ${SAGE_LICENSE_FILES} ${SAGE_APP_ICON_ICNS})
+    target_sources(SageRemy PRIVATE ${SAGE_LICENSE_FILES} ${SAGE_APP_ICON_ICNS})
     set_source_files_properties(${SAGE_LICENSE_FILES} PROPERTIES MACOSX_PACKAGE_LOCATION Resources/licenses)
     set_source_files_properties(${SAGE_APP_ICON_ICNS} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 else()
-    add_custom_command(TARGET SageQt POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:SageQt>/licenses
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${SAGE_LICENSE_FILES} $<TARGET_FILE_DIR:SageQt>/licenses
+    add_custom_command(TARGET SageRemy POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:SageRemy>/licenses
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${SAGE_LICENSE_FILES} $<TARGET_FILE_DIR:SageRemy>/licenses
         VERBATIM
     )
 endif()
 
 if(UNIX AND NOT APPLE)
-    configure_file(packaging/linux/SageQt.desktop.in ${CMAKE_CURRENT_BINARY_DIR}/SageQt.desktop @ONLY)
+    configure_file(packaging/linux/SageRemy.desktop.in ${CMAKE_CURRENT_BINARY_DIR}/SageRemy.desktop @ONLY)
 endif()
 
-target_link_libraries(SageQt
+target_link_libraries(SageRemy
     PRIVATE
         sage_core
         sage_define

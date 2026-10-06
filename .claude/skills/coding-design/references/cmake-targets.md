@@ -15,12 +15,12 @@
 
 | 타깃 | 폴더 | 링크 |
 |---|---|---|
-| `sage_define` | `SageQt/define` | `Qt::Core` |
-| `sage_common` | `SageQt/common` | `sage_define`, `Qt::Core` |
-| `sage_core` | `SageQt/core` | `sage_common`, `sage_define`, `Qt::Core` |
-| `sage_infra` | `SageQt/infra` | `sage_core`, `sage_common`, `sage_define`, `Qt::Core`, `Qt::Sql`(PRIVATE), `Qt::Network`(PRIVATE — `QPasswordDigestor`, 결정 기록 2026-09-27) |
-| `sage_ui` | `SageQt/ui` | `sage_core`, `sage_common`, `sage_define`, `Qt::Widgets`, `Qt::Concurrent` |
-| `SageQt` | `SageQt/` (`main.cpp`) | 위 전부 |
+| `sage_define` | `SageRemy/define` | `Qt::Core` |
+| `sage_common` | `SageRemy/common` | `sage_define`, `Qt::Core` |
+| `sage_core` | `SageRemy/core` | `sage_common`, `sage_define`, `Qt::Core` |
+| `sage_infra` | `SageRemy/infra` | `sage_core`, `sage_common`, `sage_define`, `Qt::Core`, `Qt::Sql`(PRIVATE), `Qt::Network`(PRIVATE — `QPasswordDigestor`, 결정 기록 2026-09-27) |
+| `sage_ui` | `SageRemy/ui` | `sage_core`, `sage_common`, `sage_define`, `Qt::Widgets`, `Qt::Concurrent` |
+| `SageRemy` | `SageRemy/` (`main.cpp`) | 위 전부 |
 | 테스트 | `tests/` | 대상 타깃 + `Qt::Test`. 저장된 행을 직접 읽어야 검증되는 infra 테스트만 `Qt::Sql` · `Qt::Concurrent`를 더 링크할 수 있다 (사용자 결정 2026-10-03) |
 | 개발 도구 | `tools/<도구>/` | 필요한 Qt 모듈만. 앱 계층 타깃은 링크하지 않는다 |
 
@@ -29,8 +29,8 @@
 - `Qt::Sql`은 `sage_infra`가 **PRIVATE**로 링크한다 → `QSqlDatabase` · `QSqlQuery`가 `infra` 밖으로 새지 않는다. Repository의 공개 헤더에는 DTO와 경계 인터페이스만 나타난다
 - **`target_link_libraries` 변경은 계층 규칙 변경이다.** 컴파일 에러를 없애려고 링크를 추가하지 않는다 — 배치가 잘못됐다는 신호다. 변경이 필요해 보이면 작업을 멈추고 승인을 받는다
 - `file(GLOB)` 금지. 소스 파일은 목록에 명시한다 (새 파일이 리뷰에서 드러나도록)
-- 개발 도구는 소스 루트 `SageQt/CMakeLists.txt`의 `SAGE_BUILD_TOOLS` 옵션(기본 `OFF`)이 켜졌을 때만 추가한다. Qt · C++ 표준 · 경고 설정이 그 디렉터리 범위에 있어서, 도구가 설정을 복사하지 않고 그대로 물려받게 하기 위해서다. 앱 빌드와 빌드 job에는 들어가지 않고, 도구를 쓰는 CI job과 정적 분석 job만 켠다. 도구 코드도 `coding-rules`를 똑같이 따른다
-- 테스트(`tests/`)도 같은 이유로 소스 루트 `SageQt/CMakeLists.txt`가 추가한다. 테스트는 평소 빌드에 포함한다. `enable_testing()`은 `ctest`가 빌드 루트에서 테스트를 찾도록 최상위 `CMakeLists.txt`에 둔다
+- 개발 도구는 소스 루트 `SageRemy/CMakeLists.txt`의 `SAGE_BUILD_TOOLS` 옵션(기본 `OFF`)이 켜졌을 때만 추가한다. Qt · C++ 표준 · 경고 설정이 그 디렉터리 범위에 있어서, 도구가 설정을 복사하지 않고 그대로 물려받게 하기 위해서다. 앱 빌드와 빌드 job에는 들어가지 않고, 도구를 쓰는 CI job과 정적 분석 job만 켠다. 도구 코드도 `coding-rules`를 똑같이 따른다
+- 테스트(`tests/`)도 같은 이유로 소스 루트 `SageRemy/CMakeLists.txt`가 추가한다. 테스트는 평소 빌드에 포함한다. `enable_testing()`은 `ctest`가 빌드 루트에서 테스트를 찾도록 최상위 `CMakeLists.txt`에 둔다
 
 ## 계층 경계 인터페이스
 
@@ -49,7 +49,7 @@
 
 1. **디스크에 파일 생성** — 위 폴더 구조에 맞는 경로에 생성한다.
 2. **그 계층 타깃의 `CMakeLists.txt` 소스 목록에 추가한다.**
-   `SageQt/core/core/workflow/SageWorkflowRegistry.cpp` → `SageQt/core/CMakeLists.txt`
+   `SageRemy/core/core/workflow/SageWorkflowRegistry.cpp` → `SageRemy/core/CMakeLists.txt`
 
 `core` · `infra` 클래스를 추가하거나 동작을 바꾸면 `tests/`의 같은 계층 경로에 테스트를 추가하거나 고친다.
 
@@ -63,7 +63,7 @@
 ### 빌드 정의
 
 - 빌드 정의는 `CMakeLists.txt`와 `CMakePresets.json`이 유일한 원천이다
-- IDE 프로젝트 파일(`.sln`, `.vcxproj`, `.xcodeproj`, `.pro`)을 만들거나 커밋하지 않는다. 예외는 저장소 루트의 `SageQt.slnx` 하나다 — Visual Studio 진입점으로 유지하며, 빌드 설정을 담지 않는다
+- IDE 프로젝트 파일(`.sln`, `.vcxproj`, `.xcodeproj`, `.pro`)을 만들거나 커밋하지 않는다. 예외는 저장소 루트의 `SageRemy.slnx` 하나다 — Visual Studio 진입점으로 유지하며, 빌드 설정을 담지 않는다
 - OS별 차이(컴파일러, Qt 경로, 아키텍처)는 `CMakePresets.json`에 둔다
 - `CMakeLists.txt`의 `if(WIN32)` / `if(APPLE)` 분기는 패키징·배포 설정에만 허용한다
-- 리소스(폰트 · 아이콘)는 **`SageQt` 실행 파일 타깃에 등록한다.** 정적 라이브러리에 넣은 리소스는 링커가 등록 코드를 제거할 수 있다
+- 리소스(폰트 · 아이콘)는 **`SageRemy` 실행 파일 타깃에 등록한다.** 정적 라이브러리에 넣은 리소스는 링커가 등록 코드를 제거할 수 있다
