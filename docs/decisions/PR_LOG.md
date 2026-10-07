@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-10-07] docs/agent-delivery-loop
+- **목적**: 작업 요청 하나를 브랜치 생성 → 구현 → 테스트 → 리뷰 → develop 반영까지 에이전트 루프로 진행
+- **변경 내용**: 에이전트 3종(`sageremy-implementer` · `sageremy-tester` · `sageremy-reviewer`)과 지휘 skill `sageremy-deliver` 추가. 관문은 계획 승인 하나, 루프 상한은 테스트 연속 3회 · 리뷰 반려 3회, 작업 브랜치 push · CI 확인은 하지 않음 (사용자 결정 2026-10-07)
+- **PR 링크**: 없음
+- **규칙 점검**: 코드 변경 없음
+- **결과**: merged (develop, 2026-10-07)
+
 ## [2026-10-06] chore/rename-to-sageremy
 - **목적**: SageQt를 복사한 새 저장소의 프로젝트 이름을 SageRemy로 변경
 - **변경 내용**: 소스 폴더 · 실행 파일 · CMake 프로젝트 · 번들 ID · 아이콘 · DB 파일 이름, skill 이름(`sageremy-plan` · `sageremy-ui`), CI 워크플로 · 문서 · 도구 스크립트의 경로와 이름. 이력 문서의 SageQt GitHub 링크와 SageQt 스크래치 경로는 실제 위치라 그대로 둠
