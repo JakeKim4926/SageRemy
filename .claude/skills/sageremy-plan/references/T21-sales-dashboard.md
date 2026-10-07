@@ -18,6 +18,7 @@
 4. 결정 대기 — PR1 착수 전에 사용자에게 확정받는다
    - 새 파일 · 클래스 · CMake 타깃 배치 — `coding-design`으로 안을 만들어 승인받는다 (core: 몰 · 지표 · 기간 · 상태 타입, 데이터 소스 인터페이스와 데모 구현, 집계 · 표기 / infra: `.ini` 읽기 · 쓰기 / ui: 아래 *작업*의 위젯들)
    - `.ini` 데모 항목 이름 — 제안: 몰 섹션 `[naver]` `[coupang]` `[cafe24]` `[kurly]`에 `demo_state=normal|loading|error|unlinked`, `last_success=` (연동 정보 항목 이름은 범위 밖)
+   - 요약 칸 숫자 넘침 — 금액을 전체 자리로 쓰므로 디자인 2k의 1단계(「123.5억」)를 쓸 수 없다. 사용자 결정(2026-10-07): 우선 17px 대체까지만 구현하고, 스크린샷에서 잘리면 그때 사용자에게 묻는다
 5. 재확인할 사실 — 착수 시 다시 확인한다
    - 디자인 파일이 그 뒤로 바뀌지 않았는지 (`list_files` · 파일 수정 여부)
    - 아래 *디자인 기존 값*의 상수가 코드에 그대로 있는지 (grep)
@@ -147,11 +148,42 @@ A안 = 쇼핑몰별 2×2 카드(카드마다 자기 축), B안 = 같은 축 차�
 - 로그인 흐름이 바뀌므로 `tests/app/SageLoginFlowTest.cpp`가 깨진다. 같은 PR에서 새 흐름으로 고친다
 
 ## 작업
-PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차* 1)을 하고 PR_LOG에 적는다.
-- [ ] PR1 core · infra — 몰 · 지표 · 기간 · 상태 타입, 데이터 소스 인터페이스 + 데모 구현, 집계(합계 · 비중 · 순위 · 증감) · 표기 함수, 기간 계산(직전 기간 · 365일 제한), `.ini` 읽기 · 쓰기(`demo_state` · `last_success`), 예시 파일. 단위 테스트
-- [ ] PR2 ui 부품 — 새 디자인 상수, `SageBadge` 상태 변형 4개, 요약 줄, 추이 차트 + 툴팁, 비교 막대 카드, 상세 표 모델 · delegate(합친 안내 칸 · 「폴더 열기」 포함), 기간 입력칸 · 날짜 팝업 · 시각 팝업. 위젯 테스트
-- [ ] PR3 화면 교체 — 사이드바(지표 4 + 기타), 헤더, 대시보드 패널, 상태 표시줄 문구, 창 기본 · 최소 크기, 시작 시 로그인 창 · 로그아웃 흐름, 워크플로 구조 삭제
-- [ ] PR4 docs — 스킬 동기화(`design-values.md` · 위젯 목록 · 폴더 구조 · 타깃 표), T20 재점검, 주제 마무리
+PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차* 1)을 하고 PR_LOG에 적는다. 괄호 안 번호는 디자인 화면 · 규격표 번호다.
+- [ ] PR1 `feature/t21-dashboard-core` — 데이터 · 계산 · 표기 (화면 없음)
+  - core/core/dashboard: `SageDashboardDefine.h`(몰 · 지표 · 기간 · 단위 enum, 동작 상수, 표기 문자열), `SageSalesBinDto` · `SageMallSalesDto` · `SageSalesRequest`, `SageSalesPeriodRange`(기간 · 비교 기간 · 365일 · 직전 기간, 오늘 = 시간대별 · 어제 같은 시각 범위 (1g · 2j)), `SageSalesSummary`(합계 · 비중/전체 대비 · 순위 · 증감, 데이터 있는 몰만, 합계에서 빠진 몰 목록), `SageSalesFormatter`(전체 자리 · 비율만 반올림 · 축 정확 표기), `ISageMallSalesSource` · `ISageMallSettingsRepository`
+  - infra/infra/mall: `SageMallDefine.h`, `SageMallSettingsRepository`(QSettings Ini, AppDataLocation/sageremy.ini), `SageDemoMallSalesSource`(디자인 난수 · 지연 600 + 순서×350ms · `demo_state`, 마켓컬리 방문고객수 미제공 (1b))
+  - 저장소 루트 `sageremy.ini.example`, `SageDefine.h` 공통 상수(필요한 것만)
+  - 문서: coding-design 폴더 구조도, 이 파일 *표기 · 계산* 절을 사용자 표기 결정으로 갱신
+  - 테스트: tests/core/dashboard(표기 · 집계 · 기간), tests/infra/mall(ini 읽기 · 쓰기, 데모 숫자 = 디자인 값)
+- [ ] PR2 `feature/t21-dashboard-kpi-table` — 요약 줄 · 비교 카드 · 상세 표
+  - `SageDesignDefine.h` 새 값 · 화면에 쓴 색 24개(규격 7) 중 없는 색, 사이드바 색(#241F1A · #CDC4B9 · #82786C · #3A3129) 확인
+  - `SageBadge` 상태 변형 4개(불러오는 중 · 연동 오류 · 미연동 · 미제공)
+  - 요약 줄: 5칸 · 배지 · 짧은 원인 한 줄, 갱신 중(값 #7A7064 + 「갱신 중」, 합계 칸 포함 (2c)), 처음 받기 = 배지만 (2d), 정상 0곳 = 「—」 + 「정상 쇼핑몰 없음」 (2i), 합계에서 빠진 몰 이름, 숫자 넘침 판정(`QFontMetrics` → 17px까지, 그래도 잘리면 사용자에게 묻는다) (2k)
+  - 비교 카드: 막대 · 기준선 (1d) · 상태 글자, 갱신 중 막대 #DCD6CD (2c), 처음 받기 「—」 (2d)
+  - 상세 표 model · delegate: 합친 안내 칸(연동 오류 원인 + 마지막 성공, 미연동 실제 경로) · 「폴더 열기」, 합계 줄(「합계 · 0곳」 (2i)), 갱신 중 값 #7A7064 + 「불러오는 중」 배지 (2c), 표 제목 줄 안내(정상 0곳이면 지움 (2i)), 행 선택 없음 · 마우스 올림 색만
+  - 테스트: tests/ui/widgets · models (offscreen, 그린 색 · 칸 내용)
+- [ ] PR3 `feature/t21-dashboard-chart` — 추이 차트 + 툴팁
+  - 4 시리즈 · 마커 · 파선 · 선 끝 라벨 겹침 피하기 · 범례, 정상 아닌 몰 마커 #B4ABA0 · 범례 선 #DCD6CD (규격 2)
+  - X축: 오늘 = 시간대별, 그 외 일별 (1g), 7일 이하 모든 점 마커 · 그 외 끝점만 (1h)
+  - 갱신 중 선 #C9BFB1 (2c), 처음 받기 = 축 없이 「데이터를 받는 중입니다 · n / m곳 완료」 + 진행 막대 160 × 6 (2d), 정상 0곳 문구 (2i), 점 1개 (2j)
+  - 툴팁(창 안 겹친 위젯): 안내선 · 마커 10 + 흰 테두리, 값 큰 순서 · 정상 아닌 몰 맨 아래 상태 글자 (2e), 왼쪽 뒤집기 (2e · 2f), 카드 밖 넘침 (2g)
+  - 테스트: 축 눈금 · 라벨 위치 · 툴팁 뒤집기 (offscreen)
+- [ ] PR4 `feature/t21-period-picker` — 기간 선택
+  - 기간 입력칸(오늘 · 직접 지정에서만, 팝업 열리면 테두리 #9A6B3F) + 오른쪽 캡션 「14일 · 비교: …」 (규격 9 · 14)
+  - 날짜 팝업: 두 달 · 365일 막기 · 자동 열림 + 직전 기간 미리 선택 · 취소 복귀 (3a ~ 3c), 안내 문구(dHint) (규격 14), 종료일 전 확인 버튼 비활성, 읽기 전용 날짜 칸, 창 오른쪽을 넘으면 입력칸 오른쪽 끝에 맞춤 (규격 9)
+  - 「오늘」 시각 팝업: 현재 이후 막기 · 「현재 14:32」 항목 (2b), 콤보 목록 항목 28 · 최대 7개
+  - 테스트: 날짜 고르기 순서 · 막힌 날짜 · Esc/Enter · 팝업 위치 (offscreen)
+- [ ] PR5 `feature/t21-dashboard-screen` — 화면 조립과 데이터 받기
+  - ui/dashboard 컨트롤러: QtConcurrent로 몰별 받기 · 기간 변경 시 결과 버리기 · 마지막 성공 저장, 지표 변경 = 다시 계산만
+  - 대시보드 패널, 사이드바(로고 · 지표 4 + 기타), 헤더 제목
+  - 도구 줄: 새로고침 버튼 비활성 「새로고침 중」 (규격 10), 상단 캡션 「처음 데이터를 받는 중…」 · 「기간 변경 — 다시 받는 중…」 (2d · 3d)
+  - 상태 표시줄 문구 · 분모/분자 (규격 16), 경로 가운데 말줄임 (규격 12)
+  - 「폴더 열기」 → 파일 탐색기에서 `.ini` 폴더 열기
+  - 창 기본 1440 × 860(`QScreen::availableGeometry()` 안으로 줄임) · 최소 1229 × 709 (규격 1), main.cpp 조립
+  - 테스트: 컨트롤러(취소 · 분모/분자), 패널 · 메인 창 테스트 갱신
+- [ ] PR6 `feature/t21-startup-login` — 시작 시 로그인 창 · 취소하면 종료 · 로그아웃하면 다시 로그인 창. main.cpp, `SageMainWindow`, `SageHeaderPanel`(로그인 버튼 제거). `tests/app/SageLoginFlowTest` 수정
+- [ ] PR7 `refactor/t21-remove-workflow` — core/workflow 전체, 워크플로 패널 · 컨트롤러 · 결과/기록 model · 결과 표 delegate, 관련 상수 · 테스트 삭제. 확인: `git ls-files | grep -i workflow` 0건, 빌드 · ctest 통과
+- [ ] PR8 `docs/t21-dashboard-close` — 스킬 동기화(`design-values.md` · 위젯 목록 · 타깃 표), 스크린샷 `docs/screenshots/T21/`(1440 × 860 · 1280 × 800 · 1229 × 709 · 상태 조합), T21 → done/, T20 재점검
 
 ## 완료 기준
 - 3-OS CI 통과, `tools/rule-check/check_rules.py` 0건
