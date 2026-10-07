@@ -1,0 +1,172 @@
+# T21 — 매출 대시보드 (B안, 데모 데이터)
+
+> 이 파일은 구현 지시서다. 위에서부터 순서대로 읽고 따른다.
+
+## 목표
+쇼핑몰 4곳(네이버 스마트스토어 · 쿠팡 윙 · CAFE24 자사몰 · 마켓컬리)의 매출 지표를 한 화면에서 비교하는 대시보드(B안)를 데모 데이터로 만든다. 기존 워크플로 구조(입력 → 실행 → 결과)는 모두 지운다. 실제 API 연결은 이 주제에 넣지 않는다.
+
+## 시작 전에
+1. 선행 주제: 없음. T20(규칙 위반 정리)은 PR2까지 끝난 상태에서 멈추고 이 주제를 먼저 한다 (사용자 결정 2026-10-07)
+2. 스킬 로드: `coding-rules`(reference 다섯 파일 모두), `coding-design`, `sageremy-ui`, `git-workflow`, `code-review-expert`, `debt-log-guard`
+   - 이 주제에 고유한 reference: `sageremy-ui/references/design-values.md`, `coding-design/references/ui-composition.md`, `coding-design/references/style.md`
+3. 디자인 기준 — **아래 두 파일만** 기준으로 한다. 같은 프로젝트의 다른 파일(`… B.dc.html` · `… B v2.dc.html` · `DashboardScreen*.dc.html` · `… Review.dc.html`)은 이전 판이다
+   - Claude Design 프로젝트 `68be620d-08d5-4599-9956-9481d5dc3a70`
+   - `SageRemy Dashboard B v3.dc.html` — 화면 3a ~ 3f · 2b ~ 2k · 1a ~ 1k와 규격표 1 ~ 16
+   - `DashboardScreenB3.dc.html` — 화면 컴포넌트. 데모 데이터 생성 · 표기 함수 · 상태 판정이 이 파일의 `<script>`에 있다
+   - 2026-10-07 사본: `D:\ClaudeWork\SageRemy\design\` (저장소 밖)
+   - 읽는 방법: `DesignSync` `get_file` (사용자가 `/design-login`을 해 둔 상태여야 한다)
+4. 결정 대기 — PR1 착수 전에 사용자에게 확정받는다
+   - 새 파일 · 클래스 · CMake 타깃 배치 — `coding-design`으로 안을 만들어 승인받는다 (core: 몰 · 지표 · 기간 · 상태 타입, 데이터 소스 인터페이스와 데모 구현, 집계 · 표기 / infra: `.ini` 읽기 · 쓰기 / ui: 아래 *작업*의 위젯들)
+   - `.ini` 데모 항목 이름 — 제안: 몰 섹션 `[naver]` `[coupang]` `[cafe24]` `[kurly]`에 `demo_state=normal|loading|error|unlinked`, `last_success=` (연동 정보 항목 이름은 범위 밖)
+5. 재확인할 사실 — 착수 시 다시 확인한다
+   - 디자인 파일이 그 뒤로 바뀌지 않았는지 (`list_files` · 파일 수정 여부)
+   - 아래 *디자인 기존 값*의 상수가 코드에 그대로 있는지 (grep)
+
+## 결정 기록
+
+### B안을 고른 이유 (Claude Design `SageRemy Dashboard Review.dc.html` 8번 표, 2026-10-07)
+A안 = 쇼핑몰별 2×2 카드(카드마다 자기 축), B안 = 같은 축 차트 + 비교 막대 + 상세 표.
+
+| 기준 | A안 | B안 |
+|---|---|---|
+| 한눈에 읽기 | 강함. 몰마다 숫자 · 증감 · 추이 · 상태가 한 칸에 모임 | 보통. 숫자는 바로 읽히지만 선 4개가 겹쳐 개별 몰의 모양은 덜 보임 |
+| 쇼핑몰 간 비교 | 약함. 카드마다 축이 달라 11배 차이 나는 몰도 그래프 높이가 비슷해 보임 | 강함. 같은 축 · 막대 · 비중 · 순위로 규모 차이가 그대로 보임. 작은 몰의 추이는 바닥에 붙음 |
+| 작은 창 (1280 × 800) | 2×2 유지, 차트만 낮아짐(139 → 109) | 차트만 낮아짐(271 → 211), 표 4행 그대로 |
+| 상태 표시 | 카드 하나가 통째로 상태 화면이 되어 가장 분명함 | 요약 칸 배지 · 범례 · 표 상태 열 세 곳에 나뉨 |
+| 구현 난이도 | 낮음 | 중간. 다중 시리즈 차트 + 막대 카드 + 표 모델 · delegate |
+
+결론: 이 화면의 목적이 「4곳 비교」이므로 같은 축 · 같은 표인 B안. A안의 장점(몰별 상태를 한 칸에서 읽기)은 B안 요약 줄의 칸별 상태 배지로 가져왔다. A안 카드는 나중에 「쇼핑몰 상세」 화면이 생기면 그쪽에 쓴다.
+
+### 사용자 결정 (2026-10-07)
+- 기존 워크플로 구조 전체 삭제: `core/workflow`, 워크플로 패널 · 컨트롤러 · 결과 · 기록 모델, 관련 테스트. 재사용하는 위젯(`SageTableView` · `SageTableTotalBar` · `SageFilterPillBar` · `SageBadge` · `SageButton` 등)은 남긴다
+- 데이터: 앱 시작 때 한 번 + 새로고침 버튼으로만 받는다. 자동 주기 없음. 몰별 「다시 시도」 · 「연동 설정」 버튼 없음
+- 지표를 바꾸면 받은 데이터로 다시 계산, 기간을 바꾸면 진행 중 요청을 모두 취소하고 다시 받는다
+- 상태 판정: 미연동 = `.ini`에 연동 정보 없음(요청 안 함) / 불러오는 중 = 요청 진행 중 / 연동 오류 = 마지막 요청 실패 / 미제공 = 그 몰 API에 해당 지표 없음(지표 단위, 몰 요청은 함)
+- 데모: `.ini`에 몰별 데모 상태를 적어 그대로 보여 준다
+- `.ini`: `QSettings` IniFormat, 파일 `sageremy.ini`, 위치 `QStandardPaths::AppDataLocation`(DB와 같은 폴더). 저장소에는 예시 파일만 두고 실제 파일은 git에 넣지 않는다. 쓰면 주석이 사라지므로 예시 파일에 주석을 넣지 않는다
+- 마지막 성공 시각은 몰 섹션에 `last_success=` 한 줄로 저장한다
+- 「오늘」은 시각(1시간 단위) 선택, 「직접 지정」은 날짜만. 직접 지정 최대 기간은 시작일 · 종료일 포함 365일(윤년 2월 29일이 끼면 366일), 미래 날짜 불가
+- 「직접 지정」 알약을 누르면 팝업이 자동으로 열리고 직전 기간이 미리 선택된다. 취소하면 직전 알약 · 직전 기간으로 돌아가고 다시 받지 않는다
+- 차트 툴팁 있음. 표 행 선택 없음(마우스 올림 색만)
+- 앱을 시작하면 로그인 창부터 띄운다. 로그인 창 취소 = 앱 종료, 헤더 로그아웃 = 로그인 창을 다시 띄움. 로그인하지 않은 대시보드 화면은 없다
+- 차트는 `QPainter`로 직접 그린다 (Qt Charts 사용 안 함)
+
+## 디자인에서 옮길 것
+
+### 화면 구성 (1440 × 860 기준)
+사이드바 220(로고 「SageRemy」, 「매출 분석」 아래 총매출 · 방문고객수 · 상품결제단가 · 구매전환율, 「기타」 아래 비밀번호 변경) | 구분선 1 | 콘텐츠(헤더 57 · 여백 20/24 · 도구 줄 32 · 요약 줄 96 · 차트 카드 + 비교 카드 320 · 상세 표 252) | 상태 표시줄 24. 탭 줄은 없다.
+
+### 디자인 기존 값 (규격표 4 — 코드에 있음, 2026-10-07 grep 확인)
+`SAGE_CARD_HEADER_HEIGHT` 38 · `SAGE_CARD_PADDING` 16 · `SAGE_CARD_GAP` 16 · `SAGE_CARD_ROW_GAP` 12 · `SageFilterPillBar`(`SAGE_PILL_*` 28/12/8/14) · 새로고침 `SageButton` Secondary 32, 최소 폭 `SAGE_LOGIN_DLG_BTN_WIDTH` 96 + `SAGE_ICON_RESET_*` · `SageBadge` 20/8 · `SAGE_STATUS_CARD_ICON_SIZE` 18 · `SAGE_STATUS_CARD_PROGRESS_HEIGHT` 6 · `SAGE_STATUS_CARD_ACTION_WIDTH` 80(「폴더 열기」) · `SAGE_LIST_ROW_HEIGHT` 34 · `SAGE_LIST_HEADER_HEIGHT` 36 · `SageTableTotalBar` 40 · `SAGE_LIST_BADGE_RADIUS` 4 · `SAGE_ICON_STROKE` 2 · `SAGE_SUMMARY_FONT_POINT_SIZE` 128(17px) · `SAGE_COLOR_PRIMARY_PRESS` (118, 80, 42). 폰트: 카드 제목 = 섹션 제목 15, 표 13, 라벨 · 축 = 캡션 12.
+
+### 디자인 새 값 (규격표 3, v3 원문)
+
+| 이름 | 용도 | 값 | 방식 |
+|---|---|---|---|
+| `SAGE_MAIN_WINDOW_WIDTH / HEIGHT` | 초기 클라이언트 크기 (1280 × 800에서 변경, 화면 가용 영역으로 제한) | 1440 × 860 | 초기 크기 |
+| `SAGE_MAIN_WINDOW_MIN_WIDTH / HEIGHT` | 최소 클라이언트 크기 — 콘텐츠 폭 960 · 차트 카드 높이 160 | 1229 × 709 | 최소 크기 |
+| `SAGE_CONTENT_MIN_WIDTH` | 콘텐츠 영역 최소 폭 | 960 | 최소값 |
+| `SAGE_KPI_FONT_POINT_SIZE` | 요약 줄 숫자 · SemiBold (16.5pt) | 22px | 폰트 |
+| `SAGE_KPI_STRIP_HEIGHT` | 요약 줄 (5칸 균등, 칸 여백 12/16, 칸 구분선 #EDE8E0) | 96 | 고정 |
+| `SAGE_KPI_LINE_HEIGHT` | 요약 칸 숫자 줄 (라벨 · 증감 줄은 16, 줄 간격 4) | 30 | 고정 |
+| `SAGE_CHART_MARKER_SIZE` | 시리즈 마커 지름 — 7일 이하 모든 점, 그 외 끝점만 | 8 | 고정 |
+| `SAGE_CHART_AXIS_WIDTH` | 차트 Y축 글자 칸 (글자와 격자 사이 8) | 64 | 최소값 |
+| `SAGE_CHART_LABEL_WIDTH` | 선 끝 직접 라벨 칸 (라벨 최소 간격 16, 끌어낸 선 6) | 120 | 최소값 |
+| `SAGE_CHART_TOP_PAD` | 차트 위 여백 | 16 | 고정 |
+| `SAGE_CHART_X_AXIS_HEIGHT` | 차트 X축 날짜 칸 (눈금 4) | 30 | 고정 |
+| `SAGE_CHART_MIN_HEIGHT` | 차트 카드 최소 높이 (제목 줄 38 포함, 그림 영역 120) | 160 | 최소값 |
+| `SAGE_COMPARE_CARD_WIDTH` | 「쇼핑몰 비교」 막대 카드 | 320 | 고정 |
+| `SAGE_COMPARE_BAR_HEIGHT` | 비교 막대 (기준선은 위아래 3씩 넘침) | 10 | 고정 |
+| `SAGE_DASH_RANK_WIDTH` | 표 순위 열 | 56 | 표 열 최소 폭 |
+| `SAGE_DASH_MALL_WIDTH` | 표 쇼핑몰 열 — 남는 폭을 받음 | 160 | 표 열 최소 폭 |
+| `SAGE_DASH_VALUE_WIDTH` | 표 값 · 이전 기간 열 | 160 | 표 열 최소 폭 |
+| `SAGE_DASH_SHARE_WIDTH` | 표 비중 / 전체 대비 열 | 120 | 표 열 최소 폭 |
+| `SAGE_DASH_DELTA_WIDTH` | 표 증감 · 상태 열 | 110 | 표 열 최소 폭 |
+| `SAGE_PERIOD_FIELD_GAP` | 알약 줄과 기간 입력칸 사이 (= `SAGE_HEADER_GAP` 값) | 12 | 고정 |
+| `SAGE_POPUP_OFFSET` | 입력칸 아래 끝과 팝업 위 끝 사이 | 4 | 고정 |
+| `SAGE_DATE_POPUP_WIDTH` | 「직접 지정」 팝업 (높이는 내용대로) | 560 | 고정 |
+| `SAGE_TIME_POPUP_WIDTH` | 「오늘」 시각 팝업 | 320 | 고정 |
+| `SAGE_CAL_CELL_WIDTH / HEIGHT` | 달력 날짜 칸 | 36 × 32 | 고정 |
+| `SAGE_CAL_WEEKDAY_HEIGHT` | 달력 요일 줄 | 24 | 고정 |
+| `SAGE_CAL_HEADER_HEIGHT` | 달력 월 제목 줄 (화살표 버튼은 `SAGE_DLG_CAPTION_BTN_SIZE` 28) | 32 | 고정 |
+| `SAGE_CAL_MONTH_GAP` | 두 달 사이 | 24 | 고정 |
+| `SAGE_POPUP_LABEL_WIDTH` | 「시작」 「종료」 라벨 | 28 | 최소값 |
+| `SAGE_DATE_FIELD_WIDTH` | 팝업의 날짜 칸 (읽기 전용 입력칸) | 100 | 최소값 |
+| `SAGE_HOUR_COMBO_WIDTH` | 「오늘」 팝업 시각 콤보 (「현재 14:32」 포함) | 92 | 최소값 |
+| `SAGE_COMBO_ITEM_HEIGHT` | 콤보 목록 항목 | 28 | 고정 |
+| `SAGE_COMBO_MAX_VISIBLE_ITEMS` | 콤보 목록에 한 번에 보이는 항목 수 | 7 | 최대값 |
+| `SAGE_CHART_TOOLTIP_WIDTH` | 차트 툴팁 (여백 12 = `SAGE_CARD_ROW_GAP`) | 220 | 최소값 |
+| `SAGE_CHART_TOOLTIP_TITLE_HEIGHT` | 툴팁 날짜 줄 (구분선 위아래 8) | 18 | 고정 |
+| `SAGE_CHART_TOOLTIP_ROW_HEIGHT` | 툴팁 몰 줄 | 20 | 고정 |
+| `SAGE_CHART_TOOLTIP_OFFSET` | 안내선과 툴팁 사이 · 위로 올림 8 | 12 | 고정 |
+| `SAGE_CHART_HOVER_MARKER_SIZE` | 마우스 올린 점의 마커 (흰 테두리 2 = `SAGE_ICON_STROKE`) | 10 | 고정 |
+| `SAGE_CHART_HOVER_HIT_PAD` | 그림 영역 좌우로 툴팁이 반응하는 범위 | 12 | 고정 |
+| `SAGE_CHART_EMPTY_PROGRESS_WIDTH` | 빈 차트 안 진행 막대 (높이 `SAGE_STATUS_CARD_PROGRESS_HEIGHT` 6) | 160 | 고정 |
+| `SAGE_CUSTOM_PERIOD_MAX_DAYS` | 「직접 지정」 최대 기간 — 시작일 · 종료일 포함, 윤년이 끼면 366 | 365 | 최대값 |
+| `SAGE_KPI_FALLBACK_FONT` | 요약 칸 숫자가 「x.x억」으로도 넘칠 때 → `SAGE_SUMMARY_FONT_POINT_SIZE` | 17px | 기존 값 |
+
+### 시리즈 (규격표 2)
+| 몰 (id) | 색 | 선 · 마커 |
+|---|---|---|
+| 스마트스토어 (`naver`) | #2F2A24 | 실선 2 · ● |
+| 쿠팡 윙 (`coupang`) | #9A6B3F | 실선 2 · ■ |
+| CAFE24 (`cafe24`) | #7A7064 | 파선 6/4 · ▲ |
+| 마켓컬리 (`kurly`) | #5F7F5F | 점선 1/4 · ◆ |
+
+정상이 아닌 몰: 마커 #B4ABA0, 범례 선 #DCD6CD. 갱신 중: 선 #C9BFB1, 값 #7A7064.
+
+### 표기 · 계산 (규격표 5)
+- 원 — 요약 · 비교 막대: 1억 이상 「5억 7,821만」, 100만 ~ 1억 「8,214만」, 100만 미만 전체 자리 「46,812」. 표는 항상 전체 자리. 축 「2억」 「1.5억」 「50만」
+- 명 — 전체 자리 콤마 「426,118 명」. % — 소수 2자리 「2.84%」, 축 1자리
+- 증감 — 같은 길이의 바로 앞 기간과 비교(오늘은 어제 같은 시각 범위). 금액 · 명 · 단가 ▲▼ + 소수 1자리 %, 전환율 ▲▼ + 소수 2자리 %p. ▲ #2F2A24, ▼ #B85C4A
+- 합계 — 값이 있는 몰만. 단가 = Σ매출 ÷ Σ주문, 전환율 = Σ주문 ÷ Σ방문(방문을 주는 몰만). 빠진 몰 이름을 합계 옆에 적는다
+- 긴 값 — 요약 칸 숫자가 넘치면 ① 「123억 4,567만」 → 「123.5억」 ② 그래도 넘치면 17px. 판정은 `QFontMetrics::horizontalAdvance`
+
+### 동작 (규격표 9 ~ 16 요약 — 세부는 원문)
+- 기간 입력칸: 「오늘」 · 「직접 지정」에서만. 오늘 「00:00 ~ 현재 14:32」, 직접 지정 「2026.09.23 ~ 2026.10.06」
+- 날짜 팝업: 두 달 나란히(오른쪽 = 종료일의 달), 첫 클릭 시작일 · 두 번째 종료일(앞이면 서로 바꿈) · 세 번째 새로 시작. 시작일만 고르면 「시작일 + 1년 − 1일」 뒤와 「시작일 − 1년 + 1일」 앞을 #B4ABA0으로 막는다. Esc · 바깥 클릭 = 취소, Enter = 확인
+- 새로고침: 요청 중 버튼 비활성(「새로고침 중」), 이전 값은 흐리게 유지(갱신 중), 응답 온 몰부터 정상 색
+- 기간 변경: 값을 비우고 「불러오는 중」, 상단 캡션 「기간 변경 — 다시 받는 중…」
+- 툴팁: 가장 가까운 점에 세로 안내선 1px #6E655B, 마커 10 + 흰 테두리 2, 안내선 오른쪽 12(넘치면 왼쪽), 값 큰 순서, 정상 아닌 몰은 맨 아래 상태 글자
+- 오류 · 미연동 안내: 표 행의 값 ~ 증감 네 열을 합쳐 한 칸. 미연동은 `.ini` 실제 경로 + 「폴더 열기」(Ghost)
+- 상태 표시줄: 분모 = 연동된 몰 수(미연동만 뺌), 분자 = 마지막 요청이 성공한 몰. 「동기화 완료 2 / 3곳 · 2026.10.07 14:32 · CAFE24 연동 오류 — 인증 만료 (HTTP 401) · 쿠팡 윙 미연동 — sageremy.ini에 연동 정보 필요」
+- 빈 상태(정상 0곳) · 점 1개(오늘 0시대) · 최소 창 툴팁 넘침: 화면 2i · 2j · 2g
+
+## 옮기지 않는 것
+- A안 카드 · A안 전용 값(`SAGE_KPI_LARGE_FONT_POINT_SIZE` 등) — B안을 골랐다
+- 연동 설정 화면 · 몰별 「다시 시도」 — 사용자 결정
+- 실제 쇼핑몰 API 호출 — 범위 밖
+
+## 함정
+- `SAGE_CUSTOM_PERIOD_MAX_DAYS`는 디자인 값이 아니라 동작 값이다. `SageDesignDefine.h`가 아니라 동작 상수 위치에 둔다 (`coding-rules` 값 위치 규칙으로 확인)
+- 툴팁을 `Qt::ToolTip` 창으로 만들면 메인 창에 잘리지 않는 별도 창이 된다. 디자인(2g)은 카드 밖 · 창 안으로 넘치는 모양이다 → 구현 방식은 PR2 착수 때 정한다
+- 디자인의 글자 폭 계산(`textW`)은 추정이다. 실제 판정은 `QFontMetrics`로 한다
+- 디자인의 숫자 표기는 JS `toLocaleString('ko-KR')` · `toFixed` 기준이다. Qt `QLocale`의 반올림 · 콤마 결과가 같은지 테스트로 확인한다. 경계값 주의: 디자인 `fmtShort`는 1억 이상에서는 만 단위가 10000이 되면 억을 올리지만, 1억 바로 아래(예: 99,995,000원)는 `100만 ~ 1억` 분기로 가서 「10,000만」을 낸다 → 이 경우 표기를 사용자에게 확인한다
+- 데모 데이터는 디자인 `rng(seed)`(seed × 7919, × 16807 mod 2147483647)로 만든다. 같은 값을 내야 디자인 화면과 숫자로 대조할 수 있다. 기준일은 디자인이 2026-10-07 고정, 앱은 현재 날짜
+- 워크플로 구조를 지우면 T20의 남은 PR3 ~ PR7 위반 목록 중 상당수가 대상 파일째 사라진다 → 이 주제가 끝난 뒤 T20을 다시 점검한다
+- 로그인 흐름이 바뀌므로 `tests/app/SageLoginFlowTest.cpp`가 깨진다. 같은 PR에서 새 흐름으로 고친다
+
+## 작업
+PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차* 1)을 하고 PR_LOG에 적는다.
+- [ ] PR1 core · infra — 몰 · 지표 · 기간 · 상태 타입, 데이터 소스 인터페이스 + 데모 구현, 집계(합계 · 비중 · 순위 · 증감) · 표기 함수, 기간 계산(직전 기간 · 365일 제한), `.ini` 읽기 · 쓰기(`demo_state` · `last_success`), 예시 파일. 단위 테스트
+- [ ] PR2 ui 부품 — 새 디자인 상수, `SageBadge` 상태 변형 4개, 요약 줄, 추이 차트 + 툴팁, 비교 막대 카드, 상세 표 모델 · delegate(합친 안내 칸 · 「폴더 열기」 포함), 기간 입력칸 · 날짜 팝업 · 시각 팝업. 위젯 테스트
+- [ ] PR3 화면 교체 — 사이드바(지표 4 + 기타), 헤더, 대시보드 패널, 상태 표시줄 문구, 창 기본 · 최소 크기, 시작 시 로그인 창 · 로그아웃 흐름, 워크플로 구조 삭제
+- [ ] PR4 docs — 스킬 동기화(`design-values.md` · 위젯 목록 · 폴더 구조 · 타깃 표), T20 재점검, 주제 마무리
+
+## 완료 기준
+- 3-OS CI 통과, `tools/rule-check/check_rules.py` 0건
+- 표기 · 집계 테스트가 디자인 예시 값(규격표 5)과 같은 문자열을 낸다
+- 1440 × 860 · 1280 × 800 · 1229 × 709 스크린샷이 디자인 1a · 1j · 1k와 배치가 같다 (요소 위치 차이를 측정해 *확인한 사실*에 적는다)
+- 데모 상태 조합(정상 · 연동 오류 + 불러오는 중 · 미연동 · 정상 0곳)마다 스크린샷이 디자인 1e · 3e · 3f · 2i와 같은 요소를 보여 준다
+- 저장소에 `core/workflow` · 워크플로 패널 · 컨트롤러 · 관련 테스트 파일이 0개 (`git ls-files | grep -i workflow`)
+- 각 PR의 규칙 점검 Blocker · Major 0 (PR_LOG)
+
+## 범위 밖
+- 실제 쇼핑몰 API 연결 · 몰별 `.ini` 연동 정보 항목 이름 · 실제 API 사양(마켓컬리 방문고객수 제공 여부, 조회 기간 한도) — API 연결 주제로 (아직 없음, 사용자가 정한 뒤 추가)
+- 최대 기간 365일 재검토 — API 조회 한도를 확인한 뒤
+- 연동 설정 화면 — 사용자 결정으로 만들지 않음. 필요해지면 새 주제
+- A안 카드를 쓰는 「쇼핑몰 상세」 화면 — 아직 계획 없음
+
+## 확인한 사실
+- 2026-10-07: `.ini` 경로 — `SageDbConfig.cpp:8`이 `QStandardPaths::AppDataLocation`을 쓰고, 조직 · 앱 이름은 `CMakeLists.txt:5-6`의 `Sage` · `SageRemy` → macOS `~/Library/Application Support/Sage/SageRemy/`, Windows `%APPDATA%\Sage\SageRemy\`, Linux `~/.local/share/Sage/SageRemy/` (디자인 규격 12와 같음)
+- 2026-10-07: `SageBadge`의 변형은 `Neutral` 하나뿐 (`SageBadge.h`). 콤보 목록 선택 항목은 `SAGE_COLOR_PRIMARY` 면 (`SageStyle::drawComboMenuItem`). Secondary 버튼 비활성 = 면 `SAGE_COLOR_APP_BACKGROUND` · 테두리 `SAGE_COLOR_BORDER` (`SageStyle::drawPushButtonPanel`)
