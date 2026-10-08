@@ -97,6 +97,10 @@ PR3에서 디자인 원문끼리 어긋나 물은 6건(10-08c 기준)의 답이 
 5. 툴팁 높이 — 141(테두리 포함), 규격 11을 고침 (v3 :127 · 규격 11 v3 :252 「높이 141(여백 24 + 날짜 줄 18 + 구분선 17 + 몰 줄 20 × 4 + 테두리 2)」). 앱: 141 — 바꿀 것 없음 (테스트 `tooltipListsMallsByValueAndStatesLast` 220 × 141)
 6. 모든 값이 0 — Y축 눈금 「0」 하나, 점은 바닥선 위, 위쪽 격자는 그리지 않음 (v3 :128, 스크립트 :705 `allZero = bmax <= 0` · :706 `btop = allZero ? 1 : …` · :710 `g <= (allZero ? 0 : btop + 1e-9)`). 데이터가 있으므로 바닥선 · X축 눈금 · 날짜는 그린다(:871 `hasAxes` · :715). 앱: `rebuildAxis`가 눈금 0 하나(`m_axisTop` 0), `valueY`가 그림 영역 바닥을 돌려준다 — 바꿀 것 없음 (테스트 `allZeroValuesKeepOnlyZeroTick`)
 
+### PR5 착수 때 확정한 것 (사용자 승인 2026-10-08)
+- 데모 기준일 = 요청할 때마다 그날 날짜. `SageDemoMallSalesSource`는 생성자에서 기준일 대신 현재 시각 함수를 받고, `fetchMallSales`가 요청마다 그 날짜로 기준일 뒤 검사와 데이터 생성을 함께 한다(`demoSalesAt`). 컨트롤러는 `fetchMallSales`만 부르므로 PR1 리뷰 S1(기준일 뒤 날짜 검사를 `demoSales` 안으로)은 해당 없음
+- 컨트롤러 배치 — `ui/ui/dashboard/SageDashboardController`(ui/workflow 컨트롤러와 같은 성격), `main.cpp`가 만들고 메인 창 · 대시보드 패널에 참조로 넘긴다. 종료 시 `main.cpp`가 `cancelRequests` 뒤 `QThreadPool::waitForDone`
+
 ### 화면 대조 뒤 사용자 결정 (2026-10-08, PR4) — 디자인대로, 앱 전체
 줄 번호는 10-08d `DashboardScreenB3.dc.html`.
 1. 알약 폭 = 글자 폭 + 여백 12 × 2 + 테두리 1 × 2 (:55 · :58 `box-sizing:border-box;padding:0 12px;border:1px`). 이전 앱은 테두리를 빠뜨려 알약마다 2px 좁았다 (메인 세션 측정: 디자인 47 · 67 · 75, 앱 44 · 64 · 71). 반영: `SageFilterPillBar::pillRects`, 테스트 `SageFilterPillBarTest`
@@ -115,6 +119,26 @@ PR4에서 물은 6건(10-08d 기준)의 답이 v3 규격 19 「「오늘」 시�
    - 빈 범위 문구의 시각 — 답 받음 (2026-10-08f): 그때 시각으로 쓴다. 몰 설명 「hh:00 ~ hh:00 · 요청 안 함」(10-08f :690 `subFor`), 차트 본문 「hh:00 ~ hh:00 — hh:01부터 값이 표시됩니다」(:891 `emptyBody`), 상태 표시줄 「오늘 hh:00 ~ hh:00 · 범위가 비어 있어 요청하지 않음」(:809 `statusText`), hh = 현재 시 = 시작 시각 (v3 :57 「14:00 ~ 14:00」 · 「14:01부터」). v3 :57의 다음 문장에는 아직 「선택한 범위가 비어 있습니다 · 00:01부터 값이 표시됩니다」가 남아 있어 스크립트(실제 렌더)와 글이 다르다 — 스크립트대로 한다. 반영 브랜치 `fix/t21-empty-range-text`: `SAGE_UI_SALES_CAUSE_EMPTY_RANGE_FORMAT` · `SAGE_UI_SALES_CHART_EMPTY_RANGE_BODY_FORMAT`(%1 형식 — 기간 범위의 시작 · 종료 시각과 시작 + 1분을 `SageSalesFormatter::hourLabel`로 채움), `SageSalesFormatter::mallStateCause`(기간 범위를 받음) · `emptyRangeChartBody`, `SageMallCompareCard::setPeriodRange`. 테스트 00:00 · 14:00 (`SageSalesFormatterTest` · `SageSalesKpiStripTest` · `SageMallCompareCardTest` · `SageSalesTrendChartTest`)
 5. 팝업이 열린 채 다른 알약 — 팝업만 닫고 취소(바깥 클릭과 같음), 기간은 바뀌지 않는다. 그림의 「바로 바뀜」을 고쳤다. 직접 지정 팝업도 같다 (v3 :58 · 규격 9 :262, 스크립트 :606 · :618 `if (st.popup !== 'none') { … popup: 'none' }; return;`). 반영: 앱은 이미 같음(`Qt::WA_NoMouseReplay`) — 바꿀 것 없음
 6. 팝업 폭 — 팝업 334(최소값) · 콤보 100(최소값). 내용 300(라벨 28 × 2 · 콤보 100 × 2 · 「~」 12 · 간격 8 × 4) + 여백 32 + 테두리 2 = 334. 시작 · 종료 콤보는 같은 폭 (v3 :59, 규격표 3 :524 · :531, 마크업 :112 `min-width:334px` · :117 · :121 `width:100px`). 반영: `SAGE_TIME_POPUP_WIDTH` 320 → 334, `SAGE_HOUR_COMBO_WIDTH` 92 → 100, 두 콤보의 최소 폭을 둘 중 넓은 sizeHint(100 이상)로 맞춤 (`SageHourRangePopup::syncComboWidths`). 테스트 `hourPopupWidensToFitEndComboText` · `hourPopupAlignsToFieldRightWithFittedWidth`. 이전 측정(PR4, Windows offscreen · 등록한 Pretendard 14px): 종료 콤보 sizeHint 98 = 「현재 14:32」 글자 67(`boundingRect`) + (테두리 1 + 여백 10) × 2 + 화살표 9, 시작 콤보 sizeHint 70 — 320 최소값일 때 팝업 324
+
+### 화면 대조 뒤 사용자 결정 (2026-10-08, PR5) — 디자인대로
+줄 번호는 10-08f 사본 — 규격 = `SageRemy Dashboard B v3.dc.html`, 마크업 · 스크립트 = `DashboardScreenB3.dc.html`. 비교 캡처 `D:\ClaudeWork\SageRemy\shots\T21-pr5\compare\` (위 디자인, 아래 앱).
+1. Secondary 버튼 비활성 — 글자와 아이콘 #B4ABA0, 면 #F8F6F1 · 테두리 #DCD6CD는 그대로 (마크업 :152 ~ :155, v3 규격 10 :271). 앱 전체. 반영: `SageStyle::pushButtonTextColor`(비활성 `SAGE_COLOR_TEXT_PLACEHOLDER`), 아이콘 선 색을 `SageIconEngine::strokeColor` 한 곳으로(비활성 #B4ABA0 — 초기화 · 닫기 아이콘 모두, 이전 #DCD6CD). 테스트 `SageStyleTest::disabledSecondaryButtonDrawsPlaceholderTextAndIcon`
+   - 새로고침 버튼 폭 — 디자인 = max(96, 테두리 1 + 여백 12 + 아이콘 15 + 사이 6 + 글자 + 12 + 1) (:146 · :152 `min-width:96px;box-sizing:border-box;padding:0 12px;border:1px;gap:6px`). 메인 세션 캡처의 버튼 테두리(y 77 · 108 가로줄) 측정: 디자인 1a 「새로고침」 x 1320 ~ 1415 = 96, 2d 「새로고침 중」 x 1305 ~ 1415 = 111(글자 64). 앱(이 변경 전) 96 · 98 — 앱은 Qt 계산(아이콘 16 + 4, Fusion 여백)이었다. 반영: `SageStyle::sizeFromContents` `CT_PushButton` — 아이콘이 있는 Secondary 버튼만 위 식(`SAGE_BUTTON_PAD_X` 12 새 상수), 최소 96은 패널의 `setMinimumWidth` 그대로. 테스트 `SageStyleTest::secondaryIconButtonWidthFollowsDesignPadding` · `SageDashboardPanelTest::assemblesWidgetsInDesignLayout`. 변경 뒤 앱 폭은 아직 재지 않았다(빌드 · 캡처는 메인 세션)
+   - 같은 캡처에서 본 다른 차이 (바꾸지 않음, 사용자에게 보고): 헤더 「로그아웃」(Secondary, 아이콘 없음) 디자인 74(x 1342 ~ 1415, :48 `min-width:68px;padding:0 12px`) · 앱 80(Fusion 글자 버튼 최소 80). 아이콘 없는 버튼 폭은 이번 결정 범위 밖이라 그대로 두었다
+2. 「오늘」이고 종료가 「현재」인 범위는 새로고침할 때 범위 끝을 지금 시각으로 다시 계산해 받는다 (v3 규격 19 :57 「1분 뒤 새로고침하면 정상으로 받습니다」). 빈 범위(00:00 ~ 00:00)도 00:01에 새로고침하면 00:00 ~ 00:01로 요청한다. 정각 종료 범위(종료가 「현재」가 아님)는 그대로. 반영: `SageSalesPeriodBar::renewRangeToNow`(입력칸 글 · 캡션 갱신, 범위의 날짜가 바뀌었는지 `bool`로 돌려줌, `periodChanged`는 내지 않음 — 기간 변경이 아니라 새로고침이므로 같은 날이면 값을 지우지 않는다), `SageDashboardPanel::onRefreshButtonClicked`(기간 줄의 공개 함수 · `period` · `periodRange`만 써서 위젯에 새 범위를 넘김), `SageDashboardController::refresh(range)`. 테스트 `SageSalesPeriodBarTest::renewRangeToNowMovesOnlyCurrentEnd`, `SageDashboardPanelTest::refreshRenewsCurrentTimeRange`(14:32에 받은 뒤 14:40 새로고침 → 끝 14:40 · 「00:00 ~ 현재 14:40」) · `refreshAfterEmptyRangeRequestsNextMinute`(00:00 빈 범위 → 00:01 새로고침 → 요청) · `refreshKeepsWholeHourRange`
+
+### PR5 리뷰 뒤 사용자 결정 (2026-10-08)
+줄 번호는 10-08f `DashboardScreenB3.dc.html`.
+1. 미제공 판정 순서 — 디자인 `statusOf`(:577 ~ :582)는 미제공(`na`)을 연동 오류 · 불러오는 중보다 먼저 낸다(빈 범위는 :666에서 미제공보다 앞). 앱도 미연동 → 빈 범위 → 미제공 → 연동 오류 · 불러오는 중 · 갱신 중 · 정상 순서로 판정한다. **디자인과 다른 점**: 디자인은 몰의 미제공 지표를 처음부터 안다(`m.noVisitors`). 앱은 한 번도 응답을 받지 못한 몰의 미제공을 모른다 — 첫 응답 전에는 불러오는 중 · 연동 오류 그대로, 한 번 받으면 기억해 그 뒤로는 미제공을 먼저 보인다. 반영: `SageDashboardController::displayState`, 테스트 `SageDashboardControllerTest::knownNotProvidedMallStaysNotProvidedOnErrorAndRefresh` · `notProvidedIsUnknownBeforeFirstResponse`
+   - 미연동 몰의 미제공 — **Claude Design에 알릴 것.** 디자인 `statusOf`(10-08f :577 ~ :578)는 미연동 몰도 미제공을 먼저 보인다. 앱은 요청하지 않는 몰의 미제공을 모르므로 미연동으로 보인다(같은 원인 — 응답을 받아야 미제공을 안다)
+2. 자정을 넘긴 새로고침 — **디자인에 없는 동작 — 사용자 결정, Claude Design에 알릴 것.** 새로고침할 때 날짜가 바뀌었으면 「오늘」은 기본 범위 「00:00 ~ 현재」로 되돌리고, 최근 7 · 30일은 새 날 기준으로 다시 계산한다. 직접 지정은 날짜로 정한 기간이라 그대로다(디자인도 `customS` · `customE`를 날짜로 둔다, :546). 같은 날이면 지금처럼 「현재」 끝만 옮긴다. `periodChanged`는 내지 않는다(새로고침). 반영: `SageSalesPeriodBar::renewRangeToNow`(이전 `renewCurrentTimeRange`), `SageDashboardPanel::onRefreshButtonClicked`, 테스트 `SageSalesPeriodBarTest::renewRangeToNowResetsTodayOnNextDay`(09:00 ~ 현재 → 다음 날 00:05 → 00:00 ~ 현재 00:05) · `renewRangeToNowMovesRecentDaysButKeepsCustomOnNextDay`. 최근 7일 확인은 `setFixedNow`가 이미 최근 기간을 다시 계산하므로(테스트용 함수) 결과만 확인한다
+3. 날짜가 바뀐 뒤의 새로고침 (사용자 결정 2026-10-09, 2를 보완) — 날짜가 바뀐 경우에만 기간 변경처럼 값을 비우고 다시 받는다(상단 캡션 「기간 변경 — 다시 받는 중…」, 규격 15 · 3d). 이전에는 새로고침이라 어제 값을 새 축 위에 「갱신 중」으로 흐리게 그렸다. 같은 날 새로고침은 그대로 값을 두고 「갱신 중」이다. 직접 지정은 범위가 바뀌지 않으므로 같은 날 새로고침과 같다. 반영: `SageSalesPeriodBar::renewRangeToNow`가 범위의 마지막 날이 바뀌었는지 `bool`로 돌려주고, `SageDashboardPanel::onRefreshButtonClicked`가 바뀌었으면 `SageDashboardController::changePeriod`, 아니면 `refresh`를 부른다. 테스트 `SageDashboardPanelTest::refreshOnNextDayClearsValuesAndRefetches`(「오늘」 10-07 14:32 → 10-08 00:05 새로고침 → 기간 변경 캡션 · 값 비움 · 00:00 ~ 00:05 요청), `SageSalesPeriodBarTest`의 `renewRangeToNow*` 세 테스트(반환값). 최근 7 · 30일의 반환값은 `setFixedNow`가 범위를 먼저 다시 계산해 단위 테스트로 확인하지 못한다(2의 끝 문장과 같은 이유)
+
+### Claude Design에 묻는 중 (2026-10-08, PR5)
+답이 올 때까지 지금 처리를 유지한다. 줄 번호는 10-08f 사본.
+1. 상태 표시줄 말줄임 — 규격 12(v3 :291)는 「넘치면 경로 가운데 말줄임」, 마크업(:392)은 `white-space:nowrap;overflow:hidden`(오른쪽 자르기). 상태 표시줄 문구에는 경로가 없다(「쿠팡 윙 미연동 — sageremy.ini에 연동 정보 필요」, 스크립트 :809 `statusText`). 지금 처리: 오른쪽 잘림(`SageMainWindow`의 상태 표시줄 `SageLabel`). 답이 오면 고칠 곳: `SageMainWindow`의 상태 표시줄 라벨(말줄임이면 `QFontMetrics::elidedText`), 문구가 바뀌면 `SageDashboardController::statusText`와 `SAGE_UI_SALES_SYNC_*` 상수
+2. 동기화 기록이 없을 때 「마지막 동기화」 — 디자인은 기본값 `syncTime: '14:32'`(스크립트 :546 `initState`)뿐이라 한 번도 받지 않은 상태가 없다(:883 `syncText`). 지금 처리: 받은 적이 없으면 빈칸, 연동 0곳이면 그 시각을 기록해 「마지막 동기화 …」(`SageDashboardController::syncText` · `finishBatchIfDone`). 답이 오면 고칠 곳: `SageDashboardController::syncText` · `finishBatchIfDone`, 테스트 `SageDashboardControllerTest`
+3. 기본 창 크기와 제목줄 — 규격 1(v3 :420)은 클라이언트 1440 × 860을 `QScreen::availableGeometry()` 안으로 줄인다고 하고, :422는 M1 Air에서 「약 1440 × 847」(제목줄을 뺀 높이로 보임)이라고 한다. 지금 처리: 표시 전 클라이언트 크기만 가용 영역 크기로 줄인다(제목줄 · 창 틀은 빼지 않음 — 표시 전에는 알 수 없다, `SageMainWindow::initialSize`). 답이 오면 고칠 곳: `SageMainWindow::initialSize`와 그 호출(창 틀을 아는 시점으로 옮길지), 테스트 `SageMainWindowTest`
 
 ## 디자인에서 옮길 것
 
@@ -255,11 +279,11 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - 날짜 팝업: 두 달 · 365일 막기 · 자동 열림 + 직전 기간 미리 선택 · 취소 복귀 (3a ~ 3c), 안내 문구(dHint) (규격 14), 종료일 전 확인 버튼 비활성, 읽기 전용 날짜 칸, 창 오른쪽을 넘으면 입력칸 오른쪽 끝에 맞춤 (규격 9)
   - 「오늘」 시각 팝업: 현재 이후 막기 · 「현재 14:32」 항목 (2b), 콤보 목록 항목 28 · 최대 7개
   - 테스트: 날짜 고르기 순서 · 막힌 날짜 · Esc/Enter · 팝업 위치 (offscreen)
-- [ ] PR5 `feature/t21-dashboard-screen` — 화면 조립과 데이터 받기
+- [x] PR5 `feature/t21-dashboard-screen` — 화면 조립과 데이터 받기 — 2026-10-09 develop 반영 (CI 없이 로컬 검증, DEBT_LOG)
   - ui/dashboard 컨트롤러: QtConcurrent로 몰별 받기 · 기간 변경 시 결과 버리기 · 마지막 성공 저장, 지표 변경 = 다시 계산만
   - 대시보드 패널, 사이드바(로고 · 지표 4 + 기타), 헤더 제목
   - 도구 줄: 새로고침 버튼 비활성 「새로고침 중」 (규격 10), 상단 캡션 「처음 데이터를 받는 중…」 · 「기간 변경 — 다시 받는 중…」 (2d · 3d)
-  - 상태 표시줄 문구 · 분모/분자 (규격 16), 경로 가운데 말줄임 (규격 12)
+  - 상태 표시줄 문구 · 분모/분자 (규격 16), 경로 가운데 말줄임 (규격 12) — 말줄임은 Claude Design에 묻는 중(*Claude Design에 묻는 중 (2026-10-08, PR5)* 1), 지금은 오른쪽 잘림
   - 「폴더 열기」 → 파일 탐색기에서 `.ini` 폴더 열기
   - 창 기본 1440 × 860(`QScreen::availableGeometry()` 안으로 줄임) · 최소 1229 × 709 (규격 1), main.cpp 조립
   - 앱 종료 시 진행 중 요청을 모두 취소한 뒤 대기 — 데모 `loading` 상태는 취소될 때까지 끝나지 않는다 (`SageDemoMallSalesSource::waitForCancel`)
@@ -272,6 +296,8 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
 - [ ] PR6 `feature/t21-startup-login` — 시작 시 로그인 창 · 취소하면 종료 · 로그아웃하면 다시 로그인 창. main.cpp, `SageMainWindow`, `SageHeaderPanel`(로그인 버튼 제거). `tests/app/SageLoginFlowTest` 수정
 - [ ] PR7 `refactor/t21-remove-workflow` — core/workflow 전체, 워크플로 패널 · 컨트롤러 · 결과/기록 model · 결과 표 delegate, 관련 상수 · 테스트 삭제. 확인: `git ls-files | grep -i workflow` 0건, 빌드 · ctest 통과
   - `SageTableTotalBar`가 쓰는 `SageResultTotalCell` · `SageResultTotalRole` · `SageColumnAlign`(`core/workflow/SageWorkflowResultTable.h`)과 `SAGE_UI_AMOUNT_EMPTY_MARK` · `SAGE_UI_STATUS_CARD_OPEN_FOLDER`는 지우지 말고 알맞은 위치로 옮긴다 (PR2 리뷰 R4)
+  - `coding-design/references/ui-composition.md`의 「사이드바 트리는 등록부의 핸들러 목록으로 만든다」와 완료 기준 D(워크플로 1종 추가 = 4곳)는 워크플로 삭제와 함께 다시 쓴다 — 사이드바는 이미 지표 목록이다 (PR5 리뷰 R2)
+  - `SageFileDropFilter`(`ui/ui/window/SageFileDropFilter.cpp` · `.h`)는 쓰는 곳이 없다 — 파일 · `SageRemy/ui/CMakeLists.txt` 등록 두 줄 · `coding-design/SKILL.md` 폴더 구조도 `window/` 줄의 언급을 함께 지운다. 이름에 workflow가 없어 위 확인 명령(`git ls-files | grep -i workflow`)에 잡히지 않는다 (PR5 리뷰 R6)
 - [ ] PR8 `docs/t21-dashboard-close` — 스킬 동기화(`design-values.md` · 위젯 목록 · 타깃 표), 스크린샷 `docs/screenshots/T21/`(1440 × 860 · 1280 × 800 · 1229 × 709 · 상태 조합), T21 → done/, T20 재점검
   - git-workflow 브랜치 전략 표에 `test/*` · `chore/*` 접두사를 넣을지 정한다 (선례: `test/t21-chart-design-answers`, PR_LOG의 `chore/` 11건 — PR3 후속 리뷰 S1)
   - [x] 비교 카드 최소 창 넘침 — 4차로 해결(한 줄 배치, 2026-10-08 `fix/t21-kpi-table-design-match`). 4차 확인 답 반영(2026-10-08 `fix/t21-compare-card-design-answers`)
@@ -325,3 +351,13 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - 시각 팝업: 폭 320 (:112), 여백 16 · 줄 사이 12 (:113, `SAGE_TIME_POPUP_ROW_GAP`), 제목 「오늘 · 2026.10.07 (수)」 12 #6E655B (:114), 콤보 92 × 32 (:117 · :121), 「~」 칸 12 (:118, `SAGE_TIME_POPUP_RANGE_MARK_WIDTH`), 목록 콤보 바로 아래 · 폭 92 · 테두리 #C9BFB1 (:122), 항목 28 · 가운데 · 선택 #9A6B3F 면 흰 글자 · 막힘 #B4ABA0 (:124 · :843 `hourItems`), 안내 「현재 시각 이후는 고를 수 없습니다」 (:129) (10-08e 규격 19로 바뀜: 팝업 334 · 콤보 100 최소값 — *Claude Design 답 (규격 19)* 6)
   - 그림자 끄기: Qt 6.11 문서 `Qt::NoDropShadowWindowHint` 「Disables window drop shadow on supporting platforms.」 — 팝업 창 플래그 `Qt::Popup | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint`
   - 콤보 목록(앱 전체, 사용자 결정 2026-10-08): Qt 6.11 소스 확인 — Fusion `SH_ComboBox_Popup`은 편집 불가 콤보에서 참이고(qfusionstyle.cpp `return !cmb->editable`), 참이면 `QComboBox::showPopup`이 `maxVisibleItems`를 무시하고 현재 항목을 콤보 위에 겹쳐 연다(qcombobox.cpp `if (!usePopup && count >= d->maxVisibleItems)`). 디자인(목록이 콤보 바로 아래 · 7개)을 따르려고 `SageStyle::styleHint`가 거짓을 돌려주고, 그러면 Qt가 메뉴형 delegate 대신 `QComboBoxDelegate`를 쓰므로 `SageStyle::polish`가 `SageComboItemDelegate`(그리기는 `SageStyle` `CE_MenuItem`)를 넣는다. 목록 위 끝은 `SC_ComboBoxListBoxPopup` 높이 + 1로 콤보 아래 끝(32)에 붙인다(Qt는 `bottomLeft()` = 31에 연다)
+- 2026-10-08 PR5 디자인에서 읽은 값 — 줄 번호는 10-08f 사본(규격 = `SageRemy Dashboard B v3.dc.html`, 마크업 · 스크립트 = `DashboardScreenB3.dc.html`). 스킬 문서(`design-values.md`) 반영은 PR8
+  - 창: 기본 클라이언트 1440 × 860, `QScreen::availableGeometry()`보다 크면 그 안으로 · 최소 1229 × 709 (v3 :420 · :421, 규격표 3 `SAGE_MAIN_WINDOW_*`). 앱은 표시 전 클라이언트 크기를 가용 영역 크기로 줄인다(창 틀 두께는 빼지 않음 — 표시 전에는 알 수 없다, `SageMainWindow::initialSize`)
+  - 배치: 콘텐츠 여백 20/24 (:50 `padding:20px 24px` = `SAGE_CONTENT_PAD_Y` · `_X`), 도구 줄 32 · 칸 사이 12 (:51 `height:32px;gap:12px` — `SAGE_DASH_TOOL_ROW_GAP` = `SAGE_PERIOD_FIELD_GAP`), 요약 줄 · 차트 줄 · 표 위 16 (:159 · :200 · :333 `margin-top:16px` = `SAGE_CARD_GAP`), 차트 줄 칸 사이 16 (:200 `gap:16px`), 비교 카드 320 + 테두리 (:268), 상태 표시줄 24 · 위선 #DCD6CD · 면 #F8F6F1 · 왼쪽 24 · #7A7064 · 줄바꿈 없이 넘치면 자름 (:392 `white-space:nowrap;overflow:hidden`)
+  - 사이드바 (:22 ~ :37): 로고 줄 56 · 왼쪽 20 · Gmarket Sans 19 #CDC4B9, 선 1 #332C25, 목록 위 16, 항목 34, 분류 12 · 자간 1 #82786C, 선택 왼쪽 막대 3 #9A6B3F + 면 #3A3129 + SemiBold #FFFFFF(글자 시작 17 + 3 = 20), 항목 #CDC4B9. 항목 목록 :863 `navItems`(「매출 분석」 · 지표 4 · 「기타」 · 「비밀번호 변경」) — 앱 기존 사이드바 그리기와 같다
+  - 헤더 (:41 ~ :49): 57(아래선 포함) · 좌우 24, 제목 19 SemiBold `{지표}` · 사이 10 · 「매출 분석」 12 #7A7064 최소 80, 사용자 최소 150 · 역할 배지 · 로그아웃 최소 68 — 앱 기존 헤더와 같다
+  - 도구 줄 문구 (:144 · :883 `syncText`): 12 #7A7064, 받는 중 「처음 데이터를 받는 중…」 · 「기간 변경 — 다시 받는 중…」 · 「동기화 중…」, 아니면 「마지막 동기화 2026.10.07 14:32」(마지막 요청이 끝난 시각, 스크립트 :599 `syncTime`)
+  - 새로고침 버튼 (:146 ~ :155, 규격 10 v3 :271): 높이 32 · 최소 96 · 아이콘 15 + 사이 6 (규격표 4 `SAGE_ICON_RESET_*`) · 여백 12 · 테두리 1, 받는 중 비활성 「새로고침 중」(글자 · 아이콘 #B4ABA0) — 폭 · 비활성 색은 *화면 대조 뒤 사용자 결정 (2026-10-08, PR5)* 1
+  - 받는 방식 (스크립트 :585 ~ :601 `run`, 규격 15 v3 :138 ~ :140): 새로고침은 값이 있던 몰(정상 · 갱신 중)을 갱신 중으로, 나머지(오류 · 불러오는 중)는 불러오는 중으로. 기간 변경은 모두 불러오는 중(값 비움). 미연동은 요청 안 함
+  - 상태 표시줄 문구 (스크립트 :800 ~ :809 `statusText`, 규격 16 v3 :146 ~ :148): 받는 중 「{처음 데이터를 받는 중|기간을 바꿔 다시 받는 중|동기화 중} — n / m곳 완료」, 끝나면 「동기화 완료 성공 수 / m곳 · 날짜 시각」 + 연동 오류 몰마다 「 · {몰} 연동 오류 — {원인}」 + 미연동 몰마다 「 · {몰} 미연동 — sageremy.ini에 연동 정보 필요」(파일 이름은 설정 경로에서), 빈 범위 「오늘 hh:00 ~ hh:00 · 범위가 비어 있어 요청하지 않음」. m = 연동된 몰 수(미연동만 뺌)
+  - 미제공 판정: 디자인(:577 `statusOf`)은 몰마다 미리 알지만 앱은 받은 응답의 `m_isVisitorsProvided`로 안다 — 한 번도 받지 못한 몰은 「불러오는 중」, 한 번 받은 뒤에는 기억해 기간을 바꿔도 「미제공」

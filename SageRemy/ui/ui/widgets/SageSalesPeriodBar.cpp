@@ -70,6 +70,27 @@ SageHourRangePopup& SageSalesPeriodBar::hourRangePopup()
     return *m_hourRangePopup;
 }
 
+bool SageSalesPeriodBar::renewRangeToNow()
+{
+    if (m_period == SageSalesPeriod::Custom) {
+        return false;
+    }
+    const QDateTime now = currentDateTime();
+    const QDate previousLastDate = m_range.lastDate();
+    const QTime currentTime(now.time().hour(), now.time().minute());
+    if (m_period != SageSalesPeriod::Today) {
+        m_range = SageSalesPeriodRange::fromRecentDays(m_range.dayCount(), now.date());
+    } else if (m_range.firstDate() != now.date()) {
+        m_range = SageSalesPeriodRange::fromToday(
+            now.date(), QTime(SAGE_SALES_FIRST_HOUR, SAGE_SALES_HOUR_START_MINUTE), currentTime);
+    } else if (m_range.isEndCurrentTime()) {
+        m_range = SageSalesPeriodRange::fromToday(now.date(), m_range.startTime(), currentTime);
+    }
+    syncField();
+    syncCaption();
+    return m_range.lastDate() != previousLastDate;
+}
+
 bool SageSalesPeriodBar::eventFilter(QObject* watched, QEvent* event)
 {
     if (watched == m_captionLabel && event->type() == QEvent::Resize) {

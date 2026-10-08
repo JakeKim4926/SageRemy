@@ -32,6 +32,7 @@ public:
     SagePeriodField& periodField();
     SageDateRangePopup& dateRangePopup();
     SageHourRangePopup& hourRangePopup();
+    bool renewRangeToNow();
 
     bool eventFilter(QObject* watched, QEvent* event) override;
 

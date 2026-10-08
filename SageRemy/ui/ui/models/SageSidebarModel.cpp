@@ -1,37 +1,31 @@
 #include "ui/models/SageSidebarModel.h"
 
 #include "SageDefine.h"
-#include "core/workflow/ISageWorkflowHandler.h"
+#include "core/dashboard/SageSalesFormatter.h"
 
-#include <QHash>
 #include <QStandardItem>
 #include <QVariant>
 
-SageSidebarModel::SageSidebarModel(const QList<const ISageWorkflowHandler*>& handlers, QObject* parent)
+SageSidebarModel::SageSidebarModel(QObject* parent)
     : QStandardItemModel(parent)
 {
-    QHash<QString, QStandardItem*> groups;
-    for (const ISageWorkflowHandler* handler : handlers) {
-        QStandardItem* group = groups.value(handler->category(), nullptr);
-        if (group == nullptr) {
-            group = addGroup(handler->category());
-            groups.insert(handler->category(), group);
-        }
-        addWorkflow(*group, *handler);
+    QStandardItem* salesGroup = addGroup(SAGE_UI_SALES_ANALYSIS);
+    for (const SageSalesMetric metric : SAGE_SALES_METRICS) {
+        addMetric(*salesGroup, metric);
     }
 
     QStandardItem* etcGroup = addGroup(SAGE_UI_SIDEBAR_GROUP_ETC);
     addChangePassword(*etcGroup);
 }
 
-QModelIndex SageSidebarModel::firstWorkflowIndex() const
+QModelIndex SageSidebarModel::firstMetricIndex() const
 {
-    for (int groupRow = 0; groupRow < rowCount(); ++groupRow) {
+    for (int groupRow = SAGE_FIRST_INDEX; groupRow < rowCount(); ++groupRow) {
         const QStandardItem* group = item(groupRow);
-        for (int row = 0; row < group->rowCount(); ++row) {
+        for (int row = SAGE_FIRST_INDEX; row < group->rowCount(); ++row) {
             const QStandardItem* child = group->child(row);
             if (child->data(static_cast<int>(SageSidebarRole::ItemKind)).value<SageSidebarItemKind>() ==
-                SageSidebarItemKind::Workflow) {
+                SageSidebarItemKind::Metric) {
                 return child->index();
             }
         }
@@ -48,14 +42,13 @@ QStandardItem* SageSidebarModel::addGroup(const QString& label)
     return group;
 }
 
-void SageSidebarModel::addWorkflow(QStandardItem& group, const ISageWorkflowHandler& handler)
+void SageSidebarModel::addMetric(QStandardItem& group, SageSalesMetric metric)
 {
-    QStandardItem* workflow = new QStandardItem(handler.sidebarLabel());
-    group.appendRow(workflow);
-    workflow->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
-    workflow->setData(QVariant::fromValue(SageSidebarItemKind::Workflow), static_cast<int>(SageSidebarRole::ItemKind));
-    workflow->setData(QVariant::fromValue(handler.workflowType()), static_cast<int>(SageSidebarRole::WorkflowType));
-    workflow->setData(handler.isLoginRequired(), static_cast<int>(SageSidebarRole::LoginRequired));
+    QStandardItem* metricItem = new QStandardItem(SageSalesFormatter::metricLabel(metric));
+    group.appendRow(metricItem);
+    metricItem->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
+    metricItem->setData(QVariant::fromValue(SageSidebarItemKind::Metric), static_cast<int>(SageSidebarRole::ItemKind));
+    metricItem->setData(QVariant::fromValue(metric), static_cast<int>(SageSidebarRole::Metric));
 }
 
 void SageSidebarModel::addChangePassword(QStandardItem& group)

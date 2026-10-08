@@ -1,4 +1,8 @@
 qt_add_library(sage_ui STATIC
+    ui/SageUiLog.cpp
+    ui/SageUiLog.h
+    ui/dashboard/SageDashboardController.cpp
+    ui/dashboard/SageDashboardController.h
     ui/dialogs/SageFramelessDlg.cpp
     ui/dialogs/SageFramelessDlg.h
     ui/dialogs/SageMessageBoxDlg.cpp
@@ -20,6 +24,8 @@ qt_add_library(sage_ui STATIC
     ui/models/SageSidebarModel.cpp
     ui/models/SageSidebarModel.h
     ui/models/SageTableRole.h
+    ui/panels/SageDashboardPanel.cpp
+    ui/panels/SageDashboardPanel.h
     ui/panels/SageHeaderPanel.cpp
     ui/panels/SageHeaderPanel.h
     ui/panels/SageMallSalesTablePanel.cpp

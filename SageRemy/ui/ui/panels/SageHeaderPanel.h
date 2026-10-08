@@ -1,6 +1,6 @@
 #pragma once
 
-#include "SageDefine.h"
+#include "core/dashboard/SageDashboardDefine.h"
 
 #include <QWidget>
 
@@ -10,20 +10,19 @@ class SageBadge;
 class SageButton;
 class SageLabel;
 class SageSurface;
-class SageWorkflowRegistry;
 
 class SageHeaderPanel : public QWidget
 {
     Q_OBJECT
 
 public:
-    SageHeaderPanel(const SageWorkflowRegistry& registry, SageAuthSession& authSession, QWidget* parent = nullptr);
+    explicit SageHeaderPanel(SageAuthSession& authSession, QWidget* parent = nullptr);
 
 signals:
     void loginRequested();
 
 public slots:
-    void showWorkflow(SageWorkflowType workflowType);
+    void showMetric(SageSalesMetric metric);
 
 private slots:
     void onLogoutButtonClicked();
@@ -36,7 +35,6 @@ private:
     void updateAuthState();
 
 private:
-    const SageWorkflowRegistry& m_registry;
     SageAuthSession& m_authSession;
     SageSurface* m_surface = nullptr;
     QWidget* m_row = nullptr;

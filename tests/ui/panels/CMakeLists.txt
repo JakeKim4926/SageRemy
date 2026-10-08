@@ -1,12 +1,11 @@
 set(SAGE_TEST_WORKFLOW_DIR ${CMAKE_SOURCE_DIR}/tests/core/workflow)
 
-qt_add_executable(SageSidebarPanelTest SageSidebarPanelTest.cpp ${SAGE_TEST_WORKFLOW_DIR}/SageTestWorkflowHandler.h)
+qt_add_executable(SageSidebarPanelTest SageSidebarPanelTest.cpp)
 qt_add_resources(SageSidebarPanelTest "sage_test_fonts"
     PREFIX "/fonts"
     BASE ${SAGE_FONT_RESOURCE_DIR}
     FILES ${SAGE_FONT_RESOURCES}
 )
-target_include_directories(SageSidebarPanelTest PRIVATE ${SAGE_TEST_WORKFLOW_DIR})
 target_link_libraries(SageSidebarPanelTest PRIVATE sage_ui Qt::Test)
 add_test(NAME SageSidebarPanelTest COMMAND SageSidebarPanelTest)
 set_tests_properties(SageSidebarPanelTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
@@ -76,3 +75,15 @@ target_include_directories(SageMallSalesTablePanelTest PRIVATE ${CMAKE_CURRENT_S
 target_link_libraries(SageMallSalesTablePanelTest PRIVATE sage_ui Qt::Test)
 add_test(NAME SageMallSalesTablePanelTest COMMAND SageMallSalesTablePanelTest)
 set_tests_properties(SageMallSalesTablePanelTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+qt_add_executable(SageDashboardPanelTest SageDashboardPanelTest.cpp ../SageTestDashboardSources.h
+    ../SageTestDashboardSales.h)
+qt_add_resources(SageDashboardPanelTest "sage_test_fonts"
+    PREFIX "/fonts"
+    BASE ${SAGE_FONT_RESOURCE_DIR}
+    FILES ${SAGE_FONT_RESOURCES}
+)
+target_include_directories(SageDashboardPanelTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
+target_link_libraries(SageDashboardPanelTest PRIVATE sage_ui Qt::Test)
+add_test(NAME SageDashboardPanelTest COMMAND SageDashboardPanelTest)
+set_tests_properties(SageDashboardPanelTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)

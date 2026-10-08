@@ -3,7 +3,7 @@
 #include "SageDefine.h"
 #include "core/auth/SageAuthSession.h"
 #include "core/auth/SageUserDto.h"
-#include "core/workflow/SageWorkflowRegistry.h"
+#include "core/dashboard/SageDashboardDefine.h"
 #include "ui/style/SageFontRegistry.h"
 #include "ui/style/SageStyle.h"
 #include "ui/widgets/SageBadge.h"
@@ -12,6 +12,7 @@
 
 #include <QApplication>
 #include <QColor>
+#include <QFontMetrics>
 #include <QImage>
 #include <QList>
 #include <QObject>
@@ -19,6 +20,7 @@
 #include <QSignalSpy>
 #include <QString>
 #include <QTest>
+#include <QtGlobal>
 
 class SageHeaderPanelTest : public QObject
 {
@@ -30,16 +32,13 @@ private slots:
     void loginShowsUserIdAndRole();
     void logoutButtonLogsOut();
     void loginButtonRequestsLogin();
-    void showWorkflowSetsTitleAndCategory();
+    void showMetricSetsTitleAndSalesCategory();
     void drawsPanelBottomLineAndBadge();
 
 private:
     static SageButton* button(SageHeaderPanel& panel, const QString& text);
     static SageLabel* label(SageHeaderPanel& panel, SageLabel::SageLabelVariant variant);
     static SageUserDto user(const QString& loginId, SageUserRole role);
-
-private:
-    SageWorkflowRegistry m_registry;
 };
 
 void SageHeaderPanelTest::initTestCase()
@@ -83,7 +82,7 @@ SageUserDto SageHeaderPanelTest::user(const QString& loginId, SageUserRole role)
 void SageHeaderPanelTest::loggedOutShowsOnlyLoginButton()
 {
     SageAuthSession session;
-    SageHeaderPanel panel(m_registry, session);
+    SageHeaderPanel panel(session);
 
     QVERIFY(!button(panel, QStringLiteral("로그인"))->isHidden());
     QVERIFY(button(panel, QStringLiteral("로그아웃"))->isHidden());
@@ -94,7 +93,7 @@ void SageHeaderPanelTest::loggedOutShowsOnlyLoginButton()
 void SageHeaderPanelTest::loginShowsUserIdAndRole()
 {
     SageAuthSession session;
-    SageHeaderPanel panel(m_registry, session);
+    SageHeaderPanel panel(session);
 
     session.setLogin(user(QStringLiteral("admin"), SageUserRole::Admin));
 
@@ -112,7 +111,7 @@ void SageHeaderPanelTest::logoutButtonLogsOut()
 {
     SageAuthSession session;
     session.setLogin(user(QStringLiteral("admin"), SageUserRole::Admin));
-    SageHeaderPanel panel(m_registry, session);
+    SageHeaderPanel panel(session);
 
     button(panel, QStringLiteral("로그아웃"))->click();
 
@@ -124,7 +123,7 @@ void SageHeaderPanelTest::logoutButtonLogsOut()
 void SageHeaderPanelTest::loginButtonRequestsLogin()
 {
     SageAuthSession session;
-    SageHeaderPanel panel(m_registry, session);
+    SageHeaderPanel panel(session);
     QSignalSpy loginSpy(&panel, &SageHeaderPanel::loginRequested);
 
     button(panel, QStringLiteral("로그인"))->click();
@@ -133,22 +132,22 @@ void SageHeaderPanelTest::loginButtonRequestsLogin()
     QVERIFY(!session.isLoggedIn());
 }
 
-void SageHeaderPanelTest::showWorkflowSetsTitleAndCategory()
+void SageHeaderPanelTest::showMetricSetsTitleAndSalesCategory()
 {
     SageAuthSession session;
-    SageHeaderPanel panel(m_registry, session);
+    SageHeaderPanel panel(session);
 
-    panel.showWorkflow(SageWorkflowType::Sample);
+    panel.showMetric(SageSalesMetric::Visitors);
 
-    QCOMPARE(label(panel, SageLabel::SageLabelVariant::Title)->text(), QStringLiteral("샘플 업무"));
-    QCOMPARE(label(panel, SageLabel::SageLabelVariant::SecondaryCaption)->text(), QStringLiteral("샘플"));
+    QCOMPARE(label(panel, SageLabel::SageLabelVariant::Title)->text(), QStringLiteral("방문고객수"));
+    QCOMPARE(label(panel, SageLabel::SageLabelVariant::SecondaryCaption)->text(), QStringLiteral("매출 분석"));
 }
 
 void SageHeaderPanelTest::drawsPanelBottomLineAndBadge()
 {
     SageAuthSession session;
     session.setLogin(user(QStringLiteral("admin"), SageUserRole::Admin));
-    SageHeaderPanel panel(m_registry, session);
+    SageHeaderPanel panel(session);
     panel.resize(1000, panel.sizeHint().height());
     panel.show();
     QVERIFY(QTest::qWaitForWindowExposed(&panel));
@@ -165,7 +164,9 @@ void SageHeaderPanelTest::drawsPanelBottomLineAndBadge()
     QCOMPARE(image.pixelColor(badgeTopLeft + QPoint(0, 0)), QColor(255, 255, 255));
     QCOMPARE(image.pixelColor(badgeTopLeft + QPoint(badge->width() / 2, 2)), QColor(242, 238, 231));
     QCOMPARE(button(panel, QStringLiteral("로그아웃"))->height(), 32);
-    QVERIFY(button(panel, QStringLiteral("로그아웃"))->width() >= 68);
+    const SageButton* logoutButton = button(panel, QStringLiteral("로그아웃"));
+    const int logoutTextWidth = logoutButton->fontMetrics().horizontalAdvance(QStringLiteral("로그아웃"));
+    QCOMPARE(logoutButton->width(), qMax(68, 1 + 12 + logoutTextWidth + 12 + 1));
 }
 
 QTEST_MAIN(SageHeaderPanelTest)

@@ -7,6 +7,7 @@
 
 #include <QColor>
 #include <QFont>
+#include <QFontMetrics>
 #include <QImage>
 #include <QObject>
 #include <QPalette>
@@ -29,6 +30,9 @@ private slots:
     void primaryButtonFollowsState();
     void disabledPrimaryButtonDrawsWhiteText();
     void secondaryButtonDrawsBorder();
+    void disabledSecondaryButtonDrawsPlaceholderTextAndIcon();
+    void secondaryIconButtonWidthFollowsDesignPadding();
+    void secondaryTextButtonWidthFollowsDesignPadding();
     void flatButtonOptionWithoutWidgetDrawsGhost();
     void standardIconsAreDrawn();
     void messageIconHasTransparentBackground();
@@ -132,6 +136,51 @@ void SageStyleTest::secondaryButtonDrawsBorder()
 
     QCOMPARE(image.pixelColor(0, 0), QColor(201, 191, 177));
     QCOMPARE(image.pixelColor(1, 1), QColor(255, 255, 255));
+}
+
+void SageStyleTest::disabledSecondaryButtonDrawsPlaceholderTextAndIcon()
+{
+    SageStyle style;
+    SageButton textButton(QStringLiteral("새로고침 중"));
+    textButton.setStyle(&style);
+    textButton.setEnabled(false);
+    textButton.resize(120, 32);
+    SageButton iconButton{QString()};
+    iconButton.setStyle(&style);
+    iconButton.setIcon(style.standardIcon(QStyle::SP_BrowserReload));
+    iconButton.setEnabled(false);
+    iconButton.resize(96, 32);
+
+    const QImage textImage = textButton.grab().toImage();
+    const QImage iconImage = iconButton.grab().toImage();
+
+    QCOMPARE(textImage.pixelColor(0, 0), QColor(220, 214, 205));
+    QCOMPARE(textImage.pixelColor(1, 1), QColor(248, 246, 241));
+    QCOMPARE(darkestColor(textImage), QColor(180, 171, 160));
+    QCOMPARE(darkestColor(iconImage), QColor(180, 171, 160));
+}
+
+void SageStyleTest::secondaryIconButtonWidthFollowsDesignPadding()
+{
+    SageStyle style;
+    SageButton button(QStringLiteral("새로고침 중"));
+    button.setStyle(&style);
+    button.setIcon(style.standardIcon(QStyle::SP_BrowserReload));
+    const int textWidth = QFontMetrics(button.font()).horizontalAdvance(QStringLiteral("새로고침 중"));
+
+    QCOMPARE(button.sizeHint().width(), 1 + 12 + 15 + 6 + textWidth + 12 + 1);
+    QCOMPARE(button.sizeHint().height(), 32);
+}
+
+void SageStyleTest::secondaryTextButtonWidthFollowsDesignPadding()
+{
+    SageStyle style;
+    SageButton button(QStringLiteral("로그아웃"));
+    button.setStyle(&style);
+    const int textWidth = QFontMetrics(button.font()).horizontalAdvance(QStringLiteral("로그아웃"));
+
+    QCOMPARE(button.sizeHint().width(), 1 + 12 + textWidth + 12 + 1);
+    QCOMPARE(button.sizeHint().height(), 32);
 }
 
 void SageStyleTest::flatButtonOptionWithoutWidgetDrawsGhost()

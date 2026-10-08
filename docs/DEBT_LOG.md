@@ -5,8 +5,20 @@
 
 ## 열린 항목
 
+### [2026-10-09] 구조불일치 — SageSalesPeriodBar::renewRangeToNow가 상태를 바꾸면서 「마지막 날이 바뀌었는지」를 bool로 돌려준다
+- 위치: SageRemy/ui/ui/widgets/SageSalesPeriodBar.h:35 · SageSalesPeriodBar.cpp:73, 호출부 SageRemy/ui/ui/panels/SageDashboardPanel.cpp:41-49
+- 설명: `feature/t21-dashboard-screen` 리뷰 3회차(상한)에서 남긴 Minor. coding-rules api-shape.md *반환 규약*은 상태 변경 함수를 void로, bool을 실패 가능 함수의 성공 여부로 쓴다. 이 함수의 true는 실패가 아니라 「날짜가 바뀜」이라 호출부 `!renewRangeToNow()`가 실패 검사처럼 읽힌다
+- 위험도: 낮음 — 동작은 맞고 테스트가 있다(refreshOnNextDayClearsValuesAndRefetches)
+- 후속: 다음에 기간 줄을 고칠 때 void로 되돌리고, 패널이 호출 전후 `periodRange().lastDate()`를 비교해 changePeriod/refresh를 고른다. 테스트의 반환값 확인도 lastDate 비교로 바꾼다
+
+### [2026-10-08] 임시구현 — 대시보드 몰 요청이 전역 스레드 풀을 임시로 쓰고, 데모 「불러오는 중」 몰은 취소될 때까지 스레드를 잡는다
+- 위치: SageRemy/ui/ui/dashboard/SageDashboardController.cpp `requestMall`(`QtConcurrent::run` — `QThreadPool::globalInstance()`), SageRemy/infra/infra/mall/SageDemoMallSalesSource.cpp `fetchMallSales` · `waitForCancel`, tests/ui/dashboard/SageDashboardControllerTest.cpp `initTestCase`
+- 설명: 몰 4곳 요청이 로그인 · 비밀번호 변경의 해시 작업(`SageLoginDlg` · `SagePasswordChangeDlg`)과 같은 전역 풀에서 돈다. 데모 `loading` 상태 몰은 취소될 때까지 작업이 끝나지 않아 스레드 하나를 계속 잡는다. 풀 크기가 1 ~ 2인 환경(코어가 적은 PC · 가상 머신)에서는 다른 몰 요청이나 해시 작업이 그 스레드가 풀릴 때까지 시작하지 못한다. 테스트는 `setMaxThreadCount(8)`로 피했다 (T21 PR5 리뷰 R5)
+- 위험도: 중 — 지금은 데모뿐이지만, 실제 API에서 응답이 늦는 몰이 있으면 같은 막힘이 생긴다
+- 후속: 실제 API 연결 주제에서 컨트롤러가 소유한 `QThreadPool`을 두고 `QtConcurrent::run(&m_threadPool, …)`으로 돌린다. 종료 대기(`main.cpp`의 `QThreadPool::globalInstance()->waitForDone()`)도 그 풀로 바꾼다
+
 ### [2026-10-08] 검증누락 — GitHub Actions 사용량 소진으로 3-OS CI(macOS · Linux 빌드 · ctest, CI clang-tidy compile db · clazy, 스크린샷) 미실행
-- 위치: develop ff44626 · 58f1c31 · 0a06b80, 그리고 T21 PR3 이후 브랜치 — `feature/t21-dashboard-chart` · `test/t21-chart-design-answers` · `feature/t21-period-picker` · `fix/t21-today-range-design` · `fix/t21-empty-range-text`
+- 위치: develop ff44626 · 58f1c31 · 0a06b80, 그리고 T21 PR3 이후 브랜치 — `feature/t21-dashboard-chart` · `test/t21-chart-design-answers` · `feature/t21-period-picker` · `fix/t21-today-range-design` · `fix/t21-empty-range-text` · `feature/t21-dashboard-screen`
 - 설명: GitHub Actions 사용량이 소진되어 위 커밋 · 브랜치를 CI 없이 로컬 검증(Windows MSVC 빌드 · ctest, VS 번들 clang-format · clang-tidy 22.1.3 수동 플래그, `check_rules.py`)만으로 develop에 반영한다 (사용자 결정 2026-10-08). macOS · Linux 빌드와 ctest, CI의 compile_commands.json 기반 clang-tidy · clazy, CI 스크린샷은 돌지 않았다. 이후 CI 없이 반영하는 브랜치는 새 항목을 만들지 않고 이 항목의 위치에 브랜치 이름만 덧붙인다
 - 위험도: 중 — Windows 밖 컴파일러 경고(CI에서는 에러) · 플랫폼 차이 · clazy 검사 위반이 develop에 쌓여 있을 수 있다
 - 후속: 사용량이 복구되면 develop HEAD로 CI를 다시 돌리고, 실패하면 위치의 커밋 · 브랜치 중 원인 커밋을 추적해 고친다

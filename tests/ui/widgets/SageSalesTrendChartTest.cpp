@@ -184,6 +184,7 @@ private slots:
     void tooltipHidesWhenMouseLeaves();
     void tooltipOverflowsCardInMinimumWindow();
     void tooltipFollowsChartResize();
+    void tooltipFollowsAncestorMove();
     void tooltipIsDeletedWithChart();
 
 private:
@@ -708,6 +709,35 @@ void SageSalesTrendChartTest::tooltipFollowsChartResize()
     QCOMPARE(chart.hoverIndex(), 29);
     QCOMPARE(tooltip->x() - chart.mapTo(&host, QPoint(0, 0)).x(), 480);
     QCOMPARE(tooltip->y() - chart.mapTo(&host, QPoint(0, 0)).y(), 8);
+}
+
+void SageSalesTrendChartTest::tooltipFollowsAncestorMove()
+{
+    QWidget host;
+    host.resize(1440, 860);
+    QWidget panel(&host);
+    panel.setGeometry(221, 57, 1219, 779);
+    SageSalesTrendCard card(&panel);
+    card.setGeometry(24, 176, 833, 312);
+    card.setPeriodRange(recentRange(30));
+    card.setData(SageSalesSummary(SageSalesMetric::Revenue, designRecentSales(30)),
+                 allStatuses(SageMallSalesState::Normal));
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    SageSalesTrendChart& chart = card.chart();
+    hoverBin(chart, 10);
+    const SageSalesChartTooltip* tooltip = chart.findTooltip();
+    QVERIFY(tooltip != nullptr);
+    const QPoint offsetBefore = tooltip->pos() - chart.mapTo(&host, QPoint(0, 0));
+
+    card.move(24, 200);
+    QCoreApplication::processEvents();
+    QCOMPARE(tooltip->pos() - chart.mapTo(&host, QPoint(0, 0)), offsetBefore);
+
+    panel.move(240, 80);
+    QCoreApplication::processEvents();
+    QCOMPARE(tooltip->pos() - chart.mapTo(&host, QPoint(0, 0)), offsetBefore);
+    QCOMPARE(chart.hoverIndex(), 10);
 }
 
 void SageSalesTrendChartTest::tooltipIsDeletedWithChart()

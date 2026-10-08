@@ -11,6 +11,7 @@
 
 #include <QByteArray>
 #include <QDate>
+#include <QDateTime>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -24,6 +25,11 @@
 namespace {
 
 const QDate SAGE_TEST_DESIGN_REFERENCE_DATE(2026, 10, 7);
+
+QDateTime designNow()
+{
+    return QDateTime(SAGE_TEST_DESIGN_REFERENCE_DATE, QTime(14, 32));
+}
 
 SageSalesPeriodRange designRange(SageSalesPeriod period)
 {
@@ -94,6 +100,7 @@ private slots:
     void loadingStateWaitsUntilCanceled();
     void unlinkedStateFailsWithoutWaiting();
     void cancelStopsWaiting();
+    void fetchUsesDateAtRequestTime();
 
 private:
     QString iniPath() const;
@@ -175,7 +182,7 @@ void SageDemoMallSalesSourceTest::designTotalsMatch()
     QFETCH(QString, expectedDelta);
 
     const SageMallSettingsRepository settingsRepository(iniPath());
-    const SageDemoMallSalesSource source(settingsRepository, SAGE_TEST_DESIGN_REFERENCE_DATE);
+    const SageDemoMallSalesSource source(settingsRepository, designNow);
     const SageSalesMetric salesMetric = static_cast<SageSalesMetric>(metric);
     const SageSalesSummary summary(salesMetric, designSales(source, static_cast<SageSalesPeriod>(period)));
 
@@ -467,7 +474,7 @@ void SageDemoMallSalesSourceTest::designMallValuesMatch()
     QFETCH(QString, expectedShare);
 
     const SageMallSettingsRepository settingsRepository(iniPath());
-    const SageDemoMallSalesSource source(settingsRepository, SAGE_TEST_DESIGN_REFERENCE_DATE);
+    const SageDemoMallSalesSource source(settingsRepository, designNow);
     const SageSalesMetric salesMetric = static_cast<SageSalesMetric>(metric);
     const SageSalesSummary summary(salesMetric, designSales(source, static_cast<SageSalesPeriod>(period)));
     const SageSalesSummaryEntry& entry = summary.rankedEntries().at(rankIndex);
@@ -486,7 +493,7 @@ void SageDemoMallSalesSourceTest::designMallValuesMatch()
 void SageDemoMallSalesSourceTest::firstDesignDayMatchesRandomSequence()
 {
     const SageMallSettingsRepository settingsRepository(iniPath());
-    const SageDemoMallSalesSource source(settingsRepository, SAGE_TEST_DESIGN_REFERENCE_DATE);
+    const SageDemoMallSalesSource source(settingsRepository, designNow);
     const SageSalesPeriodRange range = SageSalesPeriodRange::fromCustomDays(QDate(2026, 8, 8), QDate(2026, 10, 7));
 
     const SageMallSalesDto sales = source.demoSales(makeRequest(SageMall::Naver, range));
@@ -503,7 +510,7 @@ void SageDemoMallSalesSourceTest::firstDesignDayMatchesRandomSequence()
 void SageDemoMallSalesSourceTest::kurlyDoesNotProvideVisitors()
 {
     const SageMallSettingsRepository settingsRepository(iniPath());
-    const SageDemoMallSalesSource source(settingsRepository, SAGE_TEST_DESIGN_REFERENCE_DATE);
+    const SageDemoMallSalesSource source(settingsRepository, designNow);
 
     const SageMallSalesDto sales =
         source.demoSales(makeRequest(SageMall::Kurly, designRange(SageSalesPeriod::RecentWeek)));
@@ -516,7 +523,7 @@ void SageDemoMallSalesSourceTest::kurlyDoesNotProvideVisitors()
 void SageDemoMallSalesSourceTest::todayHasOneBinPerHourUntilNow()
 {
     const SageMallSettingsRepository settingsRepository(iniPath());
-    const SageDemoMallSalesSource source(settingsRepository, SAGE_TEST_DESIGN_REFERENCE_DATE);
+    const SageDemoMallSalesSource source(settingsRepository, designNow);
 
     const SageMallSalesDto sales = source.demoSales(makeRequest(SageMall::Naver, designRange(SageSalesPeriod::Today)));
     const SageMallSalesDto fullHourSales = source.demoSales(makeRequest(
@@ -530,7 +537,7 @@ void SageDemoMallSalesSourceTest::todayHasOneBinPerHourUntilNow()
 void SageDemoMallSalesSourceTest::todayOnTheHourKeepsCurrentHourLikeDesign()
 {
     const SageMallSettingsRepository settingsRepository(iniPath());
-    const SageDemoMallSalesSource source(settingsRepository, SAGE_TEST_DESIGN_REFERENCE_DATE);
+    const SageDemoMallSalesSource source(settingsRepository, designNow);
 
     const SageMallSalesDto sales = source.demoSales(makeRequest(
         SageMall::Naver, SageSalesPeriodRange::fromToday(SAGE_TEST_DESIGN_REFERENCE_DATE, QTime(0, 0), QTime(14, 0))));
@@ -553,7 +560,7 @@ void SageDemoMallSalesSourceTest::todayOnTheHourKeepsCurrentHourLikeDesign()
 void SageDemoMallSalesSourceTest::todaySelectedHoursMatchDesign()
 {
     const SageMallSettingsRepository settingsRepository(iniPath());
-    const SageDemoMallSalesSource source(settingsRepository, SAGE_TEST_DESIGN_REFERENCE_DATE);
+    const SageDemoMallSalesSource source(settingsRepository, designNow);
     const SageSalesPeriodRange range =
         SageSalesPeriodRange::fromTodayHours(SAGE_TEST_DESIGN_REFERENCE_DATE, QTime(9, 0), QTime(13, 0));
 
@@ -586,7 +593,7 @@ void SageDemoMallSalesSourceTest::todaySelectedHoursMatchDesign()
 void SageDemoMallSalesSourceTest::todayEndOnTheHourDiffersFromCurrentTime()
 {
     const SageMallSettingsRepository settingsRepository(iniPath());
-    const SageDemoMallSalesSource source(settingsRepository, SAGE_TEST_DESIGN_REFERENCE_DATE);
+    const SageDemoMallSalesSource source(settingsRepository, designNow);
 
     const SageMallSalesDto hourSales = source.demoSales(
         makeRequest(SageMall::Naver,
@@ -602,7 +609,7 @@ void SageDemoMallSalesSourceTest::todayEndOnTheHourDiffersFromCurrentTime()
 void SageDemoMallSalesSourceTest::historyDaysDoNotChangeRecentDays()
 {
     const SageMallSettingsRepository settingsRepository(iniPath());
-    const SageDemoMallSalesSource source(settingsRepository, SAGE_TEST_DESIGN_REFERENCE_DATE);
+    const SageDemoMallSalesSource source(settingsRepository, designNow);
     const SageSalesPeriodRange longRange = SageSalesPeriodRange::fromCustomDays(QDate(2025, 10, 7), QDate(2026, 10, 6));
 
     const SageMallSalesDto monthSales =
@@ -622,7 +629,7 @@ void SageDemoMallSalesSourceTest::historyDaysDoNotChangeRecentDays()
 void SageDemoMallSalesSourceTest::historyDaysStayPositiveForTwoYears()
 {
     const SageMallSettingsRepository settingsRepository(iniPath());
-    const SageDemoMallSalesSource source(settingsRepository, SAGE_TEST_DESIGN_REFERENCE_DATE);
+    const SageDemoMallSalesSource source(settingsRepository, designNow);
     const SageSalesPeriodRange range = SageSalesPeriodRange::fromCustomDays(
         SAGE_TEST_DESIGN_REFERENCE_DATE.addDays(-365), SAGE_TEST_DESIGN_REFERENCE_DATE);
 
@@ -646,7 +653,7 @@ void SageDemoMallSalesSourceTest::responseDelaySkipsUnlinkedMalls()
     QVERIFY(writeIni(iniPath(), "[naver]\ndemo_state=normal\n\n[coupang]\ndemo_state=unlinked\n\n"
                                 "[cafe24]\ndemo_state=normal\n\n[kurly]\ndemo_state=normal\n"));
     const SageMallSettingsRepository settingsRepository(iniPath());
-    const SageDemoMallSalesSource source(settingsRepository, SAGE_TEST_DESIGN_REFERENCE_DATE);
+    const SageDemoMallSalesSource source(settingsRepository, designNow);
 
     QCOMPARE(source.responseDelayMs(SageMall::Naver), 600);
     QCOMPARE(source.responseDelayMs(SageMall::Cafe24), 950);
@@ -657,7 +664,7 @@ void SageDemoMallSalesSourceTest::normalStateRespondsAfterDelay()
 {
     QVERIFY(writeIni(iniPath(), SAGE_TEST_ALL_NORMAL_INI));
     const SageMallSettingsRepository settingsRepository(iniPath());
-    const SageDemoMallSalesSource source(settingsRepository, SAGE_TEST_DESIGN_REFERENCE_DATE);
+    const SageDemoMallSalesSource source(settingsRepository, designNow);
     SageMallSalesDto sales;
     QString error;
     QElapsedTimer timer;
@@ -677,7 +684,7 @@ void SageDemoMallSalesSourceTest::errorStateFailsWithCause()
 {
     QVERIFY(writeIni(iniPath(), "[naver]\ndemo_state=error\n"));
     const SageMallSettingsRepository settingsRepository(iniPath());
-    const SageDemoMallSalesSource source(settingsRepository, SAGE_TEST_DESIGN_REFERENCE_DATE);
+    const SageDemoMallSalesSource source(settingsRepository, designNow);
     SageMallSalesDto sales;
     QString error;
 
@@ -692,7 +699,7 @@ void SageDemoMallSalesSourceTest::loadingStateWaitsUntilCanceled()
 {
     QVERIFY(writeIni(iniPath(), "[naver]\ndemo_state=loading\n"));
     const SageMallSettingsRepository settingsRepository(iniPath());
-    const SageDemoMallSalesSource source(settingsRepository, SAGE_TEST_DESIGN_REFERENCE_DATE);
+    const SageDemoMallSalesSource source(settingsRepository, designNow);
     SageMallSalesDto sales;
     QString error;
     QElapsedTimer timer;
@@ -711,7 +718,7 @@ void SageDemoMallSalesSourceTest::unlinkedStateFailsWithoutWaiting()
 {
     QVERIFY(writeIni(iniPath(), "[naver]\ndemo_state=unlinked\n"));
     const SageMallSettingsRepository settingsRepository(iniPath());
-    const SageDemoMallSalesSource source(settingsRepository, SAGE_TEST_DESIGN_REFERENCE_DATE);
+    const SageDemoMallSalesSource source(settingsRepository, designNow);
     SageMallSalesDto sales;
     QString error;
     QElapsedTimer timer;
@@ -729,7 +736,7 @@ void SageDemoMallSalesSourceTest::cancelStopsWaiting()
 {
     QVERIFY(writeIni(iniPath(), SAGE_TEST_ALL_NORMAL_INI));
     const SageMallSettingsRepository settingsRepository(iniPath());
-    const SageDemoMallSalesSource source(settingsRepository, SAGE_TEST_DESIGN_REFERENCE_DATE);
+    const SageDemoMallSalesSource source(settingsRepository, designNow);
     SageMallSalesDto sales;
     QString error;
     QElapsedTimer timer;
@@ -742,6 +749,30 @@ void SageDemoMallSalesSourceTest::cancelStopsWaiting()
     QCOMPARE(isFetched, false);
     QVERIFY(timer.elapsed() < 1650);
     QVERIFY(!error.isEmpty());
+}
+
+void SageDemoMallSalesSourceTest::fetchUsesDateAtRequestTime()
+{
+    QVERIFY(writeIni(iniPath(), SAGE_TEST_ALL_NORMAL_INI));
+    const SageMallSettingsRepository settingsRepository(iniPath());
+    QDateTime now = designNow();
+    const SageDemoMallSalesSource source(settingsRepository, [&now]() { return now; });
+    const SageSalesPeriodRange nextDayRange =
+        SageSalesPeriodRange::fromToday(QDate(2026, 10, 8), QTime(0, 0), QTime(0, 30));
+    SageMallSalesDto sales;
+    QString error;
+
+    const bool isFetchedBeforeMidnight =
+        source.fetchMallSales(makeRequest(SageMall::Naver, nextDayRange), []() { return false; }, sales, error);
+    now = QDateTime(QDate(2026, 10, 8), QTime(0, 30));
+    error.clear();
+    const bool isFetchedAfterMidnight =
+        source.fetchMallSales(makeRequest(SageMall::Naver, nextDayRange), []() { return false; }, sales, error);
+
+    QCOMPARE(isFetchedBeforeMidnight, false);
+    QCOMPARE(isFetchedAfterMidnight, true);
+    QVERIFY(error.isEmpty());
+    QCOMPARE(sales.m_currentBins.size(), 1);
 }
 
 QString SageDemoMallSalesSourceTest::iniPath() const

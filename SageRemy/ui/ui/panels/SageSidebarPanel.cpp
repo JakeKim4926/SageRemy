@@ -1,7 +1,7 @@
 #include "ui/panels/SageSidebarPanel.h"
 
+#include "SageDefine.h"
 #include "core/auth/SageAuthSession.h"
-#include "core/workflow/SageWorkflowRegistry.h"
 #include "ui/dialogs/SageMessageBoxDlg.h"
 #include "ui/models/SageSidebarModel.h"
 #include "ui/style/SageDesignDefine.h"
@@ -16,28 +16,27 @@
 #include <QTreeView>
 #include <QVBoxLayout>
 
-SageSidebarPanel::SageSidebarPanel(const SageWorkflowRegistry& registry, const SageAuthSession& authSession,
-                                   QWidget* parent)
+SageSidebarPanel::SageSidebarPanel(const SageAuthSession& authSession, QWidget* parent)
     : QWidget(parent)
     , m_authSession(authSession)
 {
     setFixedWidth(SAGE_SIDEBAR_WIDTH);
-    createWidgets(registry);
+    createWidgets();
     createLayout();
     connectSignals();
-    selectFirstWorkflow();
+    selectFirstMetric();
 }
 
-std::optional<SageWorkflowType> SageSidebarPanel::selectedWorkflow() const
+SageSalesMetric SageSidebarPanel::selectedMetric() const
 {
-    return m_selectedWorkflow;
+    return m_selectedMetric;
 }
 
-void SageSidebarPanel::onWorkflowTreeSelectionChanged(const QItemSelection& selected, const QItemSelection& deselected)
+void SageSidebarPanel::onMenuTreeSelectionChanged(const QItemSelection& selected, const QItemSelection& deselected)
 {
     Q_UNUSED(deselected)
     if (selected.indexes().isEmpty()) {
-        restoreLastWorkflow();
+        restoreLastMetric();
         return;
     }
     const QModelIndex index = selected.indexes().constFirst();
@@ -50,27 +49,26 @@ void SageSidebarPanel::onWorkflowTreeSelectionChanged(const QItemSelection& sele
     if (index.data(static_cast<int>(SageSidebarRole::LoginRequired)).toBool() && !m_authSession.isLoggedIn()) {
         SageMessageBoxDlg warningDialog(SageMessageIcon::Warning, SAGE_UI_LOGIN_REQUIRED, this);
         warningDialog.exec();
-        restoreLastWorkflow();
+        restoreLastMetric();
         return;
     }
 
     if (kind == SageSidebarItemKind::ChangePassword) {
         emit passwordChangeRequested();
-        restoreLastWorkflow();
+        restoreLastMetric();
         return;
     }
 
-    const SageWorkflowType workflowType =
-        index.data(static_cast<int>(SageSidebarRole::WorkflowType)).value<SageWorkflowType>();
-    m_lastWorkflowIndex = index;
-    if (m_selectedWorkflow == workflowType) {
+    const SageSalesMetric metric = index.data(static_cast<int>(SageSidebarRole::Metric)).value<SageSalesMetric>();
+    m_lastMetricIndex = index;
+    if (m_selectedMetric == metric) {
         return;
     }
-    m_selectedWorkflow = workflowType;
-    emit workflowSelected(workflowType);
+    m_selectedMetric = metric;
+    emit metricSelected(metric);
 }
 
-void SageSidebarPanel::createWidgets(const SageWorkflowRegistry& registry)
+void SageSidebarPanel::createWidgets()
 {
     m_surface = new SageSurface(SageSurface::SageSurfaceVariant::Sidebar, this);
 
@@ -83,19 +81,19 @@ void SageSidebarPanel::createWidgets(const SageWorkflowRegistry& registry)
     m_titleDivider->setFrameShape(QFrame::HLine);
     m_titleDivider->setFixedHeight(SAGE_BORDER_THICKNESS);
 
-    m_sidebarModel = new SageSidebarModel(registry.handlers(), this);
-    m_workflowTree = new QTreeView(m_surface);
-    m_workflowTree->setModel(m_sidebarModel);
-    m_workflowTree->setItemDelegate(new SageSidebarDelegate(m_workflowTree));
-    m_workflowTree->setHeaderHidden(true);
-    m_workflowTree->setRootIsDecorated(false);
-    m_workflowTree->setItemsExpandable(false);
-    m_workflowTree->setIndentation(0);
-    m_workflowTree->setFrameShape(QFrame::NoFrame);
-    m_workflowTree->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    m_workflowTree->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    m_workflowTree->setSelectionMode(QAbstractItemView::SingleSelection);
-    m_workflowTree->expandAll();
+    m_sidebarModel = new SageSidebarModel(this);
+    m_menuTree = new QTreeView(m_surface);
+    m_menuTree->setModel(m_sidebarModel);
+    m_menuTree->setItemDelegate(new SageSidebarDelegate(m_menuTree));
+    m_menuTree->setHeaderHidden(true);
+    m_menuTree->setRootIsDecorated(false);
+    m_menuTree->setItemsExpandable(false);
+    m_menuTree->setIndentation(0);
+    m_menuTree->setFrameShape(QFrame::NoFrame);
+    m_menuTree->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_menuTree->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_menuTree->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_menuTree->expandAll();
 }
 
 void SageSidebarPanel::createLayout()
@@ -110,29 +108,24 @@ void SageSidebarPanel::createLayout()
     surfaceLayout->addWidget(m_titleLabel);
     surfaceLayout->addWidget(m_titleDivider);
     surfaceLayout->addSpacing(SAGE_SIDEBAR_TREE_TOP_PAD - SAGE_BORDER_THICKNESS);
-    surfaceLayout->addWidget(m_workflowTree);
+    surfaceLayout->addWidget(m_menuTree);
 }
 
 void SageSidebarPanel::connectSignals()
 {
-    connect(m_workflowTree->selectionModel(), &QItemSelectionModel::selectionChanged, this,
-            &SageSidebarPanel::onWorkflowTreeSelectionChanged);
+    connect(m_menuTree->selectionModel(), &QItemSelectionModel::selectionChanged, this,
+            &SageSidebarPanel::onMenuTreeSelectionChanged);
 }
 
-void SageSidebarPanel::selectFirstWorkflow()
+void SageSidebarPanel::selectFirstMetric()
 {
-    const QModelIndex firstWorkflow = m_sidebarModel->firstWorkflowIndex();
-    if (!firstWorkflow.isValid()) {
-        return;
-    }
-    m_lastWorkflowIndex = firstWorkflow;
-    m_selectedWorkflow = firstWorkflow.data(static_cast<int>(SageSidebarRole::WorkflowType)).value<SageWorkflowType>();
-    m_workflowTree->setCurrentIndex(firstWorkflow);
+    const QModelIndex firstMetric = m_sidebarModel->firstMetricIndex();
+    m_lastMetricIndex = firstMetric;
+    m_selectedMetric = firstMetric.data(static_cast<int>(SageSidebarRole::Metric)).value<SageSalesMetric>();
+    m_menuTree->setCurrentIndex(firstMetric);
 }
 
-void SageSidebarPanel::restoreLastWorkflow()
+void SageSidebarPanel::restoreLastMetric()
 {
-    if (m_lastWorkflowIndex.isValid()) {
-        m_workflowTree->setCurrentIndex(m_lastWorkflowIndex);
-    }
+    m_menuTree->setCurrentIndex(m_lastMetricIndex);
 }

@@ -62,6 +62,9 @@ enum class SageSalesDeltaDirection
 };
 
 inline const QList<SageMall> SAGE_MALLS = {SageMall::Naver, SageMall::Coupang, SageMall::Cafe24, SageMall::Kurly};
+inline const QList<SageSalesMetric> SAGE_SALES_METRICS = {SageSalesMetric::Revenue, SageSalesMetric::Visitors,
+                                                          SageSalesMetric::AverageOrderValue,
+                                                          SageSalesMetric::ConversionRate};
 inline const QList<SageSalesPeriod> SAGE_SALES_PERIODS = {SageSalesPeriod::Today, SageSalesPeriod::RecentWeek,
                                                           SageSalesPeriod::RecentMonth, SageSalesPeriod::Custom};
 
@@ -264,3 +267,19 @@ inline const QString SAGE_UI_SALES_CHART_EMPTY_TITLE = QStringLiteral("표시할
 inline const QString SAGE_UI_SALES_CHART_EMPTY_BODY = QStringLiteral("연동 상태를 확인한 뒤 새로고침하세요");
 inline const QString SAGE_UI_SALES_CHART_EMPTY_RANGE_BODY_FORMAT = QStringLiteral("%1 ~ %2 — %3부터 값이 표시됩니다");
 inline const QString SAGE_UI_SALES_TOOLTIP_TOTAL_FORMAT = QStringLiteral("%1 %2");
+inline const QString SAGE_UI_SALES_ANALYSIS = QStringLiteral("매출 분석");
+inline const QString SAGE_UI_SALES_REFRESH_BUTTON = QStringLiteral("새로고침");
+inline const QString SAGE_UI_SALES_REFRESH_BUSY_BUTTON = QStringLiteral("새로고침 중");
+inline const QString SAGE_UI_SALES_SYNC_FIRST_LOAD = QStringLiteral("처음 데이터를 받는 중");
+inline const QString SAGE_UI_SALES_SYNC_PERIOD_CHANGE = QStringLiteral("기간을 바꿔 다시 받는 중");
+inline const QString SAGE_UI_SALES_SYNC_REFRESH = QStringLiteral("동기화 중");
+inline const QString SAGE_UI_SALES_SYNC_PROGRESS_FORMAT = QStringLiteral("%1 — %2 / %3곳 완료");
+inline const QString SAGE_UI_SALES_SYNC_DONE_FORMAT = QStringLiteral("동기화 완료 %1 / %2곳 · %3");
+inline const QString SAGE_UI_SALES_SYNC_ERROR_FORMAT = QStringLiteral(" · %1 연동 오류 — %2");
+inline const QString SAGE_UI_SALES_SYNC_UNLINKED_FORMAT = QStringLiteral(" · %1 미연동 — %2에 연동 정보 필요");
+inline const QString SAGE_UI_SALES_SYNC_EMPTY_RANGE_FORMAT =
+    QStringLiteral("%1 %2 ~ %3 · 범위가 비어 있어 요청하지 않음");
+inline const QString SAGE_UI_SALES_SYNC_ONGOING_FORMAT = QStringLiteral("%1…");
+inline const QString SAGE_UI_SALES_SYNC_PERIOD_CHANGE_CAPTION = QStringLiteral("기간 변경 — 다시 받는 중…");
+inline const QString SAGE_UI_SALES_LAST_SYNC_FORMAT = QStringLiteral("마지막 동기화 %1");
+inline const QString SAGE_UI_SALES_SYNC_TIME_FORMAT = QStringLiteral("%1 %2");

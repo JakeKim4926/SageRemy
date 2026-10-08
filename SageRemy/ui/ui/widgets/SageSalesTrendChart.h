@@ -84,6 +84,8 @@ public:
     void setPeriodRange(const SageSalesPeriodRange& range);
     void setData(const SageSalesSummary& summary, const QList<SageMallSalesStatusDto>& statuses);
 
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
 protected:
     void paintEvent(QPaintEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
@@ -96,6 +98,7 @@ private:
     void rebuildAxis();
     void setHoverIndex(int hoverIndex);
     void syncTooltip();
+    void watchAncestorMoves();
     QPoint tooltipTopLeft(int tooltipWidth) const;
     QList<SageSalesTooltipRow> tooltipRows() const;
     QString tooltipCaption() const;

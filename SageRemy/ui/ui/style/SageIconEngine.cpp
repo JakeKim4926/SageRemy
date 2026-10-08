@@ -61,8 +61,7 @@ QIconEngine* SageIconEngine::clone() const
 
 void SageIconEngine::paintReset(QPainter* painter, const QRect& rect, QIcon::Mode mode) const
 {
-    const QColor color = mode == QIcon::Disabled ? SAGE_COLOR_BORDER : SAGE_COLOR_TEXT_MUTED;
-    painter->setPen(QPen(color, SAGE_ICON_STROKE, Qt::SolidLine, Qt::FlatCap));
+    painter->setPen(QPen(strokeColor(mode), SAGE_ICON_STROKE, Qt::SolidLine, Qt::FlatCap));
     painter->setBrush(Qt::NoBrush);
     const QPointF center = QRectF(rect).center();
     const QRectF arc(center.x() - SAGE_ICON_RESET_RADIUS, center.y() - SAGE_ICON_RESET_RADIUS,
@@ -81,8 +80,7 @@ void SageIconEngine::paintReset(QPainter* painter, const QRect& rect, QIcon::Mod
 
 void SageIconEngine::paintClose(QPainter* painter, const QRect& rect, QIcon::Mode mode) const
 {
-    const QColor color = mode == QIcon::Disabled ? SAGE_COLOR_BORDER : SAGE_COLOR_TEXT_MUTED;
-    painter->setPen(QPen(color, SAGE_ICON_STROKE, Qt::SolidLine, Qt::FlatCap));
+    painter->setPen(QPen(strokeColor(mode), SAGE_ICON_STROKE, Qt::SolidLine, Qt::FlatCap));
 
     QRectF cross(QPointF(), QSizeF(SAGE_ICON_CLOSE_SPAN, SAGE_ICON_CLOSE_SPAN));
     cross.moveCenter(QRectF(rect).center());
@@ -108,6 +106,11 @@ void SageIconEngine::paintMessage(QPainter* painter, const QRect& rect) const
     dot.moveCenter(center);
     dot.moveTop(rect.top() + dotTop);
     painter->fillRect(dot, color);
+}
+
+QColor SageIconEngine::strokeColor(QIcon::Mode mode)
+{
+    return mode == QIcon::Disabled ? SAGE_COLOR_TEXT_PLACEHOLDER : SAGE_COLOR_TEXT_MUTED;
 }
 
 QColor SageIconEngine::messageColor() const

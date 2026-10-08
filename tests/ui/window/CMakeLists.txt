@@ -1,4 +1,5 @@
-qt_add_executable(SageMainWindowTest SageMainWindowTest.cpp ../SageTestAuth.h)
+qt_add_executable(SageMainWindowTest SageMainWindowTest.cpp ../SageTestAuth.h ../SageTestDashboardSources.h
+    ../SageTestDashboardSales.h)
 qt_add_resources(SageMainWindowTest "sage_test_fonts"
     PREFIX "/fonts"
     BASE ${SAGE_FONT_RESOURCE_DIR}

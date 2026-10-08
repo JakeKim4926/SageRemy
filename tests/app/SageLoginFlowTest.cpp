@@ -1,11 +1,13 @@
 #include "SageDefine.h"
 #include "core/auth/SageAuthSession.h"
 #include "core/auth/SageUserService.h"
-#include "core/workflow/SageWorkflowRegistry.h"
 #include "infra/auth/SagePbkdf2PasswordHasher.h"
 #include "infra/db/SageDbConfig.h"
 #include "infra/db/SageSchemaInitializer.h"
 #include "infra/db/SageUserRepository.h"
+#include "infra/mall/SageDemoMallSalesSource.h"
+#include "infra/mall/SageMallSettingsRepository.h"
+#include "ui/dashboard/SageDashboardController.h"
 #include "ui/dialogs/SageLoginDlg.h"
 #include "ui/dialogs/SageMessageBoxDlg.h"
 #include "ui/dialogs/SagePasswordChangeDlg.h"
@@ -22,6 +24,7 @@
 
 #include <QAbstractItemModel>
 #include <QApplication>
+#include <QDateTime>
 #include <QDialog>
 #include <QDir>
 #include <QElapsedTimer>
@@ -32,6 +35,7 @@
 #include <QStringList>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QThreadPool>
 #include <QTimer>
 #include <QTreeView>
 
@@ -201,8 +205,10 @@ void SageLoginFlowTest::loginFlowMatchesSageSdiSteps()
     const QString newPassword = QStringLiteral("Sage1234");
 
     SageAuthSession session;
-    const SageWorkflowRegistry registry;
-    SageMainWindow window(registry, userService, session);
+    const SageMallSettingsRepository mallSettings(temporaryDirectory.filePath(QStringLiteral("sageremy.ini")));
+    const SageDemoMallSalesSource mallSource(mallSettings, []() { return QDateTime::currentDateTime(); });
+    SageDashboardController dashboardController(mallSource, mallSettings);
+    SageMainWindow window(userService, session, dashboardController);
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     save(window, QStringLiteral("00-main-logged-out"));
@@ -310,7 +316,7 @@ void SageLoginFlowTest::loginFlowMatchesSageSdiSteps()
 
     QTreeView* sidebarTree = window.findChild<SageSidebarPanel*>()->findChild<QTreeView*>();
     const QAbstractItemModel* sidebarModel = sidebarTree->model();
-    const QModelIndex sampleIndex = sidebarModel->index(0, 0, sidebarModel->index(0, 0));
+    const QModelIndex revenueIndex = sidebarModel->index(0, 0, sidebarModel->index(0, 0));
     const QModelIndex passwordIndex = sidebarModel->index(0, 0, sidebarModel->index(1, 0));
     SageFlowRunner sidebarRunner;
     sidebarRunner.start(
@@ -318,7 +324,7 @@ void SageLoginFlowTest::loginFlowMatchesSageSdiSteps()
           [] { button(*activeDialog(), SAGE_UI_CHANGE_PW_CANCEL)->click(); }}});
     sidebarTree->setCurrentIndex(passwordIndex);
     QCOMPARE(sidebarRunner.pending(), QString());
-    QCOMPARE(sidebarTree->currentIndex(), sampleIndex);
+    QCOMPARE(sidebarTree->currentIndex(), revenueIndex);
 
     button(window, SAGE_UI_LOGOUT_BTN)->click();
     QVERIFY(!session.isLoggedIn());
@@ -331,7 +337,10 @@ void SageLoginFlowTest::loginFlowMatchesSageSdiSteps()
           [] { return isMessage(SAGE_UI_MSGBOX_TITLE_WARNING, SAGE_UI_LOGIN_REQUIRED); }, [] { acceptActive(); }}});
     sidebarTree->setCurrentIndex(passwordIndex);
     QCOMPARE(loggedOutRunner.pending(), QString());
-    QCOMPARE(sidebarTree->currentIndex(), sampleIndex);
+    QCOMPARE(sidebarTree->currentIndex(), revenueIndex);
+
+    dashboardController.cancelRequests();
+    QVERIFY(QThreadPool::globalInstance()->waitForDone(5000));
 }
 
 QTEST_MAIN(SageLoginFlowTest)

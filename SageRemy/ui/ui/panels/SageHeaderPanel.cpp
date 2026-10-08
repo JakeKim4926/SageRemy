@@ -1,8 +1,8 @@
 #include "ui/panels/SageHeaderPanel.h"
 
+#include "SageDefine.h"
 #include "core/auth/SageAuthSession.h"
-#include "core/workflow/ISageWorkflowHandler.h"
-#include "core/workflow/SageWorkflowRegistry.h"
+#include "core/dashboard/SageSalesFormatter.h"
 #include "ui/style/SageDesignDefine.h"
 #include "ui/widgets/SageBadge.h"
 #include "ui/widgets/SageButton.h"
@@ -14,9 +14,8 @@
 #include <QString>
 #include <QVBoxLayout>
 
-SageHeaderPanel::SageHeaderPanel(const SageWorkflowRegistry& registry, SageAuthSession& authSession, QWidget* parent)
+SageHeaderPanel::SageHeaderPanel(SageAuthSession& authSession, QWidget* parent)
     : QWidget(parent)
-    , m_registry(registry)
     , m_authSession(authSession)
 {
     createWidgets();
@@ -25,16 +24,9 @@ SageHeaderPanel::SageHeaderPanel(const SageWorkflowRegistry& registry, SageAuthS
     updateAuthState();
 }
 
-void SageHeaderPanel::showWorkflow(SageWorkflowType workflowType)
+void SageHeaderPanel::showMetric(SageSalesMetric metric)
 {
-    const ISageWorkflowHandler* handler = m_registry.findHandler(workflowType);
-    if (handler == nullptr) {
-        m_titleLabel->clear();
-        m_categoryLabel->clear();
-        return;
-    }
-    m_titleLabel->setText(handler->headerTitle());
-    m_categoryLabel->setText(handler->category());
+    m_titleLabel->setText(SageSalesFormatter::metricLabel(metric));
 }
 
 void SageHeaderPanel::onLogoutButtonClicked()
@@ -70,7 +62,7 @@ void SageHeaderPanel::createWidgets()
     m_row->setFixedHeight(SAGE_HEADER_HEIGHT);
 
     m_titleLabel = new SageLabel(SageLabel::SageLabelVariant::Title, QString(), m_row);
-    m_categoryLabel = new SageLabel(SageLabel::SageLabelVariant::SecondaryCaption, QString(), m_row);
+    m_categoryLabel = new SageLabel(SageLabel::SageLabelVariant::SecondaryCaption, SAGE_UI_SALES_ANALYSIS, m_row);
     m_categoryLabel->setMinimumWidth(SAGE_HEADER_CATEGORY_WIDTH);
 
     m_userLabel = new SageLabel(SageLabel::SageLabelVariant::MutedCaption, QString(), m_row);

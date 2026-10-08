@@ -47,6 +47,7 @@ private:
     static bool isPrimaryButton(const QWidget* widget);
     static bool isGhostButton(const QStyleOption* option, const QWidget* widget);
     static QColor surfaceColor(const QStyleOption* option, const QWidget* widget);
+    static int secondaryButtonWidth(const QStyleOptionButton& option);
     static void drawPushButtonIconLabel(const QStyleOptionButton& option, QPainter* painter, const QColor& textColor);
     static void drawCheckIndicator(const QStyleOption* option, QPainter* painter);
     static void drawComboBox(const QStyleOptionComplex* option, QPainter* painter);

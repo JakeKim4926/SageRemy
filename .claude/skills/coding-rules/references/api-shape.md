@@ -116,6 +116,8 @@ void setRunning(bool isRunning);
 ### 로그
 - 앱 코드(`SageRemy/`)는 `QLoggingCategory`로 계층별 카테고리를 쓴다: `sage.app`(`main.cpp`) · `sage.core` · `sage.infra` · `sage.ui`. 카테고리는 그 계층에서 처음 필요할 때 만든다
 - 카테고리는 쓰는 파일 안에서 `Q_STATIC_LOGGING_CATEGORY`로 정의한다. 여러 파일이 같은 카테고리를 쓰게 되면 그 계층에 선언 헤더를 둔다. 이름 문자열은 `SageDefine.h`의 `SAGE_LOG_CATEGORY_*`
+  - 선언 헤더는 그 계층 include 접두사 바로 아래에 `Sage<계층>Log.h` · `.cpp` 한 쌍으로 둔다 — 헤더는 `Q_DECLARE_LOGGING_CATEGORY(sage<계층>Log)`, `.cpp`는 `Q_LOGGING_CATEGORY(sage<계층>Log, SAGE_LOG_CATEGORY_*)`. 지금 있는 것: `ui/ui/SageUiLog.h` (`sageUiLog` — `SageDialogCaptionBar` · `SageDashboardController`, T21)
+  - `qC*` 매크로와 `QLoggingCategory`는 스레드 안전하다 (Qt 문서) — 백그라운드 작업 안에서도 같은 카테고리로 쓴다
 - 출력은 `qCDebug` · `qCInfo` · `qCWarning` · `qCCritical`만 쓴다. 카테고리 없는 `qDebug()` 등과 `std::cout` · `printf`는 쓰지 않는다
 - 이 로그 규칙은 앱 코드(`SageRemy/`)에만 적용한다. 테스트 · 도구의 개발자용 출력은 `qInfo()` 등을 쓸 수 있다 (사용자 결정 2026-10-03)
 - 출력 위치는 Qt 기본 메시지 처리기다. 로그 파일은 만들지 않는다

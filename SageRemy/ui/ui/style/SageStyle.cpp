@@ -192,6 +192,10 @@ QSize SageStyle::sizeFromContents(ContentsType type, const QStyleOption* option,
     QSize size = QProxyStyle::sizeFromContents(type, option, contentsSize, widget);
     if (type == CT_PushButton) {
         size.setHeight(SAGE_BUTTON_HEIGHT);
+        const QStyleOptionButton* buttonOption = qstyleoption_cast<const QStyleOptionButton*>(option);
+        if (buttonOption != nullptr && !isPrimaryButton(widget) && !isGhostButton(option, widget)) {
+            size.setWidth(secondaryButtonWidth(*buttonOption));
+        }
     }
     if (type == CT_LineEdit || type == CT_ComboBox) {
         size.setHeight(SAGE_EDIT_HEIGHT);
@@ -303,6 +307,13 @@ bool SageStyle::isGhostButton(const QStyleOption* option, const QWidget* widget)
     }
     const QStyleOptionButton* buttonOption = qstyleoption_cast<const QStyleOptionButton*>(option);
     return buttonOption != nullptr && buttonOption->features.testFlag(QStyleOptionButton::Flat);
+}
+
+int SageStyle::secondaryButtonWidth(const QStyleOptionButton& option)
+{
+    const int iconWidth = option.icon.isNull() ? SAGE_NO_MARGIN : SAGE_ICON_SIZE + SAGE_ICON_TEXT_GAP;
+    return option.fontMetrics.horizontalAdvance(option.text) + iconWidth +
+           (SAGE_BORDER_THICKNESS + SAGE_BUTTON_PAD_X) * SAGE_CENTER_DIVISOR;
 }
 
 void SageStyle::drawPushButtonIconLabel(const QStyleOptionButton& option, QPainter* painter, const QColor& textColor)
@@ -610,5 +621,5 @@ QColor SageStyle::pushButtonTextColor(const QStyleOption* option, const QWidget*
     if (isPrimaryButton(widget)) {
         return SAGE_COLOR_BUTTON_TEXT;
     }
-    return option->state.testFlag(State_Enabled) ? SAGE_COLOR_TEXT : SAGE_COLOR_SECONDARY_TEXT;
+    return option->state.testFlag(State_Enabled) ? SAGE_COLOR_TEXT : SAGE_COLOR_TEXT_PLACEHOLDER;
 }

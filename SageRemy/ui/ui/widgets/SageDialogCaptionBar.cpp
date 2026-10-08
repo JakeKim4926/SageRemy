@@ -1,6 +1,7 @@
 #include "ui/widgets/SageDialogCaptionBar.h"
 
 #include "SageDefine.h"
+#include "ui/SageUiLog.h"
 #include "ui/style/SageDesignDefine.h"
 #include "ui/style/SageFontCatalog.h"
 
@@ -14,8 +15,6 @@
 #include <QStyle>
 #include <QToolButton>
 #include <QWindow>
-
-Q_STATIC_LOGGING_CATEGORY(sageUiLog, SAGE_LOG_CATEGORY_UI)
 
 SageDialogCaptionBar::SageDialogCaptionBar(const QString& title, QWidget* parent)
     : QWidget(parent)

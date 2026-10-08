@@ -280,6 +280,14 @@ void SageSalesTrendChart::paintEvent(QPaintEvent* event)
     drawSeriesLabels(painter);
 }
 
+bool SageSalesTrendChart::eventFilter(QObject* watched, QEvent* event)
+{
+    if (event->type() == QEvent::Move) {
+        syncTooltip();
+    }
+    return QWidget::eventFilter(watched, event);
+}
+
 void SageSalesTrendChart::mouseMoveEvent(QMouseEvent* event)
 {
     if (!isEmptyState()) {
@@ -362,6 +370,7 @@ void SageSalesTrendChart::syncTooltip()
     if (m_tooltip.isNull()) {
         m_tooltip = new SageSalesChartTooltip(overlayParent);
         connect(this, &QObject::destroyed, m_tooltip.data(), &QObject::deleteLater);
+        watchAncestorMoves();
     } else if (m_tooltip->parentWidget() != overlayParent) {
         m_tooltip->setParent(overlayParent);
     }
@@ -369,6 +378,14 @@ void SageSalesTrendChart::syncTooltip()
     m_tooltip->move(mapTo(overlayParent, tooltipTopLeft(m_tooltip->width())));
     m_tooltip->show();
     m_tooltip->raise();
+}
+
+void SageSalesTrendChart::watchAncestorMoves()
+{
+    for (QWidget* ancestor = parentWidget(); ancestor != nullptr && !ancestor->isWindow();
+         ancestor = ancestor->parentWidget()) {
+        ancestor->installEventFilter(this);
+    }
 }
 
 QPoint SageSalesTrendChart::tooltipTopLeft(int tooltipWidth) const

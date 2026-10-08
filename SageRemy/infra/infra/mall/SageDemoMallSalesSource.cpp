@@ -6,6 +6,8 @@
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallSettingsRepository.h"
 
+#include <QDate>
+#include <QDateTime>
 #include <QDeadlineTimer>
 #include <QList>
 #include <QThread>
@@ -173,9 +175,9 @@ void clearVisitors(QList<SageSalesBinDto>& bins)
 }
 
 SageDemoMallSalesSource::SageDemoMallSalesSource(const SageMallSettingsRepository& settingsRepository,
-                                                 const QDate& referenceDate)
+                                                 const std::function<QDateTime()>& currentDateTime)
     : m_settingsRepository(settingsRepository)
-    , m_referenceDate(referenceDate)
+    , m_currentDateTime(currentDateTime)
 {
 }
 
@@ -201,42 +203,19 @@ bool SageDemoMallSalesSource::fetchMallSales(const SageSalesRequest& request, co
         outError = SAGE_UI_DEMO_MALL_ERROR_CAUSE;
         return false;
     }
-    if (request.m_range.lastDate() > m_referenceDate) {
+    const QDate referenceDate = m_currentDateTime().date();
+    if (request.m_range.lastDate() > referenceDate) {
         outError = SAGE_MALL_ERROR_FUTURE_DATE.arg(request.m_range.lastDate().toString(Qt::ISODate));
         return false;
     }
 
-    outSales = demoSales(request);
+    outSales = demoSalesAt(request, referenceDate);
     return true;
 }
 
 SageMallSalesDto SageDemoMallSalesSource::demoSales(const SageSalesRequest& request) const
 {
-    const SageSalesPeriodRange& range = request.m_range;
-    const SageDemoMallProfile& profile = demoProfile(request.m_mall);
-    const int earliestDayIndex = dayIndexOf(m_referenceDate, range.previousFirstDate());
-    const int historyDayCount =
-        std::max(SAGE_DEMO_HISTORY_DAY_COUNT_NONE, SAGE_DEMO_FIRST_DAY_INDEX - earliestDayIndex);
-    const SageDemoMallSeries series = generateSeries(profile, m_referenceDate, historyDayCount);
-
-    SageMallSalesDto sales;
-    sales.m_mall = request.m_mall;
-    sales.m_isVisitorsProvided = profile.m_isVisitorsProvided;
-    if (range.binUnit() == SageSalesBinUnit::Hour) {
-        const SageSalesBinDto& currentDay = dayAt(series, dayIndexOf(m_referenceDate, range.firstDate()));
-        const SageSalesBinDto& previousDay = dayAt(series, dayIndexOf(m_referenceDate, range.previousFirstDate()));
-        sales.m_currentBins = hourBins(currentDay, series.m_todayHourNoise, range);
-        sales.m_previousBins = hourBins(previousDay, series.m_yesterdayHourNoise, range);
-    } else {
-        sales.m_currentBins = dailyBins(series, m_referenceDate, range.firstDate(), range.lastDate());
-        sales.m_previousBins = dailyBins(series, m_referenceDate, range.previousFirstDate(), range.previousLastDate());
-    }
-
-    if (!profile.m_isVisitorsProvided) {
-        clearVisitors(sales.m_currentBins);
-        clearVisitors(sales.m_previousBins);
-    }
-    return sales;
+    return demoSalesAt(request, m_currentDateTime().date());
 }
 
 int SageDemoMallSalesSource::responseDelayMs(SageMall mall) const
@@ -251,6 +230,35 @@ int SageDemoMallSalesSource::responseDelayMs(SageMall mall) const
         }
     }
     return SAGE_DEMO_RESPONSE_DELAY_MS + responseOrder * SAGE_DEMO_RESPONSE_STEP_MS;
+}
+
+SageMallSalesDto SageDemoMallSalesSource::demoSalesAt(const SageSalesRequest& request, const QDate& referenceDate) const
+{
+    const SageSalesPeriodRange& range = request.m_range;
+    const SageDemoMallProfile& profile = demoProfile(request.m_mall);
+    const int earliestDayIndex = dayIndexOf(referenceDate, range.previousFirstDate());
+    const int historyDayCount =
+        std::max(SAGE_DEMO_HISTORY_DAY_COUNT_NONE, SAGE_DEMO_FIRST_DAY_INDEX - earliestDayIndex);
+    const SageDemoMallSeries series = generateSeries(profile, referenceDate, historyDayCount);
+
+    SageMallSalesDto sales;
+    sales.m_mall = request.m_mall;
+    sales.m_isVisitorsProvided = profile.m_isVisitorsProvided;
+    if (range.binUnit() == SageSalesBinUnit::Hour) {
+        const SageSalesBinDto& currentDay = dayAt(series, dayIndexOf(referenceDate, range.firstDate()));
+        const SageSalesBinDto& previousDay = dayAt(series, dayIndexOf(referenceDate, range.previousFirstDate()));
+        sales.m_currentBins = hourBins(currentDay, series.m_todayHourNoise, range);
+        sales.m_previousBins = hourBins(previousDay, series.m_yesterdayHourNoise, range);
+    } else {
+        sales.m_currentBins = dailyBins(series, referenceDate, range.firstDate(), range.lastDate());
+        sales.m_previousBins = dailyBins(series, referenceDate, range.previousFirstDate(), range.previousLastDate());
+    }
+
+    if (!profile.m_isVisitorsProvided) {
+        clearVisitors(sales.m_currentBins);
+        clearVisitors(sales.m_previousBins);
+    }
+    return sales;
 }
 
 bool SageDemoMallSalesSource::waitForResponse(int delayMs, const std::function<bool()>& isCanceled)

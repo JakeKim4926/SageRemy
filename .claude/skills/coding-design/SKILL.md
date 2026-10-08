@@ -98,12 +98,14 @@ SageRemy/                                 ← 저장소 루트
     │
     ├── ui/                             ← sage_ui 타깃 폴더
     │   └── ui/
+    │       ├── SageUiLog.h · .cpp      ← ui 계층 로그 카테고리 선언 (coding-rules api-shape.md *로그*, T21)
     │       ├── window/                 ← SageMainWindow · 창이 설치하는 이벤트 필터 (SageFileDropFilter, T13)
     │       ├── panels/                 ← Sage*Panel
     │       ├── dialogs/                ← Sage*Dlg
     │       ├── widgets/                ← 커스텀 위젯 · delegate
     │       ├── models/                 ← item model
     │       ├── style/                  ← SageStyle · 팔레트 · SageDesignDefine.h
+    │       ├── dashboard/              ← SageDashboardController — 매출 대시보드 몰별 받기 · 취소 · 상태 문구 (T21)
     │       └── workflow/               ← SageWorkflowController
     │
     ├── resources/                      ← 폰트 · 아이콘 · 폰트 라이선스 (실행 파일 타깃에 등록)
