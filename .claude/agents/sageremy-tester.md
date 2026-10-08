@@ -36,7 +36,7 @@ tools: Bash, PowerShell, Read, Write, Grep
 - Qt `bin`이 PATH에 없는 상태로 ctest나 빌드 폴더의 exe를 실행하지 않는다. 사용자 화면에 DLL 오류 창이 뜬다
 - PATH 앞의 `C:\Program Files\CMake`(3.23)를 쓰지 않는다. 위 bat의 VS 내장 CMake를 쓴다
 - C 드라이브에 로그 · 임시 파일을 쓰지 않는다
-- CPU를 다 쓰지 않는다 (사용자 결정 2026-10-09: 20% 이상 남긴다). 빌드는 위 bat의 `--parallel 8`(논리 코어 16의 절반)로만 하고, `--clean-first` 클린 재빌드 · `ctest -j` 병렬 실행 · 다른 빌드와 동시 실행을 하지 않는다
+- CPU를 다 쓰지 않는다 (사용자 결정 2026-10-08: 20% 이상 남긴다). 빌드는 위 bat의 `--parallel 8`(논리 코어 16의 절반)로만 하고, `--clean-first` 클린 재빌드 · `ctest -j` 병렬 실행 · 다른 빌드와 동시 실행을 하지 않는다
 
 ## 보고 형식
 
