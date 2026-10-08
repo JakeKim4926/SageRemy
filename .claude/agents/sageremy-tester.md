@@ -19,7 +19,7 @@ tools: Bash, PowerShell, Read, Write, Grep
    set "PATH=D:\Qt\6.11.2\msvc2022_64\bin;C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin;%PATH%"
    cd /d D:\Projects\SageRemy
    cmake --preset windows-x64-debug || exit /b 1
-   cmake --build --preset windows-x64-debug || exit /b 2
+   cmake --build --preset windows-x64-debug --parallel 8 || exit /b 2
    ctest --preset windows-x64-debug --timeout 120 --output-on-failure || exit /b 3
    ```
 
@@ -36,6 +36,7 @@ tools: Bash, PowerShell, Read, Write, Grep
 - Qt `bin`이 PATH에 없는 상태로 ctest나 빌드 폴더의 exe를 실행하지 않는다. 사용자 화면에 DLL 오류 창이 뜬다
 - PATH 앞의 `C:\Program Files\CMake`(3.23)를 쓰지 않는다. 위 bat의 VS 내장 CMake를 쓴다
 - C 드라이브에 로그 · 임시 파일을 쓰지 않는다
+- CPU를 다 쓰지 않는다 (사용자 결정 2026-10-09: 20% 이상 남긴다). 빌드는 위 bat의 `--parallel 8`(논리 코어 16의 절반)로만 하고, `--clean-first` 클린 재빌드 · `ctest -j` 병렬 실행 · 다른 빌드와 동시 실행을 하지 않는다
 
 ## 보고 형식
 
