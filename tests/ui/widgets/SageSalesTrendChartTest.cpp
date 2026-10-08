@@ -4,6 +4,7 @@
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesDto.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
+#include "core/dashboard/SageSalesBinDto.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesSummary.h"
 #include "ui/style/SageFontRegistry.h"
@@ -57,6 +58,19 @@ void setChartData(SageSalesTrendChart& chart, const SageSalesPeriodRange& range,
 {
     chart.setPeriodRange(range);
     chart.setData(SageSalesSummary(metric, sales), statuses);
+}
+
+QList<SageMallSalesDto> zeroSales(int binCount, const QList<SageMall>& malls)
+{
+    QList<SageMallSalesDto> salesList;
+    for (const SageMall mall : malls) {
+        SageMallSalesDto sales;
+        sales.m_mall = mall;
+        sales.m_currentBins = QList<SageSalesBinDto>(binCount);
+        sales.m_previousBins = QList<SageSalesBinDto>(binCount);
+        salesList.append(sales);
+    }
+    return salesList;
 }
 
 QList<SageMallSalesStatusDto> errorStatuses()
@@ -152,6 +166,7 @@ private slots:
     void endLabelsKeepMinimumGap();
     void endLabelsShiftUpAtPlotBottom();
     void singlePointSitsAtPlotCenter();
+    void allZeroValuesKeepOnlyZeroTick();
     void refreshingSeriesUseRefreshingColors();
     void firstLoadShowsProgressWithoutAxes();
     void partialLoadCountsLinkedMalls();
@@ -313,6 +328,43 @@ void SageSalesTrendChartTest::singlePointSitsAtPlotCenter()
     QCOMPARE(labelTops(chart), QList<int>({50, 115, 209, 225}));
 }
 
+void SageSalesTrendChartTest::allZeroValuesKeepOnlyZeroTick()
+{
+    SageSalesTrendChart chart;
+    setChartData(chart, recentRange(30), SageSalesMetric::Revenue, zeroSales(30, SAGE_MALLS),
+                 allStatuses(SageMallSalesState::Normal));
+    QVERIFY(showChart(chart, 833, 271));
+    const QRect plot = chart.plotRect();
+    const int plotBottom = plot.top() + plot.height();
+
+    QCOMPARE(chart.isEmptyState(), false);
+    QCOMPARE(yTickLabels(chart), QStringList({QStringLiteral("0")}));
+    QCOMPARE(yTickRows(chart), QList<int>({plotBottom}));
+    for (const SageMall mall : SAGE_MALLS) {
+        const QList<QPointF> points = chart.seriesPoints(mall);
+        QCOMPARE(points.size(), 30);
+        for (const QPointF& point : points) {
+            QCOMPARE(point.y(), static_cast<double>(plotBottom));
+        }
+    }
+    QCOMPARE(xTickLabels(chart), QStringList({QStringLiteral("09.07"), QStringLiteral("09.14"), QStringLiteral("09.21"),
+                                              QStringLiteral("09.28"), QStringLiteral("10.06")}));
+    QCOMPARE(xTickColumns(chart), QList<int>({64, 221, 377, 534, 713}));
+    const QImage image = chart.grab().toImage();
+    QVERIFY(!regionHasColor(image, plot, QColor(237, 232, 224)));
+
+    SageSalesTrendChart dashedChart;
+    setChartData(dashedChart, recentRange(30), SageSalesMetric::Revenue, zeroSales(30, {SageMall::Cafe24}),
+                 statusesOf(SageMallSalesState::Unlinked, SageMallSalesState::Unlinked, SageMallSalesState::Normal,
+                            SageMallSalesState::Unlinked));
+    QVERIFY(showChart(dashedChart, 833, 271));
+    const QRect dashedPlot = dashedChart.plotRect();
+    const QRect baselineRow(dashedPlot.left(), dashedPlot.top() + dashedPlot.height(), dashedPlot.width(), 1);
+    const QImage dashedImage = dashedChart.grab().toImage();
+    QVERIFY(regionHasColor(dashedImage, baselineRow, QColor(220, 214, 205)));
+    QVERIFY(!regionHasColor(dashedImage, dashedPlot, QColor(237, 232, 224)));
+}
+
 void SageSalesTrendChartTest::refreshingSeriesUseRefreshingColors()
 {
     SageSalesTrendChart chart;
@@ -373,6 +425,8 @@ void SageSalesTrendChartTest::noNormalMallShowsEmptyMessage()
     QCOMPARE(chart.emptyTitle(), QStringLiteral("표시할 쇼핑몰이 없습니다"));
     QCOMPARE(chart.emptyBody(), QStringLiteral("연동 상태를 확인한 뒤 새로고침하세요"));
     QCOMPARE(chart.hasEmptyProgress(), false);
+    QCOMPARE(chart.yTicks().size(), 0);
+    QCOMPARE(chart.xTicks().size(), 0);
     const QImage image = chart.grab().toImage();
     QVERIFY(!regionHasColor(image, chart.rect(), QColor(237, 232, 224)));
     QVERIFY(!regionHasColor(image, chart.rect(), QColor(220, 214, 205)));

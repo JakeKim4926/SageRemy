@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-10-08] test/t21-chart-design-answers
+- **목적**: Claude Design이 PR3 질문 6건에 답한 것(v3 규격 18 「모두 앱 쪽으로 맞춤」)을 기록하고 정해진 동작을 테스트로 고정
+- **변경 내용**: 앱 코드 변경 없음. 「모든 값 0」(눈금 0 하나 · 점 바닥선 · 위쪽 격자 없음) 테스트 추가, 빈 차트 축 없음 확인 보강. T21 디자인 기준을 2026-10-08d 사본으로, 「묻는 중」 절을 「답 (규격 18)」으로. 새 디자인 HTML과 차트 화면 10장 재대조(2d · 2i 선 픽셀 수 일치)
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 2 (리뷰 1회차) — 둘 다 반영 기록(DEBT_LOG 브랜치 이름 · T21 작업 줄)이라 이 docs 커밋에서 처리. CI 없이 로컬 검증(ctest 46/46, DEBT_LOG 검증누락)
+- **결과**: merged (develop, 2026-10-08)
+
 ## [2026-10-08] feature/t21-dashboard-chart
 - **목적**: T21 PR3 — 매출 추이 차트 + 툴팁 (데이터를 받아 그리기만)
 - **변경 내용**: core에 칸별 지표 시리즈 · 칸별 합계 시리즈, X축 · 툴팁 제목 라벨(「09.07」 「14시」 「10.03 (토)」 「14:00 ~ 14:32」), 차트 동작 상수 `SAGE_SALES_CHART_*`. ui에 `SageSalesTrendCard`(제목 + 제목 줄 범례) · `SageSalesChartLegend` · `SageSalesTrendChart`(Y축 억/만 정확 눈금 · X축 · 4 시리즈 선 모양 · 마커 규칙 · 선 끝 라벨 겹침 피하기 · 갱신 중 · 처음 받기 · 정상 0곳 · 점 1개 · 안내선) · `SageSalesChartTooltip`(최상위 창 자식 겹친 위젯, 뒤집기 · 카드 밖 넘침, 금액 전체 자리), `SageTitledCard` 제목 변경 · 제목 줄 위젯, `SageSeriesMarker` 선 모양. ui-composition 소유 규칙 예외(차트 툴팁) 기록. 디자인 HTML(2026-10-08c)과 1a · 1g · 1h · 2c · 2d · 2e · 2f · 2g · 2i · 2j 화면 대조
