@@ -1,0 +1,19 @@
+#pragma once
+
+#include "core/dashboard/SageDashboardDefine.h"
+
+#include <QDateTime>
+#include <QString>
+
+#include <optional>
+
+class ISageMallSettingsRepository
+{
+public:
+    virtual ~ISageMallSettingsRepository() = default;
+
+    virtual QString filePath() const = 0;
+    virtual bool isLinked(SageMall mall) const = 0;
+    virtual std::optional<QDateTime> lastSuccess(SageMall mall) const = 0;
+    virtual bool saveLastSuccess(SageMall mall, const QDateTime& successTime, QString& outError) const = 0;
+};

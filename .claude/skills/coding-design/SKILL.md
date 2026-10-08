@@ -52,6 +52,7 @@ SageRemy/                                 ← 저장소 루트
 ├── CMakeLists.txt                      ← 최상위 (project() · 앱 식별 정보 SAGE_* 변수 · 하위 디렉터리 추가 · enable_testing(), T17)
 ├── CMakePresets.json                   ← OS별 세팅 — OS는 코드가 아니라 여기서 갈린다
 ├── CLAUDE.md
+├── sageremy.ini.example                ← 쇼핑몰 설정 예시 (주석 없음, T21). 실제 파일은 AppDataLocation/sageremy.ini
 ├── docs/
 │   ├── DEBT_LOG.md
 │   ├── RELEASE_NOTES.md
@@ -83,13 +84,15 @@ SageRemy/                                 ← 저장소 루트
     │   └── core/
     │       ├── workflow/               ← 핸들러 인터페이스 · 레지스트리 · DTO
     │       │   └── handlers/           ← 업무별 핸들러 (업무 1종 = 파일 1쌍)
-    │       └── auth/
+    │       ├── auth/
+    │       └── dashboard/              ← 매출 대시보드 — 몰 · 지표 · 기간 타입, 기간 계산 · 집계 · 표기, 데이터 소스 · 설정 경계 인터페이스 (T21)
     │
     ├── infra/                          ← sage_infra 타깃 폴더
     │   └── infra/
     │       ├── db/                     ← QtSql 연결 스코프 · 스키마 초기화 · Sage*Repository
     │       ├── file/
     │       ├── auth/                   ← 비밀번호 해시 구현 (ISagePasswordHasher, T05)
+    │       ├── mall/                   ← 쇼핑몰 설정 sageremy.ini (QSettings) · 데모 매출 데이터 소스 (T21)
     │       ├── office/                 ← (문서 처리 도입 시 생성)
     │       └── platform/               ← (승인된 OS 전용 코드만. 승인 시 생성)
     │

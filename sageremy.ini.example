@@ -1,0 +1,15 @@
+[naver]
+demo_state=normal
+last_success=
+
+[coupang]
+demo_state=normal
+last_success=
+
+[cafe24]
+demo_state=normal
+last_success=
+
+[kurly]
+demo_state=normal
+last_success=

@@ -15,10 +15,9 @@
    - `DashboardScreenB3.dc.html` — 화면 컴포넌트. 데모 데이터 생성 · 표기 함수 · 상태 판정이 이 파일의 `<script>`에 있다
    - 2026-10-07 사본: `D:\ClaudeWork\SageRemy\design\` (저장소 밖)
    - 읽는 방법: `DesignSync` `get_file` (사용자가 `/design-login`을 해 둔 상태여야 한다)
-4. 결정 대기 — PR1 착수 전에 사용자에게 확정받는다
-   - 새 파일 · 클래스 · CMake 타깃 배치 — `coding-design`으로 안을 만들어 승인받는다 (core: 몰 · 지표 · 기간 · 상태 타입, 데이터 소스 인터페이스와 데모 구현, 집계 · 표기 / infra: `.ini` 읽기 · 쓰기 / ui: 아래 *작업*의 위젯들)
-   - `.ini` 데모 항목 이름 — 제안: 몰 섹션 `[naver]` `[coupang]` `[cafe24]` `[kurly]`에 `demo_state=normal|loading|error|unlinked`, `last_success=` (연동 정보 항목 이름은 범위 밖)
-   - 요약 칸 숫자 넘침 — 금액을 전체 자리로 쓰므로 디자인 2k의 1단계(「123.5억」)를 쓸 수 없다. 사용자 결정(2026-10-07): 우선 17px 대체까지만 구현하고, 스크린샷에서 잘리면 그때 사용자에게 묻는다
+4. 결정 대기
+   - [확정] core · infra 파일 배치, `.ini` 데모 항목 이름, 요약 칸 숫자 넘침 — *결정 기록*의 *PR1 착수 때 확정한 것*으로 옮겼다
+   - ui 위젯 · 패널 · 컨트롤러 배치 — 그 PR(PR2 ~ PR5) 착수 때 `coding-design`으로 안을 만들어 승인받는다
 5. 재확인할 사실 — 착수 시 다시 확인한다
    - 디자인 파일이 그 뒤로 바뀌지 않았는지 (`list_files` · 파일 수정 여부)
    - 아래 *디자인 기존 값*의 상수가 코드에 그대로 있는지 (grep)
@@ -51,6 +50,20 @@ A안 = 쇼핑몰별 2×2 카드(카드마다 자기 축), B안 = 같은 축 차�
 - 차트 툴팁 있음. 표 행 선택 없음(마우스 올림 색만)
 - 앱을 시작하면 로그인 창부터 띄운다. 로그인 창 취소 = 앱 종료, 헤더 로그아웃 = 로그인 창을 다시 띄움. 로그인하지 않은 대시보드 화면은 없다
 - 차트는 `QPainter`로 직접 그린다 (Qt Charts 사용 안 함)
+- 데모 데이터: 기준일 − 60일보다 앞 날짜는 추세 항을 61일 구간 맨 앞 날(i = 0)의 값 `1 + trend × (0 − 30)`으로 고정한다. 요일 효과 · 난수 흔들림은 그대로, 61일 구간 숫자는 바뀌지 않는다 (값이 음수가 되지 않게)
+- `.ini`에 `demo_state` 키가 없거나, 모르는 값이거나, 파일 자체가 없으면 그 몰은 미연동이다 (「미연동 = `.ini`에 연동 정보 없음」과 맞춤)
+- 전환율 축 눈금은 최소 소수 1자리, 정확히 표현하려면 그 이상 (「2.0%」 「1.5%」 「1.25%」, 0 눈금은 「0」). 금액(억/만) · 인원 축은 정확한 자리만큼 그대로
+
+### PR1 착수 때 확정한 것
+- 파일 배치 — core: `core/core/dashboard/`(몰 · 지표 · 기간 · 단위 타입, 데이터 소스 · 설정 경계 인터페이스, 기간 · 집계 · 표기), infra: `infra/infra/mall/`(`.ini` 읽기 · 쓰기, 데모 데이터 소스). `coding-design` 폴더 구조도에 반영
+- `.ini` 데모 항목 이름 — 몰 섹션 `[naver]` `[coupang]` `[cafe24]` `[kurly]`에 `demo_state=normal|loading|error|unlinked`, `last_success=` (연동 정보 항목 이름은 범위 밖)
+- 요약 칸 숫자 넘침 — 금액을 전체 자리로 쓰므로 디자인 2k의 1단계(「123.5억」)를 쓸 수 없다. 사용자 결정(2026-10-07): 우선 17px 대체까지만 구현하고, 스크린샷에서 잘리면 그때 사용자에게 묻는다
+
+### PR1 구현 결정
+- `last_success`는 ISO 8601(`Qt::ISODate`)로 읽고 쓴다 (`SageMallSettingsRepository`)
+- 데모 소스는 취소 여부를 50ms(`SAGE_DEMO_CANCEL_POLL_MS`)마다 확인한다
+- `ISageMallSalesSource::fetchMallSales`는 `std::stop_token` 대신 취소 확인 함수(`std::function<bool()>`)를 받는다 — macOS Apple clang의 libc++에서 `std::stop_token`이 실험 기능이다
+- 데모 61일 구간보다 앞 날짜는 별도 seed(몰 seed + 1000, `SAGE_DEMO_HISTORY_SEED_OFFSET`)로 만든다. 가장 앞 날짜는 직접 지정 최대 기간과 그 비교 기간을 합친 기준일 − 731일(윤년 2월 29일이 끼는 366일 기간)이다 (테스트 `historyDaysStayPositiveForTwoYears`)
 
 ## 디자인에서 옮길 것
 
@@ -116,12 +129,14 @@ A안 = 쇼핑몰별 2×2 카드(카드마다 자기 축), B안 = 같은 축 차�
 
 정상이 아닌 몰: 마커 #B4ABA0, 범례 선 #DCD6CD. 갱신 중: 선 #C9BFB1, 값 #7A7064.
 
-### 표기 · 계산 (규격표 5)
-- 원 — 요약 · 비교 막대: 1억 이상 「5억 7,821만」, 100만 ~ 1억 「8,214만」, 100만 미만 전체 자리 「46,812」. 표는 항상 전체 자리. 축 「2억」 「1.5억」 「50만」
-- 명 — 전체 자리 콤마 「426,118 명」. % — 소수 2자리 「2.84%」, 축 1자리
-- 증감 — 같은 길이의 바로 앞 기간과 비교(오늘은 어제 같은 시각 범위). 금액 · 명 · 단가 ▲▼ + 소수 1자리 %, 전환율 ▲▼ + 소수 2자리 %p. ▲ #2F2A24, ▼ #B85C4A
+### 표기 · 계산 (규격표 5 + 사용자 표기 결정 2026-10-07 — 규격 5와 다르면 이 절이 우선)
+- 금액 · 인원 — 어디서나(요약 · 비교 막대 · 표 · 툴팁) 전체 자리 + 콤마 「578,210,000」 「426,118 명」. 억/만 축약 · 반올림 없음. 원 미만 소수(단가 등)만 원 단위 반올림(디자인 `nf` = `Math.round`와 같음)
+- 비율만 반올림 — 전환율 소수 2자리 「2.84%」, 증감 ▲▼ 소수 1자리 %, 전환율 증감 ▲▼ 소수 2자리 %p, 비중 1자리, 전체 대비 디자인 `fmtDiff`와 같음. 0 근처는 디자인과 같게 「– 0.0%」 「– 0.00%p」. 반올림은 JS `toFixed`와 같은 결과(이진 부동소수 값 기준)
+- 차트 Y축 — 금액 눈금만 억/만 단위(1억 이상 「억」, 1만 이상 「만」, 전환율은 %). 눈금 값은 반올림하지 않고 정확히 표현되는 소수 자리만큼 쓴다(「1.25억」). 전환율만 최소 소수 1자리(「2.0%」, 결정 기록 2026-10-07). 눈금 간격은 디자인 `niceStep`과 같다
+- 증감 — 같은 길이의 바로 앞 기간과 비교(오늘은 어제 같은 시각 범위). ▲ #2F2A24, ▼ #B85C4A
 - 합계 — 값이 있는 몰만. 단가 = Σ매출 ÷ Σ주문, 전환율 = Σ주문 ÷ Σ방문(방문을 주는 몰만). 빠진 몰 이름을 합계 옆에 적는다
-- 긴 값 — 요약 칸 숫자가 넘치면 ① 「123억 4,567만」 → 「123.5억」 ② 그래도 넘치면 17px. 판정은 `QFontMetrics::horizontalAdvance`
+- 긴 값 — 디자인 2k의 「123.5억」 축약 단계는 쓰지 않는다. 요약 칸 숫자가 넘치면 17px까지만(판정은 `QFontMetrics::horizontalAdvance`), 그래도 잘리면 사용자에게 묻는다
+- 구현 — `core/dashboard/SageSalesFormatter`(표기) · `SageSalesSummary`(집계) · `SageSalesPeriodRange`(기간). 디자인 값 대조 테스트: `tests/core/dashboard/` · `tests/infra/mall/SageDemoMallSalesSourceTest`
 
 ### 동작 (규격표 9 ~ 16 요약 — 세부는 원문)
 - 기간 입력칸: 「오늘」 · 「직접 지정」에서만. 오늘 「00:00 ~ 현재 14:32」, 직접 지정 「2026.09.23 ~ 2026.10.06」
@@ -139,7 +154,7 @@ A안 = 쇼핑몰별 2×2 카드(카드마다 자기 축), B안 = 같은 축 차�
 - 실제 쇼핑몰 API 호출 — 범위 밖
 
 ## 함정
-- `SAGE_CUSTOM_PERIOD_MAX_DAYS`는 디자인 값이 아니라 동작 값이다. `SageDesignDefine.h`가 아니라 동작 상수 위치에 둔다 (`coding-rules` 값 위치 규칙으로 확인)
+- `SAGE_CUSTOM_PERIOD_MAX_DAYS`는 PR4에서 안내 문구에 쓸 때 추가한다 (PR1에서는 쓰는 곳이 없어 두지 않는다 — 기간 한도는 `SageSalesPeriodRange::customLastDateLimit`이 날짜로 계산한다). 디자인 값이 아니라 동작 값이므로 `SageDesignDefine.h`가 아니라 동작 상수 위치에 둔다 (`coding-rules` 값 위치 규칙으로 확인)
 - 툴팁을 `Qt::ToolTip` 창으로 만들면 메인 창에 잘리지 않는 별도 창이 된다. 디자인(2g)은 카드 밖 · 창 안으로 넘치는 모양이다 → 구현 방식은 PR2 착수 때 정한다
 - 디자인의 글자 폭 계산(`textW`)은 추정이다. 실제 판정은 `QFontMetrics`로 한다
 - 디자인의 숫자 표기는 JS `toLocaleString('ko-KR')` · `toFixed` 기준이다. Qt `QLocale`의 반올림 · 콤마 결과가 같은지 테스트로 확인한다. 경계값 주의: 디자인 `fmtShort`는 1억 이상에서는 만 단위가 10000이 되면 억을 올리지만, 1억 바로 아래(예: 99,995,000원)는 `100만 ~ 1억` 분기로 가서 「10,000만」을 낸다 → 이 경우 표기를 사용자에게 확인한다
@@ -149,7 +164,7 @@ A안 = 쇼핑몰별 2×2 카드(카드마다 자기 축), B안 = 같은 축 차�
 
 ## 작업
 PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차* 1)을 하고 PR_LOG에 적는다. 괄호 안 번호는 디자인 화면 · 규격표 번호다.
-- [ ] PR1 `feature/t21-dashboard-core` — 데이터 · 계산 · 표기 (화면 없음)
+- [x] PR1 `feature/t21-dashboard-core` — 데이터 · 계산 · 표기 (화면 없음) — 2026-10-08 develop 반영
   - core/core/dashboard: `SageDashboardDefine.h`(몰 · 지표 · 기간 · 단위 enum, 동작 상수, 표기 문자열), `SageSalesBinDto` · `SageMallSalesDto` · `SageSalesRequest`, `SageSalesPeriodRange`(기간 · 비교 기간 · 365일 · 직전 기간, 오늘 = 시간대별 · 어제 같은 시각 범위 (1g · 2j)), `SageSalesSummary`(합계 · 비중/전체 대비 · 순위 · 증감, 데이터 있는 몰만, 합계에서 빠진 몰 목록), `SageSalesFormatter`(전체 자리 · 비율만 반올림 · 축 정확 표기), `ISageMallSalesSource` · `ISageMallSettingsRepository`
   - infra/infra/mall: `SageMallDefine.h`, `SageMallSettingsRepository`(QSettings Ini, AppDataLocation/sageremy.ini), `SageDemoMallSalesSource`(디자인 난수 · 지연 600 + 순서×350ms · `demo_state`, 마켓컬리 방문고객수 미제공 (1b))
   - 저장소 루트 `sageremy.ini.example`, `SageDefine.h` 공통 상수(필요한 것만)
@@ -180,6 +195,9 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - 상태 표시줄 문구 · 분모/분자 (규격 16), 경로 가운데 말줄임 (규격 12)
   - 「폴더 열기」 → 파일 탐색기에서 `.ini` 폴더 열기
   - 창 기본 1440 × 860(`QScreen::availableGeometry()` 안으로 줄임) · 최소 1229 × 709 (규격 1), main.cpp 조립
+  - 앱 종료 시 진행 중 요청을 모두 취소한 뒤 대기 — 데모 `loading` 상태는 취소될 때까지 끝나지 않는다 (`SageDemoMallSalesSource::waitForCancel`)
+  - 데모 소스 기준일을 정하는 방법(자정 넘김) 결정 — 지금은 생성자에서 한 번 받아, 앱을 켠 채 자정이 지나면 「오늘」 요청이 `SAGE_MALL_ERROR_FUTURE_DATE`로 실패한다. 방법은 PR5 착수 때 사용자와 정한다
+  - 컨트롤러가 `SageDemoMallSalesSource::demoSales`를 직접 부르게 되면 기준일 뒤 날짜 검사를 그 안으로 옮긴다 — 지금은 `fetchMallSales`만 막고, `demoSales`에 기준일 뒤 날짜가 들어오면 `QList::at`이 범위를 벗어난다 (PR1 리뷰 S1)
   - 테스트: 컨트롤러(취소 · 분모/분자), 패널 · 메인 창 테스트 갱신
 - [ ] PR6 `feature/t21-startup-login` — 시작 시 로그인 창 · 취소하면 종료 · 로그아웃하면 다시 로그인 창. main.cpp, `SageMainWindow`, `SageHeaderPanel`(로그인 버튼 제거). `tests/app/SageLoginFlowTest` 수정
 - [ ] PR7 `refactor/t21-remove-workflow` — core/workflow 전체, 워크플로 패널 · 컨트롤러 · 결과/기록 model · 결과 표 delegate, 관련 상수 · 테스트 삭제. 확인: `git ls-files | grep -i workflow` 0건, 빌드 · ctest 통과
@@ -202,3 +220,4 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
 ## 확인한 사실
 - 2026-10-07: `.ini` 경로 — `SageDbConfig.cpp:8`이 `QStandardPaths::AppDataLocation`을 쓰고, 조직 · 앱 이름은 `CMakeLists.txt:5-6`의 `Sage` · `SageRemy` → macOS `~/Library/Application Support/Sage/SageRemy/`, Windows `%APPDATA%\Sage\SageRemy\`, Linux `~/.local/share/Sage/SageRemy/` (디자인 규격 12와 같음)
 - 2026-10-07: `SageBadge`의 변형은 `Neutral` 하나뿐 (`SageBadge.h`). 콤보 목록 선택 항목은 `SAGE_COLOR_PRIMARY` 면 (`SageStyle::drawComboMenuItem`). Secondary 버튼 비활성 = 면 `SAGE_COLOR_APP_BACKGROUND` · 테두리 `SAGE_COLOR_BORDER` (`SageStyle::drawPushButtonPanel`)
+- 2026-10-08: CI clang-tidy는 테스트 .cpp까지 모든 .cpp를 검사한다 (`build.yml:262`). Qt Test `<함수>_data`는 `.clang-tidy` `MethodIgnoredRegexp`로 예외 처리했다. 로컬에는 compile_commands.json이 없어 VS 번들 clang-tidy 22.1.3을 수동 플래그로 돌렸으므로 CI static-analysis 결과와 다를 수 있다

@@ -26,6 +26,8 @@ enum class SageUserRole
     Admin = 1
 };
 
+inline constexpr int SAGE_FIRST_INDEX = 0;
+
 inline const QString SAGE_APP_ICON_RESOURCE = QStringLiteral(":/icons/sageremy-256.png");
 inline constexpr char SAGE_LOG_CATEGORY_APP[] = "sage.app";
 inline constexpr char SAGE_LOG_CATEGORY_UI[] = "sage.ui";

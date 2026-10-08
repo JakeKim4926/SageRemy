@@ -11,6 +11,11 @@ qt_add_library(sage_infra STATIC
     infra/db/SageSchemaInitializer.h
     infra/db/SageUserRepository.cpp
     infra/db/SageUserRepository.h
+    infra/mall/SageDemoMallSalesSource.cpp
+    infra/mall/SageDemoMallSalesSource.h
+    infra/mall/SageMallDefine.h
+    infra/mall/SageMallSettingsRepository.cpp
+    infra/mall/SageMallSettingsRepository.h
 )
 
 target_include_directories(sage_infra

@@ -1,0 +1,235 @@
+#include "core/dashboard/SageSalesFormatter.h"
+
+#include <QLocale>
+
+#include <algorithm>
+#include <cmath>
+
+namespace {
+
+QLocale koreanLocale()
+{
+    return QLocale(QLocale::Korean, QLocale::SouthKorea);
+}
+
+}
+
+QString SageSalesFormatter::formatValue(SageSalesMetric metric, double value)
+{
+    if (metric == SageSalesMetric::ConversionRate) {
+        return SAGE_UI_SALES_PERCENT_FORMAT.arg(formatFixed(value, SAGE_SALES_RATE_DECIMALS));
+    }
+    return formatGroupedInteger(roundHalfUp(value));
+}
+
+QString SageSalesFormatter::formatSharePercent(double sharePercent)
+{
+    return SAGE_UI_SALES_PERCENT_FORMAT.arg(formatFixed(sharePercent, SAGE_SALES_SHARE_DECIMALS));
+}
+
+QString SageSalesFormatter::formatDifference(SageSalesMetric metric, double differenceFromTotal)
+{
+    const QString sign =
+        differenceFromTotal >= SAGE_SALES_EMPTY_VALUE ? SAGE_UI_SALES_PLUS_SIGN : SAGE_UI_SALES_MINUS_SIGN;
+    const double distance = std::abs(differenceFromTotal);
+    if (metric == SageSalesMetric::ConversionRate) {
+        return SAGE_UI_SALES_DIFF_POINT_FORMAT.arg(sign, formatFixed(distance, SAGE_SALES_RATE_DELTA_DECIMALS));
+    }
+    return SAGE_UI_SALES_DIFF_PERCENT_FORMAT.arg(sign, formatFixed(distance, SAGE_SALES_DELTA_DECIMALS));
+}
+
+QString SageSalesFormatter::formatDelta(SageSalesMetric metric, double change)
+{
+    const SageSalesDeltaDirection direction = deltaDirection(metric, change);
+    QString mark = SAGE_UI_SALES_FLAT_MARK;
+    if (direction == SageSalesDeltaDirection::Up) {
+        mark = SAGE_UI_SALES_UP_MARK;
+    } else if (direction == SageSalesDeltaDirection::Down) {
+        mark = SAGE_UI_SALES_DOWN_MARK;
+    }
+    const double shownChange = direction == SageSalesDeltaDirection::Flat ? SAGE_SALES_EMPTY_VALUE : std::abs(change);
+
+    if (metric == SageSalesMetric::ConversionRate) {
+        return SAGE_UI_SALES_DELTA_POINT_FORMAT.arg(mark, formatFixed(shownChange, SAGE_SALES_RATE_DELTA_DECIMALS));
+    }
+    return SAGE_UI_SALES_DELTA_PERCENT_FORMAT.arg(mark, formatFixed(shownChange, SAGE_SALES_DELTA_DECIMALS));
+}
+
+SageSalesDeltaDirection SageSalesFormatter::deltaDirection(SageSalesMetric metric, double change)
+{
+    const double flatLimit =
+        metric == SageSalesMetric::ConversionRate ? SAGE_SALES_RATE_DELTA_FLAT_LIMIT : SAGE_SALES_DELTA_FLAT_LIMIT;
+    if (std::abs(change) < flatLimit) {
+        return SageSalesDeltaDirection::Flat;
+    }
+    return change > SAGE_SALES_EMPTY_VALUE ? SageSalesDeltaDirection::Up : SageSalesDeltaDirection::Down;
+}
+
+SageSalesAxisStep SageSalesFormatter::niceAxisStep(double rawStep)
+{
+    SageSalesAxisStep step;
+    if (!(rawStep > SAGE_SALES_EMPTY_VALUE)) {
+        return step;
+    }
+
+    const int exponent = static_cast<int>(std::floor(std::log10(rawStep)));
+    const double power = std::pow(SAGE_SALES_AXIS_DECIMAL_BASE, exponent);
+    const double fraction = rawStep / power;
+    const int exponentDecimals = std::max(SAGE_SALES_AXIS_NO_DECIMALS, -exponent);
+
+    double mantissa = SAGE_SALES_AXIS_STEP_TEN;
+    step.m_decimals = std::max(SAGE_SALES_AXIS_NO_DECIMALS, -(exponent + SAGE_SALES_AXIS_TEN_EXPONENT_SHIFT));
+    if (fraction <= SAGE_SALES_AXIS_STEP_ONE) {
+        mantissa = SAGE_SALES_AXIS_STEP_ONE;
+        step.m_decimals = exponentDecimals;
+    } else if (fraction <= SAGE_SALES_AXIS_STEP_TWO) {
+        mantissa = SAGE_SALES_AXIS_STEP_TWO;
+        step.m_decimals = exponentDecimals;
+    } else if (fraction <= SAGE_SALES_AXIS_STEP_TWO_HALF) {
+        mantissa = SAGE_SALES_AXIS_STEP_TWO_HALF;
+        step.m_decimals = std::max(SAGE_SALES_AXIS_NO_DECIMALS, SAGE_SALES_AXIS_TWO_HALF_EXTRA_DECIMALS - exponent);
+    } else if (fraction <= SAGE_SALES_AXIS_STEP_FIVE) {
+        mantissa = SAGE_SALES_AXIS_STEP_FIVE;
+        step.m_decimals = exponentDecimals;
+    }
+    step.m_value = mantissa * power;
+    return step;
+}
+
+QString SageSalesFormatter::formatAxisTick(SageSalesMetric metric, double tickValue, int stepDecimals)
+{
+    if (tickValue == SAGE_SALES_EMPTY_VALUE) {
+        return formatExact(tickValue, SAGE_SALES_AXIS_NO_DECIMALS);
+    }
+    if (metric == SageSalesMetric::ConversionRate) {
+        return SAGE_UI_SALES_PERCENT_FORMAT.arg(formatRateAxisValue(tickValue, stepDecimals));
+    }
+    if (metric == SageSalesMetric::Revenue || metric == SageSalesMetric::AverageOrderValue) {
+        if (tickValue >= SAGE_SALES_AXIS_EOK) {
+            return SAGE_UI_SALES_AXIS_EOK_FORMAT.arg(
+                formatExact(tickValue / SAGE_SALES_AXIS_EOK, stepDecimals + SAGE_SALES_AXIS_EOK_DECIMALS));
+        }
+        if (tickValue >= SAGE_SALES_AXIS_MAN) {
+            return SAGE_UI_SALES_AXIS_MAN_FORMAT.arg(
+                formatExact(tickValue / SAGE_SALES_AXIS_MAN, stepDecimals + SAGE_SALES_AXIS_MAN_DECIMALS));
+        }
+    }
+    const double exactValue = formatFixed(tickValue, stepDecimals).toDouble();
+    return koreanLocale().toString(exactValue, 'f', QLocale::FloatingPointShortest);
+}
+
+double SageSalesFormatter::roundHalfUp(double value)
+{
+    const double floorValue = std::floor(value);
+    return value - floorValue >= SAGE_SALES_ROUND_HALF ? floorValue + SAGE_SALES_ROUND_STEP : floorValue;
+}
+
+QString SageSalesFormatter::mallName(SageMall mall)
+{
+    switch (mall) {
+    case SageMall::Naver:
+        return SAGE_UI_MALL_NAVER_NAME;
+    case SageMall::Coupang:
+        return SAGE_UI_MALL_COUPANG_NAME;
+    case SageMall::Cafe24:
+        return SAGE_UI_MALL_CAFE24_NAME;
+    case SageMall::Kurly:
+        return SAGE_UI_MALL_KURLY_NAME;
+    }
+    return QString();
+}
+
+QString SageSalesFormatter::mallShortName(SageMall mall)
+{
+    switch (mall) {
+    case SageMall::Naver:
+        return SAGE_UI_MALL_NAVER_SHORT_NAME;
+    case SageMall::Coupang:
+        return SAGE_UI_MALL_COUPANG_SHORT_NAME;
+    case SageMall::Cafe24:
+        return SAGE_UI_MALL_CAFE24_SHORT_NAME;
+    case SageMall::Kurly:
+        return SAGE_UI_MALL_KURLY_SHORT_NAME;
+    }
+    return QString();
+}
+
+QString SageSalesFormatter::metricLabel(SageSalesMetric metric)
+{
+    switch (metric) {
+    case SageSalesMetric::Revenue:
+        return SAGE_UI_METRIC_REVENUE;
+    case SageSalesMetric::Visitors:
+        return SAGE_UI_METRIC_VISITORS;
+    case SageSalesMetric::AverageOrderValue:
+        return SAGE_UI_METRIC_AVERAGE_ORDER_VALUE;
+    case SageSalesMetric::ConversionRate:
+        return SAGE_UI_METRIC_CONVERSION_RATE;
+    }
+    return QString();
+}
+
+SageSalesUnit SageSalesFormatter::metricUnit(SageSalesMetric metric)
+{
+    if (metric == SageSalesMetric::Visitors) {
+        return SageSalesUnit::Person;
+    }
+    if (metric == SageSalesMetric::ConversionRate) {
+        return SageSalesUnit::Percent;
+    }
+    return SageSalesUnit::Won;
+}
+
+QString SageSalesFormatter::unitLabel(SageSalesUnit unit)
+{
+    switch (unit) {
+    case SageSalesUnit::Won:
+        return SAGE_UI_UNIT_WON;
+    case SageSalesUnit::Person:
+        return SAGE_UI_UNIT_PERSON;
+    case SageSalesUnit::Percent:
+        return SAGE_UI_UNIT_PERCENT;
+    }
+    return QString();
+}
+
+QString SageSalesFormatter::periodLabel(SageSalesPeriod period)
+{
+    switch (period) {
+    case SageSalesPeriod::Today:
+        return SAGE_UI_PERIOD_TODAY;
+    case SageSalesPeriod::RecentWeek:
+        return SAGE_UI_PERIOD_RECENT_DAYS_FORMAT.arg(SAGE_RECENT_WEEK_DAYS);
+    case SageSalesPeriod::RecentMonth:
+        return SAGE_UI_PERIOD_RECENT_DAYS_FORMAT.arg(SAGE_RECENT_MONTH_DAYS);
+    case SageSalesPeriod::Custom:
+        return SAGE_UI_PERIOD_CUSTOM;
+    }
+    return QString();
+}
+
+QString SageSalesFormatter::formatFixed(double value, int decimals)
+{
+    return QString::number(value, 'f', decimals);
+}
+
+QString SageSalesFormatter::formatExact(double value, int decimals)
+{
+    const double exactValue = formatFixed(value, decimals).toDouble();
+    return QString::number(exactValue, 'f', QLocale::FloatingPointShortest);
+}
+
+QString SageSalesFormatter::formatRateAxisValue(double tickValue, int stepDecimals)
+{
+    const double exactValue = formatFixed(tickValue, stepDecimals).toDouble();
+    int decimals = SAGE_SALES_AXIS_RATE_MIN_DECIMALS;
+    while (decimals < stepDecimals && formatFixed(exactValue, decimals).toDouble() != exactValue) {
+        ++decimals;
+    }
+    return formatFixed(exactValue, decimals);
+}
+
+QString SageSalesFormatter::formatGroupedInteger(double value)
+{
+    return koreanLocale().toString(static_cast<qint64>(value));
+}

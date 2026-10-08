@@ -1,0 +1,269 @@
+#include "infra/mall/SageDemoMallSalesSource.h"
+
+#include "SageDefine.h"
+#include "core/dashboard/SageSalesPeriodRange.h"
+#include "infra/mall/SageMallDefine.h"
+#include "infra/mall/SageMallSettingsRepository.h"
+
+#include <QDeadlineTimer>
+#include <QList>
+#include <QThread>
+#include <QTime>
+
+#include <algorithm>
+
+namespace {
+
+class SageDemoRandom
+{
+public:
+    explicit SageDemoRandom(qint64 seed)
+        : m_state((seed * SAGE_DEMO_RANDOM_SEED_MULTIPLIER) % SAGE_DEMO_RANDOM_MODULUS)
+    {
+    }
+
+    double next()
+    {
+        m_state = (m_state * SAGE_DEMO_RANDOM_MULTIPLIER) % SAGE_DEMO_RANDOM_MODULUS;
+        return static_cast<double>(m_state - SAGE_DEMO_RANDOM_OFFSET) / SAGE_DEMO_RANDOM_RANGE;
+    }
+
+private:
+    qint64 m_state = SAGE_DEMO_SEED_NONE;
+};
+
+struct SageDemoMallSeries
+{
+    QList<SageSalesBinDto> m_recentDays{};
+    QList<double> m_todayHourNoise{};
+    QList<double> m_yesterdayHourNoise{};
+    QList<SageSalesBinDto> m_historyDays{};
+};
+
+const SageDemoMallProfile& demoProfile(SageMall mall)
+{
+    for (const SageDemoMallProfile& profile : SAGE_DEMO_MALL_PROFILES) {
+        if (profile.m_mall == mall) {
+            return profile;
+        }
+    }
+    return SAGE_DEMO_MALL_PROFILES.first();
+}
+
+int dayIndexOf(const QDate& referenceDate, const QDate& date)
+{
+    return SAGE_DEMO_REFERENCE_DAY_INDEX + static_cast<int>(referenceDate.daysTo(date));
+}
+
+QDate dateOfIndex(const QDate& referenceDate, int dayIndex)
+{
+    return referenceDate.addDays(dayIndex - SAGE_DEMO_REFERENCE_DAY_INDEX);
+}
+
+double noiseFactor(SageDemoRandom& random, double amplitude)
+{
+    const double centeredNoise = random.next() - SAGE_DEMO_NOISE_CENTER;
+    const double scaledNoise = centeredNoise * amplitude;
+    return SAGE_DEMO_FACTOR_ONE + scaledNoise;
+}
+
+SageSalesBinDto generateDay(const SageDemoMallProfile& profile, SageDemoRandom& random, int dayIndex, const QDate& date)
+{
+    const int dayOfWeek = date.dayOfWeek();
+    const bool isWeekend = dayOfWeek == Qt::Saturday || dayOfWeek == Qt::Sunday;
+    const double weekendFactor = isWeekend ? SAGE_DEMO_FACTOR_ONE + profile.m_weekendChange : SAGE_DEMO_FACTOR_ONE;
+    const int trendDayIndex = std::max(dayIndex, SAGE_DEMO_FIRST_DAY_INDEX);
+    const double trendOffset = profile.m_trend * (trendDayIndex - SAGE_DEMO_TREND_CENTER_INDEX);
+    const double trendFactor = SAGE_DEMO_FACTOR_ONE + trendOffset;
+    const double trendVisitors = profile.m_visitors * trendFactor;
+    const double weekVisitors = trendVisitors * weekendFactor;
+
+    SageSalesBinDto day;
+    day.m_visitors = weekVisitors * noiseFactor(random, SAGE_DEMO_VISITORS_NOISE);
+    const double expectedOrders = day.m_visitors * profile.m_conversion;
+    day.m_orders = expectedOrders * noiseFactor(random, SAGE_DEMO_ORDERS_NOISE);
+    const double expectedRevenue = day.m_orders * profile.m_averageOrderValue;
+    day.m_revenue = expectedRevenue * noiseFactor(random, SAGE_DEMO_REVENUE_NOISE);
+    return day;
+}
+
+QList<double> generateHourNoise(SageDemoRandom& random)
+{
+    QList<double> hourNoise;
+    for (int hour = SAGE_FIRST_INDEX; hour < SAGE_DEMO_HOUR_WEIGHTS.size(); ++hour) {
+        hourNoise.append(noiseFactor(random, SAGE_DEMO_HOUR_NOISE));
+    }
+    return hourNoise;
+}
+
+SageDemoMallSeries generateSeries(const SageDemoMallProfile& profile, const QDate& referenceDate, int historyDayCount)
+{
+    SageDemoMallSeries series;
+    SageDemoRandom random(profile.m_seed);
+    for (int dayIndex = SAGE_DEMO_FIRST_DAY_INDEX; dayIndex <= SAGE_DEMO_REFERENCE_DAY_INDEX; ++dayIndex) {
+        series.m_recentDays.append(generateDay(profile, random, dayIndex, dateOfIndex(referenceDate, dayIndex)));
+    }
+    series.m_todayHourNoise = generateHourNoise(random);
+    series.m_yesterdayHourNoise = generateHourNoise(random);
+
+    SageDemoRandom historyRandom(profile.m_seed + SAGE_DEMO_HISTORY_SEED_OFFSET);
+    for (int historyIndex = SAGE_FIRST_INDEX; historyIndex < historyDayCount; ++historyIndex) {
+        const int dayIndex = SAGE_DEMO_FIRST_DAY_INDEX - historyIndex - SAGE_SALES_ONE_DAY;
+        series.m_historyDays.append(
+            generateDay(profile, historyRandom, dayIndex, dateOfIndex(referenceDate, dayIndex)));
+    }
+    return series;
+}
+
+const SageSalesBinDto& dayAt(const SageDemoMallSeries& series, int dayIndex)
+{
+    if (dayIndex >= SAGE_DEMO_FIRST_DAY_INDEX) {
+        return series.m_recentDays.at(dayIndex);
+    }
+    return series.m_historyDays.at(SAGE_DEMO_FIRST_DAY_INDEX - dayIndex - SAGE_SALES_ONE_DAY);
+}
+
+QList<SageSalesBinDto> dailyBins(const SageDemoMallSeries& series, const QDate& referenceDate, const QDate& firstDate,
+                                 const QDate& lastDate)
+{
+    QList<SageSalesBinDto> bins;
+    for (QDate date = firstDate; date <= lastDate; date = date.addDays(SAGE_SALES_ONE_DAY)) {
+        bins.append(dayAt(series, dayIndexOf(referenceDate, date)));
+    }
+    return bins;
+}
+
+QList<SageSalesBinDto> hourBins(const SageSalesBinDto& day, const QList<double>& hourNoise, const QTime& startTime,
+                                const QTime& endTime)
+{
+    double weightSum = SAGE_SALES_EMPTY_VALUE;
+    for (const double weight : SAGE_DEMO_HOUR_WEIGHTS) {
+        weightSum += weight;
+    }
+    const int lastHour = endTime.hour();
+    const double partialFraction = std::max(endTime.minute() / SAGE_DEMO_MINUTES_PER_HOUR, SAGE_DEMO_MIN_HOUR_FRACTION);
+
+    QList<SageSalesBinDto> bins;
+    for (int hour = startTime.hour(); hour <= lastHour; ++hour) {
+        const double hourShare = SAGE_DEMO_HOUR_WEIGHTS.at(hour) / weightSum;
+        const double fraction = hour == lastHour ? hourShare * partialFraction : hourShare * SAGE_DEMO_FACTOR_ONE;
+        SageSalesBinDto bin;
+        bin.m_visitors = day.m_visitors * fraction;
+        const double hourOrders = day.m_orders * fraction;
+        bin.m_orders = hourOrders * hourNoise.at(hour);
+        const double hourRevenue = day.m_revenue * fraction;
+        bin.m_revenue = hourRevenue * hourNoise.at(hour);
+        bins.append(bin);
+    }
+    return bins;
+}
+
+void clearVisitors(QList<SageSalesBinDto>& bins)
+{
+    for (SageSalesBinDto& bin : bins) {
+        bin.m_visitors = SAGE_SALES_EMPTY_VALUE;
+    }
+}
+
+}
+
+SageDemoMallSalesSource::SageDemoMallSalesSource(const SageMallSettingsRepository& settingsRepository,
+                                                 const QDate& referenceDate)
+    : m_settingsRepository(settingsRepository)
+    , m_referenceDate(referenceDate)
+{
+}
+
+bool SageDemoMallSalesSource::fetchMallSales(const SageSalesRequest& request, const std::function<bool()>& isCanceled,
+                                             SageMallSalesDto& outSales, QString& outError) const
+{
+    const QString mallSection = SageMallSettingsRepository::sectionName(request.m_mall);
+    const SageMallDemoState state = m_settingsRepository.demoState(request.m_mall);
+    if (state == SageMallDemoState::Unlinked) {
+        outError = SAGE_MALL_ERROR_UNLINKED.arg(mallSection);
+        return false;
+    }
+    if (state == SageMallDemoState::Loading) {
+        waitForCancel(isCanceled);
+        outError = SAGE_MALL_ERROR_CANCELED.arg(mallSection);
+        return false;
+    }
+    if (!waitForResponse(responseDelayMs(request.m_mall), isCanceled)) {
+        outError = SAGE_MALL_ERROR_CANCELED.arg(mallSection);
+        return false;
+    }
+    if (state == SageMallDemoState::Error) {
+        outError = SAGE_UI_DEMO_MALL_ERROR_CAUSE;
+        return false;
+    }
+    if (request.m_range.lastDate() > m_referenceDate) {
+        outError = SAGE_MALL_ERROR_FUTURE_DATE.arg(request.m_range.lastDate().toString(Qt::ISODate));
+        return false;
+    }
+
+    outSales = demoSales(request);
+    return true;
+}
+
+SageMallSalesDto SageDemoMallSalesSource::demoSales(const SageSalesRequest& request) const
+{
+    const SageSalesPeriodRange& range = request.m_range;
+    const SageDemoMallProfile& profile = demoProfile(request.m_mall);
+    const int earliestDayIndex = dayIndexOf(m_referenceDate, range.previousFirstDate());
+    const int historyDayCount =
+        std::max(SAGE_DEMO_HISTORY_DAY_COUNT_NONE, SAGE_DEMO_FIRST_DAY_INDEX - earliestDayIndex);
+    const SageDemoMallSeries series = generateSeries(profile, m_referenceDate, historyDayCount);
+
+    SageMallSalesDto sales;
+    sales.m_mall = request.m_mall;
+    sales.m_isVisitorsProvided = profile.m_isVisitorsProvided;
+    if (range.binUnit() == SageSalesBinUnit::Hour) {
+        const SageSalesBinDto& currentDay = dayAt(series, dayIndexOf(m_referenceDate, range.firstDate()));
+        const SageSalesBinDto& previousDay = dayAt(series, dayIndexOf(m_referenceDate, range.previousFirstDate()));
+        sales.m_currentBins = hourBins(currentDay, series.m_todayHourNoise, range.startTime(), range.endTime());
+        sales.m_previousBins = hourBins(previousDay, series.m_yesterdayHourNoise, range.startTime(), range.endTime());
+    } else {
+        sales.m_currentBins = dailyBins(series, m_referenceDate, range.firstDate(), range.lastDate());
+        sales.m_previousBins = dailyBins(series, m_referenceDate, range.previousFirstDate(), range.previousLastDate());
+    }
+
+    if (!profile.m_isVisitorsProvided) {
+        clearVisitors(sales.m_currentBins);
+        clearVisitors(sales.m_previousBins);
+    }
+    return sales;
+}
+
+int SageDemoMallSalesSource::responseDelayMs(SageMall mall) const
+{
+    int responseOrder = SAGE_FIRST_INDEX;
+    for (const SageMall linkedMall : SAGE_MALLS) {
+        if (linkedMall == mall) {
+            break;
+        }
+        if (m_settingsRepository.isLinked(linkedMall)) {
+            ++responseOrder;
+        }
+    }
+    return SAGE_DEMO_RESPONSE_DELAY_MS + responseOrder * SAGE_DEMO_RESPONSE_STEP_MS;
+}
+
+bool SageDemoMallSalesSource::waitForResponse(int delayMs, const std::function<bool()>& isCanceled)
+{
+    const QDeadlineTimer deadline(delayMs, Qt::PreciseTimer);
+    while (!deadline.hasExpired()) {
+        if (isCanceled()) {
+            return false;
+        }
+        const qint64 sleepMs = std::min<qint64>(SAGE_DEMO_CANCEL_POLL_MS, deadline.remainingTime());
+        QThread::msleep(static_cast<unsigned long>(sleepMs));
+    }
+    return !isCanceled();
+}
+
+void SageDemoMallSalesSource::waitForCancel(const std::function<bool()>& isCanceled)
+{
+    while (!isCanceled()) {
+        QThread::msleep(SAGE_DEMO_CANCEL_POLL_MS);
+    }
+}

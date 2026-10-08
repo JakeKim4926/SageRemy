@@ -1,0 +1,48 @@
+#pragma once
+
+#include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageMallSalesDto.h"
+#include "core/dashboard/SageSalesBinDto.h"
+
+#include <QList>
+
+struct SageSalesSummaryEntry
+{
+    SageMall m_mall = SageMall::Naver;
+    double m_value = SAGE_SALES_EMPTY_VALUE;
+    double m_previousValue = SAGE_SALES_EMPTY_VALUE;
+    double m_change = SAGE_SALES_EMPTY_VALUE;
+    double m_sharePercent = SAGE_SALES_EMPTY_VALUE;
+    double m_differenceFromTotal = SAGE_SALES_EMPTY_VALUE;
+    int m_rank = SAGE_SALES_RANK_NONE;
+};
+
+class SageSalesSummary
+{
+public:
+    SageSalesSummary(SageSalesMetric metric, const QList<SageMallSalesDto>& salesList);
+
+    static double calculateMetric(SageSalesMetric metric, const QList<SageSalesBinDto>& bins);
+    static double calculateChange(SageSalesMetric metric, double currentValue, double previousValue);
+    static bool isAdditiveMetric(SageSalesMetric metric);
+    static bool isVisitorsMetric(SageSalesMetric metric);
+
+    SageSalesMetric metric() const;
+    bool hasData() const;
+    double total() const;
+    double previousTotal() const;
+    double totalChange() const;
+    const QList<SageSalesSummaryEntry>& rankedEntries() const;
+    const QList<SageMall>& excludedMalls() const;
+
+private:
+    void addEntries(const QList<SageMallSalesDto>& includedSales);
+    void rankEntries();
+
+private:
+    SageSalesMetric m_metric = SageSalesMetric::Revenue;
+    double m_total = SAGE_SALES_EMPTY_VALUE;
+    double m_previousTotal = SAGE_SALES_EMPTY_VALUE;
+    QList<SageSalesSummaryEntry> m_rankedEntries{};
+    QList<SageMall> m_excludedMalls{};
+};

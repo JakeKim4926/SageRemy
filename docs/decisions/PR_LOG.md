@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-10-08] feature/t21-dashboard-core
+- **목적**: T21 PR1 — 매출 대시보드의 데이터 · 계산 · 표기 (화면 없음)
+- **변경 내용**: core/core/dashboard(기간 · 비교 기간 · 365일 한도, 합계 · 비중 · 순위 · 증감, 전체 자리 표기 · 비율만 반올림 · 정확한 축 눈금, 데이터 소스 · 설정 경계 인터페이스), infra/infra/mall(`sageremy.ini` QSettings 읽기 · 쓰기 `demo_state` · `last_success`, 디자인 난수 데모 소스 · 지연 · 취소), `sageremy.ini.example`, `SAGE_FIRST_INDEX`, 테스트 5개(디자인 기대값 72행), `.clang-tidy` Qt Test `_data` 예외, coding-design 폴더 구조도 · naming.md · T21 결정 기록 갱신
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차). 1회차 Major 2 · Minor 6 모두 수정, 그중 Minor 2건(종료 시 요청 취소 · 기준일 자정 넘김)과 2회차 Suggestion S1은 T21 PR5 작업으로 넘김
+- **결과**: merged (develop, 2026-10-08)
+
 ## [2026-10-07] docs/t21-dashboard-plan
 - **목적**: 매출 대시보드(B안, 데모 데이터)를 새 주제 T21로 추가하고 T20보다 먼저 진행
 - **변경 내용**: T21 구현 지시서 추가 — Claude Design v3 기준 파일, B안 선택 이유(Review 문서 8번 표), 사용자 결정(워크플로 구조 삭제 · `.ini` · 기간 규칙 · 로그인 흐름 등), 디자인 새 값 41개 원문, PR 4단계 · 완료 기준. 진행 목록을 T21 → T20 순서로 바꾸고 T20을 멈춤으로 표시
