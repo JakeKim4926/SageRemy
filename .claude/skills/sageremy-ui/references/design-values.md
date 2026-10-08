@@ -70,7 +70,7 @@
 | `SAGE_CONTROL_FONT_FACE` | `L"Pretendard"` | 패밀리 + 굵기 (SKILL.md *폰트*) | 246 | 4 files | GDI 패밀리 이름. font-probe SAGE_FONT_PROBE_FAMILY_PRETENDARD("Pretendard") · LEGACY_FACES에 같은 값 (측정 도구 전용) |
 | `SAGE_LOGO_FONT_FACE` | `L"Gmarket Sans TTF Bold"` | 패밀리 + 굵기 (SKILL.md *폰트*) | 247 | 1 — SageUiResources.cpp | GDI식 이름. Qt는 "Gmarket Sans TTF" + QFont::Bold (T02). font-probe LEGACY_FACES에 같은 값 (측정 도구 전용) |
 
-## 공통 — 여백 · 컨트롤 · 아이콘 (32개)
+## 공통 — 여백 · 컨트롤 · 아이콘 (31개)
 
 | 이름 | 값 (원문) | 쓰는 방식 | 줄 | 쓰는 곳 | 비고 |
 |---|---|---|---|---|---|
@@ -92,7 +92,6 @@
 | `SAGE_ICON_CLOSE_SPAN` | `10` | 고정 | 108 | 1 — SageButton.cpp |  |
 | `SAGE_ICON_ARROW_HALF_WIDTH` | `4` | 고정 | 109 | 1 — SageButton.cpp |  |
 | `SAGE_ICON_ARROW_HALF_HEIGHT` | `2` | 고정 | 110 | 1 — SageButton.cpp |  |
-| `SAGE_COMBO_FIELD_INSET` | `6` | 고정 | 141 | 2 — SageFilterComboBox.cpp, SageSearchBox.cpp |  |
 | `SAGE_EDIT_TEXT_TOP_PAD` | `9` | 고정 | 143 | 3 — SageLoginDlg.cpp, SagePasswordChangeDlg.cpp, SageWorkflowInputPanel.cpp | EM_SETRECT 서식 사각형 안쪽 여백 → Qt는 textMargins/스타일로 |
 | `SAGE_EDIT_TEXT_LEFT_PAD` | `10` | 고정 | 144 | 2 — SageSearchBox.cpp, SageWorkflowInputPanel.cpp | EM_SETRECT 서식 사각형 안쪽 여백 → Qt는 textMargins/스타일로 |
 | `SAGE_BUTTON_VERT_ADJUST` | `2` | 고정 — 결과 표 띠 안의 버튼 배치 오프셋 (T15, `SageResultTablePanel.cpp`) | 148 | 1 — SageResultTablePanel.cpp | GDI 배치 보정값 — Qt에서 필요 여부 측정 후 판단 |
@@ -235,7 +234,7 @@
 | `SAGE_LIST_SELECTION_ACCENT_WIDTH` | `4` | 고정 | 172 | 2 — SageListBox.cpp, SageListCtrl.cpp | SAGE_SELECTION_ACCENT_WIDTH(3)와 값이 다름(4) |
 | `SAGE_RESULT_HEADER_HEIGHT` | `26` | 고정 | 207 | 3 — SageResultTablePanel.cpp, SageWorkflowInputPanel.cpp, SageWorkspacePanel.cpp |  |
 | `SAGE_PILL_HEIGHT` | `28` | 고정 | 217 | 2 — SageFilterPillBar.cpp, SageWorkflowHistoryPanel.cpp |  |
-| `SAGE_PILL_PAD_X` | `12` | 고정 | 218 | 1 — SageFilterPillBar.cpp |  |
+| `SAGE_PILL_PAD_X` | `12` | 고정 | 218 | 1 — SageFilterPillBar.cpp | 알약 폭 = 글자 폭 + 여백 12 × 2 + 테두리 `SAGE_BORDER_THICKNESS` × 2 (T21 디자인 `DashboardScreenB3.dc.html` 10-08d :55 · :58 `box-sizing:border-box;padding:0 12px;border:1px`, 사용자 결정 2026-10-08) |
 | `SAGE_PILL_GAP` | `8` | 고정 | 219 | 1 — SageFilterPillBar.cpp |  |
 | `SAGE_PILL_RADIUS` | `14` | 고정 | 220 | 1 — SageFilterPillBar.cpp |  |
 | `SAGE_RESULT_FIELD_WIDTH` | `140` | 표 열 최소 폭 | 221 | 1 — SageWorkflowResultTable.cpp | WorkflowResultTable 열 폭 → DistributeColumnWidths(T03 미이관, T15에서 QHeaderView로 대체). 픽셀 폭 필요 여부 T15 확인 |
@@ -281,7 +280,7 @@
 | `SAGE_HISTORY_OUTPUT_WIDTH` | `360` | 표 열 최소 폭 | 211 | 1 — SageWorkflowHistoryPanel.cpp | 위와 같음 (T16 확인) |
 | `SAGE_HISTORY_REASON_WIDTH` | `208` | 표 열 최소 폭 | 212 | 1 — SageWorkflowHistoryPanel.cpp | 위와 같음 (T16 확인) |
 
-합계: 색 41 · 폰트 10 · 여백 · 크기 161 = **212개** (분류표의 `SageDesignDefine.h` 행 수와 같다)
+합계: 색 41 · 폰트 10 · 여백 · 크기 160 = **211개** (분류표의 `SageDesignDefine.h` 행 212개에서 T21 PR4에서 삭제한 `SAGE_COMBO_FIELD_INSET` 1개를 뺀 수)
 
 ## SageRemy에서 정한 값
 
@@ -299,3 +298,5 @@ SageSDI 상수에 없어 사용자가 정했거나, SageSDI 코드의 리터럴�
 | `SAGE_ICON_ARROW_TIP` | `3` | 고정 | T15 — SageSDI 콤보 화살표 코드의 리터럴 `+3`에 이름을 붙였다 (`SageFilterComboBox.cpp`) |
 | `SAGE_COLOR_LIST_ROW_HOVER` | `#F8F1E6` | 색 | T15, 사용자 결정 2026-10-01 — 마우스를 올린 행 (후보 A · B · C 중 B) |
 | `SAGE_STATUS_BAR_HEIGHT` | `24` | 고정 | T16, 사용자 결정 2026-10-02 — 상태 표시줄 높이 |
+| `SAGE_COMBO_FIELD_PAD_X` | `10` | 고정 | T21, 사용자 결정 2026-10-08 — 콤보 입력칸 테두리 안쪽 좌우 여백 (디자인 `DashboardScreenB3.dc.html` 10-08d :117 · :121 `padding:0 10px`), 앱 전체 콤보 |
+| `SAGE_COMBO_ARROW_BOX_WIDTH` · `SAGE_COMBO_ARROW_BOX_HEIGHT` | `9` · `6` | 고정 | T21 — 콤보 · 기간 입력칸 화살표 칸 (디자인 10-08d :66 · :117 `svg width="9" height="6"`) |

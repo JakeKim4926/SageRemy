@@ -38,6 +38,8 @@ qt_add_library(sage_ui STATIC
     ui/panels/SageWorkspacePanel.h
     ui/style/SageBadgePainter.cpp
     ui/style/SageBadgePainter.h
+    ui/style/SageComboArrowPainter.cpp
+    ui/style/SageComboArrowPainter.h
     ui/style/SageDesignDefine.h
     ui/style/SageFontCatalog.cpp
     ui/style/SageFontCatalog.h
@@ -58,12 +60,20 @@ qt_add_library(sage_ui STATIC
     ui/widgets/SageBadge.h
     ui/widgets/SageButton.cpp
     ui/widgets/SageButton.h
+    ui/widgets/SageComboItemDelegate.cpp
+    ui/widgets/SageComboItemDelegate.h
+    ui/widgets/SageDateRangeCalendar.cpp
+    ui/widgets/SageDateRangeCalendar.h
+    ui/widgets/SageDateRangePopup.cpp
+    ui/widgets/SageDateRangePopup.h
     ui/widgets/SageDialogCaptionBar.cpp
     ui/widgets/SageDialogCaptionBar.h
     ui/widgets/SageEmptyState.cpp
     ui/widgets/SageEmptyState.h
     ui/widgets/SageFilterPillBar.cpp
     ui/widgets/SageFilterPillBar.h
+    ui/widgets/SageHourRangePopup.cpp
+    ui/widgets/SageHourRangePopup.h
     ui/widgets/SageInlineMessage.cpp
     ui/widgets/SageInlineMessage.h
     ui/widgets/SageLabel.cpp
@@ -74,6 +84,8 @@ qt_add_library(sage_ui STATIC
     ui/widgets/SageMallCompareCard.h
     ui/widgets/SageMallSalesTableDelegate.cpp
     ui/widgets/SageMallSalesTableDelegate.h
+    ui/widgets/SagePeriodField.cpp
+    ui/widgets/SagePeriodField.h
     ui/widgets/SageResultTableDelegate.cpp
     ui/widgets/SageResultTableDelegate.h
     ui/widgets/SageSalesChartLegend.cpp
@@ -82,6 +94,8 @@ qt_add_library(sage_ui STATIC
     ui/widgets/SageSalesChartTooltip.h
     ui/widgets/SageSalesKpiStrip.cpp
     ui/widgets/SageSalesKpiStrip.h
+    ui/widgets/SageSalesPeriodBar.cpp
+    ui/widgets/SageSalesPeriodBar.h
     ui/widgets/SageSalesTrendCard.cpp
     ui/widgets/SageSalesTrendCard.h
     ui/widgets/SageSalesTrendChart.cpp

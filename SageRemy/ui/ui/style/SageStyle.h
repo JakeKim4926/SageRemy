@@ -36,6 +36,10 @@ public:
                            const QWidget* widget = nullptr) const override;
     QRect subElementRect(SubElement element, const QStyleOption* option,
                          const QWidget* widget = nullptr) const override;
+    QRect subControlRect(ComplexControl control, const QStyleOptionComplex* option, SubControl subControl,
+                         const QWidget* widget = nullptr) const override;
+    int styleHint(StyleHint hint, const QStyleOption* option = nullptr, const QWidget* widget = nullptr,
+                  QStyleHintReturn* returnData = nullptr) const override;
     QIcon standardIcon(StandardPixmap standardIcon, const QStyleOption* option = nullptr,
                        const QWidget* widget = nullptr) const override;
 
@@ -45,9 +49,9 @@ private:
     static QColor surfaceColor(const QStyleOption* option, const QWidget* widget);
     static void drawPushButtonIconLabel(const QStyleOptionButton& option, QPainter* painter, const QColor& textColor);
     static void drawCheckIndicator(const QStyleOption* option, QPainter* painter);
-    static void drawComboBox(const QStyleOptionComplex* option, QPainter* painter, const QStyle& style,
-                             const QWidget* widget);
-    static void drawComboMenuItem(const QStyleOption* option, QPainter* painter, const QWidget* widget);
+    static void drawComboBox(const QStyleOptionComplex* option, QPainter* painter);
+    static QRect comboArrowRect(const QRect& comboRect);
+    static void drawComboMenuItem(const QStyleOption* option, QPainter* painter);
     static void drawPushButtonPanel(const QStyleOption* option, QPainter* painter, const QWidget* widget);
     static void drawToolButtonPanel(const QStyleOption* option, QPainter* painter);
     static void drawTabShape(const QStyleOption* option, QPainter* painter);
@@ -59,6 +63,8 @@ private:
     static void drawHeaderSection(const QRect& rect, QPainter* painter);
     static void drawHeaderLabel(const QStyleOption* option, QPainter* painter);
     static QColor pushButtonTextColor(const QStyleOption* option, const QWidget* widget);
+    static void polishComboBox(QWidget* widget);
+    static bool isComboPopupFrame(const QWidget* widget);
     static void polishSurface(QWidget* widget);
     static void polishLabel(QWidget* widget);
     static void setTextColor(QWidget* widget, const QColor& color);

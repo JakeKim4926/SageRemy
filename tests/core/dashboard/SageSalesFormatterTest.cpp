@@ -40,6 +40,16 @@ private slots:
     void mallStateCauseMatchesDesign();
     void dayBinLabelsMatchDesign();
     void hourBinLabelsMatchDesign();
+    void periodFieldTextMatchesDesign();
+    void periodFieldTextMarksOnlyEndAsCurrent();
+    void customFieldTextLeavesEndOpenWithoutLastDate();
+    void periodCaptionMatchesDesign();
+    void periodCaptionKeepsOnTheHourRange();
+    void customRangeHintWithStartOnlyShowsLimit();
+    void customRangeHintWithBothDatesShowsDayCount();
+    void hourLabelWritesTimeOnly();
+    void hourItemLabelMarksCurrentTime();
+    void calendarTitlesMatchDesign();
 };
 
 void SageSalesFormatterTest::formatValueWritesAllDigitsWithCommas_data()
@@ -375,6 +385,104 @@ void SageSalesFormatterTest::hourBinLabelsMatchDesign()
         SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(0, 0), QTime(0, 12));
     QCOMPARE(SageSalesFormatter::binAxisLabel(firstHour, 0), QStringLiteral("0시"));
     QCOMPARE(SageSalesFormatter::binTitle(firstHour, 0), QStringLiteral("00:00 ~ 00:12"));
+}
+
+void SageSalesFormatterTest::periodFieldTextMatchesDesign()
+{
+    const QTime now(14, 32);
+    const SageSalesPeriodRange today = SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(0, 0), now);
+    QCOMPARE(SageSalesFormatter::periodFieldText(today, now), QStringLiteral("00:00 ~ 현재 14:32"));
+
+    const SageSalesPeriodRange custom = SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 23), QDate(2026, 10, 6));
+    QCOMPARE(SageSalesFormatter::periodFieldText(custom, now), QStringLiteral("2026.09.23 ~ 2026.10.06"));
+}
+
+void SageSalesFormatterTest::periodFieldTextMarksOnlyEndAsCurrent()
+{
+    const QDate referenceDate(2026, 10, 7);
+    const QTime onTheHour(14, 0);
+    QCOMPARE(SageSalesFormatter::periodFieldText(SageSalesPeriodRange::fromToday(referenceDate, QTime(0, 0), onTheHour),
+                                                 onTheHour),
+             QStringLiteral("00:00 ~ 현재 14:00"));
+    QCOMPARE(SageSalesFormatter::periodFieldText(SageSalesPeriodRange::fromToday(referenceDate, onTheHour, onTheHour),
+                                                 onTheHour),
+             QStringLiteral("14:00 ~ 현재 14:00"));
+
+    const QTime midnight(0, 0);
+    QCOMPARE(SageSalesFormatter::periodFieldText(SageSalesPeriodRange::fromToday(referenceDate, midnight, midnight),
+                                                 midnight),
+             QStringLiteral("00:00 ~ 현재 00:00"));
+}
+
+void SageSalesFormatterTest::customFieldTextLeavesEndOpenWithoutLastDate()
+{
+    QCOMPARE(SageSalesFormatter::customFieldText(QDate(2023, 12, 5), QDate()), QStringLiteral("2023.12.05 ~"));
+    QCOMPARE(SageSalesFormatter::customFieldText(QDate(2026, 9, 7), QDate(2026, 10, 6)),
+             QStringLiteral("2026.09.07 ~ 2026.10.06"));
+}
+
+void SageSalesFormatterTest::periodCaptionMatchesDesign()
+{
+    const QDate referenceDate(2026, 10, 7);
+    QCOMPARE(SageSalesFormatter::periodCaption(
+                 SageSalesPeriod::Today, SageSalesPeriodRange::fromToday(referenceDate, QTime(0, 0), QTime(14, 32))),
+             QStringLiteral("비교: 어제 00:00 ~ 14:32"));
+    QCOMPARE(SageSalesFormatter::periodCaption(SageSalesPeriod::RecentWeek,
+                                               SageSalesPeriodRange::fromRecentDays(7, referenceDate)),
+             QStringLiteral("09.30 ~ 10.06 (7일) · 비교: 09.23 ~ 09.29"));
+    QCOMPARE(SageSalesFormatter::periodCaption(SageSalesPeriod::RecentMonth,
+                                               SageSalesPeriodRange::fromRecentDays(30, referenceDate)),
+             QStringLiteral("09.07 ~ 10.06 (30일) · 비교: 08.08 ~ 09.06"));
+    QCOMPARE(SageSalesFormatter::periodCaption(
+                 SageSalesPeriod::Custom, SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 23), QDate(2026, 10, 6))),
+             QStringLiteral("14일 · 비교: 2026.09.09 ~ 2026.09.22"));
+}
+
+void SageSalesFormatterTest::periodCaptionKeepsOnTheHourRange()
+{
+    const QDate referenceDate(2026, 10, 7);
+    QCOMPARE(SageSalesFormatter::periodCaption(
+                 SageSalesPeriod::Today, SageSalesPeriodRange::fromToday(referenceDate, QTime(0, 0), QTime(14, 0))),
+             QStringLiteral("비교: 어제 00:00 ~ 14:00"));
+    QCOMPARE(SageSalesFormatter::periodCaption(
+                 SageSalesPeriod::Today, SageSalesPeriodRange::fromToday(referenceDate, QTime(14, 0), QTime(14, 0))),
+             QStringLiteral("비교: 어제 14:00 ~ 14:00"));
+    QCOMPARE(SageSalesFormatter::periodCaption(
+                 SageSalesPeriod::Today, SageSalesPeriodRange::fromToday(referenceDate, QTime(0, 0), QTime(0, 0))),
+             QStringLiteral("비교: 어제 00:00 ~ 00:00"));
+}
+
+void SageSalesFormatterTest::customRangeHintWithStartOnlyShowsLimit()
+{
+    QCOMPARE(SageSalesFormatter::customRangeHint(QDate(2023, 12, 5), QDate(), QDate(2026, 10, 7)),
+             QStringLiteral("종료일을 고르세요 — 최대 366일 (2022.12.06 ~ 2024.12.04)"));
+    QCOMPARE(SageSalesFormatter::customRangeHint(QDate(2026, 3, 10), QDate(), QDate(2026, 10, 7)),
+             QStringLiteral("종료일을 고르세요 — 최대 365일 (2025.03.11 ~ 2026.10.07)"));
+}
+
+void SageSalesFormatterTest::customRangeHintWithBothDatesShowsDayCount()
+{
+    QCOMPARE(SageSalesFormatter::customRangeHint(QDate(2026, 9, 23), QDate(2026, 10, 6), QDate(2026, 10, 7)),
+             QStringLiteral("14일 선택 · 최대 365일 (윤년 포함 시 366일)"));
+}
+
+void SageSalesFormatterTest::hourLabelWritesTimeOnly()
+{
+    QCOMPARE(SageSalesFormatter::hourLabel(QTime(0, 0)), QStringLiteral("00:00"));
+    QCOMPARE(SageSalesFormatter::hourLabel(QTime(14, 0)), QStringLiteral("14:00"));
+}
+
+void SageSalesFormatterTest::hourItemLabelMarksCurrentTime()
+{
+    QCOMPARE(SageSalesFormatter::hourItemLabel(QTime(14, 0), QTime(14, 32)), QStringLiteral("14:00"));
+    QCOMPARE(SageSalesFormatter::hourItemLabel(QTime(14, 32), QTime(14, 32)), QStringLiteral("현재 14:32"));
+}
+
+void SageSalesFormatterTest::calendarTitlesMatchDesign()
+{
+    QCOMPARE(SageSalesFormatter::calendarMonthTitle(QDate(2026, 10, 1)), QStringLiteral("2026년 10월"));
+    QCOMPARE(SageSalesFormatter::calendarMonthTitle(QDate(2026, 9, 1)), QStringLiteral("2026년 9월"));
+    QCOMPARE(SageSalesFormatter::todayPopupTitle(QDate(2026, 10, 7)), QStringLiteral("오늘 · 2026.10.07 (수)"));
 }
 
 QTEST_GUILESS_MAIN(SageSalesFormatterTest)

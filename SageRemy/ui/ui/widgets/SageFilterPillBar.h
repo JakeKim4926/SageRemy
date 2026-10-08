@@ -19,12 +19,14 @@ public:
 
     void setLabels(const QStringList& labels);
     int selectedIndex() const;
+    void setSelectedIndex(int index);
 
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
 
 signals:
     void selectedIndexChanged(int index);
+    void pillClicked(int index);
 
 protected:
     void paintEvent(QPaintEvent* event) override;

@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-10-08] feature/t21-period-picker
+- **목적**: T21 PR4 — 기간 선택(알약 + 기간 입력칸 + 날짜 팝업 + 「오늘」 시각 팝업). 확정된 기간을 signal로 내기만
+- **변경 내용**: core에 입력칸 글 · 캡션 · 안내 문구 · 시각 표기와 기간 순서 `SAGE_SALES_PERIODS`. ui에 `SageSalesPeriodBar`(직접 지정 자동 열림 · 직전 기간 미리 선택 · 취소 복귀) · `SagePeriodField` · `SageDateRangePopup` · `SageDateRangeCalendar`(두 달, 미래 · 365일 막기) · `SageHourRangePopup`(Qt::Popup, 현재 이후 막기), `SageComboItemDelegate` · `SageComboArrowPainter`, `SageLineEdit` Active 변형. 앱 전체: 콤보 목록(항목 28 · 최대 7 · 13px · 막힌 항목 #B4ABA0), 콤보 입력칸(테두리 · 면 · 왼쪽 글자 · 화살표), 콤보 폭 계산 한 곳, 알약 폭에 테두리 포함, Primary 비활성 흰 글자. 정각 시각 목록 중복 수정. 디자인 HTML(2026-10-08d)과 1i · 3a · 3b · 2b 대조
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 3회차). 1회차 Major 1 · Minor 3, 2회차 Minor 3 모두 수정. Claude Design 질문 6건(콤보 목록 스크롤 · 종료 목록 끝 · 라벨 폭 · 시작>종료 · 팝업 열린 채 다른 알약 · 시각 팝업 폭)은 T21에 기록, 시각 팝업 폭은 임시로 최소값 320(실측 324). CI 없이 로컬 검증(ctest 49/49, DEBT_LOG 검증누락)
+- **결과**: merged (develop, 2026-10-08)
+
 ## [2026-10-08] test/t21-chart-design-answers
 - **목적**: Claude Design이 PR3 질문 6건에 답한 것(v3 규격 18 「모두 앱 쪽으로 맞춤」)을 기록하고 정해진 동작을 테스트로 고정
 - **변경 내용**: 앱 코드 변경 없음. 「모든 값 0」(눈금 0 하나 · 점 바닥선 · 위쪽 격자 없음) 테스트 추가, 빈 차트 축 없음 확인 보강. T21 디자인 기준을 2026-10-08d 사본으로, 「묻는 중」 절을 「답 (규격 18)」으로. 새 디자인 HTML과 차트 화면 10장 재대조(2d · 2i 선 픽셀 수 일치)

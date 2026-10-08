@@ -313,6 +313,87 @@ QString SageSalesFormatter::joinedMallShortNames(const QList<SageMall>& malls)
     return names.join(SAGE_UI_SALES_NAME_SEPARATOR);
 }
 
+QString SageSalesFormatter::formatPeriodDate(const QDate& date)
+{
+    return koreanLocale().toString(date, SAGE_UI_PERIOD_DATE_FORMAT);
+}
+
+QString SageSalesFormatter::hourLabel(const QTime& time)
+{
+    return time.toString(SAGE_UI_SALES_HOUR_TIME_FORMAT);
+}
+
+QString SageSalesFormatter::hourItemLabel(const QTime& time, const QTime& currentTime)
+{
+    const QString timeText = hourLabel(time);
+    if (time == currentTime) {
+        return SAGE_UI_PERIOD_CURRENT_TIME_FORMAT.arg(timeText);
+    }
+    return timeText;
+}
+
+QString SageSalesFormatter::periodFieldText(const SageSalesPeriodRange& range, const QTime& currentTime)
+{
+    if (range.binUnit() == SageSalesBinUnit::Hour) {
+        return SAGE_UI_PERIOD_RANGE_FORMAT.arg(hourLabel(range.startTime()),
+                                               hourItemLabel(range.endTime(), currentTime));
+    }
+    return customFieldText(range.firstDate(), range.lastDate());
+}
+
+QString SageSalesFormatter::customFieldText(const QDate& firstDate, const QDate& lastDate)
+{
+    if (!lastDate.isValid()) {
+        return SAGE_UI_PERIOD_OPEN_RANGE_FORMAT.arg(formatPeriodDate(firstDate));
+    }
+    return SAGE_UI_PERIOD_RANGE_FORMAT.arg(formatPeriodDate(firstDate), formatPeriodDate(lastDate));
+}
+
+QString SageSalesFormatter::periodCaption(SageSalesPeriod period, const SageSalesPeriodRange& range)
+{
+    if (period == SageSalesPeriod::Today) {
+        return SAGE_UI_PERIOD_CAPTION_TODAY_FORMAT.arg(range.startTime().toString(SAGE_UI_SALES_HOUR_TIME_FORMAT),
+                                                       range.endTime().toString(SAGE_UI_SALES_HOUR_TIME_FORMAT));
+    }
+    if (period == SageSalesPeriod::Custom) {
+        return SAGE_UI_PERIOD_CAPTION_CUSTOM_FORMAT.arg(range.dayCount())
+            .arg(formatPeriodDate(range.previousFirstDate()), formatPeriodDate(range.previousLastDate()));
+    }
+    const QLocale locale = koreanLocale();
+    return SAGE_UI_PERIOD_CAPTION_RECENT_FORMAT
+        .arg(locale.toString(range.firstDate(), SAGE_UI_PERIOD_SHORT_DATE_FORMAT),
+             locale.toString(range.lastDate(), SAGE_UI_PERIOD_SHORT_DATE_FORMAT))
+        .arg(range.dayCount())
+        .arg(locale.toString(range.previousFirstDate(), SAGE_UI_PERIOD_SHORT_DATE_FORMAT),
+             locale.toString(range.previousLastDate(), SAGE_UI_PERIOD_SHORT_DATE_FORMAT));
+}
+
+QString SageSalesFormatter::customRangeHint(const QDate& firstDate, const QDate& lastDate, const QDate& referenceDate)
+{
+    if (lastDate.isValid()) {
+        const qint64 dayCount = firstDate.daysTo(lastDate) + SAGE_SALES_ONE_DAY;
+        return SAGE_UI_PERIOD_HINT_SELECTED_FORMAT.arg(dayCount)
+            .arg(SAGE_CUSTOM_PERIOD_MAX_DAYS)
+            .arg(SAGE_CUSTOM_PERIOD_LEAP_MAX_DAYS);
+    }
+    const QDate lastLimit = SageSalesPeriodRange::customLastDateLimit(firstDate);
+    const qint64 limitDayCount = firstDate.daysTo(lastLimit) + SAGE_SALES_ONE_DAY;
+    return SAGE_UI_PERIOD_HINT_PICK_END_FORMAT.arg(limitDayCount)
+        .arg(formatPeriodDate(SageSalesPeriodRange::customFirstDateLimit(firstDate)),
+             formatPeriodDate(std::min(lastLimit, referenceDate)));
+}
+
+QString SageSalesFormatter::calendarMonthTitle(const QDate& month)
+{
+    return SAGE_UI_PERIOD_MONTH_TITLE_FORMAT.arg(month.year()).arg(month.month());
+}
+
+QString SageSalesFormatter::todayPopupTitle(const QDate& referenceDate)
+{
+    return SAGE_UI_SALES_PAIR_FORMAT.arg(SAGE_UI_PERIOD_TODAY,
+                                         koreanLocale().toString(referenceDate, SAGE_UI_PERIOD_DATE_WEEKDAY_FORMAT));
+}
+
 QString SageSalesFormatter::formatFixed(double value, int decimals)
 {
     return QString::number(value, 'f', decimals);

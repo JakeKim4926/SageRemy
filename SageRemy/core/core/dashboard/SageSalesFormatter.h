@@ -7,6 +7,8 @@
 #include <QString>
 
 class SageSalesPeriodRange;
+class QDate;
+class QTime;
 
 struct SageSalesAxisStep
 {
@@ -43,6 +45,16 @@ public:
     static QString previousPeriodLabel(const SageSalesPeriodRange& range);
     static QString totalLabel(SageSalesMetric metric, int mallCount);
     static QString joinedMallShortNames(const QList<SageMall>& malls);
+
+    static QString formatPeriodDate(const QDate& date);
+    static QString hourLabel(const QTime& time);
+    static QString hourItemLabel(const QTime& time, const QTime& currentTime);
+    static QString periodFieldText(const SageSalesPeriodRange& range, const QTime& currentTime);
+    static QString customFieldText(const QDate& firstDate, const QDate& lastDate);
+    static QString periodCaption(SageSalesPeriod period, const SageSalesPeriodRange& range);
+    static QString customRangeHint(const QDate& firstDate, const QDate& lastDate, const QDate& referenceDate);
+    static QString calendarMonthTitle(const QDate& month);
+    static QString todayPopupTitle(const QDate& referenceDate);
 
 private:
     static QString formatFixed(double value, int decimals);

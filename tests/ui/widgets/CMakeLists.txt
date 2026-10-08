@@ -66,3 +66,33 @@ qt_add_executable(SageTableViewTest SageTableViewTest.cpp)
 target_link_libraries(SageTableViewTest PRIVATE sage_ui Qt::Test)
 add_test(NAME SageTableViewTest COMMAND SageTableViewTest)
 set_tests_properties(SageTableViewTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+qt_add_executable(SageComboItemDelegateTest SageComboItemDelegateTest.cpp)
+qt_add_resources(SageComboItemDelegateTest "sage_test_fonts"
+    PREFIX "/fonts"
+    BASE ${SAGE_FONT_RESOURCE_DIR}
+    FILES ${SAGE_FONT_RESOURCES}
+)
+target_link_libraries(SageComboItemDelegateTest PRIVATE sage_ui Qt::Test)
+add_test(NAME SageComboItemDelegateTest COMMAND SageComboItemDelegateTest)
+set_tests_properties(SageComboItemDelegateTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+qt_add_executable(SageSalesPeriodBarTest SageSalesPeriodBarTest.cpp)
+qt_add_resources(SageSalesPeriodBarTest "sage_test_fonts"
+    PREFIX "/fonts"
+    BASE ${SAGE_FONT_RESOURCE_DIR}
+    FILES ${SAGE_FONT_RESOURCES}
+)
+target_link_libraries(SageSalesPeriodBarTest PRIVATE sage_ui Qt::Test)
+add_test(NAME SageSalesPeriodBarTest COMMAND SageSalesPeriodBarTest)
+set_tests_properties(SageSalesPeriodBarTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+qt_add_executable(SageFilterPillBarTest SageFilterPillBarTest.cpp)
+qt_add_resources(SageFilterPillBarTest "sage_test_fonts"
+    PREFIX "/fonts"
+    BASE ${SAGE_FONT_RESOURCE_DIR}
+    FILES ${SAGE_FONT_RESOURCES}
+)
+target_link_libraries(SageFilterPillBarTest PRIVATE sage_ui Qt::Test)
+add_test(NAME SageFilterPillBarTest COMMAND SageFilterPillBarTest)
+set_tests_properties(SageFilterPillBarTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)

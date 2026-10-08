@@ -92,6 +92,8 @@ SageWorkflowController                  실행 상태 전이 · 백그라운드 
 
 예외 (사용자 결정 2026-10-08, T21 PR3): 카드 밖 · 창 안으로 겹쳐 그리는 차트 툴팁(`SageSalesChartTooltip`)은 최상위 창(`window()`)의 자식으로 만들고, 띄우는 위젯(`SageSalesTrendChart`)이 `move`로 위치를 정한다 — 규칙 1 · 3의 예외. `Qt::ToolTip` 창은 쓰지 않는다. 띄우는 위젯이 처음 마우스를 받을 때 만들어 `QPointer`로 들고, 띄우는 위젯의 `destroyed`에 툴팁 `deleteLater`를 연결하며, 툴팁은 `Qt::WA_TransparentForMouseEvents`로 마우스를 받지 않는다
 
+예외 (2026-10-08, T21 PR4): 입력칸 아래에 여는 `Qt::Popup` 최상위 창(`SageDateRangePopup` · `SageHourRangePopup`)은 여는 위젯(`SageSalesPeriodBar`)이 부모로 소유하고(규칙 1 그대로), 화면 좌표 위치만 `move`로 정한다 — 규칙 3의 예외. 별도 창이라 레이아웃에 넣을 수 없고 Qt 자신도 같은 방식으로 띄운다(`QComboBox` 목록 · `QMenu::popup`). 크기는 팝업이 자기 레이아웃으로 정한다
+
 ### 창의 역할은 네 가지뿐이다
 
 - 최상위 패널 생성

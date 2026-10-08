@@ -27,6 +27,7 @@ private slots:
     void paletteUsesSageSdiColors();
     void pushButtonHeightIsFixed();
     void primaryButtonFollowsState();
+    void disabledPrimaryButtonDrawsWhiteText();
     void secondaryButtonDrawsBorder();
     void flatButtonOptionWithoutWidgetDrawsGhost();
     void standardIconsAreDrawn();
@@ -35,6 +36,7 @@ private slots:
     void readOnlyLineEditTextStartsAfterPanelPad();
     void tabLabelFollowsSelectionAndHover();
     void lineEditBorderFollowsFocusAndError();
+    void activeLineEditDrawsPrimaryBorderWithoutFocus();
 
 private:
     static QColor faceColor(QPushButton& button);
@@ -94,6 +96,29 @@ void SageStyleTest::primaryButtonFollowsState()
     button.setDown(false);
     button.setEnabled(false);
     QCOMPARE(faceColor(button), QColor(220, 214, 205));
+}
+
+void SageStyleTest::disabledPrimaryButtonDrawsWhiteText()
+{
+    SageStyle style;
+    SageButton button(QStringLiteral("확인"));
+    button.setStyle(&style);
+    button.setVariant(SageButton::SageButtonVariant::Primary);
+    button.setEnabled(false);
+    button.resize(96, 32);
+
+    const QImage image = button.grab().toImage();
+    QColor lightest(Qt::black);
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            if (image.pixelColor(x, y).lightness() > lightest.lightness()) {
+                lightest = image.pixelColor(x, y);
+            }
+        }
+    }
+    QCOMPARE(image.pixelColor(2, 2), QColor(220, 214, 205));
+    QCOMPARE(lightest, QColor(255, 255, 255));
+    QCOMPARE(darkestColor(image), QColor(220, 214, 205));
 }
 
 void SageStyleTest::secondaryButtonDrawsBorder()
@@ -221,6 +246,24 @@ void SageStyleTest::lineEditBorderFollowsFocusAndError()
 
     edit.setVariant(SageLineEdit::SageLineEditVariant::Error);
     QCOMPARE(edit.grab().toImage().pixelColor(0, 10), QColor(184, 92, 74));
+}
+
+void SageStyleTest::activeLineEditDrawsPrimaryBorderWithoutFocus()
+{
+    SageStyle style;
+    SageLineEdit edit;
+    edit.setStyle(&style);
+    edit.setReadOnly(true);
+    edit.resize(100, 32);
+    edit.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&edit));
+    edit.clearFocus();
+    QTRY_VERIFY(!edit.hasFocus());
+    QCOMPARE(edit.grab().toImage().pixelColor(0, 10), QColor(220, 214, 205));
+
+    edit.setVariant(SageLineEdit::SageLineEditVariant::Active);
+    QCOMPARE(edit.grab().toImage().pixelColor(0, 10), QColor(154, 107, 63));
+    QCOMPARE(edit.grab().toImage().pixelColor(10, 16), QColor(248, 246, 241));
 }
 
 int SageStyleTest::firstDarkColumn(const QImage& image, int fromColumn)

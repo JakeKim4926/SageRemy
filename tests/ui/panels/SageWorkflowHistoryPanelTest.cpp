@@ -112,8 +112,8 @@ void SageWorkflowHistoryPanelTest::filterPillsSwitchRows()
     QVERIFY(pills->isVisible());
 
     const QFontMetrics metrics(SageFontCatalog::font(SageFontRole::Caption));
-    const int allWidth = metrics.horizontalAdvance(SAGE_UI_HISTORY_FILTER_ALL.arg(2)) + 24;
-    const int successWidth = metrics.horizontalAdvance(SAGE_UI_HISTORY_FILTER_SUCCESS.arg(1)) + 24;
+    const int allWidth = metrics.horizontalAdvance(SAGE_UI_HISTORY_FILTER_ALL.arg(2)) + 26;
+    const int successWidth = metrics.horizontalAdvance(SAGE_UI_HISTORY_FILTER_SUCCESS.arg(1)) + 26;
     QTest::mouseClick(pills, Qt::LeftButton, {}, QPoint(allWidth + 8 + successWidth / 2, 14));
     QCOMPARE(pills->selectedIndex(), 1);
     QCOMPARE(panel.visibleRowCount(), 1);

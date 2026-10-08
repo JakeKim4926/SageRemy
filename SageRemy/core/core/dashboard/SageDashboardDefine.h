@@ -2,6 +2,7 @@
 
 #include <QList>
 #include <QString>
+#include <QStringList>
 
 #include <array>
 
@@ -60,14 +61,22 @@ enum class SageSalesDeltaDirection
 };
 
 inline const QList<SageMall> SAGE_MALLS = {SageMall::Naver, SageMall::Coupang, SageMall::Cafe24, SageMall::Kurly};
+inline const QList<SageSalesPeriod> SAGE_SALES_PERIODS = {SageSalesPeriod::Today, SageSalesPeriod::RecentWeek,
+                                                          SageSalesPeriod::RecentMonth, SageSalesPeriod::Custom};
 
 inline constexpr int SAGE_RECENT_WEEK_DAYS = 7;
 inline constexpr int SAGE_RECENT_MONTH_DAYS = 30;
 inline constexpr int SAGE_CUSTOM_PERIOD_LIMIT_YEARS = 1;
+inline constexpr int SAGE_CUSTOM_PERIOD_MAX_DAYS = 365;
+inline constexpr int SAGE_SALES_FIRST_HOUR = 0;
+inline constexpr int SAGE_SALES_LAST_HOUR = 23;
+inline constexpr int SAGE_SALES_DAYS_PER_WEEK = 7;
 inline constexpr int SAGE_SALES_ONE_DAY = 1;
+inline constexpr int SAGE_CUSTOM_PERIOD_LEAP_MAX_DAYS = SAGE_CUSTOM_PERIOD_MAX_DAYS + SAGE_SALES_ONE_DAY;
 inline constexpr int SAGE_SALES_ONE_HOUR = 1;
 inline constexpr int SAGE_SALES_HOUR_START_MINUTE = 0;
 inline constexpr int SAGE_SALES_MONTH_FIRST_DAY = 1;
+inline constexpr int SAGE_SALES_ONE_MONTH = 1;
 inline constexpr int SAGE_SALES_FIRST_RANK = 1;
 inline constexpr int SAGE_SALES_RANK_NONE = 0;
 inline constexpr int SAGE_SALES_MALL_COUNT_NONE = 0;
@@ -157,6 +166,29 @@ inline const QString SAGE_UI_UNIT_PERCENT = QStringLiteral("%");
 inline const QString SAGE_UI_PERIOD_TODAY = QStringLiteral("오늘");
 inline const QString SAGE_UI_PERIOD_RECENT_DAYS_FORMAT = QStringLiteral("최근 %1일");
 inline const QString SAGE_UI_PERIOD_CUSTOM = QStringLiteral("직접 지정");
+inline const QString SAGE_UI_PERIOD_DATE_FORMAT = QStringLiteral("yyyy.MM.dd");
+inline const QString SAGE_UI_PERIOD_SHORT_DATE_FORMAT = QStringLiteral("MM.dd");
+inline const QString SAGE_UI_PERIOD_DATE_WEEKDAY_FORMAT = QStringLiteral("yyyy.MM.dd (ddd)");
+inline const QString SAGE_UI_PERIOD_RANGE_FORMAT = QStringLiteral("%1 ~ %2");
+inline const QString SAGE_UI_PERIOD_OPEN_RANGE_FORMAT = QStringLiteral("%1 ~");
+inline const QString SAGE_UI_PERIOD_CURRENT_TIME_FORMAT = QStringLiteral("현재 %1");
+inline const QString SAGE_UI_PERIOD_CAPTION_TODAY_FORMAT = QStringLiteral("비교: 어제 %1 ~ %2");
+inline const QString SAGE_UI_PERIOD_CAPTION_RECENT_FORMAT = QStringLiteral("%1 ~ %2 (%3일) · 비교: %4 ~ %5");
+inline const QString SAGE_UI_PERIOD_CAPTION_CUSTOM_FORMAT = QStringLiteral("%1일 · 비교: %2 ~ %3");
+inline const QString SAGE_UI_PERIOD_HINT_PICK_END_FORMAT = QStringLiteral("종료일을 고르세요 — 최대 %1일 (%2 ~ %3)");
+inline const QString SAGE_UI_PERIOD_HINT_SELECTED_FORMAT = QStringLiteral("%1일 선택 · 최대 %2일 (윤년 포함 시 %3일)");
+inline const QString SAGE_UI_PERIOD_MONTH_TITLE_FORMAT = QStringLiteral("%1년 %2월");
+inline const QString SAGE_UI_PERIOD_START_LABEL = QStringLiteral("시작");
+inline const QString SAGE_UI_PERIOD_END_LABEL = QStringLiteral("종료");
+inline const QString SAGE_UI_PERIOD_RANGE_MARK = QStringLiteral("~");
+inline const QString SAGE_UI_PERIOD_END_PLACEHOLDER = QStringLiteral("종료일 선택");
+inline const QString SAGE_UI_PERIOD_CANCEL = QStringLiteral("취소");
+inline const QString SAGE_UI_PERIOD_CONFIRM = QStringLiteral("확인");
+inline const QString SAGE_UI_PERIOD_HOUR_HINT = QStringLiteral("현재 시각 이후는 고를 수 없습니다");
+inline const QStringList SAGE_UI_CALENDAR_WEEKDAYS = {
+    QStringLiteral("일"), QStringLiteral("월"), QStringLiteral("화"), QStringLiteral("수"),
+    QStringLiteral("목"), QStringLiteral("금"), QStringLiteral("토"),
+};
 
 inline const QString SAGE_UI_SALES_UP_MARK = QStringLiteral("▲");
 inline const QString SAGE_UI_SALES_DOWN_MARK = QStringLiteral("▼");
