@@ -23,6 +23,8 @@
 #include <QVBoxLayout>
 #include <QWidget>
 
+#include <algorithm>
+
 SageMainWindow::SageMainWindow(const SageUserService& userService, SageAuthSession& authSession,
                                SageDashboardController& dashboardController, QWidget* parent)
     : QMainWindow(parent)
@@ -48,9 +50,12 @@ QRect SageMainWindow::fittedClientGeometry(const QRect& clientGeometry, const QM
                                  .boundedTo(availableGeometry.size().shrunkBy(frameMargins))
                                  .expandedTo(QSize(SAGE_MAIN_WINDOW_MIN_WIDTH, SAGE_MAIN_WINDOW_MIN_HEIGHT));
     const QSize frameSize = clientSize.grownBy(frameMargins);
+    // 남는 공간이 없으면 위 · 왼쪽 끝에 맞춰 제목줄을 화면 안에 둔다 — 넘치는 쪽은 아래 · 오른쪽뿐
     const QPoint frameTopLeft(
-        availableGeometry.left() + (availableGeometry.width() - frameSize.width()) / SAGE_CENTER_DIVISOR,
-        availableGeometry.top() + (availableGeometry.height() - frameSize.height()) / SAGE_CENTER_DIVISOR);
+        availableGeometry.left() +
+            std::max((availableGeometry.width() - frameSize.width()) / SAGE_CENTER_DIVISOR, SAGE_NO_MARGIN),
+        availableGeometry.top() +
+            std::max((availableGeometry.height() - frameSize.height()) / SAGE_CENTER_DIVISOR, SAGE_NO_MARGIN));
     return QRect(frameTopLeft + QPoint(frameMargins.left(), frameMargins.top()), clientSize);
 }
 

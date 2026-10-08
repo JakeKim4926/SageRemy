@@ -43,6 +43,7 @@ private slots:
     void fittedClientGeometryKeepsWindowInsideAvailableArea();
     void fittedClientGeometryShrinksFrameOverflowAndCenters();
     void fittedClientGeometryStopsAtMinimumSize();
+    void fittedClientGeometryAlignsLeftWhenWidthOverflows();
     void minimumSizeIsDesignMinimum();
     void sidebarListsMetricsAndEtc();
     void headerFollowsSelectedMetric();
@@ -105,7 +106,14 @@ void SageMainWindowTest::fittedClientGeometryStopsAtMinimumSize()
 {
     QCOMPARE(
         SageMainWindow::fittedClientGeometry(QRect(100, 50, 1440, 860), QMargins(8, 31, 8, 8), QRect(0, 0, 1280, 680)),
-        QRect(8, -3, 1264, 709));
+        QRect(8, 31, 1264, 709));
+}
+
+void SageMainWindowTest::fittedClientGeometryAlignsLeftWhenWidthOverflows()
+{
+    QCOMPARE(
+        SageMainWindow::fittedClientGeometry(QRect(100, 50, 1440, 860), QMargins(8, 31, 8, 8), QRect(0, 0, 1200, 900)),
+        QRect(8, 31, 1229, 860));
 }
 
 void SageMainWindowTest::minimumSizeIsDesignMinimum()

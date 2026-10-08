@@ -74,6 +74,7 @@ private slots:
     void emptyRangeSkipsRequests();
     void neverSyncedShowsNoLastSync();
     void noLinkedMallShowsNoLinkedMallWithoutRecordingSync();
+    void noLinkedMallComesBeforeEmptyRange();
     void cancelRequestsLetsWaitingSourcesFinish();
 
 private:
@@ -349,6 +350,22 @@ void SageDashboardControllerTest::noLinkedMallShowsNoLinkedMallWithoutRecordingS
     controller.changePeriod(SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(14, 0), QTime(14, 0)));
 
     QCOMPARE(controller.syncText(), QStringLiteral("마지막 동기화 없음"));
+}
+
+void SageDashboardControllerTest::noLinkedMallComesBeforeEmptyRange()
+{
+    SageTestMallSettingsRepository settings;
+    settings.setUnlinkedMalls({SageMall::Naver, SageMall::Coupang, SageMall::Cafe24, SageMall::Kurly});
+    SageTestMallSalesSource source;
+    SageDashboardController controller(source, settings);
+    controller.setFixedNow(SAGE_TEST_NOW);
+
+    controller.start(SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(14, 0), QTime(14, 0)));
+
+    QVERIFY(source.requests().isEmpty());
+    QCOMPARE(statesOf(controller), QList<SageMallSalesState>(4, SageMallSalesState::Unlinked));
+    QCOMPARE(controller.syncText(), QStringLiteral("연동된 쇼핑몰 없음"));
+    QCOMPARE(controller.statusText(), QStringLiteral("연동된 쇼핑몰 없음 — sageremy.ini에 연동 정보 필요"));
 }
 
 void SageDashboardControllerTest::cancelRequestsLetsWaitingSourcesFinish()
