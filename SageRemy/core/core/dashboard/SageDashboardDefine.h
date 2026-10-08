@@ -175,6 +175,7 @@ inline const QString SAGE_UI_SALES_PAIR_FORMAT = QStringLiteral("%1 · %2");
 inline const QString SAGE_UI_SALES_PERIOD_AVERAGE = QStringLiteral("기간 평균");
 inline const QString SAGE_UI_SALES_COMPARE_TITLE = QStringLiteral("쇼핑몰 비교");
 inline const QString SAGE_UI_SALES_REFERENCE_FORMAT = QStringLiteral("세로선 = 전체 %1");
+inline const QString SAGE_UI_SALES_UNIT_NOTE_FORMAT = QStringLiteral("단위 %1");
 inline const QString SAGE_UI_SALES_TABLE_TITLE = QStringLiteral("쇼핑몰별 상세");
 inline const QString SAGE_UI_SALES_TABLE_NOTE_EXCLUDED_FORMAT =
     QStringLiteral("%1 제외 — 합계 · 비중 · 순위는 %2곳 기준");

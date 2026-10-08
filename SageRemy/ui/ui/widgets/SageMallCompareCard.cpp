@@ -53,10 +53,11 @@ QString SageMallCompareCard::referenceText() const
 
 bool SageMallCompareCard::isCompactLayout() const
 {
-    const int rowsHeight = static_cast<int>(m_rows.size()) * normalRowHeight();
-    const int referenceHeight = m_hasReference ? SAGE_COMPARE_REF_NOTE_HEIGHT : SAGE_NO_MARGIN;
+    const int rowsHeight =
+        static_cast<int>(m_rows.size()) * (normalRowHeight() + SAGE_COMPARE_ROW_GAP) - SAGE_COMPARE_ROW_GAP;
+    const int referenceHeight = m_hasReference ? SAGE_COMPARE_ROW_GAP + SAGE_COMPARE_REF_ROW_HEIGHT : SAGE_NO_MARGIN;
     const int contentHeight = bodyRect().height() - SAGE_COMPARE_BODY_PAD_Y - SAGE_COMPARE_BODY_PAD_Y;
-    return contentHeight < rowsHeight + SAGE_COMPARE_NORMAL_MIN_SPARE + referenceHeight;
+    return contentHeight < rowsHeight + referenceHeight;
 }
 
 QList<QRect> SageMallCompareCard::itemRects() const
@@ -66,7 +67,7 @@ QList<QRect> SageMallCompareCard::itemRects() const
     const QRect content = bodyRect().adjusted(SAGE_CARD_PADDING, padY, -SAGE_CARD_PADDING, -padY);
     QList<int> itemHeights(m_rows.size(), isCompact ? SAGE_COMPARE_COMPACT_ROW_HEIGHT : normalRowHeight());
     if (m_hasReference) {
-        itemHeights.append(isCompact ? SAGE_COMPARE_REF_NOTE_HEIGHT : referenceLegendHeight());
+        itemHeights.append(SAGE_COMPARE_REF_ROW_HEIGHT);
     }
     int itemsHeight = SAGE_NO_MARGIN;
     for (const int itemHeight : std::as_const(itemHeights)) {
@@ -106,6 +107,12 @@ int SageMallCompareCard::compactValueWidth() const
     return width;
 }
 
+bool SageMallCompareCard::hasCompactBars() const
+{
+    const int rowWidth = bodyRect().width() - SAGE_CARD_PADDING - SAGE_CARD_PADDING;
+    return canShowCompactBars(compactBarWidth(rowWidth, compactNameWidth(), compactValueWidth()));
+}
+
 void SageMallCompareCard::setPeriod(SageSalesPeriod period)
 {
     m_period = period;
@@ -136,7 +143,7 @@ void SageMallCompareCard::setData(const SageSalesSummary& summary, const QList<S
             boardRow.m_status.m_state == SageMallSalesState::Normal ? SAGE_COLOR_TEXT : SAGE_COLOR_SECONDARY_TEXT;
         if (boardRow.m_hasData) {
             row.m_markerColor = isRefreshing ? SAGE_COLOR_SERIES_REFRESHING : SageSeriesMarker::seriesColor(mall);
-            row.m_value = SageSalesFormatter::formatValueWithUnit(metric, boardRow.m_entry.m_value);
+            row.m_value = SageSalesFormatter::formatNumber(metric, boardRow.m_entry.m_value);
             row.m_hasBar = true;
             row.m_barRatio =
                 maxValue > SAGE_SALES_EMPTY_VALUE ? boardRow.m_entry.m_value / maxValue : SAGE_SALES_EMPTY_VALUE;
@@ -151,6 +158,7 @@ void SageMallCompareCard::setData(const SageSalesSummary& summary, const QList<S
     }
 
     m_isAdditive = SageSalesSummary::isAdditiveMetric(metric);
+    m_unit = SageSalesFormatter::metricUnit(metric);
     m_hasReference =
         !m_isAdditive && board.dataMallCount() > SAGE_SALES_MALL_COUNT_NONE && maxValue > SAGE_SALES_EMPTY_VALUE;
     m_referenceRatio = m_hasReference ? summary.total() / maxValue : SAGE_SALES_EMPTY_VALUE;
@@ -160,6 +168,17 @@ void SageMallCompareCard::setData(const SageSalesSummary& summary, const QList<S
             : QString();
     updatePeriodText();
     update();
+}
+
+int SageMallCompareCard::compactBarWidth(int rowWidth, int nameWidth, int valueWidth)
+{
+    return rowWidth - SAGE_MALL_MARKER_BOX_SIZE - nameWidth - valueWidth - SAGE_COMPARE_COMPACT_GAP -
+           SAGE_COMPARE_COMPACT_GAP - SAGE_COMPARE_COMPACT_GAP;
+}
+
+bool SageMallCompareCard::canShowCompactBars(int barWidth)
+{
+    return barWidth >= SAGE_COMPARE_BAR_MIN_WIDTH;
 }
 
 QSize SageMallCompareCard::sizeHint() const
@@ -198,7 +217,9 @@ void SageMallCompareCard::paintEvent(QPaintEvent* event)
 void SageMallCompareCard::updatePeriodText()
 {
     const QString totalName = m_isAdditive ? SAGE_UI_SALES_TOTAL_SUM : SAGE_UI_SALES_PERIOD_AVERAGE;
-    setNote(SAGE_UI_SALES_PAIR_FORMAT.arg(SageSalesFormatter::periodLabel(m_period), totalName));
+    const QString periodTotal = SAGE_UI_SALES_PAIR_FORMAT.arg(SageSalesFormatter::periodLabel(m_period), totalName);
+    setNote(SAGE_UI_SALES_PAIR_FORMAT.arg(periodTotal,
+                                          SAGE_UI_SALES_UNIT_NOTE_FORMAT.arg(SageSalesFormatter::unitLabel(m_unit))));
 }
 
 void SageMallCompareCard::drawRow(QPainter& painter, const QRect& rowRect, const SageMallCompareRow& row) const
@@ -222,7 +243,7 @@ void SageMallCompareCard::drawRow(QPainter& painter, const QRect& rowRect, const
     painter.drawText(QRect(nameLeft, titleRect.top(), nameWidth, titleRect.height()), Qt::AlignLeft | Qt::AlignVCenter,
                      QFontMetrics(nameFont).elidedText(row.m_name, Qt::ElideRight, nameWidth));
 
-    const QRect barRect(rowRect.left(), titleRect.top() + SAGE_COMPARE_ROW_TITLE_HEIGHT + SAGE_COMPARE_ROW_GAP,
+    const QRect barRect(rowRect.left(), titleRect.top() + SAGE_COMPARE_ROW_TITLE_HEIGHT + SAGE_COMPARE_TITLE_BAR_GAP,
                         rowRect.width(), SAGE_COMPARE_BAR_HEIGHT);
     if (!row.m_hasBar) {
         const QFont statusFont = SageFontCatalog::font(SageFontRole::Caption);
@@ -264,15 +285,15 @@ void SageMallCompareCard::drawCompactRow(QPainter& painter, const QRect& rowRect
     }
 
     const int valueWidth = compactValueWidth();
-    const int barWidth =
-        std::max(SAGE_COMPARE_COMPACT_BAR_MIN_WIDTH, rowRight - valueWidth - SAGE_COMPARE_COMPACT_GAP - afterNameLeft);
-    drawBar(painter,
-            QRect(afterNameLeft, rowRect.top() + (rowRect.height() - SAGE_COMPARE_BAR_HEIGHT) / SAGE_CENTER_DIVISOR,
-                  barWidth, SAGE_COMPARE_BAR_HEIGHT),
-            row);
+    const int barWidth = compactBarWidth(rowRect.width(), nameWidth, valueWidth);
+    if (canShowCompactBars(barWidth)) {
+        drawBar(painter,
+                QRect(afterNameLeft, rowRect.top() + (rowRect.height() - SAGE_COMPARE_BAR_HEIGHT) / SAGE_CENTER_DIVISOR,
+                      barWidth, SAGE_COMPARE_BAR_HEIGHT),
+                row);
+    }
 
-    const QRect valueRect(afterNameLeft + barWidth + SAGE_COMPARE_COMPACT_GAP, rowRect.top(), valueWidth,
-                          rowRect.height());
+    const QRect valueRect(rowRight - valueWidth, rowRect.top(), valueWidth, rowRect.height());
     painter.setFont(SageFontCatalog::font(SageFontRole::ListStrong));
     painter.setPen(row.m_valueColor);
     painter.drawText(valueRect, Qt::AlignRight | Qt::AlignVCenter, row.m_value);
@@ -310,11 +331,5 @@ void SageMallCompareCard::drawReferenceLegend(QPainter& painter, const QRect& le
 
 int SageMallCompareCard::normalRowHeight()
 {
-    return SAGE_COMPARE_ROW_TITLE_HEIGHT + SAGE_COMPARE_ROW_GAP + SAGE_COMPARE_BAR_HEIGHT;
-}
-
-int SageMallCompareCard::referenceLegendHeight()
-{
-    return std::max(QFontMetrics(SageFontCatalog::font(SageFontRole::Caption)).height(),
-                    SAGE_COMPARE_REF_LEGEND_HEIGHT);
+    return SAGE_COMPARE_ROW_TITLE_HEIGHT + SAGE_COMPARE_TITLE_BAR_GAP + SAGE_COMPARE_BAR_HEIGHT;
 }

@@ -44,8 +44,12 @@ public:
     QList<QRect> itemRects() const;
     int compactNameWidth() const;
     int compactValueWidth() const;
+    bool hasCompactBars() const;
     void setPeriod(SageSalesPeriod period);
     void setData(const SageSalesSummary& summary, const QList<SageMallSalesStatusDto>& statuses);
+
+    static int compactBarWidth(int rowWidth, int nameWidth, int valueWidth);
+    static bool canShowCompactBars(int barWidth);
 
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
@@ -60,11 +64,11 @@ private:
     void drawBar(QPainter& painter, const QRect& barRect, const SageMallCompareRow& row) const;
     void drawReferenceLegend(QPainter& painter, const QRect& legendRect) const;
     static int normalRowHeight();
-    static int referenceLegendHeight();
 
 private:
     SageSalesPeriod m_period = SageSalesPeriod::RecentMonth;
     bool m_isAdditive = true;
+    SageSalesUnit m_unit = SageSalesUnit::Won;
     QList<SageMallCompareRow> m_rows{};
     bool m_hasReference = false;
     double m_referenceRatio = SAGE_SALES_EMPTY_VALUE;
