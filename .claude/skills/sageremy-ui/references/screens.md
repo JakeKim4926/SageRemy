@@ -8,8 +8,8 @@
 |---|---|
 | 구성 | 왼쪽 사이드바 · 1px 세로 구분선 `SAGE_COLOR_BORDER` (`SageSDIView.cpp` `OnDraw`) · 오른쪽에 헤더 → 탭 줄 → 작업 영역 (`ui-composition.md` *화면 클래스 구성*) |
 | 배경 | `QPalette::Window` (`SAGE_COLOR_APP_BACKGROUND`) |
-| 초기 · 최소 크기 | SageSDI에 없다 (`CMainFrame`은 제목만 바꾸고 `OnGetMinMaxInfo`도 없다). T21 Claude Design 규격 1(v3 :420 · :421)을 따른다 — 초기 `SAGE_MAIN_WINDOW_WIDTH` × `SAGE_MAIN_WINDOW_HEIGHT` (1440 × 860, 표시 전 클라이언트 크기를 `QScreen::availableGeometry()` 크기 안으로 줄임 — `SageMainWindow::initialSize`), 최소 `SAGE_MAIN_WINDOW_MIN_WIDTH` × `SAGE_MAIN_WINDOW_MIN_HEIGHT` (1229 × 709, `setMinimumSize`). 이전 규격(T11 초기 1280 × 800, T16 최소 크기 없음 — 레이아웃이 정함)을 바꿨다 |
-| 상태 표시줄 | 창 맨 아래 전체 폭, 높이 `SAGE_STATUS_BAR_HEIGHT` 24, 면 `SAGE_COLOR_APP_BACKGROUND` · 위 1px `SAGE_COLOR_BORDER`, 크기 조절 손잡이 없음. 메시지는 `SageLabel` `Hint`(본문 · `SAGE_COLOR_SECONDARY_TEXT`), 왼쪽 여백 `SAGE_CONTENT_PAD_X` 24. 키보드 표시기 없음. **SageSDI는 Windows 기본 상태 표시줄이라 규격이 없다** — 세 OS 스크린샷을 보고 사용자 결정 (T16, 2026-10-02) |
+| 초기 · 최소 크기 | SageSDI에 없다 (`CMainFrame`은 제목만 바꾸고 `OnGetMinMaxInfo`도 없다). T21 Claude Design 규격 1(v3 :420 · :421)을 따른다 — 초기 `SAGE_MAIN_WINDOW_WIDTH` × `SAGE_MAIN_WINDOW_HEIGHT` (1440 × 860 클라이언트. 띄운 직후 `frameGeometry()`(제목줄 · 창 틀 포함)가 `QScreen::availableGeometry()`를 넘으면 넘친 만큼 클라이언트를 줄이고 가운데에 둔다 — 최소 크기 아래로는 줄이지 않음, `SageMainWindow::fitToAvailableScreen` · `fittedClientGeometry`, v3 규격 20 2026-10-09a), 최소 `SAGE_MAIN_WINDOW_MIN_WIDTH` × `SAGE_MAIN_WINDOW_MIN_HEIGHT` (1229 × 709, `setMinimumSize`). 이전 규격(T11 초기 1280 × 800, T16 최소 크기 없음 — 레이아웃이 정함)을 바꿨다 |
+| 상태 표시줄 | 창 맨 아래 전체 폭, 높이 `SAGE_STATUS_BAR_HEIGHT` 24, 면 `SAGE_COLOR_APP_BACKGROUND` · 위 1px `SAGE_COLOR_BORDER`, 크기 조절 손잡이 없음. 메시지는 `SageElidedLabel` `Hint`(본문 · `SAGE_COLOR_SECONDARY_TEXT`), 좌우 여백 `SAGE_CONTENT_PAD_X` 24 (Qt가 항목 앞에 두는 2 · 뒤에 두는 0을 빼서 맞춘다 — `SAGE_QT_STATUS_BAR_ITEM_OFFSET` · `SAGE_QT_STATUS_BAR_ITEM_RIGHT_OFFSET`, 런타임 측정, v3 :392 `padding:0 24px` 2026-10-09a). 넘치면 오른쪽 말줄임(`Qt::ElideRight`), 잘렸을 때만 전체 문장을 툴팁으로 보인다 (v3 규격 20). 키보드 표시기 없음. **SageSDI는 Windows 기본 상태 표시줄이라 규격이 없다** — 세 OS 스크린샷을 보고 사용자 결정 (T16, 2026-10-02) |
 | 창 제목 | `SAGE_UI_MAIN_WINDOW_TITLE` (이미 있음) |
 
 ## 사이드바 (T11)

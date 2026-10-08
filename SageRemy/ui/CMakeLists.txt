@@ -74,6 +74,8 @@ qt_add_library(sage_ui STATIC
     ui/widgets/SageDateRangePopup.h
     ui/widgets/SageDialogCaptionBar.cpp
     ui/widgets/SageDialogCaptionBar.h
+    ui/widgets/SageElidedLabel.cpp
+    ui/widgets/SageElidedLabel.h
     ui/widgets/SageEmptyState.cpp
     ui/widgets/SageEmptyState.h
     ui/widgets/SageFilterPillBar.cpp

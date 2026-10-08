@@ -282,4 +282,7 @@ inline const QString SAGE_UI_SALES_SYNC_EMPTY_RANGE_FORMAT =
 inline const QString SAGE_UI_SALES_SYNC_ONGOING_FORMAT = QStringLiteral("%1…");
 inline const QString SAGE_UI_SALES_SYNC_PERIOD_CHANGE_CAPTION = QStringLiteral("기간 변경 — 다시 받는 중…");
 inline const QString SAGE_UI_SALES_LAST_SYNC_FORMAT = QStringLiteral("마지막 동기화 %1");
+inline const QString SAGE_UI_SALES_LAST_SYNC_NONE = QStringLiteral("마지막 동기화 없음");
+inline const QString SAGE_UI_SALES_NO_LINKED_MALL = QStringLiteral("연동된 쇼핑몰 없음");
+inline const QString SAGE_UI_SALES_SYNC_NO_LINKED_MALL_FORMAT = QStringLiteral("%1 — %2에 연동 정보 필요");
 inline const QString SAGE_UI_SALES_SYNC_TIME_FORMAT = QStringLiteral("%1 %2");

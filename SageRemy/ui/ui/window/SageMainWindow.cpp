@@ -9,13 +9,16 @@
 #include "ui/panels/SageSidebarPanel.h"
 #include "ui/style/SageDesignDefine.h"
 #include "ui/style/SageStyleDefine.h"
+#include "ui/widgets/SageElidedLabel.h"
 #include "ui/widgets/SageLabel.h"
 
 #include <QFrame>
 #include <QHBoxLayout>
+#include <QMargins>
+#include <QPoint>
 #include <QRect>
 #include <QScreen>
-#include <QSizePolicy>
+#include <QSize>
 #include <QStatusBar>
 #include <QVBoxLayout>
 #include <QWidget>
@@ -29,15 +32,35 @@ SageMainWindow::SageMainWindow(const SageUserService& userService, SageAuthSessi
 {
     setWindowTitle(SAGE_UI_MAIN_WINDOW_TITLE);
     setMinimumSize(SAGE_MAIN_WINDOW_MIN_WIDTH, SAGE_MAIN_WINDOW_MIN_HEIGHT);
-    resize(initialSize(screen()->availableGeometry().size()));
+    resize(SAGE_MAIN_WINDOW_WIDTH, SAGE_MAIN_WINDOW_HEIGHT);
     createWidgets(authSession);
     createLayout();
     connectSignals();
 }
 
-QSize SageMainWindow::initialSize(const QSize& availableSize)
+QRect SageMainWindow::fittedClientGeometry(const QRect& clientGeometry, const QMargins& frameMargins,
+                                           const QRect& availableGeometry)
 {
-    return QSize(SAGE_MAIN_WINDOW_WIDTH, SAGE_MAIN_WINDOW_HEIGHT).boundedTo(availableSize);
+    if (availableGeometry.contains(clientGeometry.marginsAdded(frameMargins))) {
+        return clientGeometry;
+    }
+    const QSize clientSize = clientGeometry.size()
+                                 .boundedTo(availableGeometry.size().shrunkBy(frameMargins))
+                                 .expandedTo(QSize(SAGE_MAIN_WINDOW_MIN_WIDTH, SAGE_MAIN_WINDOW_MIN_HEIGHT));
+    const QSize frameSize = clientSize.grownBy(frameMargins);
+    const QPoint frameTopLeft(
+        availableGeometry.left() + (availableGeometry.width() - frameSize.width()) / SAGE_CENTER_DIVISOR,
+        availableGeometry.top() + (availableGeometry.height() - frameSize.height()) / SAGE_CENTER_DIVISOR);
+    return QRect(frameTopLeft + QPoint(frameMargins.left(), frameMargins.top()), clientSize);
+}
+
+void SageMainWindow::fitToAvailableScreen()
+{
+    const QRect frame = frameGeometry();
+    const QRect client = geometry();
+    const QMargins frameMargins(client.left() - frame.left(), client.top() - frame.top(),
+                                frame.right() - client.right(), frame.bottom() - client.bottom());
+    setGeometry(fittedClientGeometry(client, frameMargins, screen()->availableGeometry()));
 }
 
 void SageMainWindow::onHeaderPanelLoginRequested()
@@ -65,9 +88,11 @@ void SageMainWindow::createWidgets(SageAuthSession& authSession)
     setCentralWidget(m_centralWidget);
     statusBar()->setSizeGripEnabled(false);
     statusBar()->setFixedHeight(SAGE_STATUS_BAR_HEIGHT);
-    m_statusLabel = new SageLabel(SageLabel::SageLabelVariant::Hint, m_dashboardController.statusText(), statusBar());
+    m_statusLabel =
+        new SageElidedLabel(SageLabel::SageLabelVariant::Hint, m_dashboardController.statusText(), statusBar());
     m_statusLabel->setIndent(SAGE_CONTENT_PAD_X - SAGE_QT_STATUS_BAR_ITEM_OFFSET);
-    m_statusLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    m_statusLabel->setContentsMargins(SAGE_NO_MARGIN, SAGE_NO_MARGIN,
+                                      SAGE_CONTENT_PAD_X - SAGE_QT_STATUS_BAR_ITEM_RIGHT_OFFSET, SAGE_NO_MARGIN);
     statusBar()->addWidget(m_statusLabel, 1);
 }
 
@@ -95,7 +120,8 @@ void SageMainWindow::connectSignals()
     connect(m_headerPanel, &SageHeaderPanel::loginRequested, this, &SageMainWindow::onHeaderPanelLoginRequested);
     connect(m_sidebarPanel, &SageSidebarPanel::passwordChangeRequested, this,
             &SageMainWindow::onSidebarPanelPasswordChangeRequested);
-    connect(&m_dashboardController, &SageDashboardController::statusTextChanged, m_statusLabel, &SageLabel::setText);
+    connect(&m_dashboardController, &SageDashboardController::statusTextChanged, m_statusLabel,
+            &SageElidedLabel::setText);
     m_headerPanel->showMetric(m_sidebarPanel->selectedMetric());
     m_dashboardController.setMetric(m_sidebarPanel->selectedMetric());
 }

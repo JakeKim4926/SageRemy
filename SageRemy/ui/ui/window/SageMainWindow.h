@@ -1,14 +1,15 @@
 #pragma once
 
 #include <QMainWindow>
-#include <QSize>
+#include <QMargins>
+#include <QRect>
 
 class QFrame;
 class SageAuthSession;
 class SageDashboardController;
 class SageDashboardPanel;
+class SageElidedLabel;
 class SageHeaderPanel;
-class SageLabel;
 class SageSidebarPanel;
 class SageUserService;
 
@@ -20,7 +21,10 @@ public:
     SageMainWindow(const SageUserService& userService, SageAuthSession& authSession,
                    SageDashboardController& dashboardController, QWidget* parent = nullptr);
 
-    static QSize initialSize(const QSize& availableSize);
+    static QRect fittedClientGeometry(const QRect& clientGeometry, const QMargins& frameMargins,
+                                      const QRect& availableGeometry);
+
+    void fitToAvailableScreen();
 
 private slots:
     void onHeaderPanelLoginRequested();
@@ -41,5 +45,5 @@ private:
     QWidget* m_contentArea = nullptr;
     SageHeaderPanel* m_headerPanel = nullptr;
     SageDashboardPanel* m_dashboardPanel = nullptr;
-    SageLabel* m_statusLabel = nullptr;
+    SageElidedLabel* m_statusLabel = nullptr;
 };

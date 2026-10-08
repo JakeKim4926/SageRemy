@@ -72,6 +72,8 @@ private slots:
     void knownNotProvidedMallStaysNotProvidedOnErrorAndRefresh();
     void notProvidedIsUnknownBeforeFirstResponse();
     void emptyRangeSkipsRequests();
+    void neverSyncedShowsNoLastSync();
+    void noLinkedMallShowsNoLinkedMallWithoutRecordingSync();
     void cancelRequestsLetsWaitingSourcesFinish();
 
 private:
@@ -311,6 +313,42 @@ void SageDashboardControllerTest::emptyRangeSkipsRequests()
     QVERIFY(controller.salesList().isEmpty());
     QCOMPARE(controller.statusText(), QStringLiteral("오늘 14:00 ~ 14:00 · 범위가 비어 있어 요청하지 않음"));
     QCOMPARE(controller.syncText(), QStringLiteral("마지막 동기화 2026.10.07 14:32"));
+}
+
+void SageDashboardControllerTest::neverSyncedShowsNoLastSync()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    SageDashboardController controller(source, settings);
+    controller.setFixedNow(SAGE_TEST_NOW);
+
+    controller.start(SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(14, 0), QTime(14, 0)));
+
+    QVERIFY(!controller.isBusy());
+    QVERIFY(source.requests().isEmpty());
+    QCOMPARE(controller.syncText(), QStringLiteral("마지막 동기화 없음"));
+}
+
+void SageDashboardControllerTest::noLinkedMallShowsNoLinkedMallWithoutRecordingSync()
+{
+    SageTestMallSettingsRepository settings;
+    settings.setUnlinkedMalls({SageMall::Naver, SageMall::Coupang, SageMall::Cafe24, SageMall::Kurly});
+    SageTestMallSalesSource source;
+    SageDashboardController controller(source, settings);
+    controller.setFixedNow(SAGE_TEST_NOW);
+
+    controller.start(monthRange());
+
+    QVERIFY(!controller.isBusy());
+    QVERIFY(source.requests().isEmpty());
+    QCOMPARE(statesOf(controller), QList<SageMallSalesState>(4, SageMallSalesState::Unlinked));
+    QCOMPARE(controller.syncText(), QStringLiteral("연동된 쇼핑몰 없음"));
+    QCOMPARE(controller.statusText(), QStringLiteral("연동된 쇼핑몰 없음 — sageremy.ini에 연동 정보 필요"));
+
+    settings.setUnlinkedMalls({});
+    controller.changePeriod(SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(14, 0), QTime(14, 0)));
+
+    QCOMPARE(controller.syncText(), QStringLiteral("마지막 동기화 없음"));
 }
 
 void SageDashboardControllerTest::cancelRequestsLetsWaitingSourcesFinish()

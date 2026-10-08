@@ -40,6 +40,14 @@ SageMallSalesTableDelegate::SageMallSalesTableDelegate(QObject* parent)
 {
 }
 
+QString SageMallSalesTableDelegate::elidedDetail(const QModelIndex& index, const QFont& font, int width)
+{
+    const Qt::TextElideMode elideMode =
+        stateOf(index) == SageMallSalesState::Unlinked ? Qt::ElideMiddle : Qt::ElideRight;
+    return QFontMetrics(font).elidedText(index.data(static_cast<int>(SageMallSalesRole::Detail)).toString(), elideMode,
+                                         width);
+}
+
 void SageMallSalesTableDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option,
                                        const QModelIndex& index) const
 {
@@ -245,9 +253,7 @@ void SageMallSalesTableDelegate::drawMessageCell(QPainter* painter, const QModel
     painter->setFont(detailFont);
     painter->setPen(SAGE_COLOR_TEXT_MUTED);
     painter->drawText(detailArea, Qt::AlignLeft | Qt::AlignVCenter,
-                      QFontMetrics(detailFont)
-                          .elidedText(index.data(static_cast<int>(SageMallSalesRole::Detail)).toString(),
-                                      Qt::ElideRight, detailArea.width()));
+                      elidedDetail(index, detailFont, detailArea.width()));
 }
 
 void SageMallSalesTableDelegate::drawFolderButton(QPainter* painter, const QStyleOptionViewItem& option,

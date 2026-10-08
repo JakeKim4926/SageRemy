@@ -165,7 +165,7 @@ void SageSamplePanel::onRunButtonClicked()
 **B. 무엇을 알아야 하는가**
 창은 **워크플로 종류 · SQL · 그리는 방법 · 좌표를 몰라야 한다.**
 측정: `SageWorkflowType` 비교, `paintEvent`, `setPalette` / `setFont`, `move` / `resize` / `setGeometry` 호출이 남아 있으면 지식이 새어 있다.
-예외 (사용자 결정 2026-10-03): 창 생성자가 **자기 자신의** 초기 크기를 디자인 값으로 정하는 `resize(SAGE_MAIN_WINDOW_WIDTH, SAGE_MAIN_WINDOW_HEIGHT)`는 허용한다. 자식의 좌표 · 크기는 여전히 금지다.
+예외 (사용자 결정 2026-10-03): 창 생성자가 **자기 자신의** 초기 크기를 디자인 값으로 정하는 `resize(SAGE_MAIN_WINDOW_WIDTH, SAGE_MAIN_WINDOW_HEIGHT)`는 허용한다. 자식의 좌표 · 크기는 여전히 금지다. 띄운 직후 **자기 자신의** 창 틀이 화면 가용 영역을 넘을 때 줄이고 가운데에 두는 `SageMainWindow::fitToAvailableScreen`의 `setGeometry`도 같은 예외다 (T21 2026-10-09a 규격 20, 사용자 승인 2026-10-09).
 (`infra` include는 CMake가 막으므로 측정할 필요가 없다.)
 
 **C. 위젯 · 연결 · 레이아웃이 한 클래스에 함께 있는가**

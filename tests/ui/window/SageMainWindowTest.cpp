@@ -15,12 +15,17 @@
 
 #include <QAbstractItemModel>
 #include <QApplication>
+#include <QChar>
 #include <QColor>
+#include <QFontMetrics>
 #include <QImage>
+#include <QLatin1Char>
 #include <QList>
+#include <QMargins>
 #include <QModelIndex>
 #include <QObject>
 #include <QPoint>
+#include <QRect>
 #include <QSize>
 #include <QStatusBar>
 #include <QString>
@@ -35,11 +40,14 @@ class SageMainWindowTest : public QObject
 private slots:
     void initTestCase();
     void cleanup();
-    void initialSizeFitsAvailableScreen();
+    void fittedClientGeometryKeepsWindowInsideAvailableArea();
+    void fittedClientGeometryShrinksFrameOverflowAndCenters();
+    void fittedClientGeometryStopsAtMinimumSize();
     void minimumSizeIsDesignMinimum();
     void sidebarListsMetricsAndEtc();
     void headerFollowsSelectedMetric();
     void statusBarShowsDashboardStatus();
+    void statusBarElidesLongTextWithFullTextToolTip();
     void drawsSidebarDividerAndAlignedLines();
 
 private:
@@ -76,11 +84,28 @@ SageLabel* SageMainWindowTest::headerLabel(const SageMainWindow& window, SageLab
     return nullptr;
 }
 
-void SageMainWindowTest::initialSizeFitsAvailableScreen()
+void SageMainWindowTest::fittedClientGeometryKeepsWindowInsideAvailableArea()
 {
-    QCOMPARE(SageMainWindow::initialSize(QSize(1920, 1080)), QSize(1440, 860));
-    QCOMPARE(SageMainWindow::initialSize(QSize(1440, 847)), QSize(1440, 847));
-    QCOMPARE(SageMainWindow::initialSize(QSize(1366, 728)), QSize(1366, 728));
+    QCOMPARE(
+        SageMainWindow::fittedClientGeometry(QRect(100, 50, 1440, 860), QMargins(8, 31, 8, 8), QRect(0, 0, 1920, 1040)),
+        QRect(100, 50, 1440, 860));
+}
+
+void SageMainWindowTest::fittedClientGeometryShrinksFrameOverflowAndCenters()
+{
+    QCOMPARE(
+        SageMainWindow::fittedClientGeometry(QRect(100, 50, 1440, 860), QMargins(8, 31, 8, 8), QRect(0, 0, 1536, 824)),
+        QRect(48, 31, 1440, 785));
+    QCOMPARE(
+        SageMainWindow::fittedClientGeometry(QRect(0, 28, 1440, 860), QMargins(0, 28, 0, 0), QRect(0, 25, 1440, 875)),
+        QRect(0, 53, 1440, 847));
+}
+
+void SageMainWindowTest::fittedClientGeometryStopsAtMinimumSize()
+{
+    QCOMPARE(
+        SageMainWindow::fittedClientGeometry(QRect(100, 50, 1440, 860), QMargins(8, 31, 8, 8), QRect(0, 0, 1280, 680)),
+        QRect(8, -3, 1264, 709));
 }
 
 void SageMainWindowTest::minimumSizeIsDesignMinimum()
@@ -138,7 +163,8 @@ void SageMainWindowTest::statusBarShowsDashboardStatus()
     const SageUserService userService(m_userRepository, m_passwordHasher);
     SageAuthSession session;
     SageDashboardController controller(m_mallSource, m_mallSettings);
-    const SageMainWindow window(userService, session, controller);
+    SageMainWindow window(userService, session, controller);
+    window.show();
 
     const SageLabel* statusLabel = window.statusBar()->findChild<SageLabel*>();
     QCOMPARE(statusLabel->text(), QStringLiteral("처음 데이터를 받는 중 — 0 / 4곳 완료"));
@@ -147,7 +173,37 @@ void SageMainWindowTest::statusBarShowsDashboardStatus()
     QTRY_VERIFY(!controller.isBusy());
     QCOMPARE(statusLabel->text(), controller.statusText());
     QVERIFY(statusLabel->text().startsWith(QStringLiteral("동기화 완료 4 / 4곳 · ")));
+    QVERIFY(statusLabel->toolTip().isEmpty());
     QCOMPARE(statusLabel->mapTo(&window, QPoint()).x() + statusLabel->indent(), 24);
+    QCOMPARE(statusLabel->mapTo(&window, QPoint(statusLabel->contentsRect().right() + 1, 0)).x(), window.width() - 24);
+}
+
+void SageMainWindowTest::statusBarElidesLongTextWithFullTextToolTip()
+{
+    const SageUserService userService(m_userRepository, m_passwordHasher);
+    SageAuthSession session;
+    SageTestMallSettingsRepository settings;
+    settings.m_filePath = QStringLiteral("/settings/%1.ini").arg(QString(120, QLatin1Char('a')));
+    settings.setUnlinkedMalls({SageMall::Coupang});
+    SageDashboardController controller(m_mallSource, settings);
+    SageMainWindow window(userService, session, controller);
+    window.resize(1229, 709);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTRY_VERIFY(!controller.isBusy());
+    const SageLabel* statusLabel = window.statusBar()->findChild<SageLabel*>();
+    const QString fullText = controller.statusText();
+    const int textWidth = statusLabel->contentsRect().width() - statusLabel->indent();
+    QVERIFY(QFontMetrics(statusLabel->font()).horizontalAdvance(fullText) > textWidth);
+
+    QVERIFY(statusLabel->text().endsWith(QChar(0x2026)));
+    QVERIFY(fullText.startsWith(statusLabel->text().chopped(1)));
+    QVERIFY(QFontMetrics(statusLabel->font()).horizontalAdvance(statusLabel->text()) <= textWidth);
+    QCOMPARE(statusLabel->toolTip(), fullText);
+
+    window.resize(4000, 709);
+    QTRY_COMPARE(statusLabel->text(), fullText);
+    QVERIFY(statusLabel->toolTip().isEmpty());
 }
 
 void SageMainWindowTest::drawsSidebarDividerAndAlignedLines()

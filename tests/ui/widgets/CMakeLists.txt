@@ -96,3 +96,19 @@ qt_add_resources(SageFilterPillBarTest "sage_test_fonts"
 target_link_libraries(SageFilterPillBarTest PRIVATE sage_ui Qt::Test)
 add_test(NAME SageFilterPillBarTest COMMAND SageFilterPillBarTest)
 set_tests_properties(SageFilterPillBarTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+qt_add_executable(SageMallSalesTableDelegateTest SageMallSalesTableDelegateTest.cpp ../SageTestDashboardSales.h)
+target_include_directories(SageMallSalesTableDelegateTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
+target_link_libraries(SageMallSalesTableDelegateTest PRIVATE sage_ui Qt::Test)
+add_test(NAME SageMallSalesTableDelegateTest COMMAND SageMallSalesTableDelegateTest)
+set_tests_properties(SageMallSalesTableDelegateTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+qt_add_executable(SageElidedLabelTest SageElidedLabelTest.cpp)
+qt_add_resources(SageElidedLabelTest "sage_test_fonts"
+    PREFIX "/fonts"
+    BASE ${SAGE_FONT_RESOURCE_DIR}
+    FILES ${SAGE_FONT_RESOURCES}
+)
+target_link_libraries(SageElidedLabelTest PRIVATE sage_ui Qt::Test)
+add_test(NAME SageElidedLabelTest COMMAND SageElidedLabelTest)
+set_tests_properties(SageElidedLabelTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)

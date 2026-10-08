@@ -5,6 +5,7 @@
 #include <QPersistentModelIndex>
 #include <QRect>
 #include <QSize>
+#include <QString>
 #include <QStyleOptionButton>
 #include <QStyledItemDelegate>
 
@@ -20,6 +21,8 @@ class SageMallSalesTableDelegate : public QStyledItemDelegate
 
 public:
     explicit SageMallSalesTableDelegate(QObject* parent = nullptr);
+
+    static QString elidedDetail(const QModelIndex& index, const QFont& font, int width);
 
     void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
     QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override;

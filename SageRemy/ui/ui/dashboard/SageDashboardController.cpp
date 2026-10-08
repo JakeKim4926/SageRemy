@@ -94,20 +94,26 @@ QString SageDashboardController::syncText() const
         }
         return SAGE_UI_SALES_SYNC_ONGOING_FORMAT.arg(SAGE_UI_SALES_SYNC_REFRESH);
     }
+    if (linkedMallCount() == SAGE_SALES_MALL_COUNT_NONE) {
+        return SAGE_UI_SALES_NO_LINKED_MALL;
+    }
     if (!m_lastSyncTime.has_value()) {
-        return QString();
+        return SAGE_UI_SALES_LAST_SYNC_NONE;
     }
     return SAGE_UI_SALES_LAST_SYNC_FORMAT.arg(syncTimeText());
 }
 
 QString SageDashboardController::statusText() const
 {
+    const int linkedCount = linkedMallCount();
+    if (linkedCount == SAGE_SALES_MALL_COUNT_NONE) {
+        return SAGE_UI_SALES_SYNC_NO_LINKED_MALL_FORMAT.arg(SAGE_UI_SALES_NO_LINKED_MALL, settingsFileName());
+    }
     if (m_range.isEmpty()) {
         return SAGE_UI_SALES_SYNC_EMPTY_RANGE_FORMAT.arg(SageSalesFormatter::periodLabel(SageSalesPeriod::Today),
                                                          SageSalesFormatter::hourLabel(m_range.startTime()),
                                                          SageSalesFormatter::hourLabel(m_range.endTime()));
     }
-    const int linkedCount = linkedMallCount();
     if (isBusy()) {
         const int doneCount = linkedCount - countRequestState(SageMallRequestState::Pending);
         const QString modeLabel = m_syncMode == SageSyncMode::FirstLoad      ? SAGE_UI_SALES_SYNC_FIRST_LOAD
@@ -266,7 +272,7 @@ void SageDashboardController::applyFetchResult(QFutureWatcher<SageMallFetchResul
 
 void SageDashboardController::finishBatchIfDone()
 {
-    if (!isBusy() && !m_range.isEmpty()) {
+    if (!isBusy() && !m_range.isEmpty() && linkedMallCount() > SAGE_SALES_MALL_COUNT_NONE) {
         m_lastSyncTime = currentDateTime();
     }
 }

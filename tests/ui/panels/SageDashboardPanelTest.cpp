@@ -54,6 +54,7 @@ private slots:
     void cleanup();
     void assemblesWidgetsInDesignLayout();
     void firstLoadShowsCaptionAndBusyRefreshButton();
+    void noLinkedMallKeepsRefreshButtonEnabled();
     void refreshKeepsValuesAsRefreshing();
     void periodChangeShowsRefetchCaptionAndClearsValues();
     void emptyRangeShowsCurrentTimeInCompareCard();
@@ -150,6 +151,25 @@ void SageDashboardPanelTest::firstLoadShowsCaptionAndBusyRefreshButton()
     QCOMPARE(cells.at(1).m_badgeState, SageMallSalesState::Loading);
 
     controller.cancelRequests();
+}
+
+void SageDashboardPanelTest::noLinkedMallKeepsRefreshButtonEnabled()
+{
+    SageTestMallSettingsRepository settings;
+    settings.setUnlinkedMalls({SageMall::Naver, SageMall::Coupang, SageMall::Cafe24, SageMall::Kurly});
+    SageTestMallSalesSource source;
+    SageDashboardController controller(source, settings);
+    SageDashboardPanel panel(controller);
+
+    QCOMPARE(syncLabel(panel)->text(), QStringLiteral("연동된 쇼핑몰 없음"));
+    QVERIFY(refreshButton(panel)->isEnabled());
+    QCOMPARE(refreshButton(panel)->text(), QStringLiteral("새로고침"));
+
+    settings.setUnlinkedMalls({});
+    refreshButton(panel)->click();
+
+    QTRY_COMPARE(source.requests().size(), 4);
+    QTRY_VERIFY(!controller.isBusy());
 }
 
 void SageDashboardPanelTest::refreshKeepsValuesAsRefreshing()

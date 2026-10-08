@@ -86,6 +86,7 @@ int main(int argc, char* argv[])
 
     SageMainWindow mainWindow(userService, authSession, dashboardController);
     mainWindow.show();
+    mainWindow.fitToAvailableScreen();
     const int exitCode = QApplication::exec();
 
     dashboardController.cancelRequests();
