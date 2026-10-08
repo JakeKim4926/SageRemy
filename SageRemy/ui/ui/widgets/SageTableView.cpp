@@ -3,10 +3,14 @@
 #include "ui/style/SageDesignDefine.h"
 #include "ui/widgets/SageResultTableDelegate.h"
 
+#include <QAbstractItemDelegate>
 #include <QAbstractItemModel>
 #include <QEvent>
 #include <QFrame>
 #include <QHeaderView>
+#include <QMouseEvent>
+#include <QScrollBar>
+#include <QStyleOptionViewItem>
 
 SageTableView::SageTableView(QWidget* parent)
     : QTableView(parent)
@@ -29,6 +33,8 @@ SageTableView::SageTableView(QWidget* parent)
     horizontalHeader()->setHighlightSections(false);
     horizontalHeader()->setSectionResizeMode(QHeaderView::Fixed);
     connect(this, &SageTableView::entered, this, [this](const QModelIndex& index) { setHoveredRow(index.row()); });
+    connect(horizontalHeader(), &QHeaderView::sectionResized, this, &SageTableView::columnPositionsChanged);
+    connect(horizontalScrollBar(), &QScrollBar::valueChanged, this, &SageTableView::columnPositionsChanged);
 }
 
 void SageTableView::setColumnSpecs(const QList<SageTableColumnSpec>& columnSpecs)
@@ -41,6 +47,11 @@ void SageTableView::setRowSeparator(bool enabled)
 {
     m_delegate->setRowSeparator(enabled);
     viewport()->update();
+}
+
+int SageTableView::hoveredRow() const
+{
+    return m_hoveredRow;
 }
 
 void SageTableView::setModel(QAbstractItemModel* model)
@@ -63,6 +74,27 @@ bool SageTableView::viewportEvent(QEvent* event)
         setHoveredRow(-1);
     }
     return QTableView::viewportEvent(event);
+}
+
+void SageTableView::mousePressEvent(QMouseEvent* event)
+{
+    m_pressedIndex = indexAt(event->position().toPoint());
+    QTableView::mousePressEvent(event);
+}
+
+void SageTableView::mouseReleaseEvent(QMouseEvent* event)
+{
+    const QPersistentModelIndex pressedIndex = m_pressedIndex;
+    m_pressedIndex = QPersistentModelIndex();
+    QTableView::mouseReleaseEvent(event);
+    if (!pressedIndex.isValid() || pressedIndex == indexAt(event->position().toPoint())) {
+        return;
+    }
+    QStyleOptionViewItem option;
+    initViewItemOption(&option);
+    option.rect = visualRect(pressedIndex);
+    itemDelegateForIndex(pressedIndex)->editorEvent(event, model(), option, pressedIndex);
+    update(pressedIndex);
 }
 
 void SageTableView::applyColumnWidths()
@@ -97,6 +129,6 @@ void SageTableView::applyColumnWidths()
 
 void SageTableView::setHoveredRow(int row)
 {
-    m_delegate->setHoveredRow(row);
+    m_hoveredRow = row;
     viewport()->update();
 }

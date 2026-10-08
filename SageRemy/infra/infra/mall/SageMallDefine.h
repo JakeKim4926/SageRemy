@@ -14,10 +14,6 @@ enum class SageMallDemoState
 };
 
 inline const QString SAGE_MALL_SETTINGS_FILE_NAME = QStringLiteral("sageremy.ini");
-inline const QString SAGE_MALL_SECTION_NAVER = QStringLiteral("naver");
-inline const QString SAGE_MALL_SECTION_COUPANG = QStringLiteral("coupang");
-inline const QString SAGE_MALL_SECTION_CAFE24 = QStringLiteral("cafe24");
-inline const QString SAGE_MALL_SECTION_KURLY = QStringLiteral("kurly");
 inline const QString SAGE_MALL_KEY_DEMO_STATE = QStringLiteral("demo_state");
 inline const QString SAGE_MALL_KEY_LAST_SUCCESS = QStringLiteral("last_success");
 inline const QString SAGE_MALL_DEMO_STATE_NORMAL = QStringLiteral("normal");

@@ -40,6 +40,16 @@ enum class SageSalesBinUnit
     Day
 };
 
+enum class SageMallSalesState
+{
+    Normal,
+    Loading,
+    Refreshing,
+    Error,
+    Unlinked,
+    NotProvided
+};
+
 enum class SageSalesDeltaDirection
 {
     Up,
@@ -56,6 +66,7 @@ inline constexpr int SAGE_SALES_ONE_DAY = 1;
 inline constexpr int SAGE_SALES_MONTH_FIRST_DAY = 1;
 inline constexpr int SAGE_SALES_FIRST_RANK = 1;
 inline constexpr int SAGE_SALES_RANK_NONE = 0;
+inline constexpr int SAGE_SALES_MALL_COUNT_NONE = 0;
 inline constexpr double SAGE_SALES_EMPTY_VALUE = 0.0;
 inline constexpr double SAGE_SALES_RATIO_ONE = 1.0;
 inline constexpr double SAGE_PERCENT_SCALE = 100.0;
@@ -85,6 +96,26 @@ inline constexpr int SAGE_SALES_AXIS_TEN_EXPONENT_SHIFT = 1;
 inline constexpr int SAGE_SALES_AXIS_NO_DECIMALS = 0;
 inline constexpr int SAGE_SALES_AXIS_RATE_MIN_DECIMALS = 1;
 
+inline const QString SAGE_MALL_SECTION_NAVER = QStringLiteral("naver");
+inline const QString SAGE_MALL_SECTION_COUPANG = QStringLiteral("coupang");
+inline const QString SAGE_MALL_SECTION_CAFE24 = QStringLiteral("cafe24");
+inline const QString SAGE_MALL_SECTION_KURLY = QStringLiteral("kurly");
+
+inline QString mallSectionName(SageMall mall)
+{
+    switch (mall) {
+    case SageMall::Naver:
+        return SAGE_MALL_SECTION_NAVER;
+    case SageMall::Coupang:
+        return SAGE_MALL_SECTION_COUPANG;
+    case SageMall::Cafe24:
+        return SAGE_MALL_SECTION_CAFE24;
+    case SageMall::Kurly:
+        return SAGE_MALL_SECTION_KURLY;
+    }
+    return QString();
+}
+
 inline const QString SAGE_UI_MALL_NAVER_NAME = QStringLiteral("네이버 스마트스토어");
 inline const QString SAGE_UI_MALL_COUPANG_NAME = QStringLiteral("쿠팡 윙");
 inline const QString SAGE_UI_MALL_CAFE24_NAME = QStringLiteral("CAFE24 자사몰");
@@ -93,6 +124,12 @@ inline const QString SAGE_UI_MALL_NAVER_SHORT_NAME = QStringLiteral("스마트�
 inline const QString SAGE_UI_MALL_COUPANG_SHORT_NAME = QStringLiteral("쿠팡 윙");
 inline const QString SAGE_UI_MALL_CAFE24_SHORT_NAME = QStringLiteral("CAFE24");
 inline const QString SAGE_UI_MALL_KURLY_SHORT_NAME = QStringLiteral("마켓컬리");
+
+inline const QString SAGE_UI_MALL_STATE_NORMAL = QStringLiteral("정상");
+inline const QString SAGE_UI_MALL_STATE_LOADING = QStringLiteral("불러오는 중");
+inline const QString SAGE_UI_MALL_STATE_ERROR = QStringLiteral("연동 오류");
+inline const QString SAGE_UI_MALL_STATE_UNLINKED = QStringLiteral("미연동");
+inline const QString SAGE_UI_MALL_STATE_NOT_PROVIDED = QStringLiteral("미제공");
 
 inline const QString SAGE_UI_METRIC_REVENUE = QStringLiteral("총매출");
 inline const QString SAGE_UI_METRIC_VISITORS = QStringLiteral("방문고객수");
@@ -117,5 +154,48 @@ inline const QString SAGE_UI_SALES_DELTA_PERCENT_FORMAT = QStringLiteral("%1 %2%
 inline const QString SAGE_UI_SALES_DELTA_POINT_FORMAT = QStringLiteral("%1 %2%p");
 inline const QString SAGE_UI_SALES_DIFF_PERCENT_FORMAT = QStringLiteral("%1%2%");
 inline const QString SAGE_UI_SALES_DIFF_POINT_FORMAT = QStringLiteral("%1%2%p");
+inline const QString SAGE_UI_SALES_TOTAL_SUM = QStringLiteral("합계");
+inline const QString SAGE_UI_SALES_TOTAL_OVERALL = QStringLiteral("전체");
+inline const QString SAGE_UI_SALES_TOTAL_LABEL_FORMAT = QStringLiteral("%1 · %2곳");
+inline const QString SAGE_UI_SALES_NAME_SEPARATOR = QStringLiteral(" · ");
+inline const QString SAGE_UI_SALES_PREVIOUS_DAYS_FORMAT = QStringLiteral("이전 %1일");
+inline const QString SAGE_UI_SALES_PREVIOUS_SAME_HOURS = QStringLiteral("어제 같은 시간");
+inline const QString SAGE_UI_SALES_EXCLUDED_LABEL_FORMAT = QStringLiteral("%1 (%2 제외)");
+inline const QString SAGE_UI_SALES_COMPARED_FORMAT = QStringLiteral("%1 대비");
+inline const QString SAGE_UI_SALES_REFRESHING = QStringLiteral("갱신 중");
+inline const QString SAGE_UI_SALES_LOADING_COUNT_FORMAT = QStringLiteral("%1곳 받는 중");
+inline const QString SAGE_UI_SALES_NO_NORMAL_MALL = QStringLiteral("정상 쇼핑몰 없음");
+inline const QString SAGE_UI_SALES_SHARE_FORMAT = QStringLiteral("비중 %1");
+inline const QString SAGE_UI_SALES_DIFFERENCE_FORMAT = QStringLiteral("전체 대비 %1");
+inline const QString SAGE_UI_SALES_CAUSE_LOADING = QStringLiteral("요청 중");
+inline const QString SAGE_UI_SALES_CAUSE_UNLINKED = QStringLiteral("설정 파일에 연동 정보 없음");
+inline const QString SAGE_UI_SALES_CAUSE_NOT_PROVIDED = QStringLiteral("API에 해당 지표 없음");
+inline const QString SAGE_UI_SALES_VALUE_UNIT_FORMAT = QStringLiteral("%1 %2");
+inline const QString SAGE_UI_SALES_PAIR_FORMAT = QStringLiteral("%1 · %2");
+inline const QString SAGE_UI_SALES_PERIOD_AVERAGE = QStringLiteral("기간 평균");
+inline const QString SAGE_UI_SALES_COMPARE_TITLE = QStringLiteral("쇼핑몰 비교");
+inline const QString SAGE_UI_SALES_REFERENCE_FORMAT = QStringLiteral("세로선 = 전체 %1");
+inline const QString SAGE_UI_SALES_TABLE_TITLE = QStringLiteral("쇼핑몰별 상세");
+inline const QString SAGE_UI_SALES_TABLE_NOTE_EXCLUDED_FORMAT =
+    QStringLiteral("%1 제외 — 합계 · 비중 · 순위는 %2곳 기준");
+inline const QString SAGE_UI_SALES_TABLE_NOTE_FULL_DIGITS = QStringLiteral("금액은 원 단위 전체 표기");
+inline const QString SAGE_UI_SALES_COLUMN_RANK = QStringLiteral("순위");
+inline const QString SAGE_UI_SALES_COLUMN_MALL = QStringLiteral("쇼핑몰");
+inline const QString SAGE_UI_SALES_COLUMN_VALUE_FORMAT = QStringLiteral("%1 (%2)");
+inline const QString SAGE_UI_SALES_COLUMN_SHARE = QStringLiteral("비중");
+inline const QString SAGE_UI_SALES_COLUMN_DIFFERENCE = QStringLiteral("전체 대비");
+inline const QString SAGE_UI_SALES_COLUMN_DELTA = QStringLiteral("증감");
+inline const QString SAGE_UI_SALES_COLUMN_STATE = QStringLiteral("상태");
+inline const QString SAGE_UI_SALES_LAST_SUCCESS_FORMAT = QStringLiteral("마지막 성공 %1");
+inline const QString SAGE_UI_SALES_LAST_SUCCESS_TIME_FORMAT = QStringLiteral("MM.dd HH:mm");
+inline const QString SAGE_UI_SALES_RETRY_HINT = QStringLiteral("새로고침하면 다시 요청합니다");
+inline const QString SAGE_UI_SALES_UNLINKED_CAUSE = QStringLiteral("연동 정보 없음");
+inline const QString SAGE_UI_SALES_UNLINKED_DETAIL_FORMAT =
+    QStringLiteral("%1 의 [%2] 항목에 연동 정보를 등록한 뒤 새로고침");
+inline const QString SAGE_UI_SALES_NOT_PROVIDED_CAUSE = QStringLiteral("해당 지표 없음");
+inline const QString SAGE_UI_SALES_NOT_PROVIDED_VISITORS_FORMAT =
+    QStringLiteral("%1 API는 방문고객수를 제공하지 않습니다");
+inline const QString SAGE_UI_SALES_NOT_PROVIDED_RATE_FORMAT =
+    QStringLiteral("%1 API가 방문고객수를 제공하지 않아 계산할 수 없습니다");
 inline const QString SAGE_UI_SALES_AXIS_EOK_FORMAT = QStringLiteral("%1억");
 inline const QString SAGE_UI_SALES_AXIS_MAN_FORMAT = QStringLiteral("%1만");

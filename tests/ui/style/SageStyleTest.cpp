@@ -6,12 +6,15 @@
 #include <QPainter>
 
 #include <QColor>
+#include <QFont>
 #include <QImage>
 #include <QObject>
 #include <QPalette>
 #include <QPushButton>
+#include <QRect>
 #include <QSize>
 #include <QStyle>
+#include <QStyleOptionButton>
 #include <QStyleOptionTab>
 #include <QTest>
 
@@ -25,6 +28,7 @@ private slots:
     void pushButtonHeightIsFixed();
     void primaryButtonFollowsState();
     void secondaryButtonDrawsBorder();
+    void flatButtonOptionWithoutWidgetDrawsGhost();
     void standardIconsAreDrawn();
     void messageIconHasTransparentBackground();
     void lineEditTextStartsAfterBorderAndPad();
@@ -37,6 +41,8 @@ private:
     static int firstDarkColumn(const QImage& image, int fromColumn);
     static int lineEditTextStart(bool isReadOnly);
     static QColor darkestTabLabelColor(QStyle::State state);
+    static QImage drawnFlatButton(const QStyle& style, const QStyleOptionButton& option);
+    static QColor darkestColor(const QImage& image);
 };
 
 void SageStyleTest::baseStyleIsFusion()
@@ -101,6 +107,39 @@ void SageStyleTest::secondaryButtonDrawsBorder()
 
     QCOMPARE(image.pixelColor(0, 0), QColor(201, 191, 177));
     QCOMPARE(image.pixelColor(1, 1), QColor(255, 255, 255));
+}
+
+void SageStyleTest::flatButtonOptionWithoutWidgetDrawsGhost()
+{
+    const SageStyle style;
+    QStyleOptionButton option;
+    option.features = QStyleOptionButton::Flat;
+    option.text = QStringLiteral("I");
+    option.rect = QRect(0, 0, 80, 60);
+    option.palette.setColor(QPalette::Window, QColor(250, 248, 244));
+
+    option.state = QStyle::State_Enabled | QStyle::State_Raised;
+    const QImage raised = drawnFlatButton(style, option);
+    QCOMPARE(raised.pixelColor(1, 1), QColor(250, 248, 244));
+    QCOMPARE(darkestColor(raised), QColor(110, 101, 91));
+
+    option.state = QStyle::State_Enabled | QStyle::State_Sunken;
+    QCOMPARE(drawnFlatButton(style, option).pixelColor(1, 1), QColor(242, 238, 231));
+}
+
+QImage SageStyleTest::drawnFlatButton(const QStyle& style, const QStyleOptionButton& option)
+{
+    QImage image(option.rect.size(), QImage::Format_RGB32);
+    image.fill(Qt::white);
+    QPainter painter(&image);
+    QFont font = painter.font();
+    font.setPixelSize(40);
+    font.setBold(true);
+    painter.setFont(font);
+    style.drawPrimitive(QStyle::PE_PanelButtonCommand, &option, &painter, nullptr);
+    style.drawControl(QStyle::CE_PushButtonLabel, &option, &painter, nullptr);
+    painter.end();
+    return image;
 }
 
 void SageStyleTest::standardIconsAreDrawn()
@@ -220,6 +259,11 @@ QColor SageStyleTest::darkestTabLabelColor(QStyle::State state)
     QPainter painter(&image);
     style.drawControl(QStyle::CE_TabBarTabLabel, &option, &painter);
     painter.end();
+    return darkestColor(image);
+}
+
+QColor SageStyleTest::darkestColor(const QImage& image)
+{
     QColor darkest(Qt::white);
     for (int y = 0; y < image.height(); ++y) {
         for (int x = 0; x < image.width(); ++x) {

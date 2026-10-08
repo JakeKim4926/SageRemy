@@ -20,7 +20,6 @@ public:
     explicit SageResultTableDelegate(QObject* parent = nullptr);
 
     void setRowSeparator(bool enabled);
-    void setHoveredRow(int row);
 
     void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
     QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override;
@@ -39,5 +38,4 @@ private:
 
 private:
     bool m_hasRowSeparator = false;
-    int m_hoveredRow = -1;
 };

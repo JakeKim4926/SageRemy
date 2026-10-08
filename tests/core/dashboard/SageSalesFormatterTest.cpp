@@ -1,10 +1,14 @@
 #include "core/dashboard/SageSalesFormatter.h"
 
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageMallSalesStatusDto.h"
+#include "core/dashboard/SageSalesPeriodRange.h"
 
+#include <QDate>
 #include <QObject>
 #include <QString>
 #include <QTest>
+#include <QTime>
 
 class SageSalesFormatterTest : public QObject
 {
@@ -15,6 +19,8 @@ private slots:
     void formatValueWritesAllDigitsWithCommas();
     void formatValueRoundsConversionLikeToFixed_data();
     void formatValueRoundsConversionLikeToFixed();
+    void formatNumberLeavesOutPercentSign();
+    void formatValueWithUnitMatchesDesign();
     void formatSharePercentRoundsLikeToFixed_data();
     void formatSharePercentRoundsLikeToFixed();
     void formatDeltaMatchesDesign_data();
@@ -27,6 +33,11 @@ private slots:
     void formatAxisTickWritesExactValue_data();
     void formatAxisTickWritesExactValue();
     void labelsMatchDesign();
+    void mallStateLabelMatchesDesignBadges();
+    void previousPeriodLabelFollowsBinUnit();
+    void totalLabelNamesSumOrOverall();
+    void joinedMallShortNamesKeepsOrder();
+    void mallStateCauseMatchesDesign();
 };
 
 void SageSalesFormatterTest::formatValueWritesAllDigitsWithCommas_data()
@@ -79,6 +90,25 @@ void SageSalesFormatterTest::formatValueRoundsConversionLikeToFixed()
     QFETCH(QString, expected);
 
     QCOMPARE(SageSalesFormatter::formatValue(SageSalesMetric::ConversionRate, value), expected);
+}
+
+void SageSalesFormatterTest::formatNumberLeavesOutPercentSign()
+{
+    QCOMPARE(SageSalesFormatter::formatNumber(SageSalesMetric::ConversionRate, 3.1789), QStringLiteral("3.18"));
+    QCOMPARE(SageSalesFormatter::formatNumber(SageSalesMetric::ConversionRate, 2.675), QStringLiteral("2.67"));
+    QCOMPARE(SageSalesFormatter::formatNumber(SageSalesMetric::Revenue, 1151745578.2122),
+             QStringLiteral("1,151,745,578"));
+    QCOMPARE(SageSalesFormatter::formatNumber(SageSalesMetric::Visitors, 853509.7), QStringLiteral("853,510"));
+}
+
+void SageSalesFormatterTest::formatValueWithUnitMatchesDesign()
+{
+    QCOMPARE(SageSalesFormatter::formatValueWithUnit(SageSalesMetric::Revenue, 626226401.69842923),
+             QStringLiteral("626,226,402 원"));
+    QCOMPARE(SageSalesFormatter::formatValueWithUnit(SageSalesMetric::Visitors, 467532.9946281212),
+             QStringLiteral("467,533 명"));
+    QCOMPARE(SageSalesFormatter::formatValueWithUnit(SageSalesMetric::ConversionRate, 4.0910665511607975),
+             QStringLiteral("4.09%"));
 }
 
 void SageSalesFormatterTest::formatSharePercentRoundsLikeToFixed_data()
@@ -262,6 +292,61 @@ void SageSalesFormatterTest::labelsMatchDesign()
     QCOMPARE(SageSalesFormatter::periodLabel(SageSalesPeriod::RecentWeek), QStringLiteral("최근 7일"));
     QCOMPARE(SageSalesFormatter::periodLabel(SageSalesPeriod::RecentMonth), QStringLiteral("최근 30일"));
     QCOMPARE(SageSalesFormatter::periodLabel(SageSalesPeriod::Custom), QStringLiteral("직접 지정"));
+}
+
+void SageSalesFormatterTest::mallStateLabelMatchesDesignBadges()
+{
+    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::Normal), QStringLiteral("정상"));
+    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::Loading), QStringLiteral("불러오는 중"));
+    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::Refreshing), QStringLiteral("불러오는 중"));
+    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::Error), QStringLiteral("연동 오류"));
+    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::Unlinked), QStringLiteral("미연동"));
+    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::NotProvided), QStringLiteral("미제공"));
+}
+
+void SageSalesFormatterTest::previousPeriodLabelFollowsBinUnit()
+{
+    const QDate referenceDate(2026, 10, 7);
+    QCOMPARE(SageSalesFormatter::previousPeriodLabel(SageSalesPeriodRange::fromRecentDays(30, referenceDate)),
+             QStringLiteral("이전 30일"));
+    QCOMPARE(SageSalesFormatter::previousPeriodLabel(
+                 SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 23), QDate(2026, 10, 6))),
+             QStringLiteral("이전 14일"));
+    QCOMPARE(SageSalesFormatter::previousPeriodLabel(
+                 SageSalesPeriodRange::fromToday(referenceDate, QTime(0, 0), QTime(14, 32))),
+             QStringLiteral("어제 같은 시간"));
+}
+
+void SageSalesFormatterTest::totalLabelNamesSumOrOverall()
+{
+    QCOMPARE(SageSalesFormatter::totalLabel(SageSalesMetric::Revenue, 4), QStringLiteral("합계 · 4곳"));
+    QCOMPARE(SageSalesFormatter::totalLabel(SageSalesMetric::Visitors, 3), QStringLiteral("합계 · 3곳"));
+    QCOMPARE(SageSalesFormatter::totalLabel(SageSalesMetric::AverageOrderValue, 0), QStringLiteral("전체 · 0곳"));
+    QCOMPARE(SageSalesFormatter::totalLabel(SageSalesMetric::ConversionRate, 3), QStringLiteral("전체 · 3곳"));
+}
+
+void SageSalesFormatterTest::joinedMallShortNamesKeepsOrder()
+{
+    QCOMPARE(SageSalesFormatter::joinedMallShortNames({SageMall::Cafe24, SageMall::Kurly}),
+             QStringLiteral("CAFE24 · 마켓컬리"));
+    QCOMPARE(SageSalesFormatter::joinedMallShortNames({SageMall::Naver}), QStringLiteral("스마트스토어"));
+    QCOMPARE(SageSalesFormatter::joinedMallShortNames({}), QString());
+}
+
+void SageSalesFormatterTest::mallStateCauseMatchesDesign()
+{
+    SageMallSalesStatusDto status;
+    status.m_state = SageMallSalesState::Error;
+    status.m_errorCause = QStringLiteral("인증 만료 (HTTP 401)");
+    QCOMPARE(SageSalesFormatter::mallStateCause(status), QStringLiteral("인증 만료 (HTTP 401)"));
+    status.m_state = SageMallSalesState::Unlinked;
+    QCOMPARE(SageSalesFormatter::mallStateCause(status), QStringLiteral("설정 파일에 연동 정보 없음"));
+    status.m_state = SageMallSalesState::NotProvided;
+    QCOMPARE(SageSalesFormatter::mallStateCause(status), QStringLiteral("API에 해당 지표 없음"));
+    status.m_state = SageMallSalesState::Loading;
+    QCOMPARE(SageSalesFormatter::mallStateCause(status), QStringLiteral("요청 중"));
+    status.m_state = SageMallSalesState::Normal;
+    QCOMPARE(SageSalesFormatter::mallStateCause(status), QString());
 }
 
 QTEST_GUILESS_MAIN(SageSalesFormatterTest)

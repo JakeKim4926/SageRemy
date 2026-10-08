@@ -1,6 +1,7 @@
 #include "infra/mall/SageDemoMallSalesSource.h"
 
 #include "SageDefine.h"
+#include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallSettingsRepository.h"
@@ -177,7 +178,7 @@ SageDemoMallSalesSource::SageDemoMallSalesSource(const SageMallSettingsRepositor
 bool SageDemoMallSalesSource::fetchMallSales(const SageSalesRequest& request, const std::function<bool()>& isCanceled,
                                              SageMallSalesDto& outSales, QString& outError) const
 {
-    const QString mallSection = SageMallSettingsRepository::sectionName(request.m_mall);
+    const QString mallSection = mallSectionName(request.m_mall);
     const SageMallDemoState state = m_settingsRepository.demoState(request.m_mall);
     if (state == SageMallDemoState::Unlinked) {
         outError = SAGE_MALL_ERROR_UNLINKED.arg(mallSection);

@@ -258,10 +258,14 @@ QColor SageStyle::surfaceColor(const QStyleOption* option, const QWidget* widget
     return option->palette.color(QPalette::Window);
 }
 
-bool SageStyle::isGhostButton(const QWidget* widget)
+bool SageStyle::isGhostButton(const QStyleOption* option, const QWidget* widget)
 {
     const SageButton* button = qobject_cast<const SageButton*>(widget);
-    return button != nullptr && button->variant() == SageButton::SageButtonVariant::Ghost;
+    if (button != nullptr) {
+        return button->variant() == SageButton::SageButtonVariant::Ghost;
+    }
+    const QStyleOptionButton* buttonOption = qstyleoption_cast<const QStyleOptionButton*>(option);
+    return buttonOption != nullptr && buttonOption->features.testFlag(QStyleOptionButton::Flat);
 }
 
 void SageStyle::drawPushButtonIconLabel(const QStyleOptionButton& option, QPainter* painter, const QColor& textColor)
@@ -350,7 +354,7 @@ void SageStyle::drawPushButtonPanel(const QStyleOption* option, QPainter* painte
         return;
     }
 
-    if (isGhostButton(widget)) {
+    if (isGhostButton(option, widget)) {
         painter->fillRect(option->rect, isEnabled && isPressed ? SAGE_COLOR_LIST_HEADER : surfaceColor(option, widget));
         return;
     }
@@ -529,7 +533,7 @@ void SageStyle::setTextColor(QWidget* widget, const QColor& color)
 
 QColor SageStyle::pushButtonTextColor(const QStyleOption* option, const QWidget* widget)
 {
-    if (isGhostButton(widget)) {
+    if (isGhostButton(option, widget)) {
         return option->state.testFlag(State_Enabled) ? SAGE_COLOR_TEXT_MUTED : SAGE_COLOR_BORDER;
     }
     if (!option->state.testFlag(State_Enabled)) {

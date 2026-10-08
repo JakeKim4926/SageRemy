@@ -1,3 +1,7 @@
+qt_add_executable(SageDashboardDefineTest SageDashboardDefineTest.cpp)
+target_link_libraries(SageDashboardDefineTest PRIVATE sage_core Qt::Test)
+add_test(NAME SageDashboardDefineTest COMMAND SageDashboardDefineTest)
+
 qt_add_executable(SageSalesFormatterTest SageSalesFormatterTest.cpp)
 target_link_libraries(SageSalesFormatterTest PRIVATE sage_core Qt::Test)
 add_test(NAME SageSalesFormatterTest COMMAND SageSalesFormatterTest)
@@ -9,3 +13,7 @@ add_test(NAME SageSalesPeriodRangeTest COMMAND SageSalesPeriodRangeTest)
 qt_add_executable(SageSalesSummaryTest SageSalesSummaryTest.cpp)
 target_link_libraries(SageSalesSummaryTest PRIVATE sage_core Qt::Test)
 add_test(NAME SageSalesSummaryTest COMMAND SageSalesSummaryTest)
+
+qt_add_executable(SageMallSalesBoardTest SageMallSalesBoardTest.cpp)
+target_link_libraries(SageMallSalesBoardTest PRIVATE sage_core Qt::Test)
+add_test(NAME SageMallSalesBoardTest COMMAND SageMallSalesBoardTest)

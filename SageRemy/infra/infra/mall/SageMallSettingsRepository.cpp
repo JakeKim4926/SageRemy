@@ -1,5 +1,7 @@
 #include "infra/mall/SageMallSettingsRepository.h"
 
+#include "core/dashboard/SageDashboardDefine.h"
+
 #include <QDir>
 #include <QSettings>
 #include <QStandardPaths>
@@ -19,21 +21,6 @@ bool SageMallSettingsRepository::buildDefaultFilePath(QString& outFilePath, QStr
 
     outFilePath = QDir(dataDirectory).filePath(SAGE_MALL_SETTINGS_FILE_NAME);
     return true;
-}
-
-QString SageMallSettingsRepository::sectionName(SageMall mall)
-{
-    switch (mall) {
-    case SageMall::Naver:
-        return SAGE_MALL_SECTION_NAVER;
-    case SageMall::Coupang:
-        return SAGE_MALL_SECTION_COUPANG;
-    case SageMall::Cafe24:
-        return SAGE_MALL_SECTION_CAFE24;
-    case SageMall::Kurly:
-        return SAGE_MALL_SECTION_KURLY;
-    }
-    return QString();
 }
 
 QString SageMallSettingsRepository::filePath() const
@@ -58,7 +45,7 @@ std::optional<QDateTime> SageMallSettingsRepository::lastSuccess(SageMall mall) 
 bool SageMallSettingsRepository::saveLastSuccess(SageMall mall, const QDateTime& successTime, QString& outError) const
 {
     QSettings settings(m_filePath, QSettings::IniFormat);
-    settings.beginGroup(sectionName(mall));
+    settings.beginGroup(mallSectionName(mall));
     settings.setValue(SAGE_MALL_KEY_LAST_SUCCESS, successTime.toString(Qt::ISODate));
     settings.endGroup();
     settings.sync();
@@ -88,6 +75,6 @@ SageMallDemoState SageMallSettingsRepository::demoState(SageMall mall) const
 QString SageMallSettingsRepository::readValue(SageMall mall, const QString& key) const
 {
     QSettings settings(m_filePath, QSettings::IniFormat);
-    settings.beginGroup(sectionName(mall));
+    settings.beginGroup(mallSectionName(mall));
     return settings.value(key).toString();
 }

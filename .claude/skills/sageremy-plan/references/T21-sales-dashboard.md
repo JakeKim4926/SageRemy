@@ -170,7 +170,7 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - 저장소 루트 `sageremy.ini.example`, `SageDefine.h` 공통 상수(필요한 것만)
   - 문서: coding-design 폴더 구조도, 이 파일 *표기 · 계산* 절을 사용자 표기 결정으로 갱신
   - 테스트: tests/core/dashboard(표기 · 집계 · 기간), tests/infra/mall(ini 읽기 · 쓰기, 데모 숫자 = 디자인 값)
-- [ ] PR2 `feature/t21-dashboard-kpi-table` — 요약 줄 · 비교 카드 · 상세 표
+- [x] PR2 `feature/t21-dashboard-kpi-table` — 요약 줄 · 비교 카드 · 상세 표 — 2026-10-08 develop 반영
   - `SageDesignDefine.h` 새 값 · 화면에 쓴 색 24개(규격 7) 중 없는 색, 사이드바 색(#241F1A · #CDC4B9 · #82786C · #3A3129) 확인
   - `SageBadge` 상태 변형 4개(불러오는 중 · 연동 오류 · 미연동 · 미제공)
   - 요약 줄: 5칸 · 배지 · 짧은 원인 한 줄, 갱신 중(값 #7A7064 + 「갱신 중」, 합계 칸 포함 (2c)), 처음 받기 = 배지만 (2d), 정상 0곳 = 「—」 + 「정상 쇼핑몰 없음」 (2i), 합계에서 빠진 몰 이름, 숫자 넘침 판정(`QFontMetrics` → 17px까지, 그래도 잘리면 사용자에게 묻는다) (2k)
@@ -201,7 +201,11 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - 테스트: 컨트롤러(취소 · 분모/분자), 패널 · 메인 창 테스트 갱신
 - [ ] PR6 `feature/t21-startup-login` — 시작 시 로그인 창 · 취소하면 종료 · 로그아웃하면 다시 로그인 창. main.cpp, `SageMainWindow`, `SageHeaderPanel`(로그인 버튼 제거). `tests/app/SageLoginFlowTest` 수정
 - [ ] PR7 `refactor/t21-remove-workflow` — core/workflow 전체, 워크플로 패널 · 컨트롤러 · 결과/기록 model · 결과 표 delegate, 관련 상수 · 테스트 삭제. 확인: `git ls-files | grep -i workflow` 0건, 빌드 · ctest 통과
+  - `SageTableTotalBar`가 쓰는 `SageResultTotalCell` · `SageResultTotalRole` · `SageColumnAlign`(`core/workflow/SageWorkflowResultTable.h`)과 `SAGE_UI_AMOUNT_EMPTY_MARK` · `SAGE_UI_STATUS_CARD_OPEN_FOLDER`는 지우지 말고 알맞은 위치로 옮긴다 (PR2 리뷰 R4)
 - [ ] PR8 `docs/t21-dashboard-close` — 스킬 동기화(`design-values.md` · 위젯 목록 · 타깃 표), 스크린샷 `docs/screenshots/T21/`(1440 × 860 · 1280 × 800 · 1229 × 709 · 상태 조합), T21 → done/, T20 재점검
+  - 비교 카드 최소 창 넘침 — Claude Design 답 반영 (최소 창에서 비교 카드 행이 약 40px 넘친다. 답이 오기 전까지 간격 0 · 위부터 · 카드 안 자르기를 유지한다, 사용자 결정 2026-10-08)
+  - 디자인과 다른 기존 그리기: 표 헤더(`SageStyle` 가운데 · Regular vs 디자인 열별 정렬 · 600), 합계 줄 `SageTableTotalBar` Bold 700 vs 디자인 600 — 대조 때 사용자에게 확인
+  - 스킬 동기화에 PR2 관례 포함: `widgets.md`의 `SageTableView` 행에 「다른 칸에서 놓으면 누른 칸 delegate에 놓기를 넘김」(PR2 리뷰 S1), 새 공용 조각 `SageTitledCard` · `SageTableRowPainter` · `SageMallStateStyle` · `SageSeriesMarker` · `SageBadgePainter`
 
 ## 완료 기준
 - 3-OS CI 통과, `tools/rule-check/check_rules.py` 0건
@@ -220,4 +224,11 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
 ## 확인한 사실
 - 2026-10-07: `.ini` 경로 — `SageDbConfig.cpp:8`이 `QStandardPaths::AppDataLocation`을 쓰고, 조직 · 앱 이름은 `CMakeLists.txt:5-6`의 `Sage` · `SageRemy` → macOS `~/Library/Application Support/Sage/SageRemy/`, Windows `%APPDATA%\Sage\SageRemy\`, Linux `~/.local/share/Sage/SageRemy/` (디자인 규격 12와 같음)
 - 2026-10-07: `SageBadge`의 변형은 `Neutral` 하나뿐 (`SageBadge.h`). 콤보 목록 선택 항목은 `SAGE_COLOR_PRIMARY` 면 (`SageStyle::drawComboMenuItem`). Secondary 버튼 비활성 = 면 `SAGE_COLOR_APP_BACKGROUND` · 테두리 `SAGE_COLOR_BORDER` (`SageStyle::drawPushButtonPanel`)
+- 2026-10-08 PR2 디자인에서 읽은 값 — 규격표 3에 이름이 없어 `DashboardScreenB3.dc.html`(2026-10-07 사본 `D:\ClaudeWork\SageRemy\design\`)의 마크업 · 스크립트에서 읽었다. 스킬 문서(`design-values.md`) 반영은 PR8
+  - 요약 줄: `SAGE_KPI_CELL_PAD_X` = 16 · `SAGE_KPI_CELL_PAD_Y` = 12 (:157 · :169 `padding:12px 16px`), `SAGE_KPI_CAPTION_LINE_HEIGHT` = 16 (:158 · :170 `height:16px`), `SAGE_KPI_LINE_GAP` = 4 (:157 `gap:4px`), `SAGE_KPI_VALUE_TOP_OFFSET` = 2 (:159 · :176 · :186 `margin-top:2px`), `SAGE_KPI_UNIT_GAP` = 4 (:159 · :176 `gap:4px`), `SAGE_KPI_ITEM_GAP` = 6 (:163 · :170 · :180 `gap:6px`)
+  - 마커: `SAGE_MALL_MARKER_BOX_SIZE` = 12 (:171 · :270 · :312 `svg width="12"`), `SAGE_MALL_MARKER_TEXT_GAP` = 8 (:269 · :311 `gap:8px`), `SAGE_MARKER_SQUARE_INSET` = 0.5 · `SAGE_MARKER_TRIANGLE_OUTSET` = 0.5 · `SAGE_MARKER_DIAMOND_OUTSET` = 1.0 (:491 · :492 · :493 `markerPath`의 `r - 0.5` · `r + 0.5` · `r + 1`)
+  - 비교 카드: `SAGE_COMPARE_HEADER_GAP` = 8 (:262 `gap:8px`), `SAGE_COMPARE_BODY_PAD_Y` = 12 (:266 `padding:12px 16px`, 좌우 16은 `SAGE_CARD_PADDING`), `SAGE_COMPARE_ROW_GAP` = 6 (:268 `gap:6px`), `SAGE_COMPARE_ROW_TITLE_HEIGHT` = 18 (:269 `height:18px`), `SAGE_COMPARE_REF_LINE_WIDTH` = 1 · `SAGE_COMPARE_REF_OVERHANG` = 3 (:278 `width:1px` · `top:-3px;bottom:-3px`), `SAGE_COMPARE_REF_LEGEND_HEIGHT` = 12 · `SAGE_COMPARE_REF_LEGEND_GAP` = 6 (:288 `height:12px` · `gap:6px`)
+  - 상세 표: `SAGE_DASH_TABLE_HEADER_GAP` = 12 (:295 `gap:12px`), `SAGE_DASH_MESSAGE_GAP` = 8 (:316 `gap:8px`)
+  - 색: `SAGE_COLOR_SERIES_NAVER` #2F2A24 · `_COUPANG` #9A6B3F · `_CAFE24` #7A7064 · `_KURLY` #5F7F5F (:365 ~ :368 `SERIES`, 규격표 2와 같음), `SAGE_COLOR_SERIES_REFRESHING` #C9BFB1 · `SAGE_COLOR_SERIES_INACTIVE` #B4ABA0 (:385 `STALE` · `OFF`), `SAGE_COLOR_COMPARE_BAR_REFRESHING` #DCD6CD (:724 `barColor`)
+  - 폰트 역할: `Kpi` = Pretendard SemiBold 22px (`SAGE_KPI_FONT_POINT_SIZE` 165, 규격표 3 · :160 · :177 `font-weight:600`, :454 `size: 22`), `CaptionStrong` = Pretendard SemiBold 12px (:164 · :181 증감 · :317 원인 `font-weight:600`, 글자 크기는 :163 · :180 · :316 `font-size:12px`)
 - 2026-10-08: CI clang-tidy는 테스트 .cpp까지 모든 .cpp를 검사한다 (`build.yml:262`). Qt Test `<함수>_data`는 `.clang-tidy` `MethodIgnoredRegexp`로 예외 처리했다. 로컬에는 compile_commands.json이 없어 VS 번들 clang-tidy 22.1.3을 수동 플래그로 돌렸으므로 CI static-analysis 결과와 다를 수 있다

@@ -16,6 +16,11 @@ SageTableTotalBar::SageTableTotalBar(QWidget* parent)
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 }
 
+const QList<SageTableTotalBarCell>& SageTableTotalBar::cells() const
+{
+    return m_cells;
+}
+
 void SageTableTotalBar::setCells(const QList<SageTableTotalBarCell>& cells)
 {
     m_cells = cells;
@@ -71,6 +76,10 @@ QColor SageTableTotalBar::cellColor(SageResultTotalRole role)
         return SAGE_COLOR_PRIMARY;
     case SageResultTotalRole::Amount:
         return SAGE_COLOR_TEXT;
+    case SageResultTotalRole::Decrease:
+        return SAGE_COLOR_ERROR;
+    case SageResultTotalRole::Muted:
+        return SAGE_COLOR_SECONDARY_TEXT;
     }
     return SAGE_COLOR_TEXT;
 }

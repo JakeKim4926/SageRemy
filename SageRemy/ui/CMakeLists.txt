@@ -11,6 +11,8 @@ qt_add_library(sage_ui STATIC
     ui/models/SageHistoryFilterProxyModel.h
     ui/models/SageHistoryModel.cpp
     ui/models/SageHistoryModel.h
+    ui/models/SageMallSalesTableModel.cpp
+    ui/models/SageMallSalesTableModel.h
     ui/models/SageResultFilterProxyModel.cpp
     ui/models/SageResultFilterProxyModel.h
     ui/models/SageResultTableModel.cpp
@@ -20,6 +22,8 @@ qt_add_library(sage_ui STATIC
     ui/models/SageTableRole.h
     ui/panels/SageHeaderPanel.cpp
     ui/panels/SageHeaderPanel.h
+    ui/panels/SageMallSalesTablePanel.cpp
+    ui/panels/SageMallSalesTablePanel.h
     ui/panels/SageResultTablePanel.cpp
     ui/panels/SageResultTablePanel.h
     ui/panels/SageSidebarPanel.cpp
@@ -32,6 +36,8 @@ qt_add_library(sage_ui STATIC
     ui/panels/SageWorkflowResultPanel.h
     ui/panels/SageWorkspacePanel.cpp
     ui/panels/SageWorkspacePanel.h
+    ui/style/SageBadgePainter.cpp
+    ui/style/SageBadgePainter.h
     ui/style/SageDesignDefine.h
     ui/style/SageFontCatalog.cpp
     ui/style/SageFontCatalog.h
@@ -39,9 +45,15 @@ qt_add_library(sage_ui STATIC
     ui/style/SageFontRegistry.h
     ui/style/SageIconEngine.cpp
     ui/style/SageIconEngine.h
+    ui/style/SageMallStateStyle.cpp
+    ui/style/SageMallStateStyle.h
+    ui/style/SageSeriesMarker.cpp
+    ui/style/SageSeriesMarker.h
     ui/style/SageStyle.cpp
     ui/style/SageStyle.h
     ui/style/SageStyleDefine.h
+    ui/style/SageTableRowPainter.cpp
+    ui/style/SageTableRowPainter.h
     ui/widgets/SageBadge.cpp
     ui/widgets/SageBadge.h
     ui/widgets/SageButton.cpp
@@ -58,8 +70,14 @@ qt_add_library(sage_ui STATIC
     ui/widgets/SageLabel.h
     ui/widgets/SageLineEdit.cpp
     ui/widgets/SageLineEdit.h
+    ui/widgets/SageMallCompareCard.cpp
+    ui/widgets/SageMallCompareCard.h
+    ui/widgets/SageMallSalesTableDelegate.cpp
+    ui/widgets/SageMallSalesTableDelegate.h
     ui/widgets/SageResultTableDelegate.cpp
     ui/widgets/SageResultTableDelegate.h
+    ui/widgets/SageSalesKpiStrip.cpp
+    ui/widgets/SageSalesKpiStrip.h
     ui/widgets/SageSearchBox.cpp
     ui/widgets/SageSearchBox.h
     ui/widgets/SageSelectionBar.cpp
@@ -76,6 +94,8 @@ qt_add_library(sage_ui STATIC
     ui/widgets/SageTableTotalBar.h
     ui/widgets/SageTableView.cpp
     ui/widgets/SageTableView.h
+    ui/widgets/SageTitledCard.cpp
+    ui/widgets/SageTitledCard.h
     ui/widgets/SageSurface.cpp
     ui/widgets/SageSurface.h
     ui/window/SageFileDropFilter.cpp

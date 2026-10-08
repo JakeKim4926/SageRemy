@@ -14,7 +14,6 @@ public:
     explicit SageMallSettingsRepository(const QString& filePath);
 
     static bool buildDefaultFilePath(QString& outFilePath, QString& outError);
-    static QString sectionName(SageMall mall);
 
     QString filePath() const override;
     bool isLinked(SageMall mall) const override;

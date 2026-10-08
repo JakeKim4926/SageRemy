@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-10-08] feature/t21-dashboard-kpi-table
+- **목적**: T21 PR2 — 매출 요약 줄 · 쇼핑몰 비교 카드 · 상세 표 (데이터를 받아 그리기만)
+- **변경 내용**: core에 몰 상태(`SageMallSalesState`) · 상태 DTO · 표시 묶음(`SageMallSalesBoard`) · 표기 함수 추가, ini 섹션 이름을 core 자유 함수로 이동. ui에 `SageSalesKpiStrip` · `SageMallCompareCard` · `SageMallSalesTableModel` · `SageMallSalesTableDelegate`(「폴더 열기」를 delegate가 그림) · `SageMallSalesTablePanel`, 공용 `SageTitledCard` · `SageTableRowPainter` · `SageMallStateStyle` · `SageSeriesMarker` · `SageBadgePainter`, `SageBadge` 상태 변형 4개, 폰트 역할 Kpi · CaptionStrong, `SageTableView` 열 위치 signal · 다른 칸에서 놓기 전달. SageStyle에 위젯 없는 Flat 버튼 = Ghost 판정. 디자인 값 출처를 T21 *확인한 사실*에 기록
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 3회차). 1회차 Major 2 · Minor 8, 2회차 Minor 2 모두 수정. 합계 줄 workflow 타입 이전은 T21 PR7, 비교 카드 최소 창 넘침(Claude Design 답 대기) · 표 헤더 · 합계 줄 굵기 대조 · 스킬 동기화는 T21 PR8 작업으로 넘김
+- **결과**: merged (develop, 2026-10-08)
+
 ## [2026-10-08] feature/t21-dashboard-core
 - **목적**: T21 PR1 — 매출 대시보드의 데이터 · 계산 · 표기 (화면 없음)
 - **변경 내용**: core/core/dashboard(기간 · 비교 기간 · 365일 한도, 합계 · 비중 · 순위 · 증감, 전체 자리 표기 · 비율만 반올림 · 정확한 축 눈금, 데이터 소스 · 설정 경계 인터페이스), infra/infra/mall(`sageremy.ini` QSettings 읽기 · 쓰기 `demo_state` · `last_success`, 디자인 난수 데모 소스 · 지연 · 취소), `sageremy.ini.example`, `SAGE_FIRST_INDEX`, 테스트 5개(디자인 기대값 72행), `.clang-tidy` Qt Test `_data` 예외, coding-design 폴더 구조도 · naming.md · T21 결정 기록 갱신

@@ -57,6 +57,7 @@ SageSDI `SageButton.cpp:68-93`의 그리기를 옮긴다. 글자는 모두 Regul
 
 - SageSDI의 `Danger`는 메시지 상자 확인형(예 · 아니오)에서만 쓰였고, 확인형은 호출 0곳이라 옮기지 않는다 (2026-09-28). 확인형의 포커스 링(`SAGE_FOCUS_RING_WIDTH` · `SAGE_COLOR_FOCUS_RING_*`)도 같은 이유로 옮기지 않는다
 - `QPushButton` `Ghost`의 면은 **놓인 면(팔레트 `Window`)**을 칠한다 — SageSDI는 `SetSurfaceColor` 값이고, 부르지 않은 「선택 해제」는 흰 사각형이었다. 배경과 같게 하기로 정했다 (T15 사용자 결정 2026-10-01). 아이콘이 있으면 아이콘(`SAGE_ICON_SIZE`) · 6(`SAGE_ICON_TEXT_GAP`) · 글자를 가운데에 묶는다
+- `SageButton`이 아닌 버튼은 `QStyleOptionButton::Flat`이면 `Ghost`로 그린다 — 위젯 없이(`widget == nullptr`) 그리는 delegate 안 버튼(`SageMallSalesTableDelegate`의 「폴더 열기」, T21)이 이 경로다. 위젯이 없으면 놓인 면은 **옵션 팔레트 `Window`**이므로 그리는 쪽이 행 배경을 넣는다
 - (`QToolButton` 캡션 닫기) `Ghost`의 "놓인 면"은 SageSDI `SetSurfaceColor` 값이다. 부르지 않으면 `SAGE_COLOR_PANEL`이라 캡션(`SAGE_COLOR_LIST_HEADER`) 위 닫기 버튼은 흰 사각형이 된다 (`SageDialogCaptionBar.cpp` — `SetSurfaceColor` 호출 없음)
 
 ## 폰트 적용

@@ -12,3 +12,8 @@ qt_add_executable(SageStyleTest SageStyleTest.cpp)
 target_link_libraries(SageStyleTest PRIVATE sage_ui Qt::Test)
 add_test(NAME SageStyleTest COMMAND SageStyleTest)
 set_tests_properties(SageStyleTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+qt_add_executable(SageMallStateStyleTest SageMallStateStyleTest.cpp)
+target_link_libraries(SageMallStateStyleTest PRIVATE sage_ui Qt::Test)
+add_test(NAME SageMallStateStyleTest COMMAND SageMallStateStyleTest)
+set_tests_properties(SageMallStateStyleTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)

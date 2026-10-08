@@ -1,6 +1,10 @@
 #include "core/dashboard/SageSalesFormatter.h"
 
+#include "core/dashboard/SageSalesPeriodRange.h"
+#include "core/dashboard/SageSalesSummary.h"
+
 #include <QLocale>
+#include <QStringList>
 
 #include <algorithm>
 #include <cmath>
@@ -17,9 +21,26 @@ QLocale koreanLocale()
 QString SageSalesFormatter::formatValue(SageSalesMetric metric, double value)
 {
     if (metric == SageSalesMetric::ConversionRate) {
-        return SAGE_UI_SALES_PERCENT_FORMAT.arg(formatFixed(value, SAGE_SALES_RATE_DECIMALS));
+        return SAGE_UI_SALES_PERCENT_FORMAT.arg(formatNumber(metric, value));
+    }
+    return formatNumber(metric, value);
+}
+
+QString SageSalesFormatter::formatNumber(SageSalesMetric metric, double value)
+{
+    if (metric == SageSalesMetric::ConversionRate) {
+        return formatFixed(value, SAGE_SALES_RATE_DECIMALS);
     }
     return formatGroupedInteger(roundHalfUp(value));
+}
+
+QString SageSalesFormatter::formatValueWithUnit(SageSalesMetric metric, double value)
+{
+    const SageSalesUnit unit = metricUnit(metric);
+    if (unit == SageSalesUnit::Percent) {
+        return formatValue(metric, value);
+    }
+    return SAGE_UI_SALES_VALUE_UNIT_FORMAT.arg(formatValue(metric, value), unitLabel(unit));
 }
 
 QString SageSalesFormatter::formatSharePercent(double sharePercent)
@@ -154,6 +175,42 @@ QString SageSalesFormatter::mallShortName(SageMall mall)
     return QString();
 }
 
+QString SageSalesFormatter::mallStateLabel(SageMallSalesState state)
+{
+    switch (state) {
+    case SageMallSalesState::Normal:
+        return SAGE_UI_MALL_STATE_NORMAL;
+    case SageMallSalesState::Loading:
+    case SageMallSalesState::Refreshing:
+        return SAGE_UI_MALL_STATE_LOADING;
+    case SageMallSalesState::Error:
+        return SAGE_UI_MALL_STATE_ERROR;
+    case SageMallSalesState::Unlinked:
+        return SAGE_UI_MALL_STATE_UNLINKED;
+    case SageMallSalesState::NotProvided:
+        return SAGE_UI_MALL_STATE_NOT_PROVIDED;
+    }
+    return QString();
+}
+
+QString SageSalesFormatter::mallStateCause(const SageMallSalesStatusDto& status)
+{
+    switch (status.m_state) {
+    case SageMallSalesState::Normal:
+    case SageMallSalesState::Refreshing:
+        return QString();
+    case SageMallSalesState::Loading:
+        return SAGE_UI_SALES_CAUSE_LOADING;
+    case SageMallSalesState::Error:
+        return status.m_errorCause;
+    case SageMallSalesState::Unlinked:
+        return SAGE_UI_SALES_CAUSE_UNLINKED;
+    case SageMallSalesState::NotProvided:
+        return SAGE_UI_SALES_CAUSE_NOT_PROVIDED;
+    }
+    return QString();
+}
+
 QString SageSalesFormatter::metricLabel(SageSalesMetric metric)
 {
     switch (metric) {
@@ -206,6 +263,30 @@ QString SageSalesFormatter::periodLabel(SageSalesPeriod period)
         return SAGE_UI_PERIOD_CUSTOM;
     }
     return QString();
+}
+
+QString SageSalesFormatter::previousPeriodLabel(const SageSalesPeriodRange& range)
+{
+    if (range.binUnit() == SageSalesBinUnit::Hour) {
+        return SAGE_UI_SALES_PREVIOUS_SAME_HOURS;
+    }
+    return SAGE_UI_SALES_PREVIOUS_DAYS_FORMAT.arg(range.dayCount());
+}
+
+QString SageSalesFormatter::totalLabel(SageSalesMetric metric, int mallCount)
+{
+    const QString totalName =
+        SageSalesSummary::isAdditiveMetric(metric) ? SAGE_UI_SALES_TOTAL_SUM : SAGE_UI_SALES_TOTAL_OVERALL;
+    return SAGE_UI_SALES_TOTAL_LABEL_FORMAT.arg(totalName).arg(mallCount);
+}
+
+QString SageSalesFormatter::joinedMallShortNames(const QList<SageMall>& malls)
+{
+    QStringList names;
+    for (const SageMall mall : malls) {
+        names.append(mallShortName(mall));
+    }
+    return names.join(SAGE_UI_SALES_NAME_SEPARATOR);
 }
 
 QString SageSalesFormatter::formatFixed(double value, int decimals)

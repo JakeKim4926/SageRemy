@@ -1,8 +1,12 @@
 #pragma once
 
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageMallSalesStatusDto.h"
 
+#include <QList>
 #include <QString>
+
+class SageSalesPeriodRange;
 
 struct SageSalesAxisStep
 {
@@ -14,6 +18,8 @@ class SageSalesFormatter
 {
 public:
     static QString formatValue(SageSalesMetric metric, double value);
+    static QString formatNumber(SageSalesMetric metric, double value);
+    static QString formatValueWithUnit(SageSalesMetric metric, double value);
     static QString formatSharePercent(double sharePercent);
     static QString formatDifference(SageSalesMetric metric, double differenceFromTotal);
     static QString formatDelta(SageSalesMetric metric, double change);
@@ -26,10 +32,15 @@ public:
 
     static QString mallName(SageMall mall);
     static QString mallShortName(SageMall mall);
+    static QString mallStateLabel(SageMallSalesState state);
+    static QString mallStateCause(const SageMallSalesStatusDto& status);
     static QString metricLabel(SageSalesMetric metric);
     static SageSalesUnit metricUnit(SageSalesMetric metric);
     static QString unitLabel(SageSalesUnit unit);
     static QString periodLabel(SageSalesPeriod period);
+    static QString previousPeriodLabel(const SageSalesPeriodRange& range);
+    static QString totalLabel(SageSalesMetric metric, int mallCount);
+    static QString joinedMallShortNames(const QList<SageMall>& malls);
 
 private:
     static QString formatFixed(double value, int decimals);

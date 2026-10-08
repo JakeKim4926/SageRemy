@@ -1,14 +1,9 @@
 #include "ui/widgets/SageBadge.h"
 
 #include "ui/style/SageDesignDefine.h"
-#include "ui/style/SageFontCatalog.h"
 #include "ui/style/SageStyleDefine.h"
 
-#include <QFont>
-#include <QFontMetrics>
 #include <QPainter>
-#include <QPen>
-#include <QRectF>
 #include <QSizePolicy>
 
 SageBadge::SageBadge(SageBadgeVariant variant, QWidget* parent)
@@ -18,9 +13,35 @@ SageBadge::SageBadge(SageBadgeVariant variant, QWidget* parent)
     setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 }
 
+SageBadgeColors SageBadge::variantColors(SageBadgeVariant variant)
+{
+    switch (variant) {
+    case SageBadgeVariant::Neutral:
+        return {SAGE_COLOR_LIST_HEADER, SAGE_COLOR_LIST_HEADER_BORDER, SAGE_COLOR_PRIMARY};
+    case SageBadgeVariant::Loading:
+        return {SAGE_COLOR_ACCENT_SURFACE, SAGE_COLOR_BORDER, SAGE_COLOR_TEXT_MUTED};
+    case SageBadgeVariant::Error:
+        return {SAGE_COLOR_STATUS_CARD_BG_ERROR, SAGE_COLOR_ERROR, SAGE_COLOR_ERROR};
+    case SageBadgeVariant::Unlinked:
+    case SageBadgeVariant::NotProvided:
+        return {SAGE_COLOR_PANEL, SAGE_COLOR_BORDER, SAGE_COLOR_TEXT_MUTED};
+    }
+    return {SAGE_COLOR_LIST_HEADER, SAGE_COLOR_LIST_HEADER_BORDER, SAGE_COLOR_PRIMARY};
+}
+
 SageBadge::SageBadgeVariant SageBadge::variant() const
 {
     return m_variant;
+}
+
+void SageBadge::setVariant(SageBadgeVariant variant)
+{
+    if (m_variant == variant) {
+        return;
+    }
+    m_variant = variant;
+    update();
+    emit variantChanged();
 }
 
 QString SageBadge::text() const
@@ -40,8 +61,7 @@ void SageBadge::setText(const QString& text)
 
 QSize SageBadge::sizeHint() const
 {
-    const int textWidth = QFontMetrics(SageFontCatalog::font(SageFontRole::Caption)).horizontalAdvance(m_text);
-    return {textWidth + SAGE_BADGE_PAD_X + SAGE_BADGE_PAD_X, SAGE_BADGE_HEIGHT};
+    return {SageBadgePainter::badgeWidth(m_text, SAGE_BADGE_PAD_X), SAGE_BADGE_HEIGHT};
 }
 
 QSize SageBadge::minimumSizeHint() const
@@ -52,20 +72,8 @@ QSize SageBadge::minimumSizeHint() const
 void SageBadge::paintEvent(QPaintEvent* event)
 {
     Q_UNUSED(event)
-    if (m_text.isEmpty()) {
-        return;
-    }
     QPainter painter(this);
-    painter.setRenderHint(QPainter::Antialiasing);
-
-    const double inset = SAGE_BORDER_THICKNESS * SAGE_STROKE_CENTER_OFFSET;
-    const QRectF pill = QRectF(rect()).adjusted(inset, inset, -inset, -inset);
-    const double radius = pill.height() * SAGE_ROUND_RECT_DIAMETER_TO_RADIUS;
-    painter.setPen(QPen(SAGE_COLOR_LIST_HEADER_BORDER, SAGE_BORDER_THICKNESS));
-    painter.setBrush(SAGE_COLOR_LIST_HEADER);
-    painter.drawRoundedRect(pill, radius, radius);
-
-    painter.setFont(SageFontCatalog::font(SageFontRole::Caption));
-    painter.setPen(SAGE_COLOR_PRIMARY);
-    painter.drawText(rect(), Qt::AlignCenter, m_text);
+    const double faceHeight = height() - SAGE_BORDER_THICKNESS;
+    SageBadgePainter::paint(painter, rect(), m_text, variantColors(m_variant),
+                            faceHeight * SAGE_ROUND_RECT_DIAMETER_TO_RADIUS);
 }
