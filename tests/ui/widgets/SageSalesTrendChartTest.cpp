@@ -173,6 +173,7 @@ private slots:
     void partialLoadCountsLinkedMalls();
     void noNormalMallShowsEmptyMessage();
     void emptyRangeShowsRangeMessageWithoutAxes();
+    void emptyRangeBodyFollowsRangeTime();
     void tooltipListsMallsByValueAndStatesLast();
     void tooltipStaysRightOfGuideAtLeftEdge();
     void tooltipFlipsLeftAtRightEdge();
@@ -480,6 +481,17 @@ void SageSalesTrendChartTest::emptyRangeShowsRangeMessageWithoutAxes()
     const QImage image = chart.grab().toImage();
     QVERIFY(!regionHasColor(image, chart.rect(), QColor(237, 232, 224)));
     QVERIFY(!regionHasColor(image, chart.rect(), QColor(220, 214, 205)));
+}
+
+void SageSalesTrendChartTest::emptyRangeBodyFollowsRangeTime()
+{
+    SageSalesTrendChart chart;
+    setChartData(chart, SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(14, 0), QTime(14, 0)),
+                 SageSalesMetric::Revenue, {}, allStatuses(SageMallSalesState::EmptyRange));
+
+    QCOMPARE(chart.isEmptyState(), true);
+    QCOMPARE(chart.emptyTitle(), QStringLiteral("선택한 범위가 비어 있습니다"));
+    QCOMPARE(chart.emptyBody(), QStringLiteral("14:00 ~ 14:00 — 14:01부터 값이 표시됩니다"));
 }
 
 void SageSalesTrendChartTest::tooltipListsMallsByValueAndStatesLast()

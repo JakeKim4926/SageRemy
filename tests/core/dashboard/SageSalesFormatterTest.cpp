@@ -38,6 +38,7 @@ private slots:
     void totalLabelNamesSumOrOverall();
     void joinedMallShortNamesKeepsOrder();
     void mallStateCauseMatchesDesign();
+    void emptyRangeCauseWritesRangeTime();
     void dayBinLabelsMatchDesign();
     void hourBinLabelsMatchDesign();
     void selectedHourBinLabelsStartAtStartHour();
@@ -48,6 +49,7 @@ private slots:
     void periodCaptionMatchesDesign();
     void periodCaptionKeepsOnTheHourRange();
     void periodCaptionWritesSelectedHours();
+    void emptyRangeChartBodyWritesRangeTime();
     void customRangeHintWithStartOnlyShowsLimit();
     void customRangeHintWithBothDatesShowsDayCount();
     void hourLabelWritesTimeOnly();
@@ -351,20 +353,30 @@ void SageSalesFormatterTest::joinedMallShortNamesKeepsOrder()
 
 void SageSalesFormatterTest::mallStateCauseMatchesDesign()
 {
+    const SageSalesPeriodRange range = SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(0, 0), QTime(0, 0));
     SageMallSalesStatusDto status;
     status.m_state = SageMallSalesState::Error;
     status.m_errorCause = QStringLiteral("인증 만료 (HTTP 401)");
-    QCOMPARE(SageSalesFormatter::mallStateCause(status), QStringLiteral("인증 만료 (HTTP 401)"));
+    QCOMPARE(SageSalesFormatter::mallStateCause(status, range), QStringLiteral("인증 만료 (HTTP 401)"));
     status.m_state = SageMallSalesState::Unlinked;
-    QCOMPARE(SageSalesFormatter::mallStateCause(status), QStringLiteral("설정 파일에 연동 정보 없음"));
+    QCOMPARE(SageSalesFormatter::mallStateCause(status, range), QStringLiteral("설정 파일에 연동 정보 없음"));
     status.m_state = SageMallSalesState::NotProvided;
-    QCOMPARE(SageSalesFormatter::mallStateCause(status), QStringLiteral("API에 해당 지표 없음"));
+    QCOMPARE(SageSalesFormatter::mallStateCause(status, range), QStringLiteral("API에 해당 지표 없음"));
     status.m_state = SageMallSalesState::EmptyRange;
-    QCOMPARE(SageSalesFormatter::mallStateCause(status), QStringLiteral("00:00 ~ 00:00 · 요청 안 함"));
+    QCOMPARE(SageSalesFormatter::mallStateCause(status, range), QStringLiteral("00:00 ~ 00:00 · 요청 안 함"));
     status.m_state = SageMallSalesState::Loading;
-    QCOMPARE(SageSalesFormatter::mallStateCause(status), QStringLiteral("요청 중"));
+    QCOMPARE(SageSalesFormatter::mallStateCause(status, range), QStringLiteral("요청 중"));
     status.m_state = SageMallSalesState::Normal;
-    QCOMPARE(SageSalesFormatter::mallStateCause(status), QString());
+    QCOMPARE(SageSalesFormatter::mallStateCause(status, range), QString());
+}
+
+void SageSalesFormatterTest::emptyRangeCauseWritesRangeTime()
+{
+    SageMallSalesStatusDto status;
+    status.m_state = SageMallSalesState::EmptyRange;
+    QCOMPARE(SageSalesFormatter::mallStateCause(
+                 status, SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(14, 0), QTime(14, 0))),
+             QStringLiteral("14:00 ~ 14:00 · 요청 안 함"));
 }
 
 void SageSalesFormatterTest::dayBinLabelsMatchDesign()
@@ -493,6 +505,17 @@ void SageSalesFormatterTest::periodCaptionWritesSelectedHours()
     QCOMPARE(SageSalesFormatter::periodCaption(
                  SageSalesPeriod::Today, SageSalesPeriodRange::fromToday(referenceDate, QTime(9, 0), QTime(14, 32))),
              QStringLiteral("비교: 어제 09:00 ~ 14:32"));
+}
+
+void SageSalesFormatterTest::emptyRangeChartBodyWritesRangeTime()
+{
+    const QDate referenceDate(2026, 10, 7);
+    QCOMPARE(SageSalesFormatter::emptyRangeChartBody(
+                 SageSalesPeriodRange::fromToday(referenceDate, QTime(0, 0), QTime(0, 0))),
+             QStringLiteral("00:00 ~ 00:00 — 00:01부터 값이 표시됩니다"));
+    QCOMPARE(SageSalesFormatter::emptyRangeChartBody(
+                 SageSalesPeriodRange::fromToday(referenceDate, QTime(14, 0), QTime(14, 0))),
+             QStringLiteral("14:00 ~ 14:00 — 14:01부터 값이 표시됩니다"));
 }
 
 void SageSalesFormatterTest::customRangeHintWithStartOnlyShowsLimit()

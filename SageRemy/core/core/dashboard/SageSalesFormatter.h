@@ -37,7 +37,7 @@ public:
     static QString mallName(SageMall mall);
     static QString mallShortName(SageMall mall);
     static QString mallStateLabel(SageMallSalesState state);
-    static QString mallStateCause(const SageMallSalesStatusDto& status);
+    static QString mallStateCause(const SageMallSalesStatusDto& status, const SageSalesPeriodRange& range);
     static QString metricLabel(SageSalesMetric metric);
     static SageSalesUnit metricUnit(SageSalesMetric metric);
     static QString unitLabel(SageSalesUnit unit);
@@ -52,6 +52,7 @@ public:
     static QString periodFieldText(const SageSalesPeriodRange& range);
     static QString customFieldText(const QDate& firstDate, const QDate& lastDate);
     static QString periodCaption(SageSalesPeriod period, const SageSalesPeriodRange& range);
+    static QString emptyRangeChartBody(const SageSalesPeriodRange& range);
     static QString customRangeHint(const QDate& firstDate, const QDate& lastDate, const QDate& referenceDate);
     static QString calendarMonthTitle(const QDate& month);
     static QString todayPopupTitle(const QDate& referenceDate);
@@ -61,4 +62,5 @@ private:
     static QString formatExact(double value, int decimals);
     static QString formatRateAxisValue(double tickValue, int stepDecimals);
     static QString formatGroupedInteger(double value);
+    static QString emptyRangeCause(const SageSalesPeriodRange& range);
 };

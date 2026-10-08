@@ -219,7 +219,7 @@ QString SageSalesFormatter::mallStateLabel(SageMallSalesState state)
     return QString();
 }
 
-QString SageSalesFormatter::mallStateCause(const SageMallSalesStatusDto& status)
+QString SageSalesFormatter::mallStateCause(const SageMallSalesStatusDto& status, const SageSalesPeriodRange& range)
 {
     switch (status.m_state) {
     case SageMallSalesState::Normal:
@@ -234,7 +234,7 @@ QString SageSalesFormatter::mallStateCause(const SageMallSalesStatusDto& status)
     case SageMallSalesState::NotProvided:
         return SAGE_UI_SALES_CAUSE_NOT_PROVIDED;
     case SageMallSalesState::EmptyRange:
-        return SAGE_UI_SALES_CAUSE_EMPTY_RANGE;
+        return emptyRangeCause(range);
     }
     return QString();
 }
@@ -372,6 +372,13 @@ QString SageSalesFormatter::periodCaption(SageSalesPeriod period, const SageSale
              locale.toString(range.previousLastDate(), SAGE_UI_PERIOD_SHORT_DATE_FORMAT));
 }
 
+QString SageSalesFormatter::emptyRangeChartBody(const SageSalesPeriodRange& range)
+{
+    return SAGE_UI_SALES_CHART_EMPTY_RANGE_BODY_FORMAT.arg(
+        hourLabel(range.startTime()), hourLabel(range.endTime()),
+        hourLabel(range.startTime().addSecs(SAGE_SALES_SECONDS_PER_MINUTE)));
+}
+
 QString SageSalesFormatter::customRangeHint(const QDate& firstDate, const QDate& lastDate, const QDate& referenceDate)
 {
     if (lastDate.isValid()) {
@@ -422,4 +429,9 @@ QString SageSalesFormatter::formatRateAxisValue(double tickValue, int stepDecima
 QString SageSalesFormatter::formatGroupedInteger(double value)
 {
     return koreanLocale().toString(static_cast<qint64>(value));
+}
+
+QString SageSalesFormatter::emptyRangeCause(const SageSalesPeriodRange& range)
+{
+    return SAGE_UI_SALES_CAUSE_EMPTY_RANGE_FORMAT.arg(hourLabel(range.startTime()), hourLabel(range.endTime()));
 }

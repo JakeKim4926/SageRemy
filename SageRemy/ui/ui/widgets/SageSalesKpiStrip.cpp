@@ -40,6 +40,7 @@ int SageSalesKpiStrip::valuePixelSize(int cellIndex) const
 
 void SageSalesKpiStrip::setPeriodRange(const SageSalesPeriodRange& range)
 {
+    m_range = range;
     m_previousLabel = SageSalesFormatter::previousPeriodLabel(range);
     rebuildCells();
 }
@@ -151,7 +152,7 @@ SageSalesKpiCell SageSalesKpiStrip::totalCell(const SageSalesSummary& summary, c
     return cell;
 }
 
-SageSalesKpiCell SageSalesKpiStrip::mallCell(const SageSalesSummary& summary, const SageMallSalesBoardRow& row)
+SageSalesKpiCell SageSalesKpiStrip::mallCell(const SageSalesSummary& summary, const SageMallSalesBoardRow& row) const
 {
     const SageSalesMetric metric = summary.metric();
     const SageMall mall = row.m_status.m_mall;
@@ -164,7 +165,7 @@ SageSalesKpiCell SageSalesKpiStrip::mallCell(const SageSalesSummary& summary, co
         cell.m_markerColor = SAGE_COLOR_SERIES_INACTIVE;
         cell.m_hasBadge = true;
         cell.m_badgeState = row.m_status.m_state;
-        cell.m_sub = SageSalesFormatter::mallStateCause(row.m_status);
+        cell.m_sub = SageSalesFormatter::mallStateCause(row.m_status, m_range);
         return cell;
     }
     cell.m_markerColor = isRefreshing ? SAGE_COLOR_SERIES_REFRESHING : SageSeriesMarker::seriesColor(mall);

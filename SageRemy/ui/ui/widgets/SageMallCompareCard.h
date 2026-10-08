@@ -2,6 +2,7 @@
 
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
+#include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesSummary.h"
 #include "ui/widgets/SageTitledCard.h"
 
@@ -10,6 +11,8 @@
 #include <QRect>
 #include <QSize>
 #include <QString>
+
+#include <optional>
 
 class QPaintEvent;
 class QPainter;
@@ -47,6 +50,7 @@ public:
     int compactValueWidth() const;
     bool hasCompactBars() const;
     void setPeriod(SageSalesPeriod period);
+    void setPeriodRange(const SageSalesPeriodRange& range);
     void setData(const SageSalesSummary& summary, const QList<SageMallSalesStatusDto>& statuses);
 
     static int compactBarWidth(int rowWidth, int nameWidth, int valueWidth);
@@ -60,6 +64,7 @@ protected:
 
 private:
     void updatePeriodText();
+    void rebuildRows();
     void drawRow(QPainter& painter, const QRect& rowRect, const SageMallCompareRow& row) const;
     void drawCompactRow(QPainter& painter, const QRect& rowRect, const SageMallCompareRow& row) const;
     void drawBar(QPainter& painter, const QRect& barRect, const SageMallCompareRow& row) const;
@@ -68,6 +73,9 @@ private:
 
 private:
     SageSalesPeriod m_period = SageSalesPeriod::RecentMonth;
+    SageSalesPeriodRange m_range{};
+    std::optional<SageSalesSummary> m_summary{};
+    QList<SageMallSalesStatusDto> m_statuses{};
     bool m_isAdditive = true;
     SageSalesUnit m_unit = SageSalesUnit::Won;
     QList<SageMallCompareRow> m_rows{};

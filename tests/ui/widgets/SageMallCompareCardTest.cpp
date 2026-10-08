@@ -5,6 +5,7 @@
 #include "core/dashboard/SageMallSalesDto.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
 #include "core/dashboard/SageSalesBinDto.h"
+#include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesSummary.h"
 #include "ui/style/SageFontCatalog.h"
 #include "ui/style/SageFontRegistry.h"
@@ -13,6 +14,7 @@
 
 #include <QApplication>
 #include <QColor>
+#include <QDate>
 #include <QFontMetrics>
 #include <QImage>
 #include <QList>
@@ -21,6 +23,7 @@
 #include <QString>
 #include <QStringList>
 #include <QTest>
+#include <QTime>
 #include <QtMath>
 
 using SageTestDashboardSales::allStatuses;
@@ -77,6 +80,7 @@ private slots:
     void firstLoadShowsDashAndStatus();
     void noNormalMallShowsStatusForEveryMall();
     void emptyRangeShowsRangeStatus();
+    void emptyRangeStatusFollowsRangeTime();
     void drawsHeaderBarsAndTrack();
     void drawsReferenceLine();
     void compactLayoutStartsBelowDesignThreshold();
@@ -250,6 +254,7 @@ void SageMallCompareCardTest::noNormalMallShowsStatusForEveryMall()
 void SageMallCompareCardTest::emptyRangeShowsRangeStatus()
 {
     SageMallCompareCard card;
+    card.setPeriodRange(SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(0, 0), QTime(0, 0)));
     card.setData(SageSalesSummary(SageSalesMetric::Revenue, {}), allStatuses(SageMallSalesState::EmptyRange));
 
     for (const SageMallCompareRow& row : card.rows()) {
@@ -259,6 +264,18 @@ void SageMallCompareCardTest::emptyRangeShowsRangeStatus()
         QCOMPARE(row.m_markerColor, QColor(180, 171, 160));
     }
     QCOMPARE(card.hasReference(), false);
+}
+
+void SageMallCompareCardTest::emptyRangeStatusFollowsRangeTime()
+{
+    SageMallCompareCard card;
+    card.setData(SageSalesSummary(SageSalesMetric::Revenue, {}), allStatuses(SageMallSalesState::EmptyRange));
+    card.setPeriodRange(SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(14, 0), QTime(14, 0)));
+
+    QCOMPARE(card.rows().size(), 4);
+    for (const SageMallCompareRow& row : card.rows()) {
+        QCOMPARE(row.m_status, QStringLiteral("범위 없음 · 14:00 ~ 14:00 · 요청 안 함"));
+    }
 }
 
 void SageMallCompareCardTest::drawsHeaderBarsAndTrack()

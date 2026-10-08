@@ -185,7 +185,7 @@ QString SageSalesTrendChart::emptyTitle() const
 QString SageSalesTrendChart::emptyBody() const
 {
     if (m_range.isEmpty()) {
-        return SAGE_UI_SALES_CHART_EMPTY_RANGE_BODY;
+        return SageSalesFormatter::emptyRangeChartBody(m_range);
     }
     if (hasEmptyProgress()) {
         return SAGE_UI_SALES_CHART_PROGRESS_FORMAT.arg(m_doneCount).arg(m_linkedCount);

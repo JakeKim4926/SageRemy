@@ -126,54 +126,17 @@ void SageMallCompareCard::setPeriod(SageSalesPeriod period)
     update();
 }
 
+void SageMallCompareCard::setPeriodRange(const SageSalesPeriodRange& range)
+{
+    m_range = range;
+    rebuildRows();
+}
+
 void SageMallCompareCard::setData(const SageSalesSummary& summary, const QList<SageMallSalesStatusDto>& statuses)
 {
-    const SageSalesMetric metric = summary.metric();
-    const SageMallSalesBoard board(summary, statuses);
-    const QList<SageMallSalesBoardRow> rankedRows = board.rankedRows();
-    double maxValue = SAGE_SALES_EMPTY_VALUE;
-    for (const SageMallSalesBoardRow& boardRow : rankedRows) {
-        if (boardRow.m_hasData) {
-            maxValue = std::max(maxValue, boardRow.m_entry.m_value);
-        }
-    }
-
-    m_rows.clear();
-    for (const SageMallSalesBoardRow& boardRow : rankedRows) {
-        const SageMall mall = boardRow.m_status.m_mall;
-        const bool isRefreshing = boardRow.m_status.m_state == SageMallSalesState::Refreshing;
-        SageMallCompareRow row;
-        row.m_mall = mall;
-        row.m_name = SageSalesFormatter::mallShortName(mall);
-        row.m_valueColor =
-            boardRow.m_status.m_state == SageMallSalesState::Normal ? SAGE_COLOR_TEXT : SAGE_COLOR_SECONDARY_TEXT;
-        if (boardRow.m_hasData) {
-            row.m_markerColor = isRefreshing ? SAGE_COLOR_SERIES_REFRESHING : SageSeriesMarker::seriesColor(mall);
-            row.m_value = SageSalesFormatter::formatNumber(metric, boardRow.m_entry.m_value);
-            row.m_hasBar = true;
-            row.m_barRatio =
-                maxValue > SAGE_SALES_EMPTY_VALUE ? boardRow.m_entry.m_value / maxValue : SAGE_SALES_EMPTY_VALUE;
-            row.m_barColor = isRefreshing ? SAGE_COLOR_COMPARE_BAR_REFRESHING : SageSeriesMarker::seriesColor(mall);
-        } else {
-            row.m_markerColor = SAGE_COLOR_SERIES_INACTIVE;
-            row.m_value = SAGE_UI_AMOUNT_EMPTY_MARK;
-            row.m_status = SAGE_UI_SALES_PAIR_FORMAT.arg(SageSalesFormatter::mallStateLabel(boardRow.m_status.m_state),
-                                                         SageSalesFormatter::mallStateCause(boardRow.m_status));
-        }
-        m_rows.append(row);
-    }
-
-    m_isAdditive = SageSalesSummary::isAdditiveMetric(metric);
-    m_unit = SageSalesFormatter::metricUnit(metric);
-    m_hasReference =
-        !m_isAdditive && board.dataMallCount() > SAGE_SALES_MALL_COUNT_NONE && maxValue > SAGE_SALES_EMPTY_VALUE;
-    m_referenceRatio = m_hasReference ? summary.total() / maxValue : SAGE_SALES_EMPTY_VALUE;
-    m_referenceText =
-        m_hasReference
-            ? SAGE_UI_SALES_REFERENCE_FORMAT.arg(SageSalesFormatter::formatValueWithUnit(metric, summary.total()))
-            : QString();
-    updatePeriodText();
-    update();
+    m_summary = summary;
+    m_statuses = statuses;
+    rebuildRows();
 }
 
 int SageMallCompareCard::compactBarWidth(int rowWidth, int nameWidth, int valueWidth)
@@ -226,6 +189,61 @@ void SageMallCompareCard::updatePeriodText()
     const QString periodTotal = SAGE_UI_SALES_PAIR_FORMAT.arg(SageSalesFormatter::periodLabel(m_period), totalName);
     setNote(SAGE_UI_SALES_PAIR_FORMAT.arg(periodTotal,
                                           SAGE_UI_SALES_UNIT_NOTE_FORMAT.arg(SageSalesFormatter::unitLabel(m_unit))));
+}
+
+void SageMallCompareCard::rebuildRows()
+{
+    if (!m_summary.has_value()) {
+        return;
+    }
+    const SageSalesSummary& summary = *m_summary;
+    const SageSalesMetric metric = summary.metric();
+    const SageMallSalesBoard board(summary, m_statuses);
+    const QList<SageMallSalesBoardRow> rankedRows = board.rankedRows();
+    double maxValue = SAGE_SALES_EMPTY_VALUE;
+    for (const SageMallSalesBoardRow& boardRow : rankedRows) {
+        if (boardRow.m_hasData) {
+            maxValue = std::max(maxValue, boardRow.m_entry.m_value);
+        }
+    }
+
+    m_rows.clear();
+    for (const SageMallSalesBoardRow& boardRow : rankedRows) {
+        const SageMall mall = boardRow.m_status.m_mall;
+        const bool isRefreshing = boardRow.m_status.m_state == SageMallSalesState::Refreshing;
+        SageMallCompareRow row;
+        row.m_mall = mall;
+        row.m_name = SageSalesFormatter::mallShortName(mall);
+        row.m_valueColor =
+            boardRow.m_status.m_state == SageMallSalesState::Normal ? SAGE_COLOR_TEXT : SAGE_COLOR_SECONDARY_TEXT;
+        if (boardRow.m_hasData) {
+            row.m_markerColor = isRefreshing ? SAGE_COLOR_SERIES_REFRESHING : SageSeriesMarker::seriesColor(mall);
+            row.m_value = SageSalesFormatter::formatNumber(metric, boardRow.m_entry.m_value);
+            row.m_hasBar = true;
+            row.m_barRatio =
+                maxValue > SAGE_SALES_EMPTY_VALUE ? boardRow.m_entry.m_value / maxValue : SAGE_SALES_EMPTY_VALUE;
+            row.m_barColor = isRefreshing ? SAGE_COLOR_COMPARE_BAR_REFRESHING : SageSeriesMarker::seriesColor(mall);
+        } else {
+            row.m_markerColor = SAGE_COLOR_SERIES_INACTIVE;
+            row.m_value = SAGE_UI_AMOUNT_EMPTY_MARK;
+            row.m_status =
+                SAGE_UI_SALES_PAIR_FORMAT.arg(SageSalesFormatter::mallStateLabel(boardRow.m_status.m_state),
+                                              SageSalesFormatter::mallStateCause(boardRow.m_status, m_range));
+        }
+        m_rows.append(row);
+    }
+
+    m_isAdditive = SageSalesSummary::isAdditiveMetric(metric);
+    m_unit = SageSalesFormatter::metricUnit(metric);
+    m_hasReference =
+        !m_isAdditive && board.dataMallCount() > SAGE_SALES_MALL_COUNT_NONE && maxValue > SAGE_SALES_EMPTY_VALUE;
+    m_referenceRatio = m_hasReference ? summary.total() / maxValue : SAGE_SALES_EMPTY_VALUE;
+    m_referenceText =
+        m_hasReference
+            ? SAGE_UI_SALES_REFERENCE_FORMAT.arg(SageSalesFormatter::formatValueWithUnit(metric, summary.total()))
+            : QString();
+    updatePeriodText();
+    update();
 }
 
 void SageMallCompareCard::drawRow(QPainter& painter, const QRect& rowRect, const SageMallCompareRow& row) const

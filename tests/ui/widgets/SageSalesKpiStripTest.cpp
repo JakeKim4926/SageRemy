@@ -38,6 +38,7 @@ private slots:
     void firstLoadShowsBadgesOnly();
     void noNormalMallShowsDashAndMessage();
     void emptyRangeShowsRangeBadges();
+    void emptyRangeCauseFollowsRangeTime();
     void excludedMallsAreNamedInTotalLabel();
     void drawsTotalSurfaceBorderAndDivider();
     void valueFallsBackTo17pxWhenNarrow();
@@ -214,6 +215,20 @@ void SageSalesKpiStripTest::emptyRangeShowsRangeBadges()
     QCOMPARE(badges.at(0)->variant(), SageBadge::SageBadgeVariant::EmptyRange);
     QCOMPARE(badges.at(1)->text(), QStringLiteral("미연동"));
     QVERIFY(!badges.at(0)->isHidden());
+}
+
+void SageSalesKpiStripTest::emptyRangeCauseFollowsRangeTime()
+{
+    SageSalesKpiStrip strip;
+    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, {}), allStatuses(SageMallSalesState::EmptyRange));
+    strip.setPeriodRange(SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(14, 0), QTime(14, 0)));
+    const QList<SageSalesKpiCell>& cells = strip.cells();
+
+    QCOMPARE(cells.size(), 5);
+    for (int cellIndex = 1; cellIndex < cells.size(); ++cellIndex) {
+        QCOMPARE(cells.at(cellIndex).m_badgeState, SageMallSalesState::EmptyRange);
+        QCOMPARE(cells.at(cellIndex).m_sub, QStringLiteral("14:00 ~ 14:00 · 요청 안 함"));
+    }
 }
 
 void SageSalesKpiStripTest::excludedMallsAreNamedInTotalLabel()
