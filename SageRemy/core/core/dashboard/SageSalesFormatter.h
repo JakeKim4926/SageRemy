@@ -27,6 +27,8 @@ public:
 
     static SageSalesAxisStep niceAxisStep(double rawStep);
     static QString formatAxisTick(SageSalesMetric metric, double tickValue, int stepDecimals);
+    static QString binAxisLabel(const SageSalesPeriodRange& range, int binIndex);
+    static QString binTitle(const SageSalesPeriodRange& range, int binIndex);
 
     static double roundHalfUp(double value);
 

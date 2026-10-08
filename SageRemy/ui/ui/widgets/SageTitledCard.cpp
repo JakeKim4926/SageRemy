@@ -19,6 +19,16 @@ SageTitledCard::SageTitledCard(const QString& title, int titleNoteGap, QWidget* 
     createLayout(titleNoteGap);
 }
 
+QString SageTitledCard::title() const
+{
+    return m_titleLabel->text();
+}
+
+void SageTitledCard::setTitle(const QString& title)
+{
+    m_titleLabel->setText(title);
+}
+
 QString SageTitledCard::note() const
 {
     return m_noteLabel->text();
@@ -27,6 +37,11 @@ QString SageTitledCard::note() const
 void SageTitledCard::setNote(const QString& note)
 {
     m_noteLabel->setText(note);
+}
+
+void SageTitledCard::addTitleWidget(QWidget* widget)
+{
+    m_titleLayout->addWidget(widget);
 }
 
 void SageTitledCard::addBodyWidget(QWidget* body)
@@ -62,9 +77,9 @@ void SageTitledCard::createLayout(int titleNoteGap)
     m_layout->addWidget(m_titleLabel);
     m_layout->addWidget(m_titleLine);
 
-    QHBoxLayout* titleLayout = new QHBoxLayout(m_titleLabel);
-    titleLayout->setContentsMargins(SAGE_NO_MARGIN, SAGE_NO_MARGIN, SAGE_CARD_PADDING, SAGE_NO_MARGIN);
-    titleLayout->setSpacing(titleNoteGap);
-    titleLayout->addStretch();
-    titleLayout->addWidget(m_noteLabel);
+    m_titleLayout = new QHBoxLayout(m_titleLabel);
+    m_titleLayout->setContentsMargins(SAGE_NO_MARGIN, SAGE_NO_MARGIN, SAGE_CARD_PADDING, SAGE_NO_MARGIN);
+    m_titleLayout->setSpacing(titleNoteGap);
+    m_titleLayout->addStretch();
+    m_titleLayout->addWidget(m_noteLabel);
 }

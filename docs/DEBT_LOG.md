@@ -5,6 +5,18 @@
 
 ## 열린 항목
 
+### [2026-10-08] 검증누락 — GitHub Actions 사용량 소진으로 3-OS CI(macOS · Linux 빌드 · ctest, CI clang-tidy compile db · clazy, 스크린샷) 미실행
+- 위치: develop ff44626 · 58f1c31 · 0a06b80, 그리고 T21 PR3 이후 브랜치 — `feature/t21-dashboard-chart`
+- 설명: GitHub Actions 사용량이 소진되어 위 커밋 · 브랜치를 CI 없이 로컬 검증(Windows MSVC 빌드 · ctest, VS 번들 clang-format · clang-tidy 22.1.3 수동 플래그, `check_rules.py`)만으로 develop에 반영한다 (사용자 결정 2026-10-08). macOS · Linux 빌드와 ctest, CI의 compile_commands.json 기반 clang-tidy · clazy, CI 스크린샷은 돌지 않았다. 이후 CI 없이 반영하는 브랜치는 새 항목을 만들지 않고 이 항목의 위치에 브랜치 이름만 덧붙인다
+- 위험도: 중 — Windows 밖 컴파일러 경고(CI에서는 에러) · 플랫폼 차이 · clazy 검사 위반이 develop에 쌓여 있을 수 있다
+- 후속: 사용량이 복구되면 develop HEAD로 CI를 다시 돌리고, 실패하면 위치의 커밋 · 브랜치 중 원인 커밋을 추적해 고친다
+
+### [2026-10-08] 중복로직 — 디자인 데모 생성식이 테스트 헤더와 infra 두 곳
+- 위치: tests/ui/SageTestDashboardSales.h:35-141 · SageRemy/infra/infra/mall/SageDemoMallSalesSource.cpp
+- 설명: 디자인 `rng(seed)` 난수 · 요일 효과 · 시간대 가중치로 데모 매출을 만드는 식이 ui 테스트 헤더와 `SageDemoMallSalesSource`에 따로 있다. ui 테스트는 `sage_infra`를 링크하지 않고(ui는 infra를 모른다), 디자인 고정일(2026-10-07) 숫자와 대조하는 용도라 그대로 두었다 (T21 PR3 리뷰 R6)
+- 위험도: 낮음 — 두 식은 각자 디자인 숫자와 대조한다(infra는 `tests/infra/mall`). 한쪽 식만 바꾸면 ui 테스트의 입력이 앱 데모 화면과 어긋난다
+- 후속: 데모 생성식을 바꿀 때 두 곳을 함께 고친다. 공용 위치(예: 테스트 전용 헬퍼 타깃)가 생기면 하나로 합친다
+
 ### [2026-10-08] 패턴불일치 — SageTableView 겹침 설정의 상수 뜻 · 함수 이름 · 갱신 신호
 - 위치: SageRemy/ui/ui/widgets/SageTableView.h:32 · SageTableView.cpp:72-90
 - 설명: `fix/t21-kpi-table-design-match` 리뷰 3회차(상한)에서 남긴 Minor. ① `rowCount > SAGE_FIRST_INDEX`가 개수를 인덱스 상수와 비교한다 ② `rowAreaHeight`는 헤더 높이까지 더하는데 이름은 행 영역만 말한다 ③ 겹침 행 높이를 `modelReset` · `rowsInserted` · `rowsRemoved`에서만 다시 맞춘다 — 정렬 proxy 표가 이 설정을 켜면 `layoutChanged` 때 마지막이 아닌 행이 33이 될 수 있다

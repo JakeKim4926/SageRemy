@@ -76,8 +76,16 @@ qt_add_library(sage_ui STATIC
     ui/widgets/SageMallSalesTableDelegate.h
     ui/widgets/SageResultTableDelegate.cpp
     ui/widgets/SageResultTableDelegate.h
+    ui/widgets/SageSalesChartLegend.cpp
+    ui/widgets/SageSalesChartLegend.h
+    ui/widgets/SageSalesChartTooltip.cpp
+    ui/widgets/SageSalesChartTooltip.h
     ui/widgets/SageSalesKpiStrip.cpp
     ui/widgets/SageSalesKpiStrip.h
+    ui/widgets/SageSalesTrendCard.cpp
+    ui/widgets/SageSalesTrendCard.h
+    ui/widgets/SageSalesTrendChart.cpp
+    ui/widgets/SageSalesTrendChart.h
     ui/widgets/SageSearchBox.cpp
     ui/widgets/SageSearchBox.h
     ui/widgets/SageSelectionBar.cpp

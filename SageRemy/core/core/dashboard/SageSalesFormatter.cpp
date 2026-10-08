@@ -3,8 +3,10 @@
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesSummary.h"
 
+#include <QDate>
 #include <QLocale>
 #include <QStringList>
+#include <QTime>
 
 #include <algorithm>
 #include <cmath>
@@ -137,6 +139,28 @@ QString SageSalesFormatter::formatAxisTick(SageSalesMetric metric, double tickVa
     }
     const double exactValue = formatFixed(tickValue, stepDecimals).toDouble();
     return koreanLocale().toString(exactValue, 'f', QLocale::FloatingPointShortest);
+}
+
+QString SageSalesFormatter::binAxisLabel(const SageSalesPeriodRange& range, int binIndex)
+{
+    if (range.binUnit() == SageSalesBinUnit::Hour) {
+        return SAGE_UI_SALES_HOUR_AXIS_FORMAT.arg(range.startTime().hour() + binIndex);
+    }
+    return koreanLocale().toString(range.firstDate().addDays(binIndex), SAGE_UI_SALES_DAY_AXIS_FORMAT);
+}
+
+QString SageSalesFormatter::binTitle(const SageSalesPeriodRange& range, int binIndex)
+{
+    if (range.binUnit() == SageSalesBinUnit::Hour) {
+        const int hour = range.startTime().hour() + binIndex;
+        const QTime binStart(hour, SAGE_SALES_HOUR_START_MINUTE);
+        const QTime binEnd = hour == range.endTime().hour()
+                                 ? range.endTime()
+                                 : QTime(hour + SAGE_SALES_ONE_HOUR, SAGE_SALES_HOUR_START_MINUTE);
+        return SAGE_UI_SALES_HOUR_TITLE_FORMAT.arg(binStart.toString(SAGE_UI_SALES_HOUR_TIME_FORMAT),
+                                                   binEnd.toString(SAGE_UI_SALES_HOUR_TIME_FORMAT));
+    }
+    return koreanLocale().toString(range.firstDate().addDays(binIndex), SAGE_UI_SALES_DAY_TITLE_FORMAT);
 }
 
 double SageSalesFormatter::roundHalfUp(double value)

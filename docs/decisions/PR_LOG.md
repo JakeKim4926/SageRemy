@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-10-08] feature/t21-dashboard-chart
+- **목적**: T21 PR3 — 매출 추이 차트 + 툴팁 (데이터를 받아 그리기만)
+- **변경 내용**: core에 칸별 지표 시리즈 · 칸별 합계 시리즈, X축 · 툴팁 제목 라벨(「09.07」 「14시」 「10.03 (토)」 「14:00 ~ 14:32」), 차트 동작 상수 `SAGE_SALES_CHART_*`. ui에 `SageSalesTrendCard`(제목 + 제목 줄 범례) · `SageSalesChartLegend` · `SageSalesTrendChart`(Y축 억/만 정확 눈금 · X축 · 4 시리즈 선 모양 · 마커 규칙 · 선 끝 라벨 겹침 피하기 · 갱신 중 · 처음 받기 · 정상 0곳 · 점 1개 · 안내선) · `SageSalesChartTooltip`(최상위 창 자식 겹친 위젯, 뒤집기 · 카드 밖 넘침, 금액 전체 자리), `SageTitledCard` 제목 변경 · 제목 줄 위젯, `SageSeriesMarker` 선 모양. ui-composition 소유 규칙 예외(차트 툴팁) 기록. 디자인 HTML(2026-10-08c)과 1a · 1g · 1h · 2c · 2d · 2e · 2f · 2g · 2i · 2j 화면 대조
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차). 1회차 Major 3 · Minor 3 모두 처리. 디자인 원문끼리 어긋난 6건은 Claude Design 질문 중(T21 결정 기록). GitHub Actions 사용량 소진으로 3-OS CI 미실행 — 로컬 Windows 빌드 · ctest 46/46 · check_rules · 로컬 clang-format/clang-tidy로 검증(사용자 결정, DEBT_LOG 검증누락)
+- **결과**: merged (develop, 2026-10-08)
+
 ## [2026-10-08] fix/t21-compare-card-row-spacing
 - **목적**: Claude Design 수정(2026-10-08c, 규격 17 추가 두 줄)에 맞춰 비교 카드 행 간격과 기준선 안내 줄을 고침
 - **변경 내용**: space-evenly를 버리고 고정 간격 + 세로 가운데로(일반 배치 행 사이 · 기준선 줄 위 8, 한 줄 배치 4 · 위아래 여백 4), 남는 높이가 홀수면 1px를 위쪽에(디자인 Chrome 렌더와 같게, 사용자 결정), 한 줄 배치에서 막대를 숨기면 기준선 안내 줄도 숨김. 안 쓰는 상수 2개 삭제. 새 디자인 HTML과 대조해 1440 · 최소 창 비교 카드 막대 위치가 픽셀 단위로 같음. 묶음이 안쪽보다 클 때의 넘침 처리(디자인은 위아래로 넘침)는 생기지 않는 상황이라 지금처럼 둠(사용자 결정)

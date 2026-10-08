@@ -90,6 +90,8 @@ SageWorkflowController                  실행 상태 전이 · 백그라운드 
 3. **레이아웃은 패널이 자기 `QLayout`으로 정한다.** 부모는 패널을 자기 레이아웃에 넣기만 한다. **자식 위젯의 좌표·크기를 코드로 지정하지 않는다** (`move` / `resize` / `setGeometry` 금지). 최소·최대 크기 제약은 허용하되 값은 디자인 값에서 가져온다 — 높이의 `setFixedHeight`, 글자가 없는 칸(선 · 사이드바)의 `setFixedWidth`가 여기에 든다. 글자가 들어가는 폭은 최소값만 준다 (`sageremy-ui` *레이아웃 정책*)
 4. **실행 상태와 화면 상태는 컨트롤러 또는 패널이 보관한다.** 창 멤버로 두지 않는다
 
+예외 (사용자 결정 2026-10-08, T21 PR3): 카드 밖 · 창 안으로 겹쳐 그리는 차트 툴팁(`SageSalesChartTooltip`)은 최상위 창(`window()`)의 자식으로 만들고, 띄우는 위젯(`SageSalesTrendChart`)이 `move`로 위치를 정한다 — 규칙 1 · 3의 예외. `Qt::ToolTip` 창은 쓰지 않는다. 띄우는 위젯이 처음 마우스를 받을 때 만들어 `QPointer`로 들고, 띄우는 위젯의 `destroyed`에 툴팁 `deleteLater`를 연결하며, 툴팁은 `Qt::WA_TransparentForMouseEvents`로 마우스를 받지 않는다
+
 ### 창의 역할은 네 가지뿐이다
 
 - 최상위 패널 생성

@@ -14,6 +14,7 @@ struct SageSalesSummaryEntry
     double m_change = SAGE_SALES_EMPTY_VALUE;
     double m_sharePercent = SAGE_SALES_EMPTY_VALUE;
     double m_differenceFromTotal = SAGE_SALES_EMPTY_VALUE;
+    QList<double> m_series{};
     int m_rank = SAGE_SALES_RANK_NONE;
 };
 
@@ -23,6 +24,7 @@ public:
     SageSalesSummary(SageSalesMetric metric, const QList<SageMallSalesDto>& salesList);
 
     static double calculateMetric(SageSalesMetric metric, const QList<SageSalesBinDto>& bins);
+    static QList<double> calculateSeries(SageSalesMetric metric, const QList<SageSalesBinDto>& bins);
     static double calculateChange(SageSalesMetric metric, double currentValue, double previousValue);
     static bool isAdditiveMetric(SageSalesMetric metric);
     static bool isVisitorsMetric(SageSalesMetric metric);
@@ -32,17 +34,20 @@ public:
     double total() const;
     double previousTotal() const;
     double totalChange() const;
+    const QList<double>& totalSeries() const;
     const QList<SageSalesSummaryEntry>& rankedEntries() const;
     const QList<SageMall>& excludedMalls() const;
 
 private:
     void addEntries(const QList<SageMallSalesDto>& includedSales);
+    void addTotalSeries(const QList<SageMallSalesDto>& includedSales);
     void rankEntries();
 
 private:
     SageSalesMetric m_metric = SageSalesMetric::Revenue;
     double m_total = SAGE_SALES_EMPTY_VALUE;
     double m_previousTotal = SAGE_SALES_EMPTY_VALUE;
+    QList<double> m_totalSeries{};
     QList<SageSalesSummaryEntry> m_rankedEntries{};
     QList<SageMall> m_excludedMalls{};
 };

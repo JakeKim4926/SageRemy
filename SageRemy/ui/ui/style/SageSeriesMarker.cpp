@@ -2,6 +2,7 @@
 
 #include "ui/style/SageDesignDefine.h"
 
+#include <QList>
 #include <QPainter>
 #include <QPolygonF>
 #include <QRectF>
@@ -21,13 +22,27 @@ QColor SageSeriesMarker::seriesColor(SageMall mall)
     return SAGE_COLOR_SERIES_NAVER;
 }
 
+QPen SageSeriesMarker::seriesPen(SageMall mall, const QColor& color)
+{
+    QPen pen(color, SAGE_CHART_LINE_WIDTH, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+    const double penWidth = SAGE_CHART_LINE_WIDTH;
+    if (mall == SageMall::Cafe24) {
+        pen.setDashPattern(
+            QList<qreal>({SAGE_CHART_CAFE24_DASH_LENGTH / penWidth, SAGE_CHART_CAFE24_DASH_GAP / penWidth}));
+    } else if (mall == SageMall::Kurly) {
+        pen.setDashPattern(
+            QList<qreal>({SAGE_CHART_KURLY_DASH_LENGTH / penWidth, SAGE_CHART_KURLY_DASH_GAP / penWidth}));
+    }
+    return pen;
+}
+
 void SageSeriesMarker::paint(QPainter& painter, SageMall mall, const QPointF& center, int markerSize,
-                             const QColor& color)
+                             const QColor& color, const QPen& outline)
 {
     const double radius = static_cast<double>(markerSize) / SAGE_CENTER_DIVISOR;
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing);
-    painter.setPen(Qt::NoPen);
+    painter.setPen(outline);
     painter.setBrush(color);
     switch (mall) {
     case SageMall::Naver:

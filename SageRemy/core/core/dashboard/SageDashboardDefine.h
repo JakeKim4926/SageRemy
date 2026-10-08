@@ -3,6 +3,8 @@
 #include <QList>
 #include <QString>
 
+#include <array>
+
 enum class SageMall
 {
     Naver,
@@ -63,10 +65,13 @@ inline constexpr int SAGE_RECENT_WEEK_DAYS = 7;
 inline constexpr int SAGE_RECENT_MONTH_DAYS = 30;
 inline constexpr int SAGE_CUSTOM_PERIOD_LIMIT_YEARS = 1;
 inline constexpr int SAGE_SALES_ONE_DAY = 1;
+inline constexpr int SAGE_SALES_ONE_HOUR = 1;
+inline constexpr int SAGE_SALES_HOUR_START_MINUTE = 0;
 inline constexpr int SAGE_SALES_MONTH_FIRST_DAY = 1;
 inline constexpr int SAGE_SALES_FIRST_RANK = 1;
 inline constexpr int SAGE_SALES_RANK_NONE = 0;
 inline constexpr int SAGE_SALES_MALL_COUNT_NONE = 0;
+inline constexpr int SAGE_SALES_BIN_COUNT_NONE = 0;
 inline constexpr double SAGE_SALES_EMPTY_VALUE = 0.0;
 inline constexpr double SAGE_SALES_RATIO_ONE = 1.0;
 inline constexpr double SAGE_PERCENT_SCALE = 100.0;
@@ -95,6 +100,15 @@ inline constexpr int SAGE_SALES_AXIS_TWO_HALF_EXTRA_DECIMALS = 1;
 inline constexpr int SAGE_SALES_AXIS_TEN_EXPONENT_SHIFT = 1;
 inline constexpr int SAGE_SALES_AXIS_NO_DECIMALS = 0;
 inline constexpr int SAGE_SALES_AXIS_RATE_MIN_DECIMALS = 1;
+
+inline constexpr double SAGE_SALES_CHART_HEADROOM_RATIO = 1.05;
+inline constexpr int SAGE_SALES_CHART_Y_TICK_INTERVALS = 4;
+inline constexpr double SAGE_SALES_CHART_TICK_TOLERANCE = 1e-9;
+inline constexpr int SAGE_SALES_CHART_ALL_MARKERS_MAX_POINTS = 7;
+inline constexpr int SAGE_SALES_CHART_SINGLE_POINT_COUNT = 1;
+inline constexpr std::array<int, 5> SAGE_SALES_CHART_X_TICK_POINT_LIMITS = {7, 15, 24, 45, 120};
+inline constexpr std::array<int, 5> SAGE_SALES_CHART_X_TICK_INTERVALS = {1, 2, 3, 7, 14};
+inline constexpr int SAGE_SALES_CHART_X_TICK_WIDEST_INTERVAL = 30;
 
 inline const QString SAGE_MALL_SECTION_NAVER = QStringLiteral("naver");
 inline const QString SAGE_MALL_SECTION_COUPANG = QStringLiteral("coupang");
@@ -200,3 +214,15 @@ inline const QString SAGE_UI_SALES_NOT_PROVIDED_RATE_FORMAT =
     QStringLiteral("%1 API가 방문고객수를 제공하지 않아 계산할 수 없습니다");
 inline const QString SAGE_UI_SALES_AXIS_EOK_FORMAT = QStringLiteral("%1억");
 inline const QString SAGE_UI_SALES_AXIS_MAN_FORMAT = QStringLiteral("%1만");
+inline const QString SAGE_UI_SALES_DAY_AXIS_FORMAT = QStringLiteral("MM.dd");
+inline const QString SAGE_UI_SALES_DAY_TITLE_FORMAT = QStringLiteral("MM.dd (ddd)");
+inline const QString SAGE_UI_SALES_HOUR_AXIS_FORMAT = QStringLiteral("%1시");
+inline const QString SAGE_UI_SALES_HOUR_TIME_FORMAT = QStringLiteral("HH:mm");
+inline const QString SAGE_UI_SALES_HOUR_TITLE_FORMAT = QStringLiteral("%1 ~ %2");
+inline const QString SAGE_UI_SALES_CHART_DAILY_TITLE_FORMAT = QStringLiteral("일별 %1");
+inline const QString SAGE_UI_SALES_CHART_HOURLY_TITLE_FORMAT = QStringLiteral("시간대별 %1");
+inline const QString SAGE_UI_SALES_CHART_LOADING_TITLE = QStringLiteral("데이터를 받는 중입니다");
+inline const QString SAGE_UI_SALES_CHART_PROGRESS_FORMAT = QStringLiteral("%1 / %2곳 완료");
+inline const QString SAGE_UI_SALES_CHART_EMPTY_TITLE = QStringLiteral("표시할 쇼핑몰이 없습니다");
+inline const QString SAGE_UI_SALES_CHART_EMPTY_BODY = QStringLiteral("연동 상태를 확인한 뒤 새로고침하세요");
+inline const QString SAGE_UI_SALES_TOOLTIP_TOTAL_FORMAT = QStringLiteral("%1 %2");

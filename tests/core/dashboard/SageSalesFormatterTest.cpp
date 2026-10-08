@@ -38,6 +38,8 @@ private slots:
     void totalLabelNamesSumOrOverall();
     void joinedMallShortNamesKeepsOrder();
     void mallStateCauseMatchesDesign();
+    void dayBinLabelsMatchDesign();
+    void hourBinLabelsMatchDesign();
 };
 
 void SageSalesFormatterTest::formatValueWritesAllDigitsWithCommas_data()
@@ -347,6 +349,32 @@ void SageSalesFormatterTest::mallStateCauseMatchesDesign()
     QCOMPARE(SageSalesFormatter::mallStateCause(status), QStringLiteral("요청 중"));
     status.m_state = SageMallSalesState::Normal;
     QCOMPARE(SageSalesFormatter::mallStateCause(status), QString());
+}
+
+void SageSalesFormatterTest::dayBinLabelsMatchDesign()
+{
+    const SageSalesPeriodRange range = SageSalesPeriodRange::fromRecentDays(30, QDate(2026, 10, 7));
+    QCOMPARE(SageSalesFormatter::binAxisLabel(range, 0), QStringLiteral("09.07"));
+    QCOMPARE(SageSalesFormatter::binAxisLabel(range, 7), QStringLiteral("09.14"));
+    QCOMPARE(SageSalesFormatter::binAxisLabel(range, 29), QStringLiteral("10.06"));
+    QCOMPARE(SageSalesFormatter::binTitle(range, 0), QStringLiteral("09.07 (월)"));
+    QCOMPARE(SageSalesFormatter::binTitle(range, 26), QStringLiteral("10.03 (토)"));
+    QCOMPARE(SageSalesFormatter::binTitle(range, 29), QStringLiteral("10.06 (화)"));
+}
+
+void SageSalesFormatterTest::hourBinLabelsMatchDesign()
+{
+    const SageSalesPeriodRange range = SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(0, 0), QTime(14, 32));
+    QCOMPARE(SageSalesFormatter::binAxisLabel(range, 0), QStringLiteral("0시"));
+    QCOMPARE(SageSalesFormatter::binAxisLabel(range, 14), QStringLiteral("14시"));
+    QCOMPARE(SageSalesFormatter::binTitle(range, 0), QStringLiteral("00:00 ~ 01:00"));
+    QCOMPARE(SageSalesFormatter::binTitle(range, 9), QStringLiteral("09:00 ~ 10:00"));
+    QCOMPARE(SageSalesFormatter::binTitle(range, 14), QStringLiteral("14:00 ~ 14:32"));
+
+    const SageSalesPeriodRange firstHour =
+        SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(0, 0), QTime(0, 12));
+    QCOMPARE(SageSalesFormatter::binAxisLabel(firstHour, 0), QStringLiteral("0시"));
+    QCOMPARE(SageSalesFormatter::binTitle(firstHour, 0), QStringLiteral("00:00 ~ 00:12"));
 }
 
 QTEST_GUILESS_MAIN(SageSalesFormatterTest)

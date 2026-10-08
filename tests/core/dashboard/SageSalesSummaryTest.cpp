@@ -60,6 +60,8 @@ private slots:
     void emptyInputHasNoData();
     void shareAndDifferenceAreZeroWhenTotalIsZero();
     void equalValuesKeepMallOrder();
+    void seriesHoldsMetricOfEachBin();
+    void totalSeriesCombinesIncludedMallsPerBin();
 };
 
 void SageSalesSummaryTest::revenueTotalAddsMallsWithData()
@@ -194,6 +196,34 @@ void SageSalesSummaryTest::equalValuesKeepMallOrder()
 
     QCOMPARE(summary.rankedEntries().at(0).m_mall, SageMall::Coupang);
     QCOMPARE(summary.rankedEntries().at(1).m_mall, SageMall::Kurly);
+}
+
+void SageSalesSummaryTest::seriesHoldsMetricOfEachBin()
+{
+    const SageSalesSummary revenueSummary(SageSalesMetric::Revenue, sampleSales());
+    QCOMPARE(revenueSummary.rankedEntries().at(0).m_mall, SageMall::Naver);
+    QCOMPARE(revenueSummary.rankedEntries().at(0).m_series, QList<double>({1500000.0, 1000000.0}));
+    QCOMPARE(revenueSummary.rankedEntries().at(1).m_mall, SageMall::Kurly);
+    QCOMPARE(revenueSummary.rankedEntries().at(1).m_series, QList<double>({1400000.0}));
+
+    const SageSalesSummary conversionSummary(SageSalesMetric::ConversionRate, sampleSales());
+    QCOMPARE(conversionSummary.rankedEntries().at(0).m_mall, SageMall::Naver);
+    QCOMPARE(conversionSummary.rankedEntries().at(0).m_series,
+             QList<double>({30.0 / 1000.0 * 100.0, 20.0 / 1000.0 * 100.0}));
+    QCOMPARE(SageSalesSummary::calculateSeries(SageSalesMetric::AverageOrderValue, {makeBin(10.0, 4.0, 1000.0)}),
+             QList<double>({250.0}));
+}
+
+void SageSalesSummaryTest::totalSeriesCombinesIncludedMallsPerBin()
+{
+    const SageSalesSummary revenueSummary(SageSalesMetric::Revenue, sampleSales());
+    QCOMPARE(revenueSummary.totalSeries(), QList<double>({3500000.0, 1000000.0}));
+
+    const SageSalesSummary conversionSummary(SageSalesMetric::ConversionRate, sampleSales());
+    QCOMPARE(conversionSummary.totalSeries(), QList<double>({40.0 / 1500.0 * 100.0, 20.0 / 1000.0 * 100.0}));
+
+    const SageSalesSummary emptySummary(SageSalesMetric::Revenue, {});
+    QCOMPARE(emptySummary.totalSeries(), QList<double>());
 }
 
 QTEST_GUILESS_MAIN(SageSalesSummaryTest)

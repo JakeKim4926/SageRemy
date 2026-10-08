@@ -88,6 +88,15 @@ v3 규격 17 「4차 확인 사항」(10-08b `SageRemy Dashboard B v3.dc.html` :
 1. 행 간격 (그림 수정) — space-evenly를 버리고 고정 간격 + 세로 가운데(10-08c :269 · :296 `justify-content:center`). 일반 배치: 행 사이 · 기준선 안내 줄 위 8 고정(:269 `gap:8px`), 여백 12/16 그대로, 남는 높이는 위아래로 똑같이 — 판정 경계(안쪽 160, 기준선 있으면 184)에서 위아래 여유 0. 한 줄 배치: 8을 지키면 4 × 20 + 3 × 8 + 8 + 16 = 128이 필요해 최소 창(안쪽 104)에서 넘치므로 행 사이 · 기준선 줄 위 4, 위아래 여백 4(:296 `padding:4px 16px;gap:4px`) — 4 × 20 + 3 × 4 + 4 + 16 = 112 = 본문 120 − 4 × 2로 정확히 들어간다. 기준선이 없는 지표는 92라 가운데에 놓인다. 판정식(160 / 184)은 그대로(:882). 반영: `SageMallCompareCard::itemRects` — 묶음 높이 = 항목 높이 합 + 간격 × (항목 수 − 1), 남는 높이 ÷ 2(올림)를 위에 둔다(홀수면 남는 1px는 위 — 디자인 Chrome 렌더와 같게, 사용자 결정 2026-10-08). `SAGE_COMPARE_ROW_GAP` 8을 최소값에서 고정으로, 새 상수 `SAGE_COMPARE_COMPACT_ROW_GAP` 4 · `SAGE_COMPARE_COMPACT_PAD_V` 4, 쓰이지 않게 된 `SAGE_COMPARE_COMPACT_PAD_Y` 8 · `SAGE_SPACE_EVENLY_EXTRA_GAPS` 삭제. 묶음이 안쪽보다 클 때 — 디자인(:269 · :296 `justify-content:center`, CSS 기본 동작)은 가운데를 기준으로 위아래로 똑같이 넘치고, 앱은 기존 처리대로 안쪽 위에 붙여 그리고 본문 밖은 자른다(`paintEvent`의 `setClipRect(bodyRect())`) — 디자인과 다르다. 판정상 일반 배치에서는 생기지 않고, 한 줄 배치도 최소 창 본문 120에서 112로 맞아 지금 창 크기 안에서는 생기지 않는다(리뷰 2026-10-08 확인). 사용자 결정(2026-10-08): 지금처럼 둔다 — 생기지 않는 상황이고, 잘린다면 1위 행부터 보이는 쪽이 낫다
 2. 막대를 숨겼을 때 안내 줄 — 함께 숨긴다. 세로선이 없는데 「세로선 = …」만 남으면 가리킬 대상이 없고, 전체 값은 요약 줄 첫 칸에 있다(10-08c :320 · :883 `hasRefCompact = hasRef && cBarW >= 40`). 일반 배치 안내 줄은 그대로. 반영: `SageMallCompareCard::hasReferenceLegend`(기준선 있음 && (일반 배치 || 한 줄 배치 막대 보임)) — `itemRects`가 이것으로 안내 줄 칸을 넣는다. 판정식은 `hasRef`를 그대로 쓴다(:882 `rankCompact`)
 
+### Claude Design에 묻는 중 (2026-10-08, PR3) — 답이 오기 전까지 지금 처리 유지
+PR3에서 디자인 원문끼리 어긋난 6건이다. 줄 번호는 디자인 2026-10-08c 사본(`D:\ClaudeWork\SageRemy\design\2026-10-08c\`) — 규격 = `SageRemy Dashboard B v3.dc.html`, 스크립트 · 마크업 = `DashboardScreenB3.dc.html`. 답이 오면 아래 *고칠 곳*만 바꾸고 이 절을 *Claude Design 답*으로 옮긴다.
+1. 마커를 모든 점에 그리는 기준 — 규격표 3 v3 :467(`SAGE_CHART_MARKER_SIZE` 「7일 이하 모든 점, 그 외 끝점만」) · 1h 설명 v3 :338(「7일 이하는 모든 점에」) vs 스크립트 :713 `dense = n <= 15`. 지금: 7칸 이하만 모든 점 (1g 오늘 15칸은 끝점만). 고칠 곳: `SAGE_SALES_CHART_ALL_MARKERS_MAX_POINTS`(7) · `SageSalesTrendChart::hasAllMarkers`
+2. 빈 차트의 축 — 규격 10 v3 :232(「차트는 축 없이」) vs 스크립트 :213-216(기준선 · X축 눈금선) · :230-232(X축 날짜 글자) · :708-712(X축 눈금 계산) — 셋 다 조건 없이 그린다(Y 눈금만 :707 `if (withData.length)`로 막음). 지금: 축 없음(문구 · 진행 막대만). 고칠 곳: `SageSalesTrendChart::paintEvent`의 빈 상태 분기 · `drawEmptyState` · `isEmptyState`
+3. 정상 아닌 몰의 범례 마커 색 — 규격표 2 v3 :394(「마커 #B4ABA0, 범례 선 #DCD6CD」) vs 스크립트 :203(범례 마커를 `l.lineColor`로 채움) · :729(정상 아닌 몰 `lineColor` = #DCD6CD → 마커도 #DCD6CD). 지금: 마커 #B4ABA0(`SAGE_COLOR_SERIES_INACTIVE`), 선 #DCD6CD(`SAGE_COLOR_LEGEND_LINE_INACTIVE`). 고칠 곳: `SageSalesTrendCard::legendItem`의 `m_markerColor`
+4. 그림 영역 계산 — 스크립트 :698(`chW = contentW - 16 - 320 - 2`) · :699(`chH = … - 252 - 2 - 38`)가 카드 테두리 · 표 높이 252로 계산해 실제 카드(비교 카드 바깥 322, 상세 표 251)보다 폭 2 · 높이 1 크다. 지금: 실제 위젯 크기(`width()` · `height()`)로 계산. 고칠 곳: `SageSalesTrendChart::plotRect` · `plotRight` · `plotBottom`
+5. 툴팁 높이 — 규격 11 v3 :241(「높이 139」) vs 마크업 :246-258 합 141(테두리 1 + 여백 12 + 제목 18 + 구분선 8 + 1 + 8 + 행 20 × 4 + 여백 12 + 테두리 1). 지금: 141(마크업대로). 고칠 곳: `SageSalesChartTooltip::sizeHint`(`SAGE_CHART_TOOLTIP_TITLE_HEIGHT` · `_DIVIDER_GAP` · `_ROW_HEIGHT` · `_PADDING`)
+6. 모든 값이 0 — 스크립트 :703(`btop = ceil(0 / bstep) × bstep` = 0) · :705(`v / btop` — 0으로 나눔)에 처리가 없다. 지금: Y축 눈금 「0」 하나, 점은 그림 영역 바닥선. 고칠 곳: `SageSalesTrendChart::rebuildAxis` · `valueY`
+
 ## 디자인에서 옮길 것
 
 ### 화면 구성 (1440 × 860 기준)
@@ -188,7 +197,7 @@ v3 규격 17 「4차 확인 사항」(10-08b `SageRemy Dashboard B v3.dc.html` :
 
 ## 함정
 - `SAGE_CUSTOM_PERIOD_MAX_DAYS`는 PR4에서 안내 문구에 쓸 때 추가한다 (PR1에서는 쓰는 곳이 없어 두지 않는다 — 기간 한도는 `SageSalesPeriodRange::customLastDateLimit`이 날짜로 계산한다). 디자인 값이 아니라 동작 값이므로 `SageDesignDefine.h`가 아니라 동작 상수 위치에 둔다 (`coding-rules` 값 위치 규칙으로 확인)
-- 툴팁을 `Qt::ToolTip` 창으로 만들면 메인 창에 잘리지 않는 별도 창이 된다. 디자인(2g)은 카드 밖 · 창 안으로 넘치는 모양이다 → 구현 방식은 PR2 착수 때 정한다
+- 툴팁을 `Qt::ToolTip` 창으로 만들면 메인 창에 잘리지 않는 별도 창이 된다. 디자인(2g)은 카드 밖 · 창 안으로 넘치는 모양이다 → 사용자 결정(2026-10-08, PR3 승인): 툴팁은 최상위 창(`window()`)의 자식 위젯으로 차트 위에 겹쳐 그린다(`Qt::ToolTip` 창 아님, 디자인 2g처럼 카드 밖 · 창 안). 수명: 차트가 처음 마우스를 받을 때 만들고 `QPointer`로 들며, 차트 `destroyed` → 툴팁 `deleteLater`, `Qt::WA_TransparentForMouseEvents` (`SageSalesTrendChart::syncTooltip` · `SageSalesChartTooltip`). `coding-design/references/ui-composition.md` 소유 규칙 3의 예외로 그 절에 적었다
 - 디자인의 글자 폭 계산(`textW`)은 추정이다. 실제 판정은 `QFontMetrics`로 한다
 - 디자인의 숫자 표기는 JS `toLocaleString('ko-KR')` · `toFixed` 기준이다. Qt `QLocale`의 반올림 · 콤마 결과가 같은지 테스트로 확인한다. 경계값 주의: 디자인 `fmtShort`는 1억 이상에서는 만 단위가 10000이 되면 억을 올리지만, 1억 바로 아래(예: 99,995,000원)는 `100만 ~ 1억` 분기로 가서 「10,000만」을 낸다 → 이 경우 표기를 사용자에게 확인한다
 - 데모 데이터는 디자인 `rng(seed)`(seed × 7919, × 16807 mod 2147483647)로 만든다. 같은 값을 내야 디자인 화면과 숫자로 대조할 수 있다. 기준일은 디자인이 2026-10-07 고정, 앱은 현재 날짜
@@ -213,7 +222,7 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
 - [x] PR2 후속 `fix/t21-kpi-table-design-match` — 표 헤더 · 합계 줄 디자인 맞춤(앱 전체), 고정폭 숫자(tnum), 비교 카드 폭 322, 디자인 4차 한 줄 배치, 화면 대조 — 2026-10-08 develop 반영
 - [x] PR2 후속 2 `fix/t21-compare-card-design-answers` — Claude Design 4차 확인 답(규격 17) 반영: 비교 카드 값 단위를 제목 줄로, 값 칸 공통 폭 최소 64, 막대 40 미만 숨김, 판정 160 / 184, 기준선 줄 16 — 2026-10-08 develop 반영
 - [x] PR2 후속 3 `fix/t21-compare-card-row-spacing` — Claude Design 수정(2026-10-08c) 반영: 비교 카드 행 간격 고정(일반 8 · 한 줄 4) + 세로 가운데(남는 1px 위), 막대 숨김 시 기준선 안내 줄 숨김 — 2026-10-08 develop 반영
-- [ ] PR3 `feature/t21-dashboard-chart` — 추이 차트 + 툴팁
+- [x] PR3 `feature/t21-dashboard-chart` — 추이 차트 + 툴팁 — 2026-10-08 develop 반영 (CI 없이 로컬 검증, DEBT_LOG)
   - 4 시리즈 · 마커 · 파선 · 선 끝 라벨 겹침 피하기 · 범례, 정상 아닌 몰 마커 #B4ABA0 · 범례 선 #DCD6CD (규격 2)
   - X축: 오늘 = 시간대별, 그 외 일별 (1g), 7일 이하 모든 점 마커 · 그 외 끝점만 (1h)
   - 갱신 중 선 #C9BFB1 (2c), 처음 받기 = 축 없이 「데이터를 받는 중입니다 · n / m곳 완료」 + 진행 막대 160 × 6 (2d), 정상 0곳 문구 (2i), 점 1개 (2j)
@@ -234,6 +243,7 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - 앱 종료 시 진행 중 요청을 모두 취소한 뒤 대기 — 데모 `loading` 상태는 취소될 때까지 끝나지 않는다 (`SageDemoMallSalesSource::waitForCancel`)
   - 데모 소스 기준일을 정하는 방법(자정 넘김) 결정 — 지금은 생성자에서 한 번 받아, 앱을 켠 채 자정이 지나면 「오늘」 요청이 `SAGE_MALL_ERROR_FUTURE_DATE`로 실패한다. 방법은 PR5 착수 때 사용자와 정한다
   - 컨트롤러가 `SageDemoMallSalesSource::demoSales`를 직접 부르게 되면 기준일 뒤 날짜 검사를 그 안으로 옮긴다 — 지금은 `fetchMallSales`만 막고, `demoSales`에 기준일 뒤 날짜가 들어오면 `QList::at`이 범위를 벗어난다 (PR1 리뷰 S1)
+  - 툴팁이 떠 있는 상태에서 배치 변경 시 위치 갱신 확인(조상 이동 감지) — `SageSalesTrendChart::moveEvent`는 차트가 카드 안에서 움직일 때만 불려, 카드 · 패널만 움직이면 툴팁이 이전 위치에 남는다 (PR3 리뷰 S1)
   - 테스트: 컨트롤러(취소 · 분모/분자), 패널 · 메인 창 테스트 갱신
 - [ ] PR6 `feature/t21-startup-login` — 시작 시 로그인 창 · 취소하면 종료 · 로그아웃하면 다시 로그인 창. main.cpp, `SageMainWindow`, `SageHeaderPanel`(로그인 버튼 제거). `tests/app/SageLoginFlowTest` 수정
 - [ ] PR7 `refactor/t21-remove-workflow` — core/workflow 전체, 워크플로 패널 · 컨트롤러 · 결과/기록 model · 결과 표 delegate, 관련 상수 · 테스트 삭제. 확인: `git ls-files | grep -i workflow` 0건, 빌드 · ctest 통과
@@ -243,6 +253,8 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - [x] 표 헤더 · 합계 줄 굵기 — 열별 정렬 · SemiBold 600, 합계 줄 600, 헤더 아래선으로 처리 (2026-10-08 `fix/t21-kpi-table-design-match`, *화면 대조 뒤 사용자 결정*)
   - [x] *Claude Design 답*의 *남은 것* — 행 간격 · 기준선 위 간격과 그림(space-evenly)의 차이, 막대를 숨긴 한 줄 배치의 안내 줄. 10-08c 규격 17 추가 답으로 해결 — 고정 간격 + 세로 가운데, 막대를 숨기면 안내 줄도 숨김 (2026-10-08 `fix/t21-compare-card-row-spacing`, *Claude Design 답 (2026-10-08 규격 17 추가)*)
   - 스킬 동기화에 PR2 관례 포함: `widgets.md`의 `SageTableView` 행에 「다른 칸에서 놓으면 누른 칸 delegate에 놓기를 넘김」(PR2 리뷰 S1), 새 공용 조각 `SageTitledCard` · `SageTableRowPainter` · `SageMallStateStyle` · `SageSeriesMarker` · `SageBadgePainter`
+  - 스크린샷: 최소 창 차트 카드 범례 4곳 모두 긴 상태 글자 조합 확인 — 긴 상태 범례가 제목과 겹칠 수 있다 (PR3 리뷰 S2)
+  - 스킬 동기화에 PR3 새 공용 조각 포함: `SageSalesChartLegend`, `SageTitledCard::setTitle` · `addTitleWidget`, `SageSeriesMarker::seriesPen` · 마커 테두리(`paint`의 테두리 펜 인자)
 
 ## 완료 기준
 - 3-OS CI 통과, `tools/rule-check/check_rules.py` 0건
@@ -272,3 +284,8 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
 - 2026-10-08: 최소 창(1229 × 709)의 비교 카드 = 바깥 322 × 160 — 디자인 :692 `chH = max(120, …)`가 최소 창에서 120(그림 영역), 카드 = 120 + 제목 줄 38 + 테두리 2. 본문 120 − 여백 8 × 2 = 104 ≥ 행 20 × 4 + 기준선 안내 16 = 96이라 한 줄 배치로 넘치지 않는다 (테스트 `SageMallCompareCardTest::minimumWindow*FitsInCompactRows`) (2026-10-08c로 바뀜: 여백 4, 안쪽 112 · 상수 삭제)
 - 2026-10-08: CI clang-tidy는 테스트 .cpp까지 모든 .cpp를 검사한다 (`build.yml:262`). Qt Test `<함수>_data`는 `.clang-tidy` `MethodIgnoredRegexp`로 예외 처리했다. 로컬에는 compile_commands.json이 없어 VS 번들 clang-tidy 22.1.3을 수동 플래그로 돌렸으므로 CI static-analysis 결과와 다를 수 있다
 - 2026-10-08: 비교 카드 행 묶음의 세로 위치 — 1440 화면은 디자인 10-08c와 막대 세로 위치가 같고, 최소 창(카드 322 × 161)에서는 앱이 1px 위에 있었다 (쿠팡 막대 y 디자인 83 · 앱 82, 전환율 49 · 48, CAFE24 97 · 96, 메인 세션 측정). 디자인 HTML(Chrome)의 `justify-content:center`는 남는 높이가 홀수면 위쪽에 1px를 더 주고, 앱 `itemRects`는 남는 높이 ÷ 2를 내림해 위에 두었다. 사용자 결정(2026-10-08): 디자인처럼 남는 1px를 위쪽에 준다 — 위 여백 = 남는 높이 ÷ 2 올림 (`SageMallCompareCard::itemRects`의 `qCeil`, 테스트 `SageMallCompareCardTest::oddSpareHeightGoesToTop`)
+- 2026-10-08 PR3 디자인에서 읽은 값 — 규격표 3에 이름이 없어 10-08c `DashboardScreenB3.dc.html`의 마크업 · 스크립트(줄 번호는 10-08c 사본)에서 읽었다. 스킬 문서(`design-values.md`) 반영은 PR8
+  - 차트: `SAGE_CHART_AXIS_LABEL_GAP` = 8 (:707 `lx: plotX0 - 8`), `SAGE_CHART_LABEL_OFFSET` = 16 (:725 `endX + 16`), `SAGE_CHART_LABEL_MIN_GAP` = 16 (:722), `SAGE_CHART_LEADER_START_OFFSET` = 6 · `SAGE_CHART_LEADER_END_OFFSET` = 12 (:725 `endX + 6` · `endX + 12`), `SAGE_CHART_LEADER_WIDTH` = 1 (:221), `SAGE_CHART_TEXT_LINE_HEIGHT` = 14 (:228 · :231 · :234 `line-height:14px`, :707 `− 7` · :725 `− 11` = − 7 − 4), `SAGE_CHART_X_TICK_LENGTH` = 4 (:712 `plotY1 + 4`), `SAGE_CHART_X_LABEL_OFFSET` = 8 (:712 `plotY1 + 8`), `SAGE_CHART_X_LABEL_WIDTH` = 80 (:231 `width:80px`), `SAGE_CHART_LINE_WIDTH` = 2 (:219), 파선 6/4 · 점선 1/4 (:401 · :402), `SAGE_CHART_GRID_THICKNESS` · `SAGE_CHART_GUIDE_WIDTH` = 1 (:211 · :217), `SAGE_SALES_CHART_HEADROOM_RATIO` = 1.05 · `SAGE_SALES_CHART_Y_TICK_INTERVALS` = 4 (:702 · :703), `SAGE_SALES_CHART_TICK_TOLERANCE` = 1e-9 (:707), X 눈금 간격 7→1 · 15→2 · 24→3 · 45→7 · 120→14 · 그 밖 30 (:708, `SAGE_SALES_CHART_X_TICK_POINT_LIMITS` · `_INTERVALS` · `_WIDEST_INTERVAL`), 점 1개 = 가운데 (:704, `SAGE_SALES_CHART_SINGLE_POINT_COUNT`), 모든 점 마커 7칸 이하 (`SAGE_SALES_CHART_ALL_MARKERS_MAX_POINTS`, *Claude Design에 묻는 중* 1). 이 동작 값들은 픽셀 값이 아니므로 `SageDesignDefine.h`가 아니라 `core/core/dashboard/SageDashboardDefine.h`에 둔다 (PR3 리뷰 R5)
+  - 범례: 선 칸 24 × 12 · 선 안쪽 1 (:203 `svg width="24" height="12"` · `M1 6h22`), 글자와 사이 6 (:202 `gap:6px`), 항목 사이 · 제목과 사이 16 (:199 `gap:16px`), 정상 아닌 몰 선 #DCD6CD (`SAGE_COLOR_LEGEND_LINE_INACTIVE`, :729)
+  - 빈 차트: 줄 사이 8 (:237 `gap:8px`), 진행 막대 위 4 (:241 `margin-top:4px`), 제목 14 SemiBold #6E655B · 본문 12 #7A7064 (:238 · :239), 막대 바탕 #EDE8E0 · 채움 #9A6B3F (:241)
+  - 툴팁: 여백 12 (`SAGE_CHART_TOOLTIP_PADDING` = `SAGE_CARD_ROW_GAP`, :246), 구분선 위아래 8 (:251), 칸 사이 8 (:247 · :253 `gap:8px`), 테두리 #C9BFB1 (`SAGE_COLOR_CHART_TOOLTIP_BORDER`, :246), 위로 올림 8 (`SAGE_CHART_TOOLTIP_LIFT`, :746 `plotY0 - 8`), 차트 안쪽 4 (`SAGE_CHART_TOOLTIP_EDGE_INSET`, :742 · :743)

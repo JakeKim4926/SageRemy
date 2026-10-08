@@ -1,5 +1,7 @@
 #include "core/dashboard/SageSalesSummary.h"
 
+#include "SageDefine.h"
+
 #include <algorithm>
 
 namespace {
@@ -60,6 +62,15 @@ double SageSalesSummary::calculateMetric(SageSalesMetric metric, const QList<Sag
     return conversionRatio * SAGE_PERCENT_SCALE;
 }
 
+QList<double> SageSalesSummary::calculateSeries(SageSalesMetric metric, const QList<SageSalesBinDto>& bins)
+{
+    QList<double> series;
+    for (const SageSalesBinDto& bin : bins) {
+        series.append(calculateMetric(metric, {bin}));
+    }
+    return series;
+}
+
 double SageSalesSummary::calculateChange(SageSalesMetric metric, double currentValue, double previousValue)
 {
     if (metric == SageSalesMetric::ConversionRate) {
@@ -107,6 +118,11 @@ double SageSalesSummary::totalChange() const
     return calculateChange(m_metric, m_total, m_previousTotal);
 }
 
+const QList<double>& SageSalesSummary::totalSeries() const
+{
+    return m_totalSeries;
+}
+
 const QList<SageSalesSummaryEntry>& SageSalesSummary::rankedEntries() const
 {
     return m_rankedEntries;
@@ -127,6 +143,7 @@ void SageSalesSummary::addEntries(const QList<SageMallSalesDto>& includedSales)
     }
     m_total = calculateMetric(m_metric, currentBins);
     m_previousTotal = calculateMetric(m_metric, previousBins);
+    addTotalSeries(includedSales);
 
     for (const SageMallSalesDto& sales : includedSales) {
         SageSalesSummaryEntry entry;
@@ -134,6 +151,7 @@ void SageSalesSummary::addEntries(const QList<SageMallSalesDto>& includedSales)
         entry.m_value = calculateMetric(m_metric, sales.m_currentBins);
         entry.m_previousValue = calculateMetric(m_metric, sales.m_previousBins);
         entry.m_change = calculateChange(m_metric, entry.m_value, entry.m_previousValue);
+        entry.m_series = calculateSeries(m_metric, sales.m_currentBins);
         if (m_total != SAGE_SALES_EMPTY_VALUE) {
             const double shareRatio = entry.m_value / m_total;
             entry.m_sharePercent = shareRatio * SAGE_PERCENT_SCALE;
@@ -142,6 +160,23 @@ void SageSalesSummary::addEntries(const QList<SageMallSalesDto>& includedSales)
                                           ? entry.m_value - m_total
                                           : calculateChange(m_metric, entry.m_value, m_total);
         m_rankedEntries.append(entry);
+    }
+}
+
+void SageSalesSummary::addTotalSeries(const QList<SageMallSalesDto>& includedSales)
+{
+    qsizetype binCount = SAGE_SALES_BIN_COUNT_NONE;
+    for (const SageMallSalesDto& sales : includedSales) {
+        binCount = std::max(binCount, sales.m_currentBins.size());
+    }
+    for (qsizetype binIndex = SAGE_FIRST_INDEX; binIndex < binCount; ++binIndex) {
+        QList<SageSalesBinDto> binsAtIndex;
+        for (const SageMallSalesDto& sales : includedSales) {
+            if (binIndex < sales.m_currentBins.size()) {
+                binsAtIndex.append(sales.m_currentBins.at(binIndex));
+            }
+        }
+        m_totalSeries.append(calculateMetric(m_metric, binsAtIndex));
     }
 }
 

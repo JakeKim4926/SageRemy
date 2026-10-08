@@ -40,6 +40,28 @@ target_link_libraries(SageMallCompareCardTest PRIVATE sage_ui Qt::Test)
 add_test(NAME SageMallCompareCardTest COMMAND SageMallCompareCardTest)
 set_tests_properties(SageMallCompareCardTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
+qt_add_executable(SageSalesTrendChartTest SageSalesTrendChartTest.cpp ../SageTestDashboardSales.h)
+qt_add_resources(SageSalesTrendChartTest "sage_test_fonts"
+    PREFIX "/fonts"
+    BASE ${SAGE_FONT_RESOURCE_DIR}
+    FILES ${SAGE_FONT_RESOURCES}
+)
+target_include_directories(SageSalesTrendChartTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
+target_link_libraries(SageSalesTrendChartTest PRIVATE sage_ui Qt::Test)
+add_test(NAME SageSalesTrendChartTest COMMAND SageSalesTrendChartTest)
+set_tests_properties(SageSalesTrendChartTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+qt_add_executable(SageSalesTrendCardTest SageSalesTrendCardTest.cpp ../SageTestDashboardSales.h)
+qt_add_resources(SageSalesTrendCardTest "sage_test_fonts"
+    PREFIX "/fonts"
+    BASE ${SAGE_FONT_RESOURCE_DIR}
+    FILES ${SAGE_FONT_RESOURCES}
+)
+target_include_directories(SageSalesTrendCardTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
+target_link_libraries(SageSalesTrendCardTest PRIVATE sage_ui Qt::Test)
+add_test(NAME SageSalesTrendCardTest COMMAND SageSalesTrendCardTest)
+set_tests_properties(SageSalesTrendCardTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
 qt_add_executable(SageTableViewTest SageTableViewTest.cpp)
 target_link_libraries(SageTableViewTest PRIVATE sage_ui Qt::Test)
 add_test(NAME SageTableViewTest COMMAND SageTableViewTest)
