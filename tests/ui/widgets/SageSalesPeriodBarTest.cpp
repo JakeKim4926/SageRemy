@@ -64,10 +64,14 @@ private slots:
     void confirmEmitsCustomPeriod();
     void otherPillEmitsImmediately();
     void hourPopupListsHoursAndBlocksFuture();
-    void hourPopupListsEachTimeOnce_data();
-    void hourPopupListsEachTimeOnce();
+    void hourPopupEndListFollowsDesign_data();
+    void hourPopupEndListFollowsDesign();
+    void hourPopupBlocksEndAtOrBeforeStart();
+    void hourPopupStartAfterEndMovesEnd();
     void hourPopupWidensToFitEndComboText();
     void hourPopupConfirmEmitsToday();
+    void hourPopupConfirmKeepsCurrentEnd();
+    void todayAtMidnightShowsEmptyRangeCaption();
     void popupOpensBelowFieldLeft();
     void popupAlignsToFieldRightWhenWindowIsNarrow();
     void hourPopupAlignsToFieldRightWithFittedWidth();
@@ -81,6 +85,7 @@ private:
     static int layoutWidth(const QWidget& widget);
     static int labelLayoutWidth(QWidget& parent, const QString& text);
     static QDateTime designNow();
+    static bool isItemEnabled(const QComboBox& combo, int index);
 };
 
 namespace {
@@ -135,6 +140,11 @@ int SageSalesPeriodBarTest::labelLayoutWidth(QWidget& parent, const QString& tex
 QDateTime SageSalesPeriodBarTest::designNow()
 {
     return {QDate(2026, 10, 7), QTime(14, 32)};
+}
+
+bool SageSalesPeriodBarTest::isItemEnabled(const QComboBox& combo, int index)
+{
+    return combo.model()->flags(combo.model()->index(index, 0)).testFlag(Qt::ItemIsEnabled);
 }
 
 QPoint SageSalesPeriodBarTest::pillCenter(SageSalesPeriodBar& bar, SageSalesPeriod period)
@@ -479,15 +489,15 @@ void SageSalesPeriodBarTest::hourPopupListsHoursAndBlocksFuture()
 {
     QWidget host;
     SageHourRangePopup popup(&host);
-    popup.openRange(designNow(), QTime(0, 0), QTime(14, 32));
+    popup.openRange(designNow(), QTime(0, 0), QTime(14, 32), true);
 
     QComboBox& startCombo = popup.startCombo();
     QCOMPARE(startCombo.count(), 24);
     QCOMPARE(startCombo.itemText(0), QStringLiteral("00:00"));
     QCOMPARE(startCombo.itemText(23), QStringLiteral("23:00"));
     QCOMPARE(startCombo.currentText(), QStringLiteral("00:00"));
-    QVERIFY(startCombo.model()->flags(startCombo.model()->index(14, 0)).testFlag(Qt::ItemIsEnabled));
-    QVERIFY(!startCombo.model()->flags(startCombo.model()->index(15, 0)).testFlag(Qt::ItemIsEnabled));
+    QVERIFY(isItemEnabled(startCombo, 14));
+    QVERIFY(!isItemEnabled(startCombo, 15));
 
     QComboBox& endCombo = popup.endCombo();
     QCOMPARE(endCombo.itemText(0), QStringLiteral("01:00"));
@@ -495,60 +505,122 @@ void SageSalesPeriodBarTest::hourPopupListsHoursAndBlocksFuture()
     QCOMPARE(endCombo.itemText(14), QStringLiteral("현재 14:32"));
     QCOMPARE(endCombo.itemText(15), QStringLiteral("15:00"));
     QCOMPARE(endCombo.currentText(), QStringLiteral("현재 14:32"));
-    QVERIFY(endCombo.model()->flags(endCombo.model()->index(14, 0)).testFlag(Qt::ItemIsEnabled));
-    QVERIFY(!endCombo.model()->flags(endCombo.model()->index(15, 0)).testFlag(Qt::ItemIsEnabled));
+    QVERIFY(isItemEnabled(endCombo, 13));
+    QVERIFY(isItemEnabled(endCombo, 14));
+    QVERIFY(!isItemEnabled(endCombo, 15));
     QCOMPARE(endCombo.maxVisibleItems(), 7);
     QVERIFY(findLabelText(popup, QStringLiteral("오늘")) == QStringLiteral("오늘 · 2026.10.07 (수)"));
 }
 
-void SageSalesPeriodBarTest::hourPopupListsEachTimeOnce_data()
+void SageSalesPeriodBarTest::hourPopupEndListFollowsDesign_data()
 {
     QTest::addColumn<QTime>("currentTime");
-    QTest::addColumn<int>("endCount");
+    QTest::addColumn<QStringList>("endTexts");
     QTest::addColumn<int>("currentIndex");
-    QTest::addColumn<QString>("currentText");
+    QTest::addColumn<int>("lastEnabledIndex");
 
-    QTest::newRow("on the hour") << QTime(14, 0) << 23 << 13 << QStringLiteral("현재 14:00");
-    QTest::newRow("midnight") << QTime(0, 0) << 24 << 0 << QStringLiteral("현재 00:00");
-    QTest::newRow("past the hour") << QTime(14, 32) << 24 << 14 << QStringLiteral("현재 14:32");
+    QStringList pastHalf;
+    QStringList onTheHour;
+    QStringList midnight = {QStringLiteral("현재 00:00")};
+    for (int hour = 1; hour <= 23; ++hour) {
+        const QString hourText = QTime(hour, 0).toString(QStringLiteral("HH:mm"));
+        pastHalf.append(hourText);
+        onTheHour.append(hourText);
+        midnight.append(hourText);
+        if (hour == 14) {
+            pastHalf.append(QStringLiteral("현재 14:32"));
+            onTheHour.append(QStringLiteral("현재 14:00"));
+        }
+    }
+    QTest::newRow("past the hour") << QTime(14, 32) << pastHalf << 14 << 14;
+    QTest::newRow("on the hour") << QTime(14, 0) << onTheHour << 14 << 14;
+    QTest::newRow("midnight") << QTime(0, 0) << midnight << 0 << 0;
 }
 
-void SageSalesPeriodBarTest::hourPopupListsEachTimeOnce()
+void SageSalesPeriodBarTest::hourPopupEndListFollowsDesign()
 {
     QFETCH(QTime, currentTime);
-    QFETCH(int, endCount);
+    QFETCH(QStringList, endTexts);
     QFETCH(int, currentIndex);
-    QFETCH(QString, currentText);
+    QFETCH(int, lastEnabledIndex);
 
     QWidget host;
     SageHourRangePopup popup(&host);
-    popup.openRange(QDateTime(QDate(2026, 10, 7), currentTime), QTime(0, 0), currentTime);
+    popup.openRange(QDateTime(QDate(2026, 10, 7), currentTime), QTime(0, 0), currentTime, true);
 
     QComboBox& startCombo = popup.startCombo();
     QCOMPARE(startCombo.count(), 24);
     for (int index = 0; index < startCombo.count(); ++index) {
         QCOMPARE(startCombo.itemText(index), QTime(index, 0).toString(QStringLiteral("HH:mm")));
+        QCOMPARE(isItemEnabled(startCombo, index), index <= currentTime.hour());
     }
 
     QComboBox& endCombo = popup.endCombo();
-    QCOMPARE(endCombo.count(), endCount);
-    QStringList endTexts;
+    QStringList texts;
     for (int index = 0; index < endCombo.count(); ++index) {
-        endTexts.append(endCombo.itemText(index));
+        texts.append(endCombo.itemText(index));
+        QCOMPARE(isItemEnabled(endCombo, index), index <= lastEnabledIndex);
     }
-    QCOMPARE(endTexts.filter(QStringLiteral("현재")), QStringList{currentText});
-    QCOMPARE(endTexts.removeDuplicates(), 0);
-    QCOMPARE(endCombo.itemText(currentIndex), currentText);
-    QCOMPARE(endCombo.currentText(), currentText);
-    QVERIFY(endCombo.model()->flags(endCombo.model()->index(currentIndex, 0)).testFlag(Qt::ItemIsEnabled));
-    QVERIFY(!endCombo.model()->flags(endCombo.model()->index(currentIndex + 1, 0)).testFlag(Qt::ItemIsEnabled));
+    QCOMPARE(texts, endTexts);
+    QCOMPARE(endCombo.currentIndex(), currentIndex);
+}
+
+void SageSalesPeriodBarTest::hourPopupBlocksEndAtOrBeforeStart()
+{
+    QWidget host;
+    SageHourRangePopup popup(&host);
+    popup.openRange(designNow(), QTime(9, 0), QTime(14, 32), true);
+
+    QComboBox& endCombo = popup.endCombo();
+    QCOMPARE(endCombo.count(), 24);
+    QCOMPARE(endCombo.itemText(8), QStringLiteral("09:00"));
+    QVERIFY(!isItemEnabled(endCombo, 0));
+    QVERIFY(!isItemEnabled(endCombo, 8));
+    QVERIFY(isItemEnabled(endCombo, 9));
+    QVERIFY(isItemEnabled(endCombo, 13));
+    QVERIFY(isItemEnabled(endCombo, 14));
+    QVERIFY(!isItemEnabled(endCombo, 15));
+    QCOMPARE(endCombo.currentText(), QStringLiteral("현재 14:32"));
+}
+
+void SageSalesPeriodBarTest::hourPopupStartAfterEndMovesEnd()
+{
+    QWidget host;
+    SageHourRangePopup popup(&host);
+    popup.openRange(designNow(), QTime(0, 0), QTime(11, 0), false);
+    QComboBox& startCombo = popup.startCombo();
+    QComboBox& endCombo = popup.endCombo();
+    QCOMPARE(endCombo.currentText(), QStringLiteral("11:00"));
+
+    startCombo.setCurrentIndex(9);
+    QCOMPARE(endCombo.currentText(), QStringLiteral("11:00"));
+    QVERIFY(!isItemEnabled(endCombo, 8));
+
+    startCombo.setCurrentIndex(12);
+    QCOMPARE(endCombo.currentText(), QStringLiteral("13:00"));
+    QVERIFY(!isItemEnabled(endCombo, 11));
+
+    startCombo.setCurrentIndex(13);
+    QCOMPARE(endCombo.currentText(), QStringLiteral("14:00"));
+
+    startCombo.setCurrentIndex(14);
+    QCOMPARE(endCombo.currentText(), QStringLiteral("현재 14:32"));
+
+    QWidget onTheHourHost;
+    SageHourRangePopup onTheHourPopup(&onTheHourHost);
+    onTheHourPopup.openRange(QDateTime(QDate(2026, 10, 7), QTime(14, 0)), QTime(0, 0), QTime(13, 0), false);
+    onTheHourPopup.startCombo().setCurrentIndex(13);
+    QCOMPARE(onTheHourPopup.endCombo().currentText(), QStringLiteral("14:00"));
+    QCOMPARE(onTheHourPopup.endCombo().currentIndex(), 13);
+    onTheHourPopup.startCombo().setCurrentIndex(14);
+    QCOMPARE(onTheHourPopup.endCombo().currentText(), QStringLiteral("현재 14:00"));
 }
 
 void SageSalesPeriodBarTest::hourPopupWidensToFitEndComboText()
 {
     QWidget host;
     SageHourRangePopup popup(&host);
-    popup.openRange(designNow(), QTime(0, 0), QTime(14, 32));
+    popup.openRange(designNow(), QTime(0, 0), QTime(14, 32), true);
     popup.show();
     QVERIFY(QTest::qWaitForWindowExposed(&popup));
 
@@ -557,12 +629,13 @@ void SageSalesPeriodBarTest::hourPopupWidensToFitEndComboText()
     const QFontMetrics metrics(endCombo.font());
     QVERIFY(endCombo.width() >= metrics.boundingRect(QStringLiteral("현재 14:32")).width() + (1 + 10) * 2 + 9);
     QVERIFY(endCombo.width() >= endCombo.sizeHint().width());
-    QVERIFY(startCombo.width() >= startCombo.sizeHint().width());
-    QVERIFY(popup.width() >= 320);
+    QVERIFY(endCombo.width() >= 100);
+    QCOMPARE(startCombo.width(), endCombo.width());
+    QVERIFY(popup.width() >= 334);
     const int rowWidth = labelLayoutWidth(popup, QStringLiteral("시작")) + layoutWidth(startCombo) +
                          labelLayoutWidth(popup, QStringLiteral("~")) +
                          labelLayoutWidth(popup, QStringLiteral("종료")) + layoutWidth(endCombo) + 8 * 4;
-    QCOMPARE(popup.width(), qMax(320, 1 * 2 + 16 * 2 + rowWidth));
+    QCOMPARE(popup.width(), qMax(334, 1 * 2 + 16 * 2 + rowWidth));
     popup.close();
 }
 
@@ -574,6 +647,9 @@ void SageSalesPeriodBarTest::hourPopupConfirmEmitsToday()
     SageSalesPeriodBar& bar = host.m_bar;
     QTest::mouseClick(&bar.pillBar(), Qt::LeftButton, Qt::NoModifier, pillCenter(bar, SageSalesPeriod::Today));
     QCOMPARE(host.m_changes.size(), 1);
+    QVERIFY(host.m_changes.at(0).m_range.isEndCurrentTime());
+    QCOMPARE(bar.periodField().text(), QStringLiteral("00:00 ~ 현재 14:32"));
+    QCOMPARE(bar.caption(), QStringLiteral("비교: 어제 00:00 ~ 14:32"));
 
     QTest::mouseClick(&bar.periodField(), Qt::LeftButton, Qt::NoModifier, QPoint(10, 16));
     SageHourRangePopup& popup = bar.hourRangePopup();
@@ -588,7 +664,63 @@ void SageSalesPeriodBarTest::hourPopupConfirmEmitsToday()
     QCOMPARE(host.m_changes.at(1).m_period, SageSalesPeriod::Today);
     QCOMPARE(host.m_changes.at(1).m_range.startTime(), QTime(9, 0));
     QCOMPARE(host.m_changes.at(1).m_range.endTime(), QTime(13, 0));
+    QVERIFY(!host.m_changes.at(1).m_range.isEndCurrentTime());
+    QCOMPARE(bar.periodField().text(), QStringLiteral("09:00 ~ 13:00"));
+    QCOMPARE(bar.caption(), QStringLiteral("비교: 어제 09:00 ~ 13:00"));
     QVERIFY(!bar.periodField().isPopupOpen());
+
+    QTest::mouseClick(&bar.periodField(), Qt::LeftButton, Qt::NoModifier, QPoint(10, 16));
+    QCOMPARE(popup.startCombo().currentText(), QStringLiteral("09:00"));
+    QCOMPARE(popup.endCombo().currentText(), QStringLiteral("13:00"));
+    popup.close();
+}
+
+void SageSalesPeriodBarTest::hourPopupConfirmKeepsCurrentEnd()
+{
+    SagePeriodBarHost host(1440);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    SageSalesPeriodBar& bar = host.m_bar;
+    bar.setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(14, 0)));
+    QTest::mouseClick(&bar.pillBar(), Qt::LeftButton, Qt::NoModifier, pillCenter(bar, SageSalesPeriod::Today));
+    QCOMPARE(bar.periodField().text(), QStringLiteral("00:00 ~ 현재 14:00"));
+
+    QTest::mouseClick(&bar.periodField(), Qt::LeftButton, Qt::NoModifier, QPoint(10, 16));
+    SageHourRangePopup& popup = bar.hourRangePopup();
+    QCOMPARE(popup.endCombo().currentText(), QStringLiteral("현재 14:00"));
+    popup.startCombo().setCurrentIndex(9);
+    QTest::keyClick(&popup, Qt::Key_Return);
+
+    QCOMPARE(host.m_changes.size(), 2);
+    QCOMPARE(host.m_changes.at(1).m_range.startTime(), QTime(9, 0));
+    QCOMPARE(host.m_changes.at(1).m_range.endTime(), QTime(14, 0));
+    QVERIFY(host.m_changes.at(1).m_range.isEndCurrentTime());
+    QCOMPARE(bar.periodField().text(), QStringLiteral("09:00 ~ 현재 14:00"));
+
+    QTest::mouseClick(&bar.periodField(), Qt::LeftButton, Qt::NoModifier, QPoint(10, 16));
+    popup.endCombo().setCurrentIndex(13);
+    QCOMPARE(popup.endCombo().currentText(), QStringLiteral("14:00"));
+    QTest::keyClick(&popup, Qt::Key_Return);
+
+    QCOMPARE(host.m_changes.size(), 3);
+    QCOMPARE(host.m_changes.at(2).m_range.endTime(), QTime(14, 0));
+    QVERIFY(!host.m_changes.at(2).m_range.isEndCurrentTime());
+    QCOMPARE(bar.periodField().text(), QStringLiteral("09:00 ~ 14:00"));
+}
+
+void SageSalesPeriodBarTest::todayAtMidnightShowsEmptyRangeCaption()
+{
+    SagePeriodBarHost host(1440);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    SageSalesPeriodBar& bar = host.m_bar;
+    bar.setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(0, 0)));
+    QTest::mouseClick(&bar.pillBar(), Qt::LeftButton, Qt::NoModifier, pillCenter(bar, SageSalesPeriod::Today));
+
+    QCOMPARE(host.m_changes.size(), 1);
+    QVERIFY(host.m_changes.at(0).m_range.isEmpty());
+    QCOMPARE(bar.periodField().text(), QStringLiteral("00:00 ~ 현재 00:00"));
+    QCOMPARE(bar.caption(), QStringLiteral("선택한 범위가 비어 있습니다"));
 }
 
 void SageSalesPeriodBarTest::popupOpensBelowFieldLeft()
@@ -647,7 +779,7 @@ void SageSalesPeriodBarTest::hourPopupAlignsToFieldRightWithFittedWidth()
     QTest::mouseClick(&bar.periodField(), Qt::LeftButton, Qt::NoModifier, QPoint(10, 16));
     SageHourRangePopup& popup = bar.hourRangePopup();
     QVERIFY(popup.isVisible());
-    QVERIFY(popup.width() > 320);
+    QVERIFY(popup.width() >= 334);
     const SagePeriodField& field = bar.periodField();
     QVERIFY(field.mapToGlobal(QPoint(0, 0)).x() + popup.width() > host.mapToGlobal(QPoint(host.width(), 0)).x());
     const QPoint fieldRight = field.mapToGlobal(QPoint(field.width(), 36));

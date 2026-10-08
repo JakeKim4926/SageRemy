@@ -48,8 +48,8 @@ public:
 
     static QString formatPeriodDate(const QDate& date);
     static QString hourLabel(const QTime& time);
-    static QString hourItemLabel(const QTime& time, const QTime& currentTime);
-    static QString periodFieldText(const SageSalesPeriodRange& range, const QTime& currentTime);
+    static QString currentTimeLabel(const QTime& currentTime);
+    static QString periodFieldText(const SageSalesPeriodRange& range);
     static QString customFieldText(const QDate& firstDate, const QDate& lastDate);
     static QString periodCaption(SageSalesPeriod period, const SageSalesPeriodRange& range);
     static QString customRangeHint(const QDate& firstDate, const QDate& lastDate, const QDate& referenceDate);

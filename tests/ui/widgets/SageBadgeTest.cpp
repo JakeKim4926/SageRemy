@@ -58,6 +58,8 @@ void SageBadgeTest::drawsVariantFaceAndBorder_data()
                               << QColor(255, 255, 255) << QColor(220, 214, 205);
     QTest::newRow("not-provided") << static_cast<int>(SageBadge::SageBadgeVariant::NotProvided)
                                   << QStringLiteral("미제공") << QColor(255, 255, 255) << QColor(220, 214, 205);
+    QTest::newRow("empty-range") << static_cast<int>(SageBadge::SageBadgeVariant::EmptyRange)
+                                 << QStringLiteral("범위 없음") << QColor(255, 255, 255) << QColor(220, 214, 205);
 }
 
 void SageBadgeTest::drawsVariantFaceAndBorder()

@@ -20,7 +20,19 @@ SageSalesPeriodRange SageSalesPeriodRange::fromCustomDays(const QDate& firstDate
 }
 
 SageSalesPeriodRange SageSalesPeriodRange::fromToday(const QDate& referenceDate, const QTime& startTime,
-                                                     const QTime& endTime)
+                                                     const QTime& currentTime)
+{
+    return todayRange(referenceDate, startTime, currentTime, true);
+}
+
+SageSalesPeriodRange SageSalesPeriodRange::fromTodayHours(const QDate& referenceDate, const QTime& startTime,
+                                                          const QTime& endTime)
+{
+    return todayRange(referenceDate, startTime, endTime, false);
+}
+
+SageSalesPeriodRange SageSalesPeriodRange::todayRange(const QDate& referenceDate, const QTime& startTime,
+                                                      const QTime& endTime, bool isEndCurrentTime)
 {
     const QDate previousDate = referenceDate.addDays(-SAGE_SALES_ONE_DAY);
 
@@ -32,6 +44,7 @@ SageSalesPeriodRange SageSalesPeriodRange::fromToday(const QDate& referenceDate,
     range.m_previousLastDate = previousDate;
     range.m_startTime = startTime;
     range.m_endTime = endTime;
+    range.m_isEndCurrentTime = isEndCurrentTime;
     return range;
 }
 
@@ -94,6 +107,16 @@ QTime SageSalesPeriodRange::startTime() const
 QTime SageSalesPeriodRange::endTime() const
 {
     return m_endTime;
+}
+
+bool SageSalesPeriodRange::isEndCurrentTime() const
+{
+    return m_isEndCurrentTime;
+}
+
+bool SageSalesPeriodRange::isEmpty() const
+{
+    return m_binUnit == SageSalesBinUnit::Hour && m_startTime >= m_endTime;
 }
 
 int SageSalesPeriodRange::dayCount() const

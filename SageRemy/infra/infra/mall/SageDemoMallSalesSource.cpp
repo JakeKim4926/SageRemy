@@ -134,18 +134,22 @@ QList<SageSalesBinDto> dailyBins(const SageDemoMallSeries& series, const QDate& 
     return bins;
 }
 
-QList<SageSalesBinDto> hourBins(const SageSalesBinDto& day, const QList<double>& hourNoise, const QTime& startTime,
-                                const QTime& endTime)
+QList<SageSalesBinDto> hourBins(const SageSalesBinDto& day, const QList<double>& hourNoise,
+                                const SageSalesPeriodRange& range)
 {
     double weightSum = SAGE_SALES_EMPTY_VALUE;
     for (const double weight : SAGE_DEMO_HOUR_WEIGHTS) {
         weightSum += weight;
     }
-    const int lastHour = endTime.hour();
-    const double partialFraction = std::max(endTime.minute() / SAGE_DEMO_MINUTES_PER_HOUR, SAGE_DEMO_MIN_HOUR_FRACTION);
+    const QTime endTime = range.endTime();
+    const bool isEndCurrentTime = range.isEndCurrentTime();
+    const int lastHour = isEndCurrentTime ? endTime.hour() : endTime.hour() - SAGE_SALES_ONE_HOUR;
+    const double partialFraction =
+        isEndCurrentTime ? std::max(endTime.minute() / SAGE_DEMO_MINUTES_PER_HOUR, SAGE_DEMO_MIN_HOUR_FRACTION)
+                         : SAGE_DEMO_FACTOR_ONE;
 
     QList<SageSalesBinDto> bins;
-    for (int hour = startTime.hour(); hour <= lastHour; ++hour) {
+    for (int hour = range.startTime().hour(); hour <= lastHour; ++hour) {
         const double hourShare = SAGE_DEMO_HOUR_WEIGHTS.at(hour) / weightSum;
         const double fraction = hour == lastHour ? hourShare * partialFraction : hourShare * SAGE_DEMO_FACTOR_ONE;
         SageSalesBinDto bin;
@@ -221,8 +225,8 @@ SageMallSalesDto SageDemoMallSalesSource::demoSales(const SageSalesRequest& requ
     if (range.binUnit() == SageSalesBinUnit::Hour) {
         const SageSalesBinDto& currentDay = dayAt(series, dayIndexOf(m_referenceDate, range.firstDate()));
         const SageSalesBinDto& previousDay = dayAt(series, dayIndexOf(m_referenceDate, range.previousFirstDate()));
-        sales.m_currentBins = hourBins(currentDay, series.m_todayHourNoise, range.startTime(), range.endTime());
-        sales.m_previousBins = hourBins(previousDay, series.m_yesterdayHourNoise, range.startTime(), range.endTime());
+        sales.m_currentBins = hourBins(currentDay, series.m_todayHourNoise, range);
+        sales.m_previousBins = hourBins(previousDay, series.m_yesterdayHourNoise, range);
     } else {
         sales.m_currentBins = dailyBins(series, m_referenceDate, range.firstDate(), range.lastDate());
         sales.m_previousBins = dailyBins(series, m_referenceDate, range.previousFirstDate(), range.previousLastDate());

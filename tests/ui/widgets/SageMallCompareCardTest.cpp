@@ -76,6 +76,7 @@ private slots:
     void refreshingBarsAreDimmed();
     void firstLoadShowsDashAndStatus();
     void noNormalMallShowsStatusForEveryMall();
+    void emptyRangeShowsRangeStatus();
     void drawsHeaderBarsAndTrack();
     void drawsReferenceLine();
     void compactLayoutStartsBelowDesignThreshold();
@@ -241,6 +242,20 @@ void SageMallCompareCardTest::noNormalMallShowsStatusForEveryMall()
 
     for (const SageMallCompareRow& row : card.rows()) {
         QCOMPARE(row.m_status, QStringLiteral("연동 오류 · 네트워크 연결 실패"));
+        QCOMPARE(row.m_markerColor, QColor(180, 171, 160));
+    }
+    QCOMPARE(card.hasReference(), false);
+}
+
+void SageMallCompareCardTest::emptyRangeShowsRangeStatus()
+{
+    SageMallCompareCard card;
+    card.setData(SageSalesSummary(SageSalesMetric::Revenue, {}), allStatuses(SageMallSalesState::EmptyRange));
+
+    for (const SageMallCompareRow& row : card.rows()) {
+        QCOMPARE(row.m_value, QStringLiteral("—"));
+        QCOMPARE(row.m_hasBar, false);
+        QCOMPARE(row.m_status, QStringLiteral("범위 없음 · 00:00 ~ 00:00 · 요청 안 함"));
         QCOMPARE(row.m_markerColor, QColor(180, 171, 160));
     }
     QCOMPARE(card.hasReference(), false);

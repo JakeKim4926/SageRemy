@@ -90,7 +90,8 @@ void SageSalesPeriodBar::onPillBarPillClicked(int index)
     }
     if (period == SageSalesPeriod::Today) {
         const QTime now = currentDateTime().time();
-        applyTodayPeriod(QTime(SAGE_SALES_FIRST_HOUR, SAGE_SALES_HOUR_START_MINUTE), QTime(now.hour(), now.minute()));
+        applyTodayPeriod(QTime(SAGE_SALES_FIRST_HOUR, SAGE_SALES_HOUR_START_MINUTE), QTime(now.hour(), now.minute()),
+                         true);
         return;
     }
     applyRecentPeriod(period);
@@ -126,10 +127,11 @@ void SageSalesPeriodBar::onDateRangePopupCanceled()
     syncField();
 }
 
-void SageSalesPeriodBar::onHourRangePopupRangeAccepted(const QTime& startTime, const QTime& endTime)
+void SageSalesPeriodBar::onHourRangePopupRangeAccepted(const QTime& startTime, const QTime& endTime,
+                                                       bool isEndCurrentTime)
 {
     m_periodField->setPopupOpen(false);
-    applyTodayPeriod(startTime, endTime);
+    applyTodayPeriod(startTime, endTime, isEndCurrentTime);
 }
 
 void SageSalesPeriodBar::onHourRangePopupCanceled()
@@ -203,11 +205,12 @@ void SageSalesPeriodBar::applyRecentPeriod(SageSalesPeriod period)
     applyPeriod(period, SageSalesPeriodRange::fromRecentDays(dayCount, currentDateTime().date()));
 }
 
-void SageSalesPeriodBar::applyTodayPeriod(const QTime& startTime, const QTime& endTime)
+void SageSalesPeriodBar::applyTodayPeriod(const QTime& startTime, const QTime& endTime, bool isEndCurrentTime)
 {
-    const QDateTime now = currentDateTime();
-    m_todayCurrentTime = QTime(now.time().hour(), now.time().minute());
-    applyPeriod(SageSalesPeriod::Today, SageSalesPeriodRange::fromToday(now.date(), startTime, endTime));
+    const QDate today = currentDateTime().date();
+    applyPeriod(SageSalesPeriod::Today, isEndCurrentTime
+                                            ? SageSalesPeriodRange::fromToday(today, startTime, endTime)
+                                            : SageSalesPeriodRange::fromTodayHours(today, startTime, endTime));
 }
 
 void SageSalesPeriodBar::openDateRangePopup()
@@ -222,8 +225,9 @@ void SageSalesPeriodBar::openHourRangePopup()
 {
     const QDateTime now = currentDateTime();
     const QTime currentTime(now.time().hour(), now.time().minute());
-    const QTime endTime = m_range.endTime() == m_todayCurrentTime ? currentTime : m_range.endTime();
-    m_hourRangePopup->openRange(now, m_range.startTime(), endTime);
+    const bool isEndCurrentTime = m_range.isEndCurrentTime();
+    const QTime endTime = isEndCurrentTime ? currentTime : m_range.endTime();
+    m_hourRangePopup->openRange(now, m_range.startTime(), endTime, isEndCurrentTime);
     showPopup(*m_hourRangePopup);
 }
 
@@ -257,7 +261,7 @@ void SageSalesPeriodBar::syncField()
     const bool hasField = m_period == SageSalesPeriod::Today || m_period == SageSalesPeriod::Custom;
     setFieldShown(hasField);
     if (hasField) {
-        m_periodField->setText(SageSalesFormatter::periodFieldText(m_range, m_todayCurrentTime));
+        m_periodField->setText(SageSalesFormatter::periodFieldText(m_range));
     }
 }
 

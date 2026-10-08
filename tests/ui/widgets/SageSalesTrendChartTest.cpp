@@ -162,6 +162,7 @@ private slots:
     void monthRevenueAxisMatchesDesign();
     void conversionAxisKeepsOneDecimal();
     void todayRevenueAxisMatchesDesign();
+    void selectedHoursStartAxisAndTooltipAtStartHour();
     void markersCoverAllPointsUpToSevenBins();
     void endLabelsKeepMinimumGap();
     void endLabelsShiftUpAtPlotBottom();
@@ -171,6 +172,7 @@ private slots:
     void firstLoadShowsProgressWithoutAxes();
     void partialLoadCountsLinkedMalls();
     void noNormalMallShowsEmptyMessage();
+    void emptyRangeShowsRangeMessageWithoutAxes();
     void tooltipListsMallsByValueAndStatesLast();
     void tooltipStaysRightOfGuideAtLeftEdge();
     void tooltipFlipsLeftAtRightEdge();
@@ -250,6 +252,31 @@ void SageSalesTrendChartTest::todayRevenueAxisMatchesDesign()
                                               QStringLiteral("6시"), QStringLiteral("8시"), QStringLiteral("10시"),
                                               QStringLiteral("12시"), QStringLiteral("14시")}));
     QCOMPARE(xTickColumns(chart), QList<int>({64, 157, 249, 342, 435, 528, 620, 713}));
+}
+
+void SageSalesTrendChartTest::selectedHoursStartAxisAndTooltipAtStartHour()
+{
+    QList<SageMallSalesDto> sales = designTodaySales(12, 60);
+    for (SageMallSalesDto& mallSales : sales) {
+        mallSales.m_currentBins = mallSales.m_currentBins.mid(9);
+        mallSales.m_previousBins = mallSales.m_previousBins.mid(9);
+    }
+    SageSalesTrendChart chart;
+    setChartData(chart, SageSalesPeriodRange::fromTodayHours(QDate(2026, 10, 7), QTime(9, 0), QTime(13, 0)),
+                 SageSalesMetric::Revenue, sales, allStatuses(SageMallSalesState::Normal));
+    QVERIFY(showChart(chart, 833, 271));
+
+    QCOMPARE(chart.binCount(), 4);
+    QCOMPARE(xTickLabels(chart), QStringList({QStringLiteral("9시"), QStringLiteral("10시"), QStringLiteral("11시"),
+                                              QStringLiteral("12시")}));
+    hoverBin(chart, 0);
+    const SageSalesChartTooltip* tooltip = chart.findTooltip();
+    QVERIFY(tooltip != nullptr);
+    QCOMPARE(tooltip->title(), QStringLiteral("09:00 ~ 10:00"));
+    QCOMPARE(tooltip->rows().at(0).m_name, QStringLiteral("스마트스토어"));
+    QCOMPARE(tooltip->rows().at(0).m_value, QStringLiteral("984,279 원"));
+    hoverBin(chart, 3);
+    QCOMPARE(tooltip->title(), QStringLiteral("12:00 ~ 13:00"));
 }
 
 void SageSalesTrendChartTest::markersCoverAllPointsUpToSevenBins()
@@ -434,6 +461,25 @@ void SageSalesTrendChartTest::noNormalMallShowsEmptyMessage()
     hoverAt(chart, 300.0);
     QCOMPARE(chart.hoverIndex(), -1);
     QVERIFY(chart.findTooltip() == nullptr);
+}
+
+void SageSalesTrendChartTest::emptyRangeShowsRangeMessageWithoutAxes()
+{
+    SageSalesTrendChart chart;
+    setChartData(chart, todayRange(0, 0), SageSalesMetric::Revenue, {},
+                 statusesOf(SageMallSalesState::EmptyRange, SageMallSalesState::Unlinked,
+                            SageMallSalesState::EmptyRange, SageMallSalesState::EmptyRange));
+    QVERIFY(showChart(chart, 833, 271));
+
+    QCOMPARE(chart.isEmptyState(), true);
+    QCOMPARE(chart.emptyTitle(), QStringLiteral("선택한 범위가 비어 있습니다"));
+    QCOMPARE(chart.emptyBody(), QStringLiteral("00:00 ~ 00:00 — 00:01부터 값이 표시됩니다"));
+    QCOMPARE(chart.hasEmptyProgress(), false);
+    QCOMPARE(chart.yTicks().size(), 0);
+    QCOMPARE(chart.xTicks().size(), 0);
+    const QImage image = chart.grab().toImage();
+    QVERIFY(!regionHasColor(image, chart.rect(), QColor(237, 232, 224)));
+    QVERIFY(!regionHasColor(image, chart.rect(), QColor(220, 214, 205)));
 }
 
 void SageSalesTrendChartTest::tooltipListsMallsByValueAndStatesLast()

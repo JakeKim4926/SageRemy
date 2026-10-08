@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-10-08] fix/t21-today-range-design
+- **목적**: Claude Design 규격 19(PR4 질문 6건의 답, 디자인 2026-10-08e) — 「오늘」 시각 범위 반영
+- **변경 내용**: 시각 팝업 폭 334 · 시각 콤보 100(최소값, 두 콤보 같은 폭), 종료 목록을 디자인 endList대로(정각엔 「hh:00」 · 「현재 hh:00」 둘 다 — 사용자 승인), 시작 이하 막기, 시작 > 종료면 종료 자동 맞춤. core 기간에 정각 종료 · 「현재」 종료 구분과 빈 범위 판정, 데모 시간 칸이 고른 범위를 따름, 차트 X축 · 툴팁이 고른 시작부터. 새 몰 상태 「범위 없음」(배지 · 몰 설명 · 차트 빈 상태 · 캡션). 디자인 4a · 4b · 4c와 화면 대조
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차). 1회차 Minor 2(문서) 수정. Claude Design 질문 3건(0시대 종료 목록 「현재」 위치, 빈 범위 문구 00:00 고정, 콤보 스크롤바 모양)은 T21에 기록, 요청 생략 · 상태 표시줄 문구는 PR5로. CI 없이 로컬 검증(ctest 49/49, DEBT_LOG 검증누락)
+- **결과**: merged (develop, 2026-10-08)
+
 ## [2026-10-08] feature/t21-period-picker
 - **목적**: T21 PR4 — 기간 선택(알약 + 기간 입력칸 + 날짜 팝업 + 「오늘」 시각 팝업). 확정된 기간을 signal로 내기만
 - **변경 내용**: core에 입력칸 글 · 캡션 · 안내 문구 · 시각 표기와 기간 순서 `SAGE_SALES_PERIODS`. ui에 `SageSalesPeriodBar`(직접 지정 자동 열림 · 직전 기간 미리 선택 · 취소 복귀) · `SagePeriodField` · `SageDateRangePopup` · `SageDateRangeCalendar`(두 달, 미래 · 365일 막기) · `SageHourRangePopup`(Qt::Popup, 현재 이후 막기), `SageComboItemDelegate` · `SageComboArrowPainter`, `SageLineEdit` Active 변형. 앱 전체: 콤보 목록(항목 28 · 최대 7 · 13px · 막힌 항목 #B4ABA0), 콤보 입력칸(테두리 · 면 · 왼쪽 글자 · 화살표), 콤보 폭 계산 한 곳, 알약 폭에 테두리 포함, Primary 비활성 흰 글자. 정각 시각 목록 중복 수정. 디자인 HTML(2026-10-08d)과 1i · 3a · 3b · 2b 대조

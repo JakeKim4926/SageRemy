@@ -120,6 +120,17 @@ void SageSalesTrendCardTest::legendMarksMallsWithoutData()
     QCOMPARE(items.at(2).m_lineColor, QColor(220, 214, 205));
     QCOMPARE(items.at(2).m_textColor, QColor(122, 112, 100));
 
+    SageSalesTrendCard emptyRangeCard;
+    emptyRangeCard.setPeriodRange(SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(0, 0), QTime(0, 0)));
+    emptyRangeCard.setData(SageSalesSummary(SageSalesMetric::Revenue, {}),
+                           statusesOf(SageMallSalesState::EmptyRange, SageMallSalesState::Unlinked,
+                                      SageMallSalesState::EmptyRange, SageMallSalesState::EmptyRange));
+    QCOMPARE(legendTexts(emptyRangeCard),
+             QStringList({QStringLiteral("스마트스토어 · 범위 없음"), QStringLiteral("쿠팡 윙 · 미연동"),
+                          QStringLiteral("CAFE24 · 범위 없음"), QStringLiteral("마켓컬리 · 범위 없음")}));
+    QCOMPARE(emptyRangeCard.legendItems().at(0).m_lineColor, QColor(220, 214, 205));
+    QCOMPARE(emptyRangeCard.legendItems().at(0).m_markerColor, QColor(180, 171, 160));
+
     SageSalesTrendCard loadingCard;
     loadingCard.setPeriodRange(monthRange());
     loadingCard.setData(SageSalesSummary(SageSalesMetric::Revenue, {}), allStatuses(SageMallSalesState::Loading));

@@ -16,6 +16,8 @@ private slots:
     void recentMonthComparesWithPreviousThirtyDays();
     void customDaysComparesWithSameLengthBefore();
     void todayComparesWithYesterdaySameHours();
+    void todayHoursEndOnTheHour();
+    void emptyOnlyWhenStartReachesEnd();
     void customLimitIsOneYearMinusOneDay();
     void customLimitIncludesLeapDay();
     void customLimitFromLeapDay();
@@ -67,6 +69,33 @@ void SageSalesPeriodRangeTest::todayComparesWithYesterdaySameHours()
     QCOMPARE(range.previousLastDate(), QDate(2026, 10, 6));
     QCOMPARE(range.startTime(), QTime(0, 0));
     QCOMPARE(range.endTime(), QTime(14, 32));
+    QVERIFY(range.isEndCurrentTime());
+}
+
+void SageSalesPeriodRangeTest::todayHoursEndOnTheHour()
+{
+    const SageSalesPeriodRange range =
+        SageSalesPeriodRange::fromTodayHours(QDate(2026, 10, 7), QTime(9, 0), QTime(13, 0));
+
+    QCOMPARE(range.binUnit(), SageSalesBinUnit::Hour);
+    QCOMPARE(range.firstDate(), QDate(2026, 10, 7));
+    QCOMPARE(range.previousFirstDate(), QDate(2026, 10, 6));
+    QCOMPARE(range.startTime(), QTime(9, 0));
+    QCOMPARE(range.endTime(), QTime(13, 0));
+    QVERIFY(!range.isEndCurrentTime());
+    QVERIFY(!SageSalesPeriodRange::fromRecentDays(7, QDate(2026, 10, 7)).isEndCurrentTime());
+}
+
+void SageSalesPeriodRangeTest::emptyOnlyWhenStartReachesEnd()
+{
+    const QDate referenceDate(2026, 10, 7);
+    QVERIFY(SageSalesPeriodRange::fromToday(referenceDate, QTime(0, 0), QTime(0, 0)).isEmpty());
+    QVERIFY(SageSalesPeriodRange::fromToday(referenceDate, QTime(14, 0), QTime(14, 0)).isEmpty());
+    QVERIFY(!SageSalesPeriodRange::fromToday(referenceDate, QTime(0, 0), QTime(0, 1)).isEmpty());
+    QVERIFY(!SageSalesPeriodRange::fromToday(referenceDate, QTime(14, 0), QTime(14, 32)).isEmpty());
+    QVERIFY(!SageSalesPeriodRange::fromTodayHours(referenceDate, QTime(9, 0), QTime(13, 0)).isEmpty());
+    QVERIFY(!SageSalesPeriodRange::fromRecentDays(7, referenceDate).isEmpty());
+    QVERIFY(!SageSalesPeriodRange::fromCustomDays(QDate(2026, 10, 6), QDate(2026, 10, 6)).isEmpty());
 }
 
 void SageSalesPeriodRangeTest::customLimitIsOneYearMinusOneDay()

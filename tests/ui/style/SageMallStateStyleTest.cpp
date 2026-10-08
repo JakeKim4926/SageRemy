@@ -23,6 +23,7 @@ void SageMallStateStyleTest::mallStateMapsToBadgeVariant()
     QCOMPARE(SageMallStateStyle::badgeVariant(SageMallSalesState::Unlinked), SageBadge::SageBadgeVariant::Unlinked);
     QCOMPARE(SageMallStateStyle::badgeVariant(SageMallSalesState::NotProvided),
              SageBadge::SageBadgeVariant::NotProvided);
+    QCOMPARE(SageMallStateStyle::badgeVariant(SageMallSalesState::EmptyRange), SageBadge::SageBadgeVariant::EmptyRange);
 }
 
 QTEST_MAIN(SageMallStateStyleTest)

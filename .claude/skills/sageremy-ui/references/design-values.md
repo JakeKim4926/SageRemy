@@ -300,3 +300,5 @@ SageSDI 상수에 없어 사용자가 정했거나, SageSDI 코드의 리터럴�
 | `SAGE_STATUS_BAR_HEIGHT` | `24` | 고정 | T16, 사용자 결정 2026-10-02 — 상태 표시줄 높이 |
 | `SAGE_COMBO_FIELD_PAD_X` | `10` | 고정 | T21, 사용자 결정 2026-10-08 — 콤보 입력칸 테두리 안쪽 좌우 여백 (디자인 `DashboardScreenB3.dc.html` 10-08d :117 · :121 `padding:0 10px`), 앱 전체 콤보 |
 | `SAGE_COMBO_ARROW_BOX_WIDTH` · `SAGE_COMBO_ARROW_BOX_HEIGHT` | `9` · `6` | 고정 | T21 — 콤보 · 기간 입력칸 화살표 칸 (디자인 10-08d :66 · :117 `svg width="9" height="6"`) |
+| `SAGE_TIME_POPUP_WIDTH` | `334` | **최소값** (내용이 넓으면 늘어남) | T21 — 「오늘」 시각 팝업. 내용 300(라벨 28 × 2 · 콤보 100 × 2 · 「~」 12 · 간격 8 × 4) + 여백 16 × 2 + 테두리 1 × 2 (Claude Design 규격 19, 디자인 10-08e v3 :59 · 규격표 3 :524 · 마크업 :112 `min-width:334px`, 320에서 변경) |
+| `SAGE_HOUR_COMBO_WIDTH` | `100` | **최소값** (글자 폭) | T21 — 「오늘」 시각 콤보. 「현재 14:32」 + 화살표가 들어가는 폭, 시작 · 종료 두 콤보는 둘 중 넓은 폭으로 같게 (`SageHourRangePopup::syncComboWidths`, 디자인 10-08e 규격표 3 :531 · 마크업 :117 · :121, 92에서 변경) |

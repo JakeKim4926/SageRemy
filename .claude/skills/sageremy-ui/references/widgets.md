@@ -23,7 +23,7 @@
 | `SageFilterComboBox` | 기본 위젯 + SageStyle | `QComboBox` | 필드 색 차이를 변형으로 둘지 T15에서 | T15 |
 | `SageMessageBody` | 기본 위젯 + SageStyle | `QLabel` ×2 (아이콘 · 본문) + `SageStyle::standardIcon` | — | T09 |
 | `SageSelectionBar` | 기본 위젯 + SageStyle | `QCheckBox` + `QLabel` + `QPushButton` 조합 패널 | — | T15 |
-| `SageBadge` | 커스텀 위젯 | `SageBadge` | `SageBadgeVariant { Neutral, Warning }` — 값은 쓰는 주제에서 추가 (T12: `Neutral`) | T12 · T15 |
+| `SageBadge` | 커스텀 위젯 | `SageBadge` | `SageBadgeVariant { Neutral, Loading, Error, Unlinked, NotProvided, EmptyRange }` — 값은 쓰는 주제에서 추가 (T12: `Neutral`, T21: 몰 상태 — `Unlinked` · `NotProvided` · `EmptyRange`(「범위 없음」, 디자인 10-08e :431 `BADGES.empty`)는 면 #FFFFFF · 테두리 #DCD6CD · 글자 #6E655B로 같은 색). 몰 상태 → 변형은 `SageMallStateStyle::badgeVariant` | T12 · T15 · T21 |
 | `SageDialogCaptionBar` | 커스텀 위젯 | `SageDialogCaptionBar` | — | T09 |
 | `SageInlineError` | 커스텀 위젯 | `SageInlineMessage` | `SageInlineMessageVariant { Error }` (경고는 사용처 0) | T10 |
 | `SageStatusCard` | 커스텀 위젯 | `SageStatusCard` (진행 막대는 `QProgressBar`) | `SageStatusCardVariant { Idle, Running, Completed, Failed }` | T14 |

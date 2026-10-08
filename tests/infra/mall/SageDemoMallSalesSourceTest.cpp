@@ -2,6 +2,7 @@
 
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesDto.h"
+#include "core/dashboard/SageSalesBinDto.h"
 #include "core/dashboard/SageSalesFormatter.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesRequest.h"
@@ -83,6 +84,8 @@ private slots:
     void kurlyDoesNotProvideVisitors();
     void todayHasOneBinPerHourUntilNow();
     void todayOnTheHourKeepsCurrentHourLikeDesign();
+    void todaySelectedHoursMatchDesign();
+    void todayEndOnTheHourDiffersFromCurrentTime();
     void historyDaysDoNotChangeRecentDays();
     void historyDaysStayPositiveForTwoYears();
     void responseDelaySkipsUnlinkedMalls();
@@ -545,6 +548,55 @@ void SageDemoMallSalesSourceTest::todayOnTheHourKeepsCurrentHourLikeDesign()
     QCOMPARE(lateStartSales.m_currentBins.first().m_visitors, 708.7235119278397);
     QCOMPARE(lateStartSales.m_currentBins.first().m_orders, 21.406569515463797);
     QCOMPARE(lateStartSales.m_currentBins.first().m_revenue, 984279.3513673883);
+}
+
+void SageDemoMallSalesSourceTest::todaySelectedHoursMatchDesign()
+{
+    const SageMallSettingsRepository settingsRepository(iniPath());
+    const SageDemoMallSalesSource source(settingsRepository, SAGE_TEST_DESIGN_REFERENCE_DATE);
+    const SageSalesPeriodRange range =
+        SageSalesPeriodRange::fromTodayHours(SAGE_TEST_DESIGN_REFERENCE_DATE, QTime(9, 0), QTime(13, 0));
+
+    const SageMallSalesDto sales = source.demoSales(makeRequest(SageMall::Naver, range));
+
+    QCOMPARE(sales.m_currentBins.size(), 4);
+    QCOMPARE(sales.m_previousBins.size(), 4);
+    QCOMPARE(sales.m_currentBins.first().m_visitors, 708.7235119278397);
+    QCOMPARE(sales.m_currentBins.first().m_orders, 21.406569515463797);
+    QCOMPARE(sales.m_currentBins.first().m_revenue, 984279.3513673883);
+    QCOMPARE(sales.m_currentBins.last().m_visitors, 981.3094780539319);
+    QCOMPARE(sales.m_currentBins.last().m_orders, 29.63772017326427);
+    QCOMPARE(sales.m_currentBins.last().m_revenue, 1362749.6907935403);
+    QCOMPARE(sales.m_previousBins.last().m_visitors, 908.5476897795247);
+    QCOMPARE(sales.m_previousBins.last().m_orders, 24.230078353869697);
+    QCOMPARE(sales.m_previousBins.last().m_revenue, 1115218.0237526456);
+
+    const QList<QString> designRevenues = {QStringLiteral("4,805,497"), QStringLiteral("2,731,131"),
+                                           QStringLiteral("563,728"), QStringLiteral("339,581")};
+    for (int mallIndex = 0; mallIndex < SAGE_MALLS.size(); ++mallIndex) {
+        const SageMallSalesDto mallSales = source.demoSales(makeRequest(SAGE_MALLS.at(mallIndex), range));
+        double revenue = 0.0;
+        for (const SageSalesBinDto& bin : mallSales.m_currentBins) {
+            revenue += bin.m_revenue;
+        }
+        QCOMPARE(SageSalesFormatter::formatNumber(SageSalesMetric::Revenue, revenue), designRevenues.at(mallIndex));
+    }
+}
+
+void SageDemoMallSalesSourceTest::todayEndOnTheHourDiffersFromCurrentTime()
+{
+    const SageMallSettingsRepository settingsRepository(iniPath());
+    const SageDemoMallSalesSource source(settingsRepository, SAGE_TEST_DESIGN_REFERENCE_DATE);
+
+    const SageMallSalesDto hourSales = source.demoSales(
+        makeRequest(SageMall::Naver,
+                    SageSalesPeriodRange::fromTodayHours(SAGE_TEST_DESIGN_REFERENCE_DATE, QTime(0, 0), QTime(14, 0))));
+    const SageMallSalesDto currentSales = source.demoSales(makeRequest(
+        SageMall::Naver, SageSalesPeriodRange::fromToday(SAGE_TEST_DESIGN_REFERENCE_DATE, QTime(0, 0), QTime(14, 0))));
+
+    QCOMPARE(hourSales.m_currentBins.size(), 14);
+    QCOMPARE(currentSales.m_currentBins.size(), 15);
+    QCOMPARE(hourSales.m_currentBins.last().m_revenue, currentSales.m_currentBins.at(13).m_revenue);
 }
 
 void SageDemoMallSalesSourceTest::historyDaysDoNotChangeRecentDays()

@@ -10,7 +10,9 @@ class SageSalesPeriodRange
 public:
     static SageSalesPeriodRange fromRecentDays(int dayCount, const QDate& referenceDate);
     static SageSalesPeriodRange fromCustomDays(const QDate& firstDate, const QDate& lastDate);
-    static SageSalesPeriodRange fromToday(const QDate& referenceDate, const QTime& startTime, const QTime& endTime);
+    static SageSalesPeriodRange fromToday(const QDate& referenceDate, const QTime& startTime, const QTime& currentTime);
+    static SageSalesPeriodRange fromTodayHours(const QDate& referenceDate, const QTime& startTime,
+                                               const QTime& endTime);
 
     static QDate customLastDateLimit(const QDate& firstDate);
     static QDate customFirstDateLimit(const QDate& firstDate);
@@ -23,7 +25,13 @@ public:
     QDate previousLastDate() const;
     QTime startTime() const;
     QTime endTime() const;
+    bool isEndCurrentTime() const;
+    bool isEmpty() const;
     int dayCount() const;
+
+private:
+    static SageSalesPeriodRange todayRange(const QDate& referenceDate, const QTime& startTime, const QTime& endTime,
+                                           bool isEndCurrentTime);
 
 private:
     SageSalesBinUnit m_binUnit = SageSalesBinUnit::Day;
@@ -33,4 +41,5 @@ private:
     QDate m_previousLastDate{};
     QTime m_startTime{};
     QTime m_endTime{};
+    bool m_isEndCurrentTime = false;
 };

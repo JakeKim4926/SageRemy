@@ -40,15 +40,18 @@ private slots:
     void mallStateCauseMatchesDesign();
     void dayBinLabelsMatchDesign();
     void hourBinLabelsMatchDesign();
+    void selectedHourBinLabelsStartAtStartHour();
     void periodFieldTextMatchesDesign();
     void periodFieldTextMarksOnlyEndAsCurrent();
+    void periodFieldTextWritesSelectedHours();
     void customFieldTextLeavesEndOpenWithoutLastDate();
     void periodCaptionMatchesDesign();
     void periodCaptionKeepsOnTheHourRange();
+    void periodCaptionWritesSelectedHours();
     void customRangeHintWithStartOnlyShowsLimit();
     void customRangeHintWithBothDatesShowsDayCount();
     void hourLabelWritesTimeOnly();
-    void hourItemLabelMarksCurrentTime();
+    void currentTimeLabelMarksCurrentTime();
     void calendarTitlesMatchDesign();
 };
 
@@ -314,6 +317,7 @@ void SageSalesFormatterTest::mallStateLabelMatchesDesignBadges()
     QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::Error), QStringLiteral("연동 오류"));
     QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::Unlinked), QStringLiteral("미연동"));
     QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::NotProvided), QStringLiteral("미제공"));
+    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::EmptyRange), QStringLiteral("범위 없음"));
 }
 
 void SageSalesFormatterTest::previousPeriodLabelFollowsBinUnit()
@@ -355,6 +359,8 @@ void SageSalesFormatterTest::mallStateCauseMatchesDesign()
     QCOMPARE(SageSalesFormatter::mallStateCause(status), QStringLiteral("설정 파일에 연동 정보 없음"));
     status.m_state = SageMallSalesState::NotProvided;
     QCOMPARE(SageSalesFormatter::mallStateCause(status), QStringLiteral("API에 해당 지표 없음"));
+    status.m_state = SageMallSalesState::EmptyRange;
+    QCOMPARE(SageSalesFormatter::mallStateCause(status), QStringLiteral("00:00 ~ 00:00 · 요청 안 함"));
     status.m_state = SageMallSalesState::Loading;
     QCOMPARE(SageSalesFormatter::mallStateCause(status), QStringLiteral("요청 중"));
     status.m_state = SageMallSalesState::Normal;
@@ -387,31 +393,57 @@ void SageSalesFormatterTest::hourBinLabelsMatchDesign()
     QCOMPARE(SageSalesFormatter::binTitle(firstHour, 0), QStringLiteral("00:00 ~ 00:12"));
 }
 
+void SageSalesFormatterTest::selectedHourBinLabelsStartAtStartHour()
+{
+    const SageSalesPeriodRange hours =
+        SageSalesPeriodRange::fromTodayHours(QDate(2026, 10, 7), QTime(9, 0), QTime(13, 0));
+    QCOMPARE(SageSalesFormatter::binAxisLabel(hours, 0), QStringLiteral("9시"));
+    QCOMPARE(SageSalesFormatter::binAxisLabel(hours, 3), QStringLiteral("12시"));
+    QCOMPARE(SageSalesFormatter::binTitle(hours, 0), QStringLiteral("09:00 ~ 10:00"));
+    QCOMPARE(SageSalesFormatter::binTitle(hours, 3), QStringLiteral("12:00 ~ 13:00"));
+
+    const SageSalesPeriodRange untilNow =
+        SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(9, 0), QTime(14, 32));
+    QCOMPARE(SageSalesFormatter::binAxisLabel(untilNow, 5), QStringLiteral("14시"));
+    QCOMPARE(SageSalesFormatter::binTitle(untilNow, 5), QStringLiteral("14:00 ~ 14:32"));
+}
+
 void SageSalesFormatterTest::periodFieldTextMatchesDesign()
 {
-    const QTime now(14, 32);
-    const SageSalesPeriodRange today = SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(0, 0), now);
-    QCOMPARE(SageSalesFormatter::periodFieldText(today, now), QStringLiteral("00:00 ~ 현재 14:32"));
+    const SageSalesPeriodRange today = SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(0, 0), QTime(14, 32));
+    QCOMPARE(SageSalesFormatter::periodFieldText(today), QStringLiteral("00:00 ~ 현재 14:32"));
 
     const SageSalesPeriodRange custom = SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 23), QDate(2026, 10, 6));
-    QCOMPARE(SageSalesFormatter::periodFieldText(custom, now), QStringLiteral("2026.09.23 ~ 2026.10.06"));
+    QCOMPARE(SageSalesFormatter::periodFieldText(custom), QStringLiteral("2026.09.23 ~ 2026.10.06"));
 }
 
 void SageSalesFormatterTest::periodFieldTextMarksOnlyEndAsCurrent()
 {
     const QDate referenceDate(2026, 10, 7);
     const QTime onTheHour(14, 0);
-    QCOMPARE(SageSalesFormatter::periodFieldText(SageSalesPeriodRange::fromToday(referenceDate, QTime(0, 0), onTheHour),
-                                                 onTheHour),
-             QStringLiteral("00:00 ~ 현재 14:00"));
-    QCOMPARE(SageSalesFormatter::periodFieldText(SageSalesPeriodRange::fromToday(referenceDate, onTheHour, onTheHour),
-                                                 onTheHour),
+    QCOMPARE(
+        SageSalesFormatter::periodFieldText(SageSalesPeriodRange::fromToday(referenceDate, QTime(0, 0), onTheHour)),
+        QStringLiteral("00:00 ~ 현재 14:00"));
+    QCOMPARE(SageSalesFormatter::periodFieldText(SageSalesPeriodRange::fromToday(referenceDate, onTheHour, onTheHour)),
              QStringLiteral("14:00 ~ 현재 14:00"));
+    QCOMPARE(SageSalesFormatter::periodFieldText(
+                 SageSalesPeriodRange::fromTodayHours(referenceDate, QTime(0, 0), onTheHour)),
+             QStringLiteral("00:00 ~ 14:00"));
 
     const QTime midnight(0, 0);
-    QCOMPARE(SageSalesFormatter::periodFieldText(SageSalesPeriodRange::fromToday(referenceDate, midnight, midnight),
-                                                 midnight),
+    QCOMPARE(SageSalesFormatter::periodFieldText(SageSalesPeriodRange::fromToday(referenceDate, midnight, midnight)),
              QStringLiteral("00:00 ~ 현재 00:00"));
+}
+
+void SageSalesFormatterTest::periodFieldTextWritesSelectedHours()
+{
+    const QDate referenceDate(2026, 10, 7);
+    QCOMPARE(SageSalesFormatter::periodFieldText(
+                 SageSalesPeriodRange::fromTodayHours(referenceDate, QTime(9, 0), QTime(13, 0))),
+             QStringLiteral("09:00 ~ 13:00"));
+    QCOMPARE(
+        SageSalesFormatter::periodFieldText(SageSalesPeriodRange::fromToday(referenceDate, QTime(9, 0), QTime(14, 32))),
+        QStringLiteral("09:00 ~ 현재 14:32"));
 }
 
 void SageSalesFormatterTest::customFieldTextLeavesEndOpenWithoutLastDate()
@@ -446,10 +478,21 @@ void SageSalesFormatterTest::periodCaptionKeepsOnTheHourRange()
              QStringLiteral("비교: 어제 00:00 ~ 14:00"));
     QCOMPARE(SageSalesFormatter::periodCaption(
                  SageSalesPeriod::Today, SageSalesPeriodRange::fromToday(referenceDate, QTime(14, 0), QTime(14, 0))),
-             QStringLiteral("비교: 어제 14:00 ~ 14:00"));
+             QStringLiteral("선택한 범위가 비어 있습니다"));
     QCOMPARE(SageSalesFormatter::periodCaption(
                  SageSalesPeriod::Today, SageSalesPeriodRange::fromToday(referenceDate, QTime(0, 0), QTime(0, 0))),
-             QStringLiteral("비교: 어제 00:00 ~ 00:00"));
+             QStringLiteral("선택한 범위가 비어 있습니다"));
+}
+
+void SageSalesFormatterTest::periodCaptionWritesSelectedHours()
+{
+    const QDate referenceDate(2026, 10, 7);
+    QCOMPARE(SageSalesFormatter::periodCaption(SageSalesPeriod::Today, SageSalesPeriodRange::fromTodayHours(
+                                                                           referenceDate, QTime(9, 0), QTime(13, 0))),
+             QStringLiteral("비교: 어제 09:00 ~ 13:00"));
+    QCOMPARE(SageSalesFormatter::periodCaption(
+                 SageSalesPeriod::Today, SageSalesPeriodRange::fromToday(referenceDate, QTime(9, 0), QTime(14, 32))),
+             QStringLiteral("비교: 어제 09:00 ~ 14:32"));
 }
 
 void SageSalesFormatterTest::customRangeHintWithStartOnlyShowsLimit()
@@ -472,10 +515,10 @@ void SageSalesFormatterTest::hourLabelWritesTimeOnly()
     QCOMPARE(SageSalesFormatter::hourLabel(QTime(14, 0)), QStringLiteral("14:00"));
 }
 
-void SageSalesFormatterTest::hourItemLabelMarksCurrentTime()
+void SageSalesFormatterTest::currentTimeLabelMarksCurrentTime()
 {
-    QCOMPARE(SageSalesFormatter::hourItemLabel(QTime(14, 0), QTime(14, 32)), QStringLiteral("14:00"));
-    QCOMPARE(SageSalesFormatter::hourItemLabel(QTime(14, 32), QTime(14, 32)), QStringLiteral("현재 14:32"));
+    QCOMPARE(SageSalesFormatter::currentTimeLabel(QTime(14, 32)), QStringLiteral("현재 14:32"));
+    QCOMPARE(SageSalesFormatter::currentTimeLabel(QTime(0, 0)), QStringLiteral("현재 00:00"));
 }
 
 void SageSalesFormatterTest::calendarTitlesMatchDesign()

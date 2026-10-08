@@ -20,7 +20,8 @@ public:
         Loading,
         Error,
         Unlinked,
-        NotProvided
+        NotProvided,
+        EmptyRange
     };
     Q_ENUM(SageBadgeVariant)
 

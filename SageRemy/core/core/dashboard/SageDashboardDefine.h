@@ -50,7 +50,8 @@ enum class SageMallSalesState
     Refreshing,
     Error,
     Unlinked,
-    NotProvided
+    NotProvided,
+    EmptyRange
 };
 
 enum class SageSalesDeltaDirection
@@ -153,6 +154,7 @@ inline const QString SAGE_UI_MALL_STATE_LOADING = QStringLiteral("불러오는 �
 inline const QString SAGE_UI_MALL_STATE_ERROR = QStringLiteral("연동 오류");
 inline const QString SAGE_UI_MALL_STATE_UNLINKED = QStringLiteral("미연동");
 inline const QString SAGE_UI_MALL_STATE_NOT_PROVIDED = QStringLiteral("미제공");
+inline const QString SAGE_UI_MALL_STATE_EMPTY_RANGE = QStringLiteral("범위 없음");
 
 inline const QString SAGE_UI_METRIC_REVENUE = QStringLiteral("총매출");
 inline const QString SAGE_UI_METRIC_VISITORS = QStringLiteral("방문고객수");
@@ -173,6 +175,7 @@ inline const QString SAGE_UI_PERIOD_RANGE_FORMAT = QStringLiteral("%1 ~ %2");
 inline const QString SAGE_UI_PERIOD_OPEN_RANGE_FORMAT = QStringLiteral("%1 ~");
 inline const QString SAGE_UI_PERIOD_CURRENT_TIME_FORMAT = QStringLiteral("현재 %1");
 inline const QString SAGE_UI_PERIOD_CAPTION_TODAY_FORMAT = QStringLiteral("비교: 어제 %1 ~ %2");
+inline const QString SAGE_UI_PERIOD_EMPTY_RANGE = QStringLiteral("선택한 범위가 비어 있습니다");
 inline const QString SAGE_UI_PERIOD_CAPTION_RECENT_FORMAT = QStringLiteral("%1 ~ %2 (%3일) · 비교: %4 ~ %5");
 inline const QString SAGE_UI_PERIOD_CAPTION_CUSTOM_FORMAT = QStringLiteral("%1일 · 비교: %2 ~ %3");
 inline const QString SAGE_UI_PERIOD_HINT_PICK_END_FORMAT = QStringLiteral("종료일을 고르세요 — 최대 %1일 (%2 ~ %3)");
@@ -216,6 +219,7 @@ inline const QString SAGE_UI_SALES_DIFFERENCE_FORMAT = QStringLiteral("전체 �
 inline const QString SAGE_UI_SALES_CAUSE_LOADING = QStringLiteral("요청 중");
 inline const QString SAGE_UI_SALES_CAUSE_UNLINKED = QStringLiteral("설정 파일에 연동 정보 없음");
 inline const QString SAGE_UI_SALES_CAUSE_NOT_PROVIDED = QStringLiteral("API에 해당 지표 없음");
+inline const QString SAGE_UI_SALES_CAUSE_EMPTY_RANGE = QStringLiteral("00:00 ~ 00:00 · 요청 안 함");
 inline const QString SAGE_UI_SALES_VALUE_UNIT_FORMAT = QStringLiteral("%1 %2");
 inline const QString SAGE_UI_SALES_PAIR_FORMAT = QStringLiteral("%1 · %2");
 inline const QString SAGE_UI_SALES_PERIOD_AVERAGE = QStringLiteral("기간 평균");
@@ -257,4 +261,5 @@ inline const QString SAGE_UI_SALES_CHART_LOADING_TITLE = QStringLiteral("데이�
 inline const QString SAGE_UI_SALES_CHART_PROGRESS_FORMAT = QStringLiteral("%1 / %2곳 완료");
 inline const QString SAGE_UI_SALES_CHART_EMPTY_TITLE = QStringLiteral("표시할 쇼핑몰이 없습니다");
 inline const QString SAGE_UI_SALES_CHART_EMPTY_BODY = QStringLiteral("연동 상태를 확인한 뒤 새로고침하세요");
+inline const QString SAGE_UI_SALES_CHART_EMPTY_RANGE_BODY = QStringLiteral("00:00 ~ 00:00 — 00:01부터 값이 표시됩니다");
 inline const QString SAGE_UI_SALES_TOOLTIP_TOTAL_FORMAT = QStringLiteral("%1 %2");

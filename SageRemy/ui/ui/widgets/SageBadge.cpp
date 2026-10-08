@@ -24,6 +24,7 @@ SageBadgeColors SageBadge::variantColors(SageBadgeVariant variant)
         return {SAGE_COLOR_STATUS_CARD_BG_ERROR, SAGE_COLOR_ERROR, SAGE_COLOR_ERROR};
     case SageBadgeVariant::Unlinked:
     case SageBadgeVariant::NotProvided:
+    case SageBadgeVariant::EmptyRange:
         return {SAGE_COLOR_PANEL, SAGE_COLOR_BORDER, SAGE_COLOR_TEXT_MUTED};
     }
     return {SAGE_COLOR_LIST_HEADER, SAGE_COLOR_LIST_HEADER_BORDER, SAGE_COLOR_PRIMARY};

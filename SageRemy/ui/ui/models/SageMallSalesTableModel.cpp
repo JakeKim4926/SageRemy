@@ -204,6 +204,7 @@ QString SageMallSalesTableModel::messageCause(const SageMallSalesBoardRow& row)
     case SageMallSalesState::Normal:
     case SageMallSalesState::Loading:
     case SageMallSalesState::Refreshing:
+    case SageMallSalesState::EmptyRange:
         break;
     }
     return QString();
@@ -230,6 +231,7 @@ QString SageMallSalesTableModel::messageDetail(const SageMallSalesBoardRow& row)
     case SageMallSalesState::Normal:
     case SageMallSalesState::Loading:
     case SageMallSalesState::Refreshing:
+    case SageMallSalesState::EmptyRange:
         break;
     }
     return QString();

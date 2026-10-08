@@ -213,6 +213,8 @@ QString SageSalesFormatter::mallStateLabel(SageMallSalesState state)
         return SAGE_UI_MALL_STATE_UNLINKED;
     case SageMallSalesState::NotProvided:
         return SAGE_UI_MALL_STATE_NOT_PROVIDED;
+    case SageMallSalesState::EmptyRange:
+        return SAGE_UI_MALL_STATE_EMPTY_RANGE;
     }
     return QString();
 }
@@ -231,6 +233,8 @@ QString SageSalesFormatter::mallStateCause(const SageMallSalesStatusDto& status)
         return SAGE_UI_SALES_CAUSE_UNLINKED;
     case SageMallSalesState::NotProvided:
         return SAGE_UI_SALES_CAUSE_NOT_PROVIDED;
+    case SageMallSalesState::EmptyRange:
+        return SAGE_UI_SALES_CAUSE_EMPTY_RANGE;
     }
     return QString();
 }
@@ -323,20 +327,17 @@ QString SageSalesFormatter::hourLabel(const QTime& time)
     return time.toString(SAGE_UI_SALES_HOUR_TIME_FORMAT);
 }
 
-QString SageSalesFormatter::hourItemLabel(const QTime& time, const QTime& currentTime)
+QString SageSalesFormatter::currentTimeLabel(const QTime& currentTime)
 {
-    const QString timeText = hourLabel(time);
-    if (time == currentTime) {
-        return SAGE_UI_PERIOD_CURRENT_TIME_FORMAT.arg(timeText);
-    }
-    return timeText;
+    return SAGE_UI_PERIOD_CURRENT_TIME_FORMAT.arg(hourLabel(currentTime));
 }
 
-QString SageSalesFormatter::periodFieldText(const SageSalesPeriodRange& range, const QTime& currentTime)
+QString SageSalesFormatter::periodFieldText(const SageSalesPeriodRange& range)
 {
     if (range.binUnit() == SageSalesBinUnit::Hour) {
-        return SAGE_UI_PERIOD_RANGE_FORMAT.arg(hourLabel(range.startTime()),
-                                               hourItemLabel(range.endTime(), currentTime));
+        const QString endText =
+            range.isEndCurrentTime() ? currentTimeLabel(range.endTime()) : hourLabel(range.endTime());
+        return SAGE_UI_PERIOD_RANGE_FORMAT.arg(hourLabel(range.startTime()), endText);
     }
     return customFieldText(range.firstDate(), range.lastDate());
 }
@@ -352,6 +353,9 @@ QString SageSalesFormatter::customFieldText(const QDate& firstDate, const QDate&
 QString SageSalesFormatter::periodCaption(SageSalesPeriod period, const SageSalesPeriodRange& range)
 {
     if (period == SageSalesPeriod::Today) {
+        if (range.isEmpty()) {
+            return SAGE_UI_PERIOD_EMPTY_RANGE;
+        }
         return SAGE_UI_PERIOD_CAPTION_TODAY_FORMAT.arg(range.startTime().toString(SAGE_UI_SALES_HOUR_TIME_FORMAT),
                                                        range.endTime().toString(SAGE_UI_SALES_HOUR_TIME_FORMAT));
     }

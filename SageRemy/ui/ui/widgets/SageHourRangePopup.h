@@ -1,5 +1,7 @@
 #pragma once
 
+#include "SageDefine.h"
+
 #include <QDateTime>
 #include <QString>
 #include <QTime>
@@ -20,12 +22,12 @@ class SageHourRangePopup : public QWidget
 public:
     explicit SageHourRangePopup(QWidget* parent);
 
-    void openRange(const QDateTime& now, const QTime& startTime, const QTime& endTime);
+    void openRange(const QDateTime& now, const QTime& startTime, const QTime& endTime, bool isEndCurrentTime);
     QComboBox& startCombo();
     QComboBox& endCombo();
 
 signals:
-    void rangeAccepted(const QTime& startTime, const QTime& endTime);
+    void rangeAccepted(const QTime& startTime, const QTime& endTime, bool isEndCurrentTime);
     void canceled();
 
 protected:
@@ -34,14 +36,18 @@ protected:
     void hideEvent(QHideEvent* event) override;
 
 private slots:
+    void onStartComboCurrentIndexChanged();
     void onConfirmButtonClicked();
 
 private:
     void createWidgets();
     void createLayout();
     void connectSignals();
-    void fillStartCombo(const QTime& currentTime);
-    void fillEndCombo(const QTime& currentTime);
+    void fillStartCombo();
+    void fillEndCombo(const QTime& startTime);
+    void selectEndItem(const QTime& endTime, bool isEndCurrentTime);
+    bool isEndCurrentTimeSelected() const;
+    void syncComboWidths();
     static void addHourItem(QComboBox& combo, const QString& label, const QTime& time, bool isEnabled);
     static void selectHourItem(QComboBox& combo, const QTime& time);
 
@@ -56,5 +62,7 @@ private:
     SageButton* m_cancelButton = nullptr;
     SageButton* m_confirmButton = nullptr;
     QHBoxLayout* m_footerLayout = nullptr;
+    QTime m_currentTime{};
+    int m_currentEndIndex = SAGE_INDEX_NONE;
     bool m_isAccepted = false;
 };

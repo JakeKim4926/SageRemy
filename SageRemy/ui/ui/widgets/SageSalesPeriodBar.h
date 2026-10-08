@@ -44,7 +44,7 @@ private slots:
     void onDateRangePopupDraftRangeChanged();
     void onDateRangePopupRangeAccepted(const QDate& firstDate, const QDate& lastDate);
     void onDateRangePopupCanceled();
-    void onHourRangePopupRangeAccepted(const QTime& startTime, const QTime& endTime);
+    void onHourRangePopupRangeAccepted(const QTime& startTime, const QTime& endTime, bool isEndCurrentTime);
     void onHourRangePopupCanceled();
 
 private:
@@ -54,7 +54,7 @@ private:
     QDateTime currentDateTime() const;
     void applyPeriod(SageSalesPeriod period, const SageSalesPeriodRange& range);
     void applyRecentPeriod(SageSalesPeriod period);
-    void applyTodayPeriod(const QTime& startTime, const QTime& endTime);
+    void applyTodayPeriod(const QTime& startTime, const QTime& endTime, bool isEndCurrentTime);
     void openDateRangePopup();
     void openHourRangePopup();
     void showPopup(QWidget& popup);
@@ -73,6 +73,5 @@ private:
     QDateTime m_fixedNow{};
     SageSalesPeriod m_period = SageSalesPeriod::RecentMonth;
     SageSalesPeriodRange m_range{};
-    QTime m_todayCurrentTime{};
     QString m_captionText{};
 };

@@ -18,6 +18,7 @@
 #include <QObject>
 #include <QString>
 #include <QTest>
+#include <QTime>
 
 using SageTestDashboardSales::allStatuses;
 using SageTestDashboardSales::designMonthSales;
@@ -36,6 +37,7 @@ private slots:
     void refreshingMallsAreDimmed();
     void firstLoadShowsBadgesOnly();
     void noNormalMallShowsDashAndMessage();
+    void emptyRangeShowsRangeBadges();
     void excludedMallsAreNamedInTotalLabel();
     void drawsTotalSurfaceBorderAndDivider();
     void valueFallsBackTo17pxWhenNarrow();
@@ -188,6 +190,30 @@ void SageSalesKpiStripTest::noNormalMallShowsDashAndMessage()
     QCOMPARE(cells.at(2).m_sub, cause);
     QCOMPARE(cells.at(2).m_badgeState, SageMallSalesState::Error);
     QCOMPARE(strip.findChildren<SageBadge*>().at(1)->text(), QStringLiteral("연동 오류"));
+}
+
+void SageSalesKpiStripTest::emptyRangeShowsRangeBadges()
+{
+    SageSalesKpiStrip strip;
+    strip.setPeriodRange(SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(0, 0), QTime(0, 0)));
+    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, {}),
+                  statusesOf(SageMallSalesState::EmptyRange, SageMallSalesState::Unlinked,
+                             SageMallSalesState::EmptyRange, SageMallSalesState::EmptyRange));
+    const QList<SageSalesKpiCell>& cells = strip.cells();
+
+    QCOMPARE(cells.at(0).m_label, QStringLiteral("합계 · 0곳"));
+    QCOMPARE(cells.at(0).m_value, QStringLiteral("—"));
+    QCOMPARE(cells.at(0).m_sub, QStringLiteral("정상 쇼핑몰 없음"));
+    QCOMPARE(cells.at(1).m_badgeState, SageMallSalesState::EmptyRange);
+    QCOMPARE(cells.at(1).m_markerColor, QColor(180, 171, 160));
+    QCOMPARE(cells.at(1).m_sub, QStringLiteral("00:00 ~ 00:00 · 요청 안 함"));
+    QCOMPARE(cells.at(2).m_badgeState, SageMallSalesState::Unlinked);
+    QCOMPARE(cells.at(2).m_sub, QStringLiteral("설정 파일에 연동 정보 없음"));
+    const QList<SageBadge*> badges = strip.findChildren<SageBadge*>();
+    QCOMPARE(badges.at(0)->text(), QStringLiteral("범위 없음"));
+    QCOMPARE(badges.at(0)->variant(), SageBadge::SageBadgeVariant::EmptyRange);
+    QCOMPARE(badges.at(1)->text(), QStringLiteral("미연동"));
+    QVERIFY(!badges.at(0)->isHidden());
 }
 
 void SageSalesKpiStripTest::excludedMallsAreNamedInTotalLabel()

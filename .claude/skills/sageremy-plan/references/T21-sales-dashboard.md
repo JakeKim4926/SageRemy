@@ -13,8 +13,8 @@
    - Claude Design 프로젝트 `68be620d-08d5-4599-9956-9481d5dc3a70`
    - `SageRemy Dashboard B v3.dc.html` — 화면 3a ~ 3f · 2b ~ 2k · 1a ~ 1k와 규격표 1 ~ 16
    - `DashboardScreenB3.dc.html` — 화면 컴포넌트. 데모 데이터 생성 · 표기 함수 · 상태 판정이 이 파일의 `<script>`에 있다
-   - 기준 사본: 2026-10-08d 사본 `D:\ClaudeWork\SageRemy\design\2026-10-08d\` (저장소 밖, v3 규격 18 「5차 확인 사항 — 모두 앱 쪽으로 맞춤」 추가 — PR3 질문 6건의 답). 2026-10-08c 사본(`D:\ClaudeWork\SageRemy\design\2026-10-08c\`, v3 규격 17에 「행 간격 (그림 수정)」 · 「막대를 숨겼을 때 안내 줄」 두 줄 추가)과의 차이는 `D:\ClaudeWork\SageRemy\design\2026-10-08d\diff-from-2026-10-08c.txt` — 범례 마커 색(`markerColor`), 빈 차트 바닥선(`hasAxes`) · X축 눈금(`withData.length === 0 ? []`), 모든 값 0(`allZero`), 마커 기준 `n <= 7`, 그림 영역 계산(322 · 251), v3 규격 18 · 규격 11 툴팁 높이 141. 2026-10-08c 사본과 2026-10-08b 사본(`D:\ClaudeWork\SageRemy\design\2026-10-08b\`, 4차 확인 답 — v3 규격 17)과의 차이는 `diff-from-2026-10-08b.txt` — 비교 카드 두 배치의 행 간격(space-evenly → 고정 간격 + 세로 가운데, 한 줄 배치 여백 · 간격 4), 한 줄 배치에서 막대를 숨기면 안내 줄도 숨김(`hasRefCompact`), v3 규격 17 · 규격표 3. 2026-10-08b 사본과 2026-10-08 사본(`D:\ClaudeWork\SageRemy\design\2026-10-08\`)과의 차이는 `diff-from-2026-10-08.txt` — 비교 카드 값 · 단위 · 값 칸 · 막대 숨김 · 판정식 · 기준선 안내 줄, 요약 칸 증감 칸, 2i 표 안내, v3 규격 5 · 규격 17 · 규격표 3. 그 이전 2026-10-08 사본과 2026-10-07 사본(`D:\ClaudeWork\SageRemy\design\`)의 차이는 비교 카드 「한 줄 배치」 하나뿐 (`diff-2026-10-07-to-08.txt`)
-   - 줄 번호(:NNN)는 따로 적지 않으면 2026-10-07 사본 `DashboardScreenB3.dc.html` 기준이다 (`sageremy-ui` 문서의 :299 · :341도 같다). 2026-10-08 사본에서는 그 :266 ~ :290이 1줄, :291 ~ :845가 27줄, :846 이후가 28줄 뒤로 밀렸다. 4차(한 줄 배치) 값은 「10-08 :NNN」, 4차 확인 답은 「10-08b :NNN」, 규격 17 추가 답은 「10-08c :NNN」으로 적는다. 10-08c `DashboardScreenB3.dc.html`은 10-08b와 줄 번호가 같고, `SageRemy Dashboard B v3.dc.html`은 :116 · :117 두 줄이 늘어 그 뒤가 2줄 밀렸다. 규격 18 답은 「10-08d :NNN」으로 적는다. 10-08d `DashboardScreenB3.dc.html`은 10-08c의 :214 ~ :702가 2줄, :704 이후가 3줄 뒤로 밀렸고(:213 바닥선 · :703 `bstep`처럼 줄 번호가 1:1로 대응하지 않는 줄이 있다 — 내용이 바뀐 줄 전체는 diff-from-2026-10-08c.txt), `SageRemy Dashboard B v3.dc.html`은 규격 18(:120 ~ :130) 11줄이 늘어 10-08c :120 이후가 11줄 밀렸다
+   - 기준 사본: 2026-10-08e 사본 `D:\ClaudeWork\SageRemy\design\2026-10-08e\` (저장소 밖, v3 새 화면 4a · 4b · 4c와 규격 19 「「오늘」 시각 팝업 — 모두 앱 쪽으로 맞춤」 추가 — PR4 질문 6건의 답, 2b는 4a로 옮김). 2026-10-08d 사본과의 차이는 `D:\ClaudeWork\SageRemy\design\2026-10-08e\diff-from-2026-10-08d.txt` — 시각 팝업 폭 334(최소값) · 라벨 28 · 콤보 100 · 목록 스크롤바(:112 ~ :128), 팝업이 열린 채 알약을 누르면 닫기만(:606 · :618 `selectPeriod`), 「오늘」 시각 범위(:641 ~ :656 `zeroRange` · `tN` · `todayBins` · `xLabels` · `tipTitles` · `rangeText`), 빈 범위 상태(:431 `BADGES.empty` · :666 · :690 `subFor` · :809 `statusText` · :889 · :890 `emptyTitle` · `emptyBody`), 종료 목록(:855 ~ :860 `endList` · `hourItems` · `sbH` · `sbTop`), 입력칸 글(:874 `rangeFieldText`), v3 규격 19(:50 ~ :59) · 규격 9(:262 · :264) · 규격표 3 네 행(:524 · :529 · :531 · :533). 그 이전 2026-10-08d 사본 `D:\ClaudeWork\SageRemy\design\2026-10-08d\` (v3 규격 18 「5차 확인 사항 — 모두 앱 쪽으로 맞춤」 추가 — PR3 질문 6건의 답). 2026-10-08c 사본(`D:\ClaudeWork\SageRemy\design\2026-10-08c\`, v3 규격 17에 「행 간격 (그림 수정)」 · 「막대를 숨겼을 때 안내 줄」 두 줄 추가)과의 차이는 `D:\ClaudeWork\SageRemy\design\2026-10-08d\diff-from-2026-10-08c.txt` — 범례 마커 색(`markerColor`), 빈 차트 바닥선(`hasAxes`) · X축 눈금(`withData.length === 0 ? []`), 모든 값 0(`allZero`), 마커 기준 `n <= 7`, 그림 영역 계산(322 · 251), v3 규격 18 · 규격 11 툴팁 높이 141. 2026-10-08c 사본과 2026-10-08b 사본(`D:\ClaudeWork\SageRemy\design\2026-10-08b\`, 4차 확인 답 — v3 규격 17)과의 차이는 `diff-from-2026-10-08b.txt` — 비교 카드 두 배치의 행 간격(space-evenly → 고정 간격 + 세로 가운데, 한 줄 배치 여백 · 간격 4), 한 줄 배치에서 막대를 숨기면 안내 줄도 숨김(`hasRefCompact`), v3 규격 17 · 규격표 3. 2026-10-08b 사본과 2026-10-08 사본(`D:\ClaudeWork\SageRemy\design\2026-10-08\`)과의 차이는 `diff-from-2026-10-08.txt` — 비교 카드 값 · 단위 · 값 칸 · 막대 숨김 · 판정식 · 기준선 안내 줄, 요약 칸 증감 칸, 2i 표 안내, v3 규격 5 · 규격 17 · 규격표 3. 그 이전 2026-10-08 사본과 2026-10-07 사본(`D:\ClaudeWork\SageRemy\design\`)의 차이는 비교 카드 「한 줄 배치」 하나뿐 (`diff-2026-10-07-to-08.txt`)
+   - 줄 번호(:NNN)는 따로 적지 않으면 2026-10-07 사본 `DashboardScreenB3.dc.html` 기준이다 (`sageremy-ui` 문서의 :299 · :341도 같다). 2026-10-08 사본에서는 그 :266 ~ :290이 1줄, :291 ~ :845가 27줄, :846 이후가 28줄 뒤로 밀렸다. 4차(한 줄 배치) 값은 「10-08 :NNN」, 4차 확인 답은 「10-08b :NNN」, 규격 17 추가 답은 「10-08c :NNN」으로 적는다. 10-08c `DashboardScreenB3.dc.html`은 10-08b와 줄 번호가 같고, `SageRemy Dashboard B v3.dc.html`은 :116 · :117 두 줄이 늘어 그 뒤가 2줄 밀렸다. 규격 18 답은 「10-08d :NNN」으로 적는다. 10-08d `DashboardScreenB3.dc.html`은 10-08c의 :214 ~ :702가 2줄, :704 이후가 3줄 뒤로 밀렸고(:213 바닥선 · :703 `bstep`처럼 줄 번호가 1:1로 대응하지 않는 줄이 있다 — 내용이 바뀐 줄 전체는 diff-from-2026-10-08c.txt), `SageRemy Dashboard B v3.dc.html`은 규격 18(:120 ~ :130) 11줄이 늘어 10-08c :120 이후가 11줄 밀렸다. 규격 19 답은 「10-08e :NNN」으로 적는다 — 10-08e `SageRemy Dashboard B v3.dc.html`은 4차 절(:20 ~ :63)이 맨 앞에 들어가고 2b 화면이 빠졌으며, `DashboardScreenB3.dc.html`은 시각 팝업 마크업 · 스크립트가 늘어 10-08d :112 이후가 줄마다 다르게 밀렸다(바뀐 줄 전체는 diff-from-2026-10-08d.txt)
    - 읽는 방법: `DesignSync` `get_file` (사용자가 `/design-login`을 해 둔 상태여야 한다)
 4. 결정 대기
    - [확정] core · infra 파일 배치, `.ini` 데모 항목 이름, 요약 칸 숫자 넘침 — *결정 기록*의 *PR1 착수 때 확정한 것*으로 옮겼다
@@ -104,35 +104,17 @@ PR3에서 디자인 원문끼리 어긋나 물은 6건(10-08c 기준)의 답이 
 3. 콤보 목록 글자 13px = 목록 역할 `List` (:124 `font-size:13px`). 반영: `SageStyle::drawComboMenuItem` · `SageComboItemDelegate::sizeHint`, 테스트 `listItemTextUsesListFont`
 4. Primary 버튼 비활성 글자 #FFFFFF (:106 면 #DCD6CD · `color:#FFFFFF`). 반영: `SageStyle::pushButtonTextColor`, 테스트 `SageStyleTest::disabledPrimaryButtonDrawsWhiteText`
 
-### Claude Design에 묻는 중 (2026-10-08, PR4)
-사용자 결정(2026-10-08): 묻는다. 답이 오기 전까지 지금 처리를 유지한다. 줄 번호는 10-08d 사본 — 규격 = `SageRemy Dashboard B v3.dc.html`, 스크립트 · 마크업 = `DashboardScreenB3.dc.html`.
-1. 콤보 목록 스크롤 위치 · 스크롤바
-   - 원문: 2b 그림은 목록 7줄(「11:00」 ~ 「16:00」) 중 5번째가 선택된 「현재 14:32」이고 스크롤바가 없다 (스크립트 :843 `hourItems`, 마크업 :122 · :123 폭 92 · `hint-placeholder-count="7"`). 규격 9(v3 :234)는 「항목 28, 최대 7개」만 적는다
-   - 지금 처리: Qt 목록형 기본 — 현재 항목이 보이도록 맨 아래 줄에 맞추고, 24개 중 7개만 보이므로 세로 스크롤바(Fusion 14px)를 그린다. 항목 글자는 스크롤바를 뺀 폭(92 − 2 − 14 = 76)의 가운데 (측정 2026-10-08: viewport 76 × 196, 「03:00」 글자 x 20 ~ 55)
-   - 답이 오면 고칠 곳: 스크롤 위치는 목록을 여는 곳(`SageStyle` 콤보 목록 · `SageComboItemDelegate` 또는 `QComboBox::showPopup` 뒤 `view()->scrollTo`), 스크롤바는 `SageStyle::polishComboBox`(목록 view의 스크롤바 정책) — 앱 전체 콤보
-2. 종료 시각 목록의 끝
-   - 원문: 규격 9 「종료 01:00 ~ 현재」(v3 :234)라고만 적고, 2b 그림은 「현재 14:32」 뒤에 막힌 「15:00」 「16:00」이 이어진다 (스크립트 :843 `i > 4 ? OFF`)
-   - 지금 처리: 「현재」 뒤에 23:00까지 막힌 항목(#B4ABA0)을 둔다
-   - 답이 오면 고칠 곳: `SageHourRangePopup::fillEndCombo`, 테스트 `SageSalesPeriodBarTest`(종료 콤보 항목 수 · 15번째 항목)
-3. 시각 팝업 「시작」 「종료」 라벨 · 「~」 칸 폭
-   - 원문: 마크업 :116 · :119 라벨 `width:24px`, :118 「~」 `width:12px` / 규격표 3 `SAGE_POPUP_LABEL_WIDTH` 28 (v3 :499 — 날짜 팝업 마크업 :96 · :99도 28)
-   - 지금 처리: 라벨 28(`SAGE_POPUP_LABEL_WIDTH`, 최소값) · 「~」 12(`SAGE_TIME_POPUP_RANGE_MARK_WIDTH`)
-   - 답이 오면 고칠 곳: `SageHourRangePopup::createWidgets`의 라벨 최소 폭 — 24로 바뀌면 시각 팝업 전용 상수를 `SageDesignDefine.h`에 둔다
-4. 시작 시각이 종료보다 늦을 때 · 기본값이 아닌 시각을 고른 뒤의 입력칸 글 · 캡션
-   - 원문: 없음 (2b는 기본값 00:00 ~ 현재만 그린다. 규격 9 v3 :234 「기본 00:00 ~ 현재」)
-   - 지금 처리: 막지 않는다(확인을 누르면 그대로 받음). 입력칸 「09:00 ~ 13:00」, 캡션 「비교: 어제 09:00 ~ 13:00」
-   - 답이 오면 고칠 곳: 막기는 `SageHourRangePopup`(콤보 항목 막기 또는 확인 버튼 비활성), 표기는 `SageSalesFormatter::periodFieldText` · `periodCaption`, 테스트 `SageSalesPeriodBarTest` · `tests/core/dashboard/SageSalesFormatterTest`
-   - 덧붙임 — 길이 0 범위 (PR4 리뷰 R1, 2026-10-08): 현재가 정각이면 종료 목록 끝 「현재 hh:00」과 시작 목록 hh:00이 같은 시각이다. 14:00이면 시작 14:00을 고를 때 생기고, 00:00이면 종료 항목이 「현재 00:00」 하나뿐이라 기본값(00:00 ~ 현재 00:00)이 길이 0 범위다. 원문 없음 — 지금 처리(막지 않음)를 유지한다. 답이 오면 고칠 곳은 위와 같고, 00:00 처리는 `SageSalesPeriodBar::onPillBarPillClicked`(「오늘」 기본값)도 본다
-5. 팝업이 열린 채 다른 알약을 누를 때
-   - 원문: 규격 9 「팝업 바깥을 누르거나 Esc = 취소」(v3 :231) / 스크립트 :600 `selectPeriod` — 팝업이 열려 있어도 누른 알약의 기간으로 바로 바뀌고 다시 받는다(:607 · :608 `popup: 'none'` · `refetch`)
-   - 지금 처리: `Qt::Popup` 바깥 클릭 = 취소만 한다(누른 알약은 선택되지 않는다 — 그 클릭은 팝업을 닫는 데 쓰이고 `Qt::WA_NoMouseReplay`로 알약에 다시 전달하지 않는다)
-   - 답이 오면 고칠 곳: `SageDateRangePopup` · `SageHourRangePopup`의 `Qt::WA_NoMouseReplay`, `SageSalesPeriodBar::onPillBarPillClicked` · `onDateRangePopupCanceled` · `onHourRangePopupCanceled`, 테스트 `SageSalesPeriodBarTest`
-6. 시각 팝업 폭 부족 (사용자 결정 2026-10-08: 묻는다, 답이 올 때까지 폭 320을 최소값으로)
-   - 원문: 팝업 `width:320px` · `box-sizing:border-box` (:112) — 테두리 1 · 여백 16을 빼면 안쪽 286. 시각 콤보 `width:92px` (:117 시작 · :121 종료 `{{ nowLabel }}`). 한 줄에 라벨 · 콤보 · 「~」 · 라벨 · 콤보를 놓는데, 글이 92에 들어가지 않을 때의 처리가 없고 그림도 「현재 14:32」가 화살표와 겹친다
-   - 측정 (PR4, Windows offscreen · 등록한 Pretendard 14px, `SageSalesPeriodBarTest` 안 임시 출력): 한 줄에 필요한 폭 = 라벨 28 + 시작 콤보 92 + 「~」 12 + 라벨 28 + 종료 콤보 98 + 간격 8 × 4 = 290 — 안쪽 286보다 4 모자란다. 시작 콤보는 sizeHint 70(「00:00」 글자 39 + 31)이지만 최소 폭 92로 늘어난다. 종료 콤보 sizeHint 98 = 「현재 14:32」 글자 67(`boundingRect`, `horizontalAdvance`는 68) + (테두리 1 + 여백 10) × 2 + 화살표 9. 폭 320 고정이면 종료 콤보가 94로 줄어 글자 칸 63 < 67로 잘린다(계산)
-   - 이전 기록 344 · 378(시작 콤보 101 · 종료 143 · 글자 112)은 틀린 측정이었다 — 측정 프로그램(`scratch/pr4-capture`의 `pr4measure`)에 폰트 리소스가 빠져 `registerApplicationFonts`가 실패(오류 무시)했고 대체 글꼴로 쟀다. 같은 프로그램에서 제목 라벨 sizeHint도 228(실제 112)이었다
-   - 지금 처리: 팝업 폭 320(`SAGE_TIME_POPUP_WIDTH`)을 최소값(`setMinimumWidth`)으로 두고 내용 sizeHint에 맞춰 넓어진다 — 324(= 290 + 16 × 2 + 1 × 2, 디자인 320보다 4 넓다. 1440 창 캡처도 324 × 183). 종료 콤보 글자 칸 = 98 − 31 = 67 = 글자 폭 67로 잘리지 않는다(자르기 유무 두 그림이 같고 잉크 오른쪽 끝이 글자 칸 끝). 위치 계산(입력칸 아래 + 4, 창 오른쪽을 넘으면 입력칸 오른쪽 끝에 맞춤)은 넓어진 폭으로 한다
-   - 답이 오면 고칠 곳: `SageHourRangePopup` 생성자의 `setMinimumWidth(SAGE_TIME_POPUP_WIDTH)`, 콤보 · 라벨 최소 폭(`createWidgets`), `SageDesignDefine.h`의 `SAGE_TIME_POPUP_WIDTH` · 아래 *디자인 새 값* 표의 방식, 테스트 `SageSalesPeriodBarTest::hourPopupWidensToFitEndComboText` · `hourPopupAlignsToFieldRightWithFittedWidth`
+### Claude Design 답 (2026-10-08 규격 19) — 6건 모두 앱 쪽으로 맞춤
+PR4에서 물은 6건(10-08d 기준)의 답이 v3 규격 19 「「오늘」 시각 팝업 — 모두 앱 쪽으로 맞춤」(10-08e `SageRemy Dashboard B v3.dc.html` :50 ~ :59)과 새 화면 4a · 4b · 4c(:28 · :34 · :40)다. 줄 번호는 10-08e 사본 — 규격 = `SageRemy Dashboard B v3.dc.html`, 스크립트 · 마크업 = `DashboardScreenB3.dc.html`. 반영 브랜치 `fix/t21-today-range-design`.
+1. 콤보 목록 스크롤 위치 · 스크롤바 — Qt 기본. 열 때 선택 항목이 보이도록 스크롤해 「현재」가 맨 아래 줄, 스크롤바를 숨기지 않는다. 2b의 「5번째 줄 · 스크롤바 없음」은 근거 없는 그림이었다 (v3 :52, 규격표 3 :533 「넘치면 Qt 기본 스크롤바」, 4a 스크립트 :858 `top7 = … selIdx − 6`). 반영: 앱은 이미 같음 — 바꿀 것 없음. 4a 마크업(:128)은 8px 스크롤바(바탕 #F2EEE7 · 막대 #C9BFB1)를 그리지만 앱은 Qt Fusion 14px 그대로다. 남은 질문(Claude Design에 묻는 중, 사용자 결정 2026-10-08): 스크롤바 모양 — 4a 마크업 :128 8px(#F2EEE7 · #C9BFB1) vs 글 「Qt 기본」(v3 :52 · :533). 지금 처리: Fusion 14px, 답이 오면 SageStyle 스크롤바(CC_ScrollBar) 또는 이 기록을 고친다
+2. 종료 목록 — 01:00 ~ 23:00, 「현재 hh:mm」을 현재 시(hh:00) 바로 뒤에, 그 뒤 항목은 막힘(#B4ABA0), 24:00 없음. 시작 이하 시각도 막힘. 시작 목록은 00:00 ~ 23:00, 현재 시 뒤는 막힘 (v3 :53 · :55, 스크립트 :856 `endList` — `blocked: h > nowH || … || h <= tS`, 「현재」는 막히지 않음). 정각(분 0)에는 「hh:00」과 「현재 hh:00」이 둘 다 들어간다(:856 — 사용자 승인 2026-10-08, PR4 리뷰의 「중복 제거」를 디자인대로 되돌림). 반영: `SageHourRangePopup::fillEndCombo`, 테스트 `SageSalesPeriodBarTest::hourPopupEndListFollowsDesign`(이전 `hourPopupListsEachTimeOnce`)
+   - 남은 질문 — 현재가 0시대(00:00 ~ 00:59)면 :856 반복(h = 1 ~ 23)에 현재 시 00:00이 없어 「현재 00:mm」이 목록에 들어가지 않는다(기본 종료 「현재」를 고를 수 없다). 원문 없음. 지금 처리: 이전 앱처럼 목록 맨 앞에 「현재 00:mm」을 둔다 — 사용자 확인 필요
+3. 라벨 폭 — 28(`SAGE_POPUP_LABEL_WIDTH`), 그림의 24를 고쳤다 (v3 :54, 마크업 :116 · :119). 반영: 앱은 이미 같음 — 바꿀 것 없음
+4. 시작 ≥ 종료 · 입력칸 · 캡션 — 막지 않는다. 시작을 종료 이후로 바꾸면 종료를 「시작 + 1시간」(현재보다 늦으면 「현재」)으로 맞춘다. 입력칸 · 캡션 기본 「00:00 ~ 현재 14:32」 · 「비교: 어제 00:00 ~ 14:32」, 고른 뒤 「09:00 ~ 13:00」 · 「비교: 어제 09:00 ~ 13:00」(4b), 종료가 현재면 「09:00 ~ 현재 14:32」. 차트 X축 · 툴팁 · 값도 고른 시각부터 (v3 :55 · :56, 스크립트 :643 `todayBins` — 종료가 정각이면 `hourBins(…, tE − 1, 1)`로 그 시각 전까지 온전한 시간만, :651 `xLabels` · :652 `tipTitles` · :656 `rangeText` · :874 `rangeFieldText`). 반영: `SageSalesPeriodRange::fromTodayHours` · `isEndCurrentTime`(정각 종료와 「현재」 종료를 구분 — 현재 14:00이면 둘의 칸 수가 14 · 15로 다르다), `SageDemoMallSalesSource` 시간 칸, `SageSalesFormatter::periodFieldText`, `SageHourRangePopup`의 시작 콤보 변경 → 종료 자동 맞춤 · `rangeAccepted`의 「현재」 여부, `SageSalesPeriodBar`
+   - 길이 0 범위(4c) — 「오늘」 · 종료가 현재 · 시작 = 현재 시 · 현재 분 0 (스크립트 :641 `zeroRange`). 요청하지 않고, 연동된 몰은 「범위 없음」 배지(:431 `BADGES.empty` — 면 #FFFFFF · 테두리 #DCD6CD · 글자 #6E655B, :666), 몰 설명 「00:00 ~ 00:00 · 요청 안 함」(:690), 차트는 빈 상태(축 없음) 「선택한 범위가 비어 있습니다」 · 「00:00 ~ 00:00 — 00:01부터 값이 표시됩니다」(:889 · :890), 캡션 「선택한 범위가 비어 있습니다」(:656), 미연동 몰은 그대로 미연동 (v3 :57). 반영: `SageSalesPeriodRange::isEmpty`, `SageMallSalesState::EmptyRange` · `SageBadge::SageBadgeVariant::EmptyRange`, `SageSalesTrendChart::emptyTitle` · `emptyBody`, `SageSalesFormatter::periodCaption`. 요청하지 않기와 상태 표시줄 「오늘 00:00 ~ 00:00 · 범위가 비어 있어 요청하지 않음」(:809)은 PR5
+   - 남은 질문 — :641 `zeroRange`는 현재 hh:00 · 시작 hh:00이면 몇 시든 참이지만(예: 14:00에 시작 14:00), 문구(:690 · :809 · :890)는 「00:00 ~ 00:00」 · 「00:01부터」로 고정이다. 원문 없음. 지금 처리: 디자인 문구 그대로 — 사용자 확인 필요
+5. 팝업이 열린 채 다른 알약 — 팝업만 닫고 취소(바깥 클릭과 같음), 기간은 바뀌지 않는다. 그림의 「바로 바뀜」을 고쳤다. 직접 지정 팝업도 같다 (v3 :58 · 규격 9 :262, 스크립트 :606 · :618 `if (st.popup !== 'none') { … popup: 'none' }; return;`). 반영: 앱은 이미 같음(`Qt::WA_NoMouseReplay`) — 바꿀 것 없음
+6. 팝업 폭 — 팝업 334(최소값) · 콤보 100(최소값). 내용 300(라벨 28 × 2 · 콤보 100 × 2 · 「~」 12 · 간격 8 × 4) + 여백 32 + 테두리 2 = 334. 시작 · 종료 콤보는 같은 폭 (v3 :59, 규격표 3 :524 · :531, 마크업 :112 `min-width:334px` · :117 · :121 `width:100px`). 반영: `SAGE_TIME_POPUP_WIDTH` 320 → 334, `SAGE_HOUR_COMBO_WIDTH` 92 → 100, 두 콤보의 최소 폭을 둘 중 넓은 sizeHint(100 이상)로 맞춤 (`SageHourRangePopup::syncComboWidths`). 테스트 `hourPopupWidensToFitEndComboText` · `hourPopupAlignsToFieldRightWithFittedWidth`. 이전 측정(PR4, Windows offscreen · 등록한 Pretendard 14px): 종료 콤보 sizeHint 98 = 「현재 14:32」 글자 67(`boundingRect`) + (테두리 1 + 여백 10) × 2 + 화살표 9, 시작 콤보 sizeHint 70 — 320 최소값일 때 팝업 324
 
 ## 디자인에서 옮길 것
 
@@ -177,16 +159,16 @@ PR3에서 디자인 원문끼리 어긋나 물은 6건(10-08c 기준)의 답이 
 | `SAGE_PERIOD_FIELD_GAP` | 알약 줄과 기간 입력칸 사이 (= `SAGE_HEADER_GAP` 값) | 12 | 고정 |
 | `SAGE_POPUP_OFFSET` | 입력칸 아래 끝과 팝업 위 끝 사이 | 4 | 고정 |
 | `SAGE_DATE_POPUP_WIDTH` | 「직접 지정」 팝업 (높이는 내용대로) | 560 | 고정 |
-| `SAGE_TIME_POPUP_WIDTH` | 「오늘」 시각 팝업 | 320 | 최소값 (임시 — *Claude Design에 묻는 중* 6, 원문은 고정) |
+| `SAGE_TIME_POPUP_WIDTH` | 「오늘」 시각 팝업 — 내용 300(라벨 28 × 2 · 콤보 100 × 2 · 「~」 12 · 간격 8 × 4) + 여백 32 + 테두리 2. 내용이 넓으면 늘어남 (10-08e 규격 19, 320에서 변경) | 334 | 최소값 |
 | `SAGE_CAL_CELL_WIDTH / HEIGHT` | 달력 날짜 칸 | 36 × 32 | 고정 |
 | `SAGE_CAL_WEEKDAY_HEIGHT` | 달력 요일 줄 | 24 | 고정 |
 | `SAGE_CAL_HEADER_HEIGHT` | 달력 월 제목 줄 (화살표 버튼은 `SAGE_DLG_CAPTION_BTN_SIZE` 28) | 32 | 고정 |
 | `SAGE_CAL_MONTH_GAP` | 두 달 사이 | 24 | 고정 |
-| `SAGE_POPUP_LABEL_WIDTH` | 「시작」 「종료」 라벨 | 28 | 최소값 |
+| `SAGE_POPUP_LABEL_WIDTH` | 「시작」 「종료」 라벨 (직접 지정 · 오늘 팝업 공통) | 28 | 최소값 |
 | `SAGE_DATE_FIELD_WIDTH` | 팝업의 날짜 칸 (읽기 전용 입력칸) | 100 | 최소값 |
-| `SAGE_HOUR_COMBO_WIDTH` | 「오늘」 팝업 시각 콤보 (「현재 14:32」 포함) | 92 | 최소값 |
+| `SAGE_HOUR_COMBO_WIDTH` | 「오늘」 팝업 시각 콤보 — 「현재 14:32」 + 화살표가 들어가는 폭, 시작 · 종료 같은 폭 (10-08e 규격 19, 92에서 변경) | 100 | 최소값 |
 | `SAGE_COMBO_ITEM_HEIGHT` | 콤보 목록 항목 | 28 | 고정 |
-| `SAGE_COMBO_MAX_VISIBLE_ITEMS` | 콤보 목록에 한 번에 보이는 항목 수 | 7 | 최대값 |
+| `SAGE_COMBO_MAX_VISIBLE_ITEMS` | 콤보 목록에 한 번에 보이는 항목 수 — 넘치면 Qt 기본 스크롤바 | 7 | 최대값 |
 | `SAGE_CHART_TOOLTIP_WIDTH` | 차트 툴팁 (여백 12 = `SAGE_CARD_ROW_GAP`) | 220 | 최소값 |
 | `SAGE_CHART_TOOLTIP_TITLE_HEIGHT` | 툴팁 날짜 줄 (구분선 위아래 8) | 18 | 고정 |
 | `SAGE_CHART_TOOLTIP_ROW_HEIGHT` | 툴팁 몰 줄 | 20 | 고정 |
@@ -267,6 +249,7 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - 툴팁(창 안 겹친 위젯): 안내선 · 마커 10 + 흰 테두리, 값 큰 순서 · 정상 아닌 몰 맨 아래 상태 글자 (2e), 왼쪽 뒤집기 (2e · 2f), 카드 밖 넘침 (2g)
   - 테스트: 축 눈금 · 라벨 위치 · 툴팁 뒤집기 (offscreen)
 - [x] PR4 `feature/t21-period-picker` — 기간 선택 — 2026-10-08 develop 반영 (CI 없이 로컬 검증, DEBT_LOG)
+- [x] PR4 후속 `fix/t21-today-range-design` — Claude Design 규격 19(10-08e) 반영: 시각 팝업 334 · 콤보 100, 종료 목록 · 시작 이하 막기 · 자동 맞춤, 「오늘」 고른 시작부터, 빈 범위 「범위 없음」 — 2026-10-08 develop 반영 (CI 없이 로컬 검증, DEBT_LOG)
   - 기간 입력칸(오늘 · 직접 지정에서만, 팝업 열리면 테두리 #9A6B3F) + 오른쪽 캡션 「14일 · 비교: …」 (규격 9 · 14)
   - 날짜 팝업: 두 달 · 365일 막기 · 자동 열림 + 직전 기간 미리 선택 · 취소 복귀 (3a ~ 3c), 안내 문구(dHint) (규격 14), 종료일 전 확인 버튼 비활성, 읽기 전용 날짜 칸, 창 오른쪽을 넘으면 입력칸 오른쪽 끝에 맞춤 (규격 9)
   - 「오늘」 시각 팝업: 현재 이후 막기 · 「현재 14:32」 항목 (2b), 콤보 목록 항목 28 · 최대 7개
@@ -282,6 +265,7 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - 데모 소스 기준일을 정하는 방법(자정 넘김) 결정 — 지금은 생성자에서 한 번 받아, 앱을 켠 채 자정이 지나면 「오늘」 요청이 `SAGE_MALL_ERROR_FUTURE_DATE`로 실패한다. 방법은 PR5 착수 때 사용자와 정한다
   - 컨트롤러가 `SageDemoMallSalesSource::demoSales`를 직접 부르게 되면 기준일 뒤 날짜 검사를 그 안으로 옮긴다 — 지금은 `fetchMallSales`만 막고, `demoSales`에 기준일 뒤 날짜가 들어오면 `QList::at`이 범위를 벗어난다 (PR1 리뷰 S1)
   - 툴팁이 떠 있는 상태에서 배치 변경 시 위치 갱신 확인(조상 이동 감지) — `SageSalesTrendChart::moveEvent`는 차트가 카드 안에서 움직일 때만 불려, 카드 · 패널만 움직이면 툴팁이 이전 위치에 남는다 (PR3 리뷰 S1)
+  - 「오늘」 빈 범위(`SageSalesPeriodRange::isEmpty`)면 요청하지 않고 연동된 몰을 `SageMallSalesState::EmptyRange`로, 상태 표시줄 「오늘 00:00 ~ 00:00 · 범위가 비어 있어 요청하지 않음」 (10-08e 스크립트 :809, 규격 19 v3 :57)
   - 대시보드 패널은 `SageSalesPeriodBar`의 `periodChanged`만 쓰고 내부 위젯 접근자(`pillBar` · `periodField` · `dateRangePopup` · `hourRangePopup` — 테스트용)를 쓰지 않는다 (`coding-design/references/ui-composition.md` 소유 규칙 2, PR4 리뷰 S2)
   - 테스트: 컨트롤러(취소 · 분모/분자), 패널 · 메인 창 테스트 갱신
 - [ ] PR6 `feature/t21-startup-login` — 시작 시 로그인 창 · 취소하면 종료 · 로그아웃하면 다시 로그인 창. main.cpp, `SageMainWindow`, `SageHeaderPanel`(로그인 버튼 제거). `tests/app/SageLoginFlowTest` 수정
@@ -337,6 +321,6 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - 달 배치: 팝업 560은 테두리 포함(border-box)이라 안쪽 526 < 252 × 2 + 24 = 528 — Chrome은 두 달 칸을 251로 줄이고 날짜 격자(36 × 7 = 252)는 1px 넘친다. 앱 `SageDateRangeCalendar`도 달 폭 = (폭 − 24) ÷ 2 = 251, 날짜 칸은 달 왼쪽부터 36씩(오른쪽 달 x = 팝업 왼쪽 + 1 + 16 + 251 + 24 = 292)
   - 달력 동작: 막힘 :799 ~ :805 · :818 (`maxEndK` · `minStartK`), 고르기 :828, 칸 색 :823 ~ :826, 다음 달 :831 `atMax`, 오른쪽 달 = 종료일의 달 :535 `calFor`, 3b 화면 = `draftStart 20231205 · draftEnd 0 · calOffset -22`(오른쪽 달 2024년 12월)
   - 캡션 :646 ~ :648 `rangeText`(오늘 「비교: 어제 00:00 ~ 14:32」, 최근 「09.07 ~ 10.06 (30일) · 비교: 08.08 ~ 09.06」, 직접 지정 「14일 · 비교: …」), 안내 :863 `dHint`
-  - 시각 팝업: 폭 320 (:112), 여백 16 · 줄 사이 12 (:113, `SAGE_TIME_POPUP_ROW_GAP`), 제목 「오늘 · 2026.10.07 (수)」 12 #6E655B (:114), 콤보 92 × 32 (:117 · :121), 「~」 칸 12 (:118, `SAGE_TIME_POPUP_RANGE_MARK_WIDTH`), 목록 콤보 바로 아래 · 폭 92 · 테두리 #C9BFB1 (:122), 항목 28 · 가운데 · 선택 #9A6B3F 면 흰 글자 · 막힘 #B4ABA0 (:124 · :843 `hourItems`), 안내 「현재 시각 이후는 고를 수 없습니다」 (:129)
+  - 시각 팝업: 폭 320 (:112), 여백 16 · 줄 사이 12 (:113, `SAGE_TIME_POPUP_ROW_GAP`), 제목 「오늘 · 2026.10.07 (수)」 12 #6E655B (:114), 콤보 92 × 32 (:117 · :121), 「~」 칸 12 (:118, `SAGE_TIME_POPUP_RANGE_MARK_WIDTH`), 목록 콤보 바로 아래 · 폭 92 · 테두리 #C9BFB1 (:122), 항목 28 · 가운데 · 선택 #9A6B3F 면 흰 글자 · 막힘 #B4ABA0 (:124 · :843 `hourItems`), 안내 「현재 시각 이후는 고를 수 없습니다」 (:129) (10-08e 규격 19로 바뀜: 팝업 334 · 콤보 100 최소값 — *Claude Design 답 (규격 19)* 6)
   - 그림자 끄기: Qt 6.11 문서 `Qt::NoDropShadowWindowHint` 「Disables window drop shadow on supporting platforms.」 — 팝업 창 플래그 `Qt::Popup | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint`
   - 콤보 목록(앱 전체, 사용자 결정 2026-10-08): Qt 6.11 소스 확인 — Fusion `SH_ComboBox_Popup`은 편집 불가 콤보에서 참이고(qfusionstyle.cpp `return !cmb->editable`), 참이면 `QComboBox::showPopup`이 `maxVisibleItems`를 무시하고 현재 항목을 콤보 위에 겹쳐 연다(qcombobox.cpp `if (!usePopup && count >= d->maxVisibleItems)`). 디자인(목록이 콤보 바로 아래 · 7개)을 따르려고 `SageStyle::styleHint`가 거짓을 돌려주고, 그러면 Qt가 메뉴형 delegate 대신 `QComboBoxDelegate`를 쓰므로 `SageStyle::polish`가 `SageComboItemDelegate`(그리기는 `SageStyle` `CE_MenuItem`)를 넣는다. 목록 위 끝은 `SC_ComboBoxListBoxPopup` 높이 + 1로 콤보 아래 끝(32)에 붙인다(Qt는 `bottomLeft()` = 31에 연다)

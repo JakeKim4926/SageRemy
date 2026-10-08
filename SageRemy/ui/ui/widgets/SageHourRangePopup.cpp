@@ -13,11 +13,14 @@
 #include <QKeyEvent>
 #include <QPainter>
 #include <QRect>
+#include <QSignalBlocker>
 #include <QStandardItem>
 #include <QStandardItemModel>
 #include <QVBoxLayout>
 #include <QVariant>
 #include <qdrawutil.h>
+
+#include <algorithm>
 
 SageHourRangePopup::SageHourRangePopup(QWidget* parent)
     : QWidget(parent, Qt::Popup | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint)
@@ -30,15 +33,20 @@ SageHourRangePopup::SageHourRangePopup(QWidget* parent)
     connectSignals();
 }
 
-void SageHourRangePopup::openRange(const QDateTime& now, const QTime& startTime, const QTime& endTime)
+void SageHourRangePopup::openRange(const QDateTime& now, const QTime& startTime, const QTime& endTime,
+                                   bool isEndCurrentTime)
 {
     m_isAccepted = false;
-    const QTime currentTime(now.time().hour(), now.time().minute());
+    m_currentTime = QTime(now.time().hour(), now.time().minute());
     m_titleLabel->setText(SageSalesFormatter::todayPopupTitle(now.date()));
-    fillStartCombo(currentTime);
-    fillEndCombo(currentTime);
-    selectHourItem(*m_startCombo, startTime);
-    selectHourItem(*m_endCombo, endTime);
+    {
+        const QSignalBlocker startComboBlocker(m_startCombo);
+        fillStartCombo();
+        selectHourItem(*m_startCombo, startTime);
+    }
+    fillEndCombo(startTime);
+    selectEndItem(endTime, isEndCurrentTime);
+    syncComboWidths();
     adjustSize();
 }
 
@@ -84,13 +92,29 @@ void SageHourRangePopup::hideEvent(QHideEvent* event)
     }
 }
 
+void SageHourRangePopup::onStartComboCurrentIndexChanged()
+{
+    const QTime startTime = m_startCombo->currentData().toTime();
+    QTime endTime = m_endCombo->currentData().toTime();
+    bool isEndCurrentTime = isEndCurrentTimeSelected();
+    if (endTime <= startTime) {
+        const int nextHour = startTime.hour() + SAGE_SALES_ONE_HOUR;
+        isEndCurrentTime =
+            nextHour > SAGE_SALES_LAST_HOUR || QTime(nextHour, SAGE_SALES_HOUR_START_MINUTE) > m_currentTime;
+        endTime = isEndCurrentTime ? m_currentTime : QTime(nextHour, SAGE_SALES_HOUR_START_MINUTE);
+    }
+    fillEndCombo(startTime);
+    selectEndItem(endTime, isEndCurrentTime);
+}
+
 void SageHourRangePopup::onConfirmButtonClicked()
 {
     m_isAccepted = true;
     const QTime startTime = m_startCombo->currentData().toTime();
     const QTime endTime = m_endCombo->currentData().toTime();
+    const bool isEndCurrentTime = isEndCurrentTimeSelected();
     close();
-    emit rangeAccepted(startTime, endTime);
+    emit rangeAccepted(startTime, endTime, isEndCurrentTime);
 }
 
 void SageHourRangePopup::createWidgets()
@@ -152,30 +176,58 @@ void SageHourRangePopup::connectSignals()
 {
     connect(m_cancelButton, &SageButton::clicked, this, &SageHourRangePopup::close);
     connect(m_confirmButton, &SageButton::clicked, this, &SageHourRangePopup::onConfirmButtonClicked);
+    connect(m_startCombo, &QComboBox::currentIndexChanged, this, &SageHourRangePopup::onStartComboCurrentIndexChanged);
 }
 
-void SageHourRangePopup::fillStartCombo(const QTime& currentTime)
+void SageHourRangePopup::fillStartCombo()
 {
     m_startCombo->clear();
     for (int hour = SAGE_SALES_FIRST_HOUR; hour <= SAGE_SALES_LAST_HOUR; ++hour) {
         const QTime time(hour, SAGE_SALES_HOUR_START_MINUTE);
-        addHourItem(*m_startCombo, SageSalesFormatter::hourLabel(time), time, hour <= currentTime.hour());
+        addHourItem(*m_startCombo, SageSalesFormatter::hourLabel(time), time, hour <= m_currentTime.hour());
     }
 }
 
-void SageHourRangePopup::fillEndCombo(const QTime& currentTime)
+void SageHourRangePopup::fillEndCombo(const QTime& startTime)
 {
+    const QString currentLabel = SageSalesFormatter::currentTimeLabel(m_currentTime);
     m_endCombo->clear();
-    for (int hour = SAGE_SALES_FIRST_HOUR + SAGE_SALES_ONE_HOUR;
-         hour <= SAGE_SALES_LAST_HOUR && QTime(hour, SAGE_SALES_HOUR_START_MINUTE) < currentTime; ++hour) {
-        const QTime time(hour, SAGE_SALES_HOUR_START_MINUTE);
-        addHourItem(*m_endCombo, SageSalesFormatter::hourLabel(time), time, true);
+    m_currentEndIndex = SAGE_INDEX_NONE;
+    if (m_currentTime.hour() == SAGE_SALES_FIRST_HOUR) {
+        addHourItem(*m_endCombo, currentLabel, m_currentTime, true);
+        m_currentEndIndex = m_endCombo->count() - SAGE_LAST_INDEX_OFFSET;
     }
-    addHourItem(*m_endCombo, SageSalesFormatter::hourItemLabel(currentTime, currentTime), currentTime, true);
-    for (int hour = currentTime.hour() + SAGE_SALES_ONE_HOUR; hour <= SAGE_SALES_LAST_HOUR; ++hour) {
+    for (int hour = SAGE_SALES_FIRST_HOUR + SAGE_SALES_ONE_HOUR; hour <= SAGE_SALES_LAST_HOUR; ++hour) {
         const QTime time(hour, SAGE_SALES_HOUR_START_MINUTE);
-        addHourItem(*m_endCombo, SageSalesFormatter::hourLabel(time), time, false);
+        const bool isEnabled = hour <= m_currentTime.hour() && hour > startTime.hour();
+        addHourItem(*m_endCombo, SageSalesFormatter::hourLabel(time), time, isEnabled);
+        if (hour == m_currentTime.hour()) {
+            addHourItem(*m_endCombo, currentLabel, m_currentTime, true);
+            m_currentEndIndex = m_endCombo->count() - SAGE_LAST_INDEX_OFFSET;
+        }
     }
+}
+
+void SageHourRangePopup::selectEndItem(const QTime& endTime, bool isEndCurrentTime)
+{
+    if (isEndCurrentTime) {
+        m_endCombo->setCurrentIndex(m_currentEndIndex);
+        return;
+    }
+    selectHourItem(*m_endCombo, endTime);
+}
+
+bool SageHourRangePopup::isEndCurrentTimeSelected() const
+{
+    return m_endCombo->currentIndex() == m_currentEndIndex;
+}
+
+void SageHourRangePopup::syncComboWidths()
+{
+    const int comboWidth =
+        std::max({SAGE_HOUR_COMBO_WIDTH, m_startCombo->sizeHint().width(), m_endCombo->sizeHint().width()});
+    m_startCombo->setMinimumWidth(comboWidth);
+    m_endCombo->setMinimumWidth(comboWidth);
 }
 
 void SageHourRangePopup::addHourItem(QComboBox& combo, const QString& label, const QTime& time, bool isEnabled)

@@ -176,11 +176,17 @@ bool SageSalesTrendChart::isEmptyState() const
 
 QString SageSalesTrendChart::emptyTitle() const
 {
+    if (m_range.isEmpty()) {
+        return SAGE_UI_PERIOD_EMPTY_RANGE;
+    }
     return hasEmptyProgress() ? SAGE_UI_SALES_CHART_LOADING_TITLE : SAGE_UI_SALES_CHART_EMPTY_TITLE;
 }
 
 QString SageSalesTrendChart::emptyBody() const
 {
+    if (m_range.isEmpty()) {
+        return SAGE_UI_SALES_CHART_EMPTY_RANGE_BODY;
+    }
     if (hasEmptyProgress()) {
         return SAGE_UI_SALES_CHART_PROGRESS_FORMAT.arg(m_doneCount).arg(m_linkedCount);
     }

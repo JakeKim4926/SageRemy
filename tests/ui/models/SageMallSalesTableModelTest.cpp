@@ -93,6 +93,7 @@ private slots:
     void unlinkedRowShowsSettingsPathAndFolderAction();
     void notProvidedRowExplainsMetric();
     void loadingRowShowsDashes();
+    void emptyRangeRowShowsDashesAndBadge();
     void refreshingRowKeepsValuesAndMutesTotal();
     void noNormalMallClearsNoteAndTotal();
     void noteNamesExcludedMalls();
@@ -300,6 +301,19 @@ void SageMallSalesTableModelTest::loadingRowShowsDashes()
                                               QStringLiteral("—"), QStringLiteral("불러오는 중")}));
     QCOMPARE(cellRole(model, 0, SageMallSalesColumn::Value, SageMallSalesRole::IsMessage).toBool(), false);
     QCOMPARE(cellRole(model, 0, SageMallSalesColumn::Value, SageMallSalesRole::HasData).toBool(), false);
+}
+
+void SageMallSalesTableModelTest::emptyRangeRowShowsDashesAndBadge()
+{
+    SageMallSalesTableModel model;
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, {}), allStatuses(SageMallSalesState::EmptyRange));
+
+    QCOMPARE(rowTexts(model, 0),
+             QStringList({QStringLiteral("—"), QStringLiteral("네이버 스마트스토어"), QStringLiteral("—"),
+                          QStringLiteral("—"), QStringLiteral("—"), QStringLiteral("—"), QStringLiteral("범위 없음")}));
+    QCOMPARE(cellRole(model, 0, SageMallSalesColumn::Value, SageMallSalesRole::IsMessage).toBool(), false);
+    QCOMPARE(cellRole(model, 0, SageMallSalesColumn::State, SageMallSalesRole::State).value<SageMallSalesState>(),
+             SageMallSalesState::EmptyRange);
 }
 
 void SageMallSalesTableModelTest::refreshingRowKeepsValuesAndMutesTotal()

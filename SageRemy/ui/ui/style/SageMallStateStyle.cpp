@@ -14,6 +14,8 @@ SageBadge::SageBadgeVariant SageMallStateStyle::badgeVariant(SageMallSalesState 
         return SageBadge::SageBadgeVariant::Unlinked;
     case SageMallSalesState::NotProvided:
         return SageBadge::SageBadgeVariant::NotProvided;
+    case SageMallSalesState::EmptyRange:
+        return SageBadge::SageBadgeVariant::EmptyRange;
     }
     return SageBadge::SageBadgeVariant::Neutral;
 }
