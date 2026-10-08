@@ -41,6 +41,7 @@ public:
     double referenceRatio() const;
     QString referenceText() const;
     bool isCompactLayout() const;
+    bool hasReferenceLegend() const;
     QList<QRect> itemRects() const;
     int compactNameWidth() const;
     int compactValueWidth() const;

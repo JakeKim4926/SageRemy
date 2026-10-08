@@ -13,8 +13,8 @@
    - Claude Design 프로젝트 `68be620d-08d5-4599-9956-9481d5dc3a70`
    - `SageRemy Dashboard B v3.dc.html` — 화면 3a ~ 3f · 2b ~ 2k · 1a ~ 1k와 규격표 1 ~ 16
    - `DashboardScreenB3.dc.html` — 화면 컴포넌트. 데모 데이터 생성 · 표기 함수 · 상태 판정이 이 파일의 `<script>`에 있다
-   - 기준 사본: 2026-10-08b 사본 `D:\ClaudeWork\SageRemy\design\2026-10-08b\` (저장소 밖, 4차 확인 답 — v3 규격 17). 2026-10-08 사본(`D:\ClaudeWork\SageRemy\design\2026-10-08\`)과의 차이는 `diff-from-2026-10-08.txt` — 비교 카드 값 · 단위 · 값 칸 · 막대 숨김 · 판정식 · 기준선 안내 줄, 요약 칸 증감 칸, 2i 표 안내, v3 규격 5 · 규격 17 · 규격표 3. 그 이전 2026-10-08 사본과 2026-10-07 사본(`D:\ClaudeWork\SageRemy\design\`)의 차이는 비교 카드 「한 줄 배치」 하나뿐 (`diff-2026-10-07-to-08.txt`)
-   - 줄 번호(:NNN)는 따로 적지 않으면 2026-10-07 사본 `DashboardScreenB3.dc.html` 기준이다 (`sageremy-ui` 문서의 :299 · :341도 같다). 2026-10-08 사본에서는 그 :266 ~ :290이 1줄, :291 ~ :845가 27줄, :846 이후가 28줄 뒤로 밀렸다. 4차(한 줄 배치) 값은 「10-08 :NNN」, 4차 확인 답은 「10-08b :NNN」으로 적는다
+   - 기준 사본: 2026-10-08c 사본 `D:\ClaudeWork\SageRemy\design\2026-10-08c\` (저장소 밖, v3 규격 17에 「행 간격 (그림 수정)」 · 「막대를 숨겼을 때 안내 줄」 두 줄 추가). 2026-10-08b 사본(`D:\ClaudeWork\SageRemy\design\2026-10-08b\`, 4차 확인 답 — v3 규격 17)과의 차이는 `diff-from-2026-10-08b.txt` — 비교 카드 두 배치의 행 간격(space-evenly → 고정 간격 + 세로 가운데, 한 줄 배치 여백 · 간격 4), 한 줄 배치에서 막대를 숨기면 안내 줄도 숨김(`hasRefCompact`), v3 규격 17 · 규격표 3. 2026-10-08b 사본과 2026-10-08 사본(`D:\ClaudeWork\SageRemy\design\2026-10-08\`)과의 차이는 `diff-from-2026-10-08.txt` — 비교 카드 값 · 단위 · 값 칸 · 막대 숨김 · 판정식 · 기준선 안내 줄, 요약 칸 증감 칸, 2i 표 안내, v3 규격 5 · 규격 17 · 규격표 3. 그 이전 2026-10-08 사본과 2026-10-07 사본(`D:\ClaudeWork\SageRemy\design\`)의 차이는 비교 카드 「한 줄 배치」 하나뿐 (`diff-2026-10-07-to-08.txt`)
+   - 줄 번호(:NNN)는 따로 적지 않으면 2026-10-07 사본 `DashboardScreenB3.dc.html` 기준이다 (`sageremy-ui` 문서의 :299 · :341도 같다). 2026-10-08 사본에서는 그 :266 ~ :290이 1줄, :291 ~ :845가 27줄, :846 이후가 28줄 뒤로 밀렸다. 4차(한 줄 배치) 값은 「10-08 :NNN」, 4차 확인 답은 「10-08b :NNN」, 규격 17 추가 답은 「10-08c :NNN」으로 적는다. 10-08c `DashboardScreenB3.dc.html`은 10-08b와 줄 번호가 같고, `SageRemy Dashboard B v3.dc.html`은 :116 · :117 두 줄이 늘어 그 뒤가 2줄 밀렸다
    - 읽는 방법: `DesignSync` `get_file` (사용자가 `/design-login`을 해 둔 상태여야 한다)
 4. 결정 대기
    - [확정] core · infra 파일 배치, `.ini` 데모 항목 이름, 요약 칸 숫자 넘침 — *결정 기록*의 *PR1 착수 때 확정한 것*으로 옮겼다
@@ -78,14 +78,15 @@ A안 = 쇼핑몰별 2×2 카드(카드마다 자기 축), B안 = 같은 축 차�
 v3 규격 17 「4차 확인 사항」(10-08b `SageRemy Dashboard B v3.dc.html` :108-115)이 2026-10-08에 물은 여섯 항목의 답이다.
 1. 2i 요약 칸 들여쓰기 — 의도가 아니었다. 증감이 없으면 증감 칸을 그리지 않는다(10-08b :164-166 `hasTotalDelta`). 반영: 앱은 이미 들여쓰기 없음 — 바꿀 것 없음
 2. 2i 표 제목 줄 안내 — 규격 13대로 지운다. 「금액은 원 단위 전체 표기」도 지움(10-08b :886 `tableNote`). 반영: 앱은 이미 지움(`SageMallSalesTableModel`) — 바꿀 것 없음
-3. 기준선 안내 줄 — 일반 · 한 줄 배치 모두 높이 16(`SAGE_COMPARE_REF_ROW_HEIGHT`, 10-08b :291 · :321 `height:16px`), 위 행과 간격 8. 반영: 높이 16을 두 배치에 적용(`SAGE_COMPARE_REF_NOTE_HEIGHT`를 이 이름으로 합침, 글꼴 높이로 정하던 `referenceLegendHeight` 삭제). 「위 행과 간격 8」은 판정식에만 반영 — 배치는 아래 *남은 것*
+3. 기준선 안내 줄 — 일반 · 한 줄 배치 모두 높이 16(`SAGE_COMPARE_REF_ROW_HEIGHT`, 10-08b :291 · :321 `height:16px`), 위 행과 간격 8. 반영: 높이 16을 두 배치에 적용(`SAGE_COMPARE_REF_NOTE_HEIGHT`를 이 이름으로 합침, 글꼴 높이로 정하던 `referenceLegendHeight` 삭제). 위 행과 간격은 10-08c에서 일반 8 · 한 줄 4로 바뀌었다(10-08c v3 :112) — 배치는 아래 *Claude Design 답 (2026-10-08 규격 17 추가)* 1
 4. 비교 카드 값 — 전체 자리, 단위는 행에서 빼고 제목 줄 「{기간} · {합계|기간 평균} · 단위 {원|명|%}」(10-08b :762 `value` · :883 `periodShort`). 두 배치가 같은 `r.value`를 쓴다(10-08b :275 · :313). 한 줄 배치 값 칸 = 네 줄 공통 폭 = 가장 넓은 값, 최소 64, 오른쪽 정렬, 자르지 않음. 막대 칸 = 288 − 12 − 이름 칸 − 값 칸 − 8 × 3, 40 미만이면 네 줄 모두 막대를 숨기고 빈 칸(10-08b :757-758 · :302-313). 반영: 행 값 `SageSalesFormatter::formatNumber`(전환율 「4.09」), 제목 줄 `SAGE_UI_SALES_UNIT_NOTE_FORMAT`, `SAGE_COMPARE_VALUE_WIDTH` 104 → 64, `SageMallCompareCard::compactBarWidth` · `canShowCompactBars` · `hasCompactBars`. 값 칸 폭은 디자인 `textW × 1.04`(추정)가 아니라 `QFontMetrics`로 잰다. 기준선 안내 문구는 전체 자리 + 단위(전환율은 「3.18%」, 그 밖은 「 원」 · 「 명」, 10-08b :884) — 앱은 이미 같음. 디자인 스크립트 :758은 이름 칸 84 고정으로 막대 폭을 계산하지만, 앱은 규격 17 글(가장 긴 이름이 84보다 넓으면 네 줄 모두 늘어남)과 마크업(이름 min-width:84px, 막대 flex:1)대로 실제 이름 칸 폭을 쓴다 — 지금 네 몰 이름은 84 안이라 결과가 같다
-5. 판정식의 + 8 — 근거 없는 여유값이었다. 「행 사이 최소 간격 8 × 3」으로 바꿈: 안쪽 높이(위아래 여백 12 제외) ≥ 4 × 34 + 3 × 8 = 160, 기준선이 있으면 + 8 + 16 = 184 (10-08b :882). 반영: `SAGE_COMPARE_ROW_GAP` = 8(행 사이 최소 간격), `SAGE_COMPARE_NORMAL_MIN_SPARE` 삭제. 기존 `SAGE_COMPARE_ROW_GAP` 6(일반 배치 제목 줄 · 막대 사이, :268 `gap:6px`)은 `SAGE_COMPARE_TITLE_BAR_GAP`으로 이름을 옮겼다
+5. 판정식의 + 8 — 근거 없는 여유값이었다. 「행 사이 최소 간격 8 × 3」으로 바꿈: 안쪽 높이(위아래 여백 12 제외) ≥ 4 × 34 + 3 × 8 = 160, 기준선이 있으면 + 8 + 16 = 184 (10-08b :882). 반영: `SAGE_COMPARE_ROW_GAP` = 8(행 사이 최소 간격 — 10-08c에서 고정 간격으로 바뀜, 아래 *규격 17 추가* 1), `SAGE_COMPARE_NORMAL_MIN_SPARE` 삭제. 기존 `SAGE_COMPARE_ROW_GAP` 6(일반 배치 제목 줄 · 막대 사이, :268 `gap:6px`)은 `SAGE_COMPARE_TITLE_BAR_GAP`으로 이름을 옮겼다
 6. 이름 칸 84 — 최소값, 네 줄 공통 폭 = 가장 긴 이름(10-08b :300 `min-width:84px`, HTML 말줄임 삭제). 반영: 앱은 이미 같음(`compactNameWidth`)
 
-남은 것 (Claude Design에 물음(2026-10-08) — 답이 올 때까지 그림대로 space-evenly 유지) — 「행 사이 최소 간격 8」 · 「기준선 안내 줄 위 간격 8」과 디자인 그림이 다르다. 규격표 3은 「남는 높이는 행 사이 · 위아래에 똑같이 나눔」이고 그림은 두 배치 모두 `justify-content:space-evenly`(10-08b :269 · :296), 기준선 줄에 따로 간격이 없다(10-08b :291 · :321). space-evenly는 판정 경계에서 행 사이가 8보다 좁다 — 안쪽 160에서 (160 − 136) ÷ 5 = 4.8, 기준선이 있는 184에서 (184 − 152) ÷ 6 ≈ 5.3, 한 줄 배치 최소 창(안쪽 104)에서 (104 − 96) ÷ 6 ≈ 1.3. 앱은 지금 그림대로 space-evenly(`SageMallCompareCard::itemRects`)
-
-Claude Design에 물을 것 — 막대를 숨긴 한 줄 배치(값 칸이 넓어 막대 < 40)에서도 기준선 안내 줄 「세로선 = 전체 …」은 그려지지만 세로선은 없다(10-08b :319-321은 `hasRef`만 봄). 이때 안내 줄을 숨기는지 — 지금: 그림대로 그린다
+### Claude Design 답 (2026-10-08 규격 17 추가)
+위 답 뒤에 남은 두 질문(행 간격과 그림의 차이, 막대를 숨긴 한 줄 배치의 안내 줄)을 2026-10-08에 물었고, v3 규격 17에 추가된 두 줄(10-08c `SageRemy Dashboard B v3.dc.html` :116 · :117)이 그 답이다.
+1. 행 간격 (그림 수정) — space-evenly를 버리고 고정 간격 + 세로 가운데(10-08c :269 · :296 `justify-content:center`). 일반 배치: 행 사이 · 기준선 안내 줄 위 8 고정(:269 `gap:8px`), 여백 12/16 그대로, 남는 높이는 위아래로 똑같이 — 판정 경계(안쪽 160, 기준선 있으면 184)에서 위아래 여유 0. 한 줄 배치: 8을 지키면 4 × 20 + 3 × 8 + 8 + 16 = 128이 필요해 최소 창(안쪽 104)에서 넘치므로 행 사이 · 기준선 줄 위 4, 위아래 여백 4(:296 `padding:4px 16px;gap:4px`) — 4 × 20 + 3 × 4 + 4 + 16 = 112 = 본문 120 − 4 × 2로 정확히 들어간다. 기준선이 없는 지표는 92라 가운데에 놓인다. 판정식(160 / 184)은 그대로(:882). 반영: `SageMallCompareCard::itemRects` — 묶음 높이 = 항목 높이 합 + 간격 × (항목 수 − 1), 남는 높이 ÷ 2(올림)를 위에 둔다(홀수면 남는 1px는 위 — 디자인 Chrome 렌더와 같게, 사용자 결정 2026-10-08). `SAGE_COMPARE_ROW_GAP` 8을 최소값에서 고정으로, 새 상수 `SAGE_COMPARE_COMPACT_ROW_GAP` 4 · `SAGE_COMPARE_COMPACT_PAD_V` 4, 쓰이지 않게 된 `SAGE_COMPARE_COMPACT_PAD_Y` 8 · `SAGE_SPACE_EVENLY_EXTRA_GAPS` 삭제. 묶음이 안쪽보다 클 때 — 디자인(:269 · :296 `justify-content:center`, CSS 기본 동작)은 가운데를 기준으로 위아래로 똑같이 넘치고, 앱은 기존 처리대로 안쪽 위에 붙여 그리고 본문 밖은 자른다(`paintEvent`의 `setClipRect(bodyRect())`) — 디자인과 다르다. 판정상 일반 배치에서는 생기지 않고, 한 줄 배치도 최소 창 본문 120에서 112로 맞아 지금 창 크기 안에서는 생기지 않는다(리뷰 2026-10-08 확인). 사용자 결정(2026-10-08): 지금처럼 둔다 — 생기지 않는 상황이고, 잘린다면 1위 행부터 보이는 쪽이 낫다
+2. 막대를 숨겼을 때 안내 줄 — 함께 숨긴다. 세로선이 없는데 「세로선 = …」만 남으면 가리킬 대상이 없고, 전체 값은 요약 줄 첫 칸에 있다(10-08c :320 · :883 `hasRefCompact = hasRef && cBarW >= 40`). 일반 배치 안내 줄은 그대로. 반영: `SageMallCompareCard::hasReferenceLegend`(기준선 있음 && (일반 배치 || 한 줄 배치 막대 보임)) — `itemRects`가 이것으로 안내 줄 칸을 넣는다. 판정식은 `hasRef`를 그대로 쓴다(:882 `rankCompact`)
 
 ## 디자인에서 옮길 것
 
@@ -114,9 +115,11 @@ Claude Design에 물을 것 — 막대를 숨긴 한 줄 배치(값 칸이 넓�
 | `SAGE_CHART_MIN_HEIGHT` | 차트 카드 최소 높이 (제목 줄 38 포함, 그림 영역 120) | 160 | 최소값 |
 | `SAGE_COMPARE_CARD_WIDTH` | 「쇼핑몰 비교」 막대 카드 안쪽 폭 — 테두리 1 × 2를 더한 바깥 폭은 322, 본문 288 = 320 − 16 × 2 (디자인 :261 `width:320px` content-box + `border:1px`) | 320 | 고정 |
 | `SAGE_COMPARE_BAR_HEIGHT` | 비교 막대 (기준선은 위아래 3씩 넘침) | 10 | 고정 |
-| `SAGE_COMPARE_COMPACT_ROW_HEIGHT` | 비교 카드 한 줄 배치 행 (위아래 여백 8). 일반 배치 안쪽 높이가 4 × 34 + 3 × 8 (+ 8 + 기준선 안내 16)보다 낮을 때 (4차) | 20 | 고정 |
-| `SAGE_COMPARE_ROW_GAP` | 비교 카드 행 사이 최소 간격 — 남는 높이는 행 사이 · 위아래에 똑같이 나눔 (4차) | 8 | 최소값 |
+| `SAGE_COMPARE_ROW_GAP` | 비교 카드 일반 배치 행 사이 · 기준선 안내 줄 위 — 고정. 행 묶음은 세로 가운데, 남는 높이는 위아래로 (4차) | 8 | 고정 |
 | `SAGE_COMPARE_REF_ROW_HEIGHT` | 비교 카드 기준선 안내 줄 (일반 · 한 줄 배치 공통) (4차) | 16 | 고정 |
+| `SAGE_COMPARE_COMPACT_ROW_HEIGHT` | 한 줄 배치 행. 일반 배치 안쪽 높이가 4 × 34 + 3 × 8 = 160 (기준선 있으면 + 8 + 16 = 184)보다 낮을 때 (4차) | 20 | 고정 |
+| `SAGE_COMPARE_COMPACT_ROW_GAP` | 한 줄 배치 행 사이 · 기준선 안내 줄 위 — 고정 (4차) | 4 | 고정 |
+| `SAGE_COMPARE_COMPACT_PAD_V` | 한 줄 배치 위아래 여백 (좌우는 16 그대로). 최소 창 안쪽 112 = 4 × 20 + 3 × 4 + 4 + 16 (4차) | 4 | 고정 |
 | `SAGE_COMPARE_NAME_WIDTH` | 한 줄 배치 몰 이름 칸 — 네 줄 공통 폭 = 가장 긴 이름, 이름이 길면 늘어남 (4차) | 84 | 최소값 |
 | `SAGE_COMPARE_VALUE_WIDTH` | 한 줄 배치 값 칸 — 네 줄 공통 폭 = 가장 넓은 값(전체 자리, 단위 없음), 오른쪽 정렬, 자르지 않음 (4차) | 64 | 최소값 |
 | `SAGE_COMPARE_BAR_MIN_WIDTH` | 한 줄 배치 막대 칸 — 이보다 좁아지면 막대를 네 줄 모두 숨김 (4차) | 40 | 최소값 |
@@ -209,6 +212,7 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - 테스트: tests/ui/widgets · models (offscreen, 그린 색 · 칸 내용)
 - [x] PR2 후속 `fix/t21-kpi-table-design-match` — 표 헤더 · 합계 줄 디자인 맞춤(앱 전체), 고정폭 숫자(tnum), 비교 카드 폭 322, 디자인 4차 한 줄 배치, 화면 대조 — 2026-10-08 develop 반영
 - [x] PR2 후속 2 `fix/t21-compare-card-design-answers` — Claude Design 4차 확인 답(규격 17) 반영: 비교 카드 값 단위를 제목 줄로, 값 칸 공통 폭 최소 64, 막대 40 미만 숨김, 판정 160 / 184, 기준선 줄 16 — 2026-10-08 develop 반영
+- [x] PR2 후속 3 `fix/t21-compare-card-row-spacing` — Claude Design 수정(2026-10-08c) 반영: 비교 카드 행 간격 고정(일반 8 · 한 줄 4) + 세로 가운데(남는 1px 위), 막대 숨김 시 기준선 안내 줄 숨김 — 2026-10-08 develop 반영
 - [ ] PR3 `feature/t21-dashboard-chart` — 추이 차트 + 툴팁
   - 4 시리즈 · 마커 · 파선 · 선 끝 라벨 겹침 피하기 · 범례, 정상 아닌 몰 마커 #B4ABA0 · 범례 선 #DCD6CD (규격 2)
   - X축: 오늘 = 시간대별, 그 외 일별 (1g), 7일 이하 모든 점 마커 · 그 외 끝점만 (1h)
@@ -237,7 +241,7 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
 - [ ] PR8 `docs/t21-dashboard-close` — 스킬 동기화(`design-values.md` · 위젯 목록 · 타깃 표), 스크린샷 `docs/screenshots/T21/`(1440 × 860 · 1280 × 800 · 1229 × 709 · 상태 조합), T21 → done/, T20 재점검
   - [x] 비교 카드 최소 창 넘침 — 4차로 해결(한 줄 배치, 2026-10-08 `fix/t21-kpi-table-design-match`). 4차 확인 답 반영(2026-10-08 `fix/t21-compare-card-design-answers`)
   - [x] 표 헤더 · 합계 줄 굵기 — 열별 정렬 · SemiBold 600, 합계 줄 600, 헤더 아래선으로 처리 (2026-10-08 `fix/t21-kpi-table-design-match`, *화면 대조 뒤 사용자 결정*)
-  - [ ] *Claude Design 답*의 *남은 것* — 행 사이 최소 간격 8 · 기준선 위 간격 8과 그림(space-evenly)의 차이. Claude Design에 물음(2026-10-08) — 답이 올 때까지 그림대로 space-evenly 유지
+  - [x] *Claude Design 답*의 *남은 것* — 행 간격 · 기준선 위 간격과 그림(space-evenly)의 차이, 막대를 숨긴 한 줄 배치의 안내 줄. 10-08c 규격 17 추가 답으로 해결 — 고정 간격 + 세로 가운데, 막대를 숨기면 안내 줄도 숨김 (2026-10-08 `fix/t21-compare-card-row-spacing`, *Claude Design 답 (2026-10-08 규격 17 추가)*)
   - 스킬 동기화에 PR2 관례 포함: `widgets.md`의 `SageTableView` 행에 「다른 칸에서 놓으면 누른 칸 delegate에 놓기를 넘김」(PR2 리뷰 S1), 새 공용 조각 `SageTitledCard` · `SageTableRowPainter` · `SageMallStateStyle` · `SageSeriesMarker` · `SageBadgePainter`
 
 ## 완료 기준
@@ -264,6 +268,7 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - 상세 표: `SAGE_DASH_TABLE_HEADER_GAP` = 12 (:295 `gap:12px`), `SAGE_DASH_MESSAGE_GAP` = 8 (:316 `gap:8px`)
   - 색: `SAGE_COLOR_SERIES_NAVER` #2F2A24 · `_COUPANG` #9A6B3F · `_CAFE24` #7A7064 · `_KURLY` #5F7F5F (:365 ~ :368 `SERIES`, 규격표 2와 같음), `SAGE_COLOR_SERIES_REFRESHING` #C9BFB1 · `SAGE_COLOR_SERIES_INACTIVE` #B4ABA0 (:385 `STALE` · `OFF`), `SAGE_COLOR_COMPARE_BAR_REFRESHING` #DCD6CD (:724 `barColor`)
   - 폰트 역할: `Kpi` = Pretendard SemiBold 22px (`SAGE_KPI_FONT_POINT_SIZE` 165, 규격표 3 · :160 · :177 `font-weight:600`, :454 `size: 22`), `CaptionStrong` = Pretendard SemiBold 12px (:164 · :181 증감 · :317 원인 `font-weight:600`, 글자 크기는 :163 · :180 · :316 `font-size:12px`)
-- 2026-10-08 4차 디자인에서 읽은 값 — 규격표 3 새 3행 밖의 한 줄 배치 값 (2026-10-08 사본 `DashboardScreenB3.dc.html`): `SAGE_COMPARE_COMPACT_PAD_Y` = 8 (10-08 :294 `padding:8px 16px`), `SAGE_COMPARE_COMPACT_GAP` = 8 (10-08 :296 `gap:8px`), `SAGE_COMPARE_BAR_MIN_WIDTH` = 40 (10-08 :300 `min-width:40px`, 처음 이름 `SAGE_COMPARE_COMPACT_BAR_MIN_WIDTH` — 규격표 3 이름으로 바꿈), `SAGE_COMPARE_REF_ROW_HEIGHT` = 16 (10-08 :314 `height:16px` · :873 판정식의 `16`, 처음 이름 `SAGE_COMPARE_REF_NOTE_HEIGHT`). `SAGE_COMPARE_NORMAL_MIN_SPARE` 8은 4차 확인 답에서 삭제(*Claude Design 답* 5). 한 줄 배치의 막대 바탕 #F2EEE7 = `SAGE_COLOR_LIST_HEADER`, 상태 글자 12px #7A7064 = 캡션 · `SAGE_COLOR_SECONDARY_TEXT`, 값 SemiBold 13px = `ListStrong`. 스킬 문서(`design-values.md`) 반영은 PR8
-- 2026-10-08: 최소 창(1229 × 709)의 비교 카드 = 바깥 322 × 160 — 디자인 :692 `chH = max(120, …)`가 최소 창에서 120(그림 영역), 카드 = 120 + 제목 줄 38 + 테두리 2. 본문 120 − 여백 8 × 2 = 104 ≥ 행 20 × 4 + 기준선 안내 16 = 96이라 한 줄 배치로 넘치지 않는다 (테스트 `SageMallCompareCardTest::minimumWindow*FitsInCompactRows`)
+- 2026-10-08 4차 디자인에서 읽은 값 — 규격표 3 새 3행 밖의 한 줄 배치 값 (2026-10-08 사본 `DashboardScreenB3.dc.html`): `SAGE_COMPARE_COMPACT_PAD_Y` = 8 (10-08 :294 `padding:8px 16px`), `SAGE_COMPARE_COMPACT_GAP` = 8 (10-08 :296 `gap:8px`), `SAGE_COMPARE_BAR_MIN_WIDTH` = 40 (10-08 :300 `min-width:40px`, 처음 이름 `SAGE_COMPARE_COMPACT_BAR_MIN_WIDTH` — 규격표 3 이름으로 바꿈), `SAGE_COMPARE_REF_ROW_HEIGHT` = 16 (10-08 :314 `height:16px` · :873 판정식의 `16`, 처음 이름 `SAGE_COMPARE_REF_NOTE_HEIGHT`). `SAGE_COMPARE_NORMAL_MIN_SPARE` 8은 4차 확인 답에서 삭제(*Claude Design 답* 5). 한 줄 배치의 막대 바탕 #F2EEE7 = `SAGE_COLOR_LIST_HEADER`, 상태 글자 12px #7A7064 = 캡션 · `SAGE_COLOR_SECONDARY_TEXT`, 값 SemiBold 13px = `ListStrong`. 스킬 문서(`design-values.md`) 반영은 PR8 (2026-10-08c로 바뀜: 여백 4, 안쪽 112 · 상수 삭제)
+- 2026-10-08: 최소 창(1229 × 709)의 비교 카드 = 바깥 322 × 160 — 디자인 :692 `chH = max(120, …)`가 최소 창에서 120(그림 영역), 카드 = 120 + 제목 줄 38 + 테두리 2. 본문 120 − 여백 8 × 2 = 104 ≥ 행 20 × 4 + 기준선 안내 16 = 96이라 한 줄 배치로 넘치지 않는다 (테스트 `SageMallCompareCardTest::minimumWindow*FitsInCompactRows`) (2026-10-08c로 바뀜: 여백 4, 안쪽 112 · 상수 삭제)
 - 2026-10-08: CI clang-tidy는 테스트 .cpp까지 모든 .cpp를 검사한다 (`build.yml:262`). Qt Test `<함수>_data`는 `.clang-tidy` `MethodIgnoredRegexp`로 예외 처리했다. 로컬에는 compile_commands.json이 없어 VS 번들 clang-tidy 22.1.3을 수동 플래그로 돌렸으므로 CI static-analysis 결과와 다를 수 있다
+- 2026-10-08: 비교 카드 행 묶음의 세로 위치 — 1440 화면은 디자인 10-08c와 막대 세로 위치가 같고, 최소 창(카드 322 × 161)에서는 앱이 1px 위에 있었다 (쿠팡 막대 y 디자인 83 · 앱 82, 전환율 49 · 48, CAFE24 97 · 96, 메인 세션 측정). 디자인 HTML(Chrome)의 `justify-content:center`는 남는 높이가 홀수면 위쪽에 1px를 더 주고, 앱 `itemRects`는 남는 높이 ÷ 2를 내림해 위에 두었다. 사용자 결정(2026-10-08): 디자인처럼 남는 1px를 위쪽에 준다 — 위 여백 = 남는 높이 ÷ 2 올림 (`SageMallCompareCard::itemRects`의 `qCeil`, 테스트 `SageMallCompareCardTest::oddSpareHeightGoesToTop`)

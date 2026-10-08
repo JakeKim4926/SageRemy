@@ -60,26 +60,32 @@ bool SageMallCompareCard::isCompactLayout() const
     return contentHeight < rowsHeight + referenceHeight;
 }
 
+bool SageMallCompareCard::hasReferenceLegend() const
+{
+    return m_hasReference && (!isCompactLayout() || hasCompactBars());
+}
+
 QList<QRect> SageMallCompareCard::itemRects() const
 {
     const bool isCompact = isCompactLayout();
-    const int padY = isCompact ? SAGE_COMPARE_COMPACT_PAD_Y : SAGE_COMPARE_BODY_PAD_Y;
+    const int padY = isCompact ? SAGE_COMPARE_COMPACT_PAD_V : SAGE_COMPARE_BODY_PAD_Y;
+    const int gap = isCompact ? SAGE_COMPARE_COMPACT_ROW_GAP : SAGE_COMPARE_ROW_GAP;
     const QRect content = bodyRect().adjusted(SAGE_CARD_PADDING, padY, -SAGE_CARD_PADDING, -padY);
     QList<int> itemHeights(m_rows.size(), isCompact ? SAGE_COMPARE_COMPACT_ROW_HEIGHT : normalRowHeight());
-    if (m_hasReference) {
+    if (hasReferenceLegend()) {
         itemHeights.append(SAGE_COMPARE_REF_ROW_HEIGHT);
     }
-    int itemsHeight = SAGE_NO_MARGIN;
+    int groupHeight = SAGE_NO_MARGIN;
     for (const int itemHeight : std::as_const(itemHeights)) {
-        itemsHeight += itemHeight;
+        groupHeight += itemHeight + gap;
     }
-    const double freeHeight = static_cast<double>(std::max(SAGE_NO_MARGIN, content.height() - itemsHeight));
-    const double gap = freeHeight / static_cast<double>(itemHeights.size() + SAGE_SPACE_EVENLY_EXTRA_GAPS);
+    groupHeight = std::max(SAGE_NO_MARGIN, groupHeight - gap);
+    const int freeHeight = std::max(SAGE_NO_MARGIN, content.height() - groupHeight);
 
     QList<QRect> rects;
-    double top = content.top() + gap;
+    int top = content.top() + qCeil(static_cast<double>(freeHeight) / SAGE_CENTER_DIVISOR);
     for (const int itemHeight : std::as_const(itemHeights)) {
-        rects.append(QRect(content.left(), qRound(top), content.width(), itemHeight));
+        rects.append(QRect(content.left(), top, content.width(), itemHeight));
         top += itemHeight + gap;
     }
     return rects;
