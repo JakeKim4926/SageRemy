@@ -64,7 +64,8 @@ void SageMallSalesTablePanel::createWidgets()
     m_tableView->setSelectionMode(QAbstractItemView::NoSelection);
     m_tableView->setFocusPolicy(Qt::NoFocus);
     m_tableView->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    m_tableView->setFixedHeight(SAGE_LIST_HEADER_HEIGHT + SAGE_LIST_ROW_HEIGHT * static_cast<int>(SAGE_MALLS.size()));
+    m_tableView->setFooterLineOverlap(true);
+    m_tableView->setFixedHeight(m_tableView->rowAreaHeight(static_cast<int>(SAGE_MALLS.size())));
     m_tableView->setColumnSpecs({
         {SAGE_DASH_RANK_WIDTH, false},
         {SAGE_DASH_MALL_WIDTH, true},

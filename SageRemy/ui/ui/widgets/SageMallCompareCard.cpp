@@ -51,6 +51,61 @@ QString SageMallCompareCard::referenceText() const
     return m_referenceText;
 }
 
+bool SageMallCompareCard::isCompactLayout() const
+{
+    const int rowsHeight = static_cast<int>(m_rows.size()) * normalRowHeight();
+    const int referenceHeight = m_hasReference ? SAGE_COMPARE_REF_NOTE_HEIGHT : SAGE_NO_MARGIN;
+    const int contentHeight = bodyRect().height() - SAGE_COMPARE_BODY_PAD_Y - SAGE_COMPARE_BODY_PAD_Y;
+    return contentHeight < rowsHeight + SAGE_COMPARE_NORMAL_MIN_SPARE + referenceHeight;
+}
+
+QList<QRect> SageMallCompareCard::itemRects() const
+{
+    const bool isCompact = isCompactLayout();
+    const int padY = isCompact ? SAGE_COMPARE_COMPACT_PAD_Y : SAGE_COMPARE_BODY_PAD_Y;
+    const QRect content = bodyRect().adjusted(SAGE_CARD_PADDING, padY, -SAGE_CARD_PADDING, -padY);
+    QList<int> itemHeights(m_rows.size(), isCompact ? SAGE_COMPARE_COMPACT_ROW_HEIGHT : normalRowHeight());
+    if (m_hasReference) {
+        itemHeights.append(isCompact ? SAGE_COMPARE_REF_NOTE_HEIGHT : referenceLegendHeight());
+    }
+    int itemsHeight = SAGE_NO_MARGIN;
+    for (const int itemHeight : std::as_const(itemHeights)) {
+        itemsHeight += itemHeight;
+    }
+    const double freeHeight = static_cast<double>(std::max(SAGE_NO_MARGIN, content.height() - itemsHeight));
+    const double gap = freeHeight / static_cast<double>(itemHeights.size() + SAGE_SPACE_EVENLY_EXTRA_GAPS);
+
+    QList<QRect> rects;
+    double top = content.top() + gap;
+    for (const int itemHeight : std::as_const(itemHeights)) {
+        rects.append(QRect(content.left(), qRound(top), content.width(), itemHeight));
+        top += itemHeight + gap;
+    }
+    return rects;
+}
+
+int SageMallCompareCard::compactNameWidth() const
+{
+    const QFontMetrics metrics(SageFontCatalog::font(SageFontRole::List));
+    int width = SAGE_COMPARE_NAME_WIDTH;
+    for (const SageMallCompareRow& row : m_rows) {
+        width = std::max(width, metrics.horizontalAdvance(row.m_name));
+    }
+    return width;
+}
+
+int SageMallCompareCard::compactValueWidth() const
+{
+    const QFontMetrics metrics(SageFontCatalog::font(SageFontRole::ListStrong));
+    int width = SAGE_COMPARE_VALUE_WIDTH;
+    for (const SageMallCompareRow& row : m_rows) {
+        if (row.m_hasBar) {
+            width = std::max(width, metrics.horizontalAdvance(row.m_value));
+        }
+    }
+    return width;
+}
+
 void SageMallCompareCard::setPeriod(SageSalesPeriod period)
 {
     m_period = period;
@@ -109,7 +164,8 @@ void SageMallCompareCard::setData(const SageSalesSummary& summary, const QList<S
 
 QSize SageMallCompareCard::sizeHint() const
 {
-    return {SAGE_COMPARE_CARD_WIDTH, SAGE_CARD_HEADER_HEIGHT + SAGE_BORDER_THICKNESS};
+    return {SAGE_BORDER_THICKNESS + SAGE_COMPARE_CARD_WIDTH + SAGE_BORDER_THICKNESS,
+            SAGE_CARD_HEADER_HEIGHT + SAGE_BORDER_THICKNESS};
 }
 
 QSize SageMallCompareCard::minimumSizeHint() const
@@ -121,32 +177,20 @@ void SageMallCompareCard::paintEvent(QPaintEvent* event)
 {
     SageTitledCard::paintEvent(event);
     QPainter painter(this);
-    const QRect body = bodyRect();
-    const QRect content =
-        body.adjusted(SAGE_CARD_PADDING, SAGE_COMPARE_BODY_PAD_Y, -SAGE_CARD_PADDING, -SAGE_COMPARE_BODY_PAD_Y);
-    const int rowHeight = SAGE_COMPARE_ROW_TITLE_HEIGHT + SAGE_COMPARE_ROW_GAP + SAGE_COMPARE_BAR_HEIGHT;
-    QList<int> itemHeights(m_rows.size(), rowHeight);
-    if (m_hasReference) {
-        itemHeights.append(referenceLegendHeight());
-    }
-    int itemsHeight = SAGE_NO_MARGIN;
-    for (const int itemHeight : std::as_const(itemHeights)) {
-        itemsHeight += itemHeight;
-    }
-    const double freeHeight = static_cast<double>(std::max(SAGE_NO_MARGIN, content.height() - itemsHeight));
-    const double gap = freeHeight / static_cast<double>(itemHeights.size() + SAGE_SPACE_EVENLY_EXTRA_GAPS);
+    const bool isCompact = isCompactLayout();
+    const QList<QRect> rects = itemRects();
 
     painter.save();
-    painter.setClipRect(body);
-    double top = content.top() + gap;
-    for (int itemIndex = SAGE_FIRST_INDEX; itemIndex < itemHeights.size(); ++itemIndex) {
-        const QRect itemRect(content.left(), qRound(top), content.width(), itemHeights.at(itemIndex));
-        if (itemIndex < m_rows.size()) {
-            drawRow(painter, itemRect, m_rows.at(itemIndex));
-        } else {
+    painter.setClipRect(bodyRect());
+    for (int itemIndex = SAGE_FIRST_INDEX; itemIndex < rects.size(); ++itemIndex) {
+        const QRect& itemRect = rects.at(itemIndex);
+        if (itemIndex >= m_rows.size()) {
             drawReferenceLegend(painter, itemRect);
+        } else if (isCompact) {
+            drawCompactRow(painter, itemRect, m_rows.at(itemIndex));
+        } else {
+            drawRow(painter, itemRect, m_rows.at(itemIndex));
         }
-        top += itemHeights.at(itemIndex) + gap;
     }
     painter.restore();
 }
@@ -188,6 +232,54 @@ void SageMallCompareCard::drawRow(QPainter& painter, const QRect& rowRect, const
                          QFontMetrics(statusFont).elidedText(row.m_status, Qt::ElideRight, barRect.width()));
         return;
     }
+    drawBar(painter, barRect, row);
+}
+
+void SageMallCompareCard::drawCompactRow(QPainter& painter, const QRect& rowRect, const SageMallCompareRow& row) const
+{
+    const QPointF markerCenter(rowRect.left() + static_cast<double>(SAGE_MALL_MARKER_BOX_SIZE) / SAGE_CENTER_DIVISOR,
+                               rowRect.top() + static_cast<double>(rowRect.height()) / SAGE_CENTER_DIVISOR);
+    SageSeriesMarker::paint(painter, row.m_mall, markerCenter, SAGE_CHART_MARKER_SIZE, row.m_markerColor);
+
+    const QFont nameFont = SageFontCatalog::font(SageFontRole::List);
+    const int nameWidth = compactNameWidth();
+    const QRect nameRect(rowRect.left() + SAGE_MALL_MARKER_BOX_SIZE + SAGE_COMPARE_COMPACT_GAP, rowRect.top(),
+                         nameWidth, rowRect.height());
+    painter.setFont(nameFont);
+    painter.setPen(SAGE_COLOR_TEXT);
+    painter.drawText(nameRect, Qt::AlignLeft | Qt::AlignVCenter,
+                     QFontMetrics(nameFont).elidedText(row.m_name, Qt::ElideRight, nameWidth));
+
+    const int afterNameLeft = nameRect.left() + nameRect.width() + SAGE_COMPARE_COMPACT_GAP;
+    const int rowRight = rowRect.left() + rowRect.width();
+    if (!row.m_hasBar) {
+        const QFont statusFont = SageFontCatalog::font(SageFontRole::Caption);
+        const int statusWidth = rowRight - afterNameLeft;
+        painter.setFont(statusFont);
+        painter.setPen(SAGE_COLOR_SECONDARY_TEXT);
+        painter.drawText(QRect(afterNameLeft, rowRect.top(), statusWidth, rowRect.height()),
+                         Qt::AlignLeft | Qt::AlignVCenter,
+                         QFontMetrics(statusFont).elidedText(row.m_status, Qt::ElideRight, statusWidth));
+        return;
+    }
+
+    const int valueWidth = compactValueWidth();
+    const int barWidth =
+        std::max(SAGE_COMPARE_COMPACT_BAR_MIN_WIDTH, rowRight - valueWidth - SAGE_COMPARE_COMPACT_GAP - afterNameLeft);
+    drawBar(painter,
+            QRect(afterNameLeft, rowRect.top() + (rowRect.height() - SAGE_COMPARE_BAR_HEIGHT) / SAGE_CENTER_DIVISOR,
+                  barWidth, SAGE_COMPARE_BAR_HEIGHT),
+            row);
+
+    const QRect valueRect(afterNameLeft + barWidth + SAGE_COMPARE_COMPACT_GAP, rowRect.top(), valueWidth,
+                          rowRect.height());
+    painter.setFont(SageFontCatalog::font(SageFontRole::ListStrong));
+    painter.setPen(row.m_valueColor);
+    painter.drawText(valueRect, Qt::AlignRight | Qt::AlignVCenter, row.m_value);
+}
+
+void SageMallCompareCard::drawBar(QPainter& painter, const QRect& barRect, const SageMallCompareRow& row) const
+{
     painter.fillRect(barRect, SAGE_COLOR_LIST_HEADER);
     painter.fillRect(QRect(barRect.left(), barRect.top(), qRound(barRect.width() * row.m_barRatio), barRect.height()),
                      row.m_barColor);
@@ -214,6 +306,11 @@ void SageMallCompareCard::drawReferenceLegend(QPainter& painter, const QRect& le
     painter.drawText(QRect(textLeft, legendRect.top(), textWidth, legendRect.height()),
                      Qt::AlignLeft | Qt::AlignVCenter,
                      QFontMetrics(font).elidedText(m_referenceText, Qt::ElideRight, textWidth));
+}
+
+int SageMallCompareCard::normalRowHeight()
+{
+    return SAGE_COMPARE_ROW_TITLE_HEIGHT + SAGE_COMPARE_ROW_GAP + SAGE_COMPARE_BAR_HEIGHT;
 }
 
 int SageMallCompareCard::referenceLegendHeight()

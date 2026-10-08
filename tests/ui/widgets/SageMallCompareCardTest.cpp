@@ -2,17 +2,22 @@
 
 #include "SageTestDashboardSales.h"
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageMallSalesDto.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
+#include "core/dashboard/SageSalesBinDto.h"
 #include "core/dashboard/SageSalesSummary.h"
+#include "ui/style/SageFontCatalog.h"
 #include "ui/style/SageFontRegistry.h"
 #include "ui/style/SageStyle.h"
 #include "ui/widgets/SageLabel.h"
 
 #include <QApplication>
 #include <QColor>
+#include <QFontMetrics>
 #include <QImage>
 #include <QList>
 #include <QObject>
+#include <QRect>
 #include <QString>
 #include <QStringList>
 #include <QTest>
@@ -49,9 +54,14 @@ private slots:
     void noNormalMallShowsStatusForEveryMall();
     void drawsHeaderBarsAndTrack();
     void drawsReferenceLine();
+    void compactLayoutStartsBelowDesignThreshold();
+    void minimumWindowRevenueFitsInCompactRows();
+    void minimumWindowConversionFitsInCompactRows();
+    void compactValueColumnWidensForLongValue();
 
 private:
-    static QImage render(SageMallCompareCard& card);
+    static QImage render(SageMallCompareCard& card, int height = 311);
+    static void verifyItemsFitInBody(const SageMallCompareCard& card, int expectedItemCount);
 };
 
 void SageMallCompareCardTest::initTestCase()
@@ -62,9 +72,9 @@ void SageMallCompareCardTest::initTestCase()
     QApplication::setPalette(QApplication::style()->standardPalette());
 }
 
-QImage SageMallCompareCardTest::render(SageMallCompareCard& card)
+QImage SageMallCompareCardTest::render(SageMallCompareCard& card, int height)
 {
-    card.resize(card.sizeHint().width(), 311);
+    card.resize(card.sizeHint().width(), height);
     card.show();
     if (!QTest::qWaitForWindowExposed(&card)) {
         return {};
@@ -80,7 +90,7 @@ void SageMallCompareCardTest::designMonthRevenueMatchesDesign()
                  allStatuses(SageMallSalesState::Normal));
     const QList<SageMallCompareRow>& rows = card.rows();
 
-    QCOMPARE(card.sizeHint().width(), 320);
+    QCOMPARE(card.sizeHint().width(), 322);
     QCOMPARE(card.periodText(), QStringLiteral("최근 30일 · 합계"));
     const QList<SageLabel*> labels = card.findChildren<SageLabel*>();
     QStringList labelTexts;
@@ -186,7 +196,13 @@ void SageMallCompareCardTest::drawsHeaderBarsAndTrack()
                  allStatuses(SageMallSalesState::Normal));
     const QImage image = render(card);
 
+    QCOMPARE(image.width(), 322);
     QCOMPARE(image.pixelColor(0, 100), QColor(220, 214, 205));
+    QCOMPARE(image.pixelColor(321, 100), QColor(220, 214, 205));
+    QCOMPARE(image.pixelColor(16, 100), QColor(255, 255, 255));
+    QCOMPARE(image.pixelColor(17, 100), QColor(47, 42, 36));
+    QCOMPARE(image.pixelColor(304, 100), QColor(47, 42, 36));
+    QCOMPARE(image.pixelColor(305, 100), QColor(255, 255, 255));
     QCOMPARE(image.pixelColor(2, 20), QColor(242, 238, 231));
     QCOMPARE(image.pixelColor(2, 38), QColor(220, 214, 205));
     QVERIFY(columnHasColor(image, 17 + 270, QColor(47, 42, 36)));
@@ -202,10 +218,118 @@ void SageMallCompareCardTest::drawsReferenceLine()
                  statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal, SageMallSalesState::Normal,
                             SageMallSalesState::NotProvided));
     const QImage image = render(card);
-    const int referenceX = 17 + qRound(286 * card.referenceRatio());
+    const int referenceX = 17 + qRound(288 * card.referenceRatio());
 
     QVERIFY(columnHasColor(image, referenceX, QColor(47, 42, 36)));
     QVERIFY(columnHasColor(image, 17, QColor(47, 42, 36)));
+}
+
+void SageMallCompareCardTest::verifyItemsFitInBody(const SageMallCompareCard& card, int expectedItemCount)
+{
+    const QList<QRect> rects = card.itemRects();
+    const QRect body = card.bodyRect();
+    QCOMPARE(rects.size(), expectedItemCount);
+    QVERIFY2(rects.first().top() >= body.top() + 8, qPrintable(QString::number(rects.first().top())));
+    QVERIFY2(rects.last().bottom() <= body.bottom() - 8, qPrintable(QString::number(rects.last().bottom())));
+    for (int index = 1; index < rects.size(); ++index) {
+        QVERIFY(rects.at(index).top() > rects.at(index - 1).bottom());
+    }
+    for (const QRect& rect : rects) {
+        QCOMPARE(rect.left(), 17);
+        QCOMPARE(rect.width(), 288);
+    }
+}
+
+void SageMallCompareCardTest::compactLayoutStartsBelowDesignThreshold()
+{
+    SageMallCompareCard revenueCard;
+    revenueCard.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSales()),
+                        allStatuses(SageMallSalesState::Normal));
+    render(revenueCard, 1 + 38 + 12 + 4 * 34 + 8 + 12 + 1);
+    QCOMPARE(revenueCard.bodyRect().height(), 168);
+    QCOMPARE(revenueCard.isCompactLayout(), false);
+    revenueCard.resize(revenueCard.width(), revenueCard.height() - 1);
+    QTRY_COMPARE(revenueCard.bodyRect().height(), 168 - 1);
+    QCOMPARE(revenueCard.isCompactLayout(), true);
+
+    SageMallCompareCard conversionCard;
+    conversionCard.setData(SageSalesSummary(SageSalesMetric::ConversionRate, designMonthSales()),
+                           statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal,
+                                      SageMallSalesState::Normal, SageMallSalesState::NotProvided));
+    render(conversionCard, 1 + 38 + 12 + 4 * 34 + 8 + 16 + 12 + 1);
+    QCOMPARE(conversionCard.bodyRect().height(), 184);
+    QCOMPARE(conversionCard.isCompactLayout(), false);
+    conversionCard.resize(conversionCard.width(), conversionCard.height() - 1);
+    QTRY_COMPARE(conversionCard.bodyRect().height(), 184 - 1);
+    QCOMPARE(conversionCard.isCompactLayout(), true);
+}
+
+void SageMallCompareCardTest::minimumWindowRevenueFitsInCompactRows()
+{
+    SageMallCompareCard card;
+    card.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSales()),
+                 allStatuses(SageMallSalesState::Normal));
+    const QImage image = render(card, 160);
+
+    QCOMPARE(card.bodyRect().height(), 120);
+    QCOMPARE(card.isCompactLayout(), true);
+    verifyItemsFitInBody(card, 4);
+    const QList<QRect> rects = card.itemRects();
+    for (const QRect& rect : rects) {
+        QCOMPARE(rect.height(), 20);
+    }
+    QCOMPARE(card.compactNameWidth(), 84);
+    QVERIFY(card.compactValueWidth() >= 104);
+    const int barTop = rects.first().top() + 5;
+    const int barRight = 17 + 288 - card.compactValueWidth() - 8 - 1;
+    QCOMPARE(image.pixelColor(128, barTop + 5), QColor(255, 255, 255));
+    QCOMPARE(image.pixelColor(129, barTop), QColor(47, 42, 36));
+    QCOMPARE(image.pixelColor(129, barTop + 9), QColor(47, 42, 36));
+    QCOMPARE(image.pixelColor(129, barTop - 1), QColor(255, 255, 255));
+    QCOMPARE(image.pixelColor(barRight, barTop + 5), QColor(47, 42, 36));
+    QCOMPARE(image.pixelColor(barRight + 1, barTop + 5), QColor(255, 255, 255));
+    QCOMPARE(image.pixelColor(barRight, rects.at(1).top() + 10), QColor(242, 238, 231));
+}
+
+void SageMallCompareCardTest::minimumWindowConversionFitsInCompactRows()
+{
+    SageMallCompareCard card;
+    card.setData(SageSalesSummary(SageSalesMetric::ConversionRate, designMonthSales()),
+                 statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal, SageMallSalesState::Normal,
+                            SageMallSalesState::NotProvided));
+    const QImage image = render(card, 160);
+
+    QCOMPARE(card.isCompactLayout(), true);
+    verifyItemsFitInBody(card, 5);
+    const QList<QRect> rects = card.itemRects();
+    QCOMPARE(rects.last().height(), 16);
+    QCOMPARE(card.compactValueWidth(), 104);
+    const int barWidth = 288 - 12 - 8 - 84 - 8 - 104 - 8;
+    QCOMPARE(barWidth, 64);
+    const int referenceX = 129 + qRound(barWidth * card.referenceRatio());
+    QCOMPARE(image.pixelColor(referenceX, rects.at(1).top() + 5 - 3), QColor(47, 42, 36));
+    QCOMPARE(image.pixelColor(referenceX, rects.at(1).top() + 5 + 10 + 2), QColor(47, 42, 36));
+    QCOMPARE(image.pixelColor(referenceX, rects.at(1).top() + 5 - 4), QColor(255, 255, 255));
+    QCOMPARE(image.pixelColor(17, rects.last().top() + 8), QColor(47, 42, 36));
+    QVERIFY(!columnHasColor(image.copy(129, rects.at(3).top(), 64, 20), 0, QColor(242, 238, 231)));
+}
+
+void SageMallCompareCardTest::compactValueColumnWidensForLongValue()
+{
+    QList<SageMallSalesDto> sales = designMonthSales();
+    for (SageMallSalesDto& mallSales : sales) {
+        for (SageSalesBinDto& bin : mallSales.m_currentBins) {
+            bin.m_revenue *= 100.0;
+        }
+    }
+    SageMallCompareCard card;
+    card.setData(SageSalesSummary(SageSalesMetric::Revenue, sales), allStatuses(SageMallSalesState::Normal));
+    render(card, 160);
+    const QFontMetrics metrics(SageFontCatalog::font(SageFontRole::ListStrong));
+    const int longestValue = metrics.horizontalAdvance(card.rows().first().m_value);
+
+    QVERIFY2(longestValue > 104, qPrintable(card.rows().first().m_value));
+    QCOMPARE(card.compactValueWidth(), longestValue);
 }
 
 QTEST_MAIN(SageMallCompareCardTest)

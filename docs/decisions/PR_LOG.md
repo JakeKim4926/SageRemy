@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-10-08] fix/t21-kpi-table-design-match
+- **목적**: T21 PR2 위젯을 디자인과 맞추고(사용자 지적 「디자인과 다르다」) 디자인 4차(비교 카드 한 줄 배치)를 반영
+- **변경 내용**: 표 헤더 열별 정렬 · SemiBold · 여백 6 · 아래선 #E4DFD7과 합계 줄 SemiBold를 앱 전체 표에 적용(결과 · 기록 표 model도 헤더 정렬 제공), 앱 전체 글꼴 고정폭 숫자(tnum), 비교 카드 바깥 322 · 안쪽 320, 상세 표 251(마지막 행과 합계 줄 위 선 겹침을 `SageTableView` 설정으로), 비교 카드 한 줄 배치(값 칸 넘침 시 넓힘은 Claude Design 답 대기 임시 동작). 디자인 HTML(Chrome headless)과 위젯 offscreen 캡처를 대조 — 상세 표 가로선 14개 위치 일치, 글자 1px 이내. 디자인 기준을 2026-10-08 사본으로, Claude Design에 물을 것 6개를 T21에 기록
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 3 (리뷰 3회차 = 상한). 1회차 Minor 5 · 2회차 Minor 3 수정. 남은 Minor 중 2건(상수 뜻 · 함수 이름)과 Suggestion 1건은 DEBT_LOG [2026-10-08] SageTableView 항목, 1건(커밋에 문서 섞임)은 squash merge로 이력에 남지 않아 기록 안 함
+- **결과**: merged (develop, 2026-10-08)
+
 ## [2026-10-08] feature/t21-dashboard-kpi-table
 - **목적**: T21 PR2 — 매출 요약 줄 · 쇼핑몰 비교 카드 · 상세 표 (데이터를 받아 그리기만)
 - **변경 내용**: core에 몰 상태(`SageMallSalesState`) · 상태 DTO · 표시 묶음(`SageMallSalesBoard`) · 표기 함수 추가, ini 섹션 이름을 core 자유 함수로 이동. ui에 `SageSalesKpiStrip` · `SageMallCompareCard` · `SageMallSalesTableModel` · `SageMallSalesTableDelegate`(「폴더 열기」를 delegate가 그림) · `SageMallSalesTablePanel`, 공용 `SageTitledCard` · `SageTableRowPainter` · `SageMallStateStyle` · `SageSeriesMarker` · `SageBadgePainter`, `SageBadge` 상태 변형 4개, 폰트 역할 Kpi · CaptionStrong, `SageTableView` 열 위치 signal · 다른 칸에서 놓기 전달. SageStyle에 위젯 없는 Flat 버튼 = Ghost 판정. 디자인 값 출처를 T21 *확인한 사실*에 기록

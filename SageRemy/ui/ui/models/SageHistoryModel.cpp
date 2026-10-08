@@ -55,7 +55,7 @@ QVariant SageHistoryModel::data(const QModelIndex& index, int role) const
     case Qt::DisplayRole:
         return displayText(historyEntry, column);
     case Qt::TextAlignmentRole:
-        return QVariant::fromValue(Qt::AlignCenter);
+        return QVariant::fromValue(cellAlignment());
     case static_cast<int>(SageTableRole::Muted):
         return column == SageHistoryColumn::Output && historyEntry.m_isSuccessful &&
                historyEntry.m_outputPath.isEmpty();
@@ -73,6 +73,9 @@ QVariant SageHistoryModel::data(const QModelIndex& index, int role) const
 
 QVariant SageHistoryModel::headerData(int section, Qt::Orientation orientation, int role) const
 {
+    if (orientation == Qt::Horizontal && role == Qt::TextAlignmentRole) {
+        return QVariant::fromValue(cellAlignment());
+    }
     if (orientation != Qt::Horizontal || role != Qt::DisplayRole) {
         return QAbstractTableModel::headerData(section, orientation, role);
     }
@@ -91,6 +94,11 @@ QVariant SageHistoryModel::headerData(int section, Qt::Orientation orientation, 
         break;
     }
     return {};
+}
+
+Qt::Alignment SageHistoryModel::cellAlignment()
+{
+    return Qt::AlignCenter;
 }
 
 QString SageHistoryModel::displayText(const SageHistoryEntry& entry, SageHistoryColumn column)

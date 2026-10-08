@@ -28,6 +28,7 @@ enum class SageUserRole
 
 inline constexpr int SAGE_FIRST_INDEX = 0;
 inline constexpr int SAGE_INDEX_NONE = -1;
+inline constexpr int SAGE_LAST_INDEX_OFFSET = 1;
 inline constexpr int SAGE_MODEL_CHILD_COUNT_NONE = 0;
 inline constexpr int SAGE_TABLE_SINGLE_ROW_SPAN = 1;
 

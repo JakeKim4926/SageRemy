@@ -34,7 +34,7 @@
 | `SageEmptyState` | 커스텀 위젯 | `SageEmptyState` | — | T16 |
 | `SageListCtrl` | delegate | `QTableView` + model/proxy + `QHeaderView` + `SageResultTableDelegate` | — (model role) | T15 · T16 |
 | (SageSDI 선택 막대의 「N건 중 N건 선택됨」 글자 그리기) | 커스텀 위젯 | `SageSelectionCountLabel` | — (글자 조각마다 색이 다르다) | T15 |
-| (결과 표 · 기록 표의 공통 설정) | 기본 위젯 + SageStyle | `SageTableView : QTableView` — 테두리 · 행 높이 · 헤더 · 선택 · delegate · 행 hover · 열 폭 규칙 (`model-view.md` 예외) | — | T15 · T16 |
+| (결과 표 · 기록 표의 공통 설정) | 기본 위젯 + SageStyle | `SageTableView : QTableView` — 테두리 · 행 높이 · 헤더 · 선택 · delegate · 행 hover · 열 폭 규칙 (`model-view.md` 예외) · 합계 줄 위 선과 마지막 행 아래선 겹침(`setFooterLineOverlap` — 마지막 행 높이 −1 · 아래선 생략, 헤더 + 행 수의 높이는 `rowAreaHeight`, T21) | — | T15 · T16 |
 | `SageSidebarTree` | delegate | `QTreeView` + `SageSidebarDelegate` | — | T11 |
 | (SageSDI의 패널 `OnEraseBkgnd` 면 칠하기) | 기본 위젯 + SageStyle | `SageSurface : QWidget` | `SageSurfaceVariant { Sidebar, Panel }` — `Panel`은 흰 면(헤더 · 탭 줄) | T11 · T12 · T13 |
 | `SageUiResources` | 공용 자원 | 앱 폰트 · 역할 폰트 · `QPalette` · `SageDesignDefine.h` | — | T08 |

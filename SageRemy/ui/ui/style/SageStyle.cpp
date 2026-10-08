@@ -138,8 +138,13 @@ void SageStyle::drawControl(ControlElement element, const QStyleOption* option, 
             return;
         }
     }
+    if (element == CE_Header) {
+        drawHeaderSection(option->rect, painter);
+        drawHeaderLabel(option, painter);
+        return;
+    }
     if (element == CE_HeaderSection || element == CE_HeaderEmptyArea) {
-        painter->fillRect(option->rect, SAGE_COLOR_LIST_HEADER);
+        drawHeaderSection(option->rect, painter);
         return;
     }
     if (element == CE_HeaderLabel) {
@@ -428,17 +433,33 @@ void SageStyle::drawLineEditFrame(const QStyleOption* option, QPainter* painter,
     qDrawPlainRect(painter, option->rect, border, SAGE_EDIT_BORDER_WIDTH);
 }
 
+void SageStyle::drawHeaderSection(const QRect& rect, QPainter* painter)
+{
+    painter->fillRect(rect, SAGE_COLOR_LIST_HEADER);
+    painter->fillRect(
+        QRect(rect.left(), rect.top() + rect.height() - SAGE_BORDER_THICKNESS, rect.width(), SAGE_BORDER_THICKNESS),
+        SAGE_COLOR_LIST_HEADER_BORDER);
+}
+
 void SageStyle::drawHeaderLabel(const QStyleOption* option, QPainter* painter)
 {
     const QStyleOptionHeader* headerOption = qstyleoption_cast<const QStyleOptionHeader*>(option);
     if (headerOption == nullptr) {
         return;
     }
-    const QFont font = SageFontCatalog::font(SageFontRole::List);
+    const Qt::Alignment horizontalAlignment = headerOption->textAlignment & Qt::AlignHorizontal_Mask;
+    QRect textRect = option->rect;
+    textRect.setBottom(textRect.bottom() - SAGE_BORDER_THICKNESS);
+    if (horizontalAlignment.testFlag(Qt::AlignRight)) {
+        textRect.setRight(textRect.right() - SAGE_LIST_CELL_RIGHT_PAD);
+    } else if (horizontalAlignment.testFlag(Qt::AlignLeft)) {
+        textRect.setLeft(textRect.left() + SAGE_LIST_CELL_LEFT_PAD);
+    }
+    const QFont font = SageFontCatalog::font(SageFontRole::ListStrong);
     painter->setFont(font);
     painter->setPen(SAGE_COLOR_TEXT_MUTED);
-    painter->drawText(option->rect, Qt::AlignCenter,
-                      QFontMetrics(font).elidedText(headerOption->text, Qt::ElideRight, option->rect.width()));
+    painter->drawText(textRect, horizontalAlignment | Qt::AlignVCenter,
+                      QFontMetrics(font).elidedText(headerOption->text, Qt::ElideRight, textRect.width()));
 }
 
 void SageStyle::drawProgressBar(const QStyleOption* option, QPainter* painter)

@@ -43,6 +43,7 @@ void SageTableTotalBar::paintEvent(QPaintEvent* event)
     QPainter painter(this);
     painter.fillRect(rect(), SAGE_COLOR_LIST_HEADER);
     painter.fillRect(QRect(0, 0, width(), SAGE_BORDER_THICKNESS), SAGE_COLOR_BORDER);
+    painter.setFont(SageFontCatalog::font(SageFontRole::ListStrong));
     for (const SageTableTotalBarCell& cell : std::as_const(m_cells)) {
         if (cell.m_text.isEmpty() || cell.m_width <= 0) {
             continue;
@@ -58,8 +59,6 @@ void SageTableTotalBar::paintEvent(QPaintEvent* event)
             cellRect.setLeft(cellRect.left() + SAGE_LIST_CELL_LEFT_PAD);
             alignment |= Qt::AlignLeft;
         }
-        painter.setFont(SageFontCatalog::font(cell.m_role == SageResultTotalRole::Count ? SageFontRole::ListStrong
-                                                                                        : SageFontRole::ListBold));
         painter.setPen(cellColor(cell.m_role));
         painter.drawText(cellRect, alignment, cell.m_text);
     }

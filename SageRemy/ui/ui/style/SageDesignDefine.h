@@ -1,7 +1,9 @@
 #pragma once
 
 #include <QColor>
+#include <QFont>
 #include <QStringView>
+#include <QtTypes>
 
 inline const QColor SAGE_COLOR_APP_BACKGROUND(248, 246, 241);
 inline const QColor SAGE_COLOR_PANEL(255, 255, 255);
@@ -240,6 +242,14 @@ inline constexpr int SAGE_COMPARE_BODY_PAD_Y = 12;
 inline constexpr int SAGE_COMPARE_HEADER_GAP = 8;
 inline constexpr int SAGE_COMPARE_REF_LEGEND_HEIGHT = 12;
 inline constexpr int SAGE_COMPARE_REF_LEGEND_GAP = 6;
+inline constexpr int SAGE_COMPARE_NORMAL_MIN_SPARE = 8;
+inline constexpr int SAGE_COMPARE_REF_NOTE_HEIGHT = 16;
+inline constexpr int SAGE_COMPARE_COMPACT_ROW_HEIGHT = 20;
+inline constexpr int SAGE_COMPARE_COMPACT_PAD_Y = 8;
+inline constexpr int SAGE_COMPARE_COMPACT_GAP = 8;
+inline constexpr int SAGE_COMPARE_COMPACT_BAR_MIN_WIDTH = 40;
+inline constexpr int SAGE_COMPARE_NAME_WIDTH = 84;
+inline constexpr int SAGE_COMPARE_VALUE_WIDTH = 104;
 inline constexpr int SAGE_DASH_RANK_WIDTH = 56;
 inline constexpr int SAGE_DASH_MALL_WIDTH = 160;
 inline constexpr int SAGE_DASH_VALUE_WIDTH = 160;
@@ -263,3 +273,5 @@ inline constexpr double SAGE_FONT_POINTS_PER_INCH = 72.0;
 
 inline constexpr QStringView SAGE_FONT_FAMILY_PRETENDARD = u"Pretendard";
 inline constexpr QStringView SAGE_FONT_FAMILY_GMARKET = u"Gmarket Sans TTF";
+inline constexpr QFont::Tag SAGE_FONT_FEATURE_TABULAR_NUMBERS("tnum");
+inline constexpr quint32 SAGE_FONT_FEATURE_ENABLED = 1;

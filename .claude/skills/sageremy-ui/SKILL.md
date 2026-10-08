@@ -88,7 +88,8 @@ description: >
 | 요약 수치 | `Pretendard` | SemiBold | 17px | `SAGE_SUMMARY_FONT_POINT_SIZE` (128) |
 | 로고 | `Gmarket Sans TTF` | Bold | 19px | `SAGE_TITLE_FONT_POINT_SIZE` (143) + `SAGE_LOGO_FONT_FACE` |
 
-- 굵기를 쓰는 곳: 강조 열 Bold, 합계 밴드 라벨 Bold, 목록 선택 SemiBold, *본문 강조* 행의 곳 SemiBold. 버튼은 변형과 무관하게 Regular다 (*값 출처 원칙* 표)
+- 굵기를 쓰는 곳: 강조 열 Bold, 표 헤더 · 합계 밴드 SemiBold (T21, 디자인 `DashboardScreenB3.dc.html` :299 · :341 `font-weight:600`, 사용자 결정 2026-10-08), 목록 선택 SemiBold, *본문 강조* 행의 곳 SemiBold. 버튼은 변형과 무관하게 Regular다 (*값 출처 원칙* 표)
+- **숫자는 고정폭이다** — `SageFontCatalog`가 만드는 모든 역할 폰트에 OpenType `tnum` 기능을 켠다 (`QFont::setFeature`, `SAGE_FONT_FEATURE_TABULAR_NUMBERS` · `SAGE_FONT_FEATURE_ENABLED`). 앱 기본 폰트도 이 함수에서 나오므로 앱 전체가 같다. 근거: T21 디자인 `DashboardScreenB3.dc.html` :20 `font-variant-numeric:tabular-nums` (사용자 결정 2026-10-08 — 앱 전체). 확인 테스트 `SageFontRegistryTest::catalogFontsUseTabularNumbers`(「1」과 「0」의 폭이 같다)
 - **등록하는 폰트 파일은 쓰이는 4개다** — `PretendardRegular` · `PretendardSemiBold` · `PretendardBold` · `GmarketSansTTFBold`. `GmarketSansTTFLight` · `Medium`은 저장소에 있지만(T02) 쓰는 곳이 0곳이라 등록하지 않는다
 - 앱 기본 폰트는 본문(14px Regular)이다. 역할 폰트를 누가 적용하는지는 `style-scope.md` *폰트 적용*
 - **Windows 글자 엔진은 GDI다** — Qt 기본(DirectWrite)은 SageSDI(GDI)보다 획이 굵고 진하게 그려진다. Windows 프리셋의 `SAGE_QPA_PLATFORM_ARGUMENTS`(`windows:fontengine=gdi`)를 `main.cpp`가 `QT_QPA_PLATFORM`이 비어 있을 때만 넣는다 — 코드에 OS 분기 없음. SageSDI 화면과 픽셀 대조: 평균 밝기 차이 제목 1.52 → 0.16 · 탭 8.30 → 0.22 (사용자 결정 2026-10-03). `QFont::PreferFullHinting`은 DirectWrite에서 효과가 없었다. macOS(CoreText 회색 안티에일리어싱) · Linux(시스템 fontconfig)는 OS 기본 그대로 — 비교할 SageSDI가 없다. GDI는 Qt의 예전 엔진이라 컬러 이모지 글꼴을 그리지 못하고, 앞으로 Qt에서 빠질 수 있다 (`DEBT_LOG.md`)

@@ -13,7 +13,7 @@
    - Claude Design 프로젝트 `68be620d-08d5-4599-9956-9481d5dc3a70`
    - `SageRemy Dashboard B v3.dc.html` — 화면 3a ~ 3f · 2b ~ 2k · 1a ~ 1k와 규격표 1 ~ 16
    - `DashboardScreenB3.dc.html` — 화면 컴포넌트. 데모 데이터 생성 · 표기 함수 · 상태 판정이 이 파일의 `<script>`에 있다
-   - 2026-10-07 사본: `D:\ClaudeWork\SageRemy\design\` (저장소 밖)
+   - 기준 사본: 2026-10-08 사본 `D:\ClaudeWork\SageRemy\design\2026-10-08\` (저장소 밖, 4차). 2026-10-07 사본(`D:\ClaudeWork\SageRemy\design\`)과의 차이는 비교 카드 「한 줄 배치」 하나뿐 (`diff-2026-10-07-to-08.txt`). 줄 번호(:NNN)는 따로 적지 않으면 2026-10-07 사본 `DashboardScreenB3.dc.html` 기준이다 (`sageremy-ui` 문서의 :299 · :341도 같다). 2026-10-08 사본에서는 그 :266 ~ :290이 1줄, :291 ~ :845가 27줄, :846 이후가 28줄 뒤로 밀렸다. 4차(한 줄 배치) 값은 「10-08 :NNN」으로 적는다
    - 읽는 방법: `DesignSync` `get_file` (사용자가 `/design-login`을 해 둔 상태여야 한다)
 4. 결정 대기
    - [확정] core · infra 파일 배치, `.ini` 데모 항목 이름, 요약 칸 숫자 넘침 — *결정 기록*의 *PR1 착수 때 확정한 것*으로 옮겼다
@@ -65,10 +65,26 @@ A안 = 쇼핑몰별 2×2 카드(카드마다 자기 축), B안 = 같은 축 차�
 - `ISageMallSalesSource::fetchMallSales`는 `std::stop_token` 대신 취소 확인 함수(`std::function<bool()>`)를 받는다 — macOS Apple clang의 libc++에서 `std::stop_token`이 실험 기능이다
 - 데모 61일 구간보다 앞 날짜는 별도 seed(몰 seed + 1000, `SAGE_DEMO_HISTORY_SEED_OFFSET`)로 만든다. 가장 앞 날짜는 직접 지정 최대 기간과 그 비교 기간을 합친 기준일 − 731일(윤년 2월 29일이 끼는 366일 기간)이다 (테스트 `historyDaysStayPositiveForTwoYears`)
 
+### 화면 대조 뒤 사용자 결정 (2026-10-08, 디자인 4차)
+1. 숫자 고정폭 — 앱 전체. `SageFontCatalog`가 만드는 모든 글꼴에 Pretendard `tnum`을 켠다 (디자인 :20 `font-variant-numeric:tabular-nums`, `QFont::setFeature`)
+2. 비교 카드 폭 — `SAGE_COMPARE_CARD_WIDTH` 320은 안쪽 폭, 바깥 322 (디자인 :261 `width:320px` content-box + 테두리 1). 본문 288 = 320 − 16 × 2, 막대는 카드 왼쪽 테두리 기준 x 17에서 시작
+3. 표 헤더 아래선 — 앱 전체 표. 헤더 높이 36 안의 마지막 줄 1px #E4DFD7 (`SAGE_COLOR_LIST_HEADER_BORDER`, 디자인 :299)
+4. 상세 표 251 — 합계 줄 위 테두리가 마지막 행 아래선과 겹친다 (디자인 :341 `margin-top:-1px`)
+5. 비교 카드 한 줄 배치 (4차, 10-08 :266-317 · :873) — 본문 높이에서 위아래 여백 24를 뺀 값이 4 × 34 + 8 (+ 기준선 안내 16)보다 낮으면 한 줄 배치. 값 칸 104에 다 들어가지 않는 값은 「…」로 자르지 않고 네 줄의 값 칸을 가장 긴 값의 `QFontMetrics` 폭으로 늘린다 (네 줄 막대 폭은 같다) — Claude Design 답 전 임시 동작 (아래 *Claude Design에 물을 것* 4)
+
+### Claude Design에 물을 것 (2026-10-08 — 답이 오기 전까지 지금 동작 유지)
+1. 2i 요약 칸 「정상 쇼핑몰 없음」 들여쓰기 — 디자인은 빈 증감 칸 + `gap:6px` 때문에 6px 들여써진다 (:180-185 · :688). 의도인지 묻는다. 지금: 들여쓰기 없음
+2. 2i 표 제목 줄 안내 — 규격 13은 「지움」인데 그림(10-08 :877)은 「금액은 원 단위 전체 표기」를 남긴다. 지금: 지움
+3. 일반 배치(막대가 이름 · 값 아래 줄) 기준선 안내 줄 높이 — :288에 높이 값이 없다. 지금: `max(캡션 글꼴 높이, SAGE_COMPARE_REF_LEGEND_HEIGHT 12)`
+4. 한 줄 배치 값 칸 104에 전체 자리 금액이 다 들어가지 않는 경우(100억대 이상) — 디자인은 「131억 5,075만 원」(축약)을 기준으로 104를 정했고 `text-overflow:ellipsis`로 자른다 (10-08 :306). 지금: 자르지 않고 값 칸을 가장 긴 값 폭으로 늘린다 (`SageMallCompareCard::compactValueWidth`). 막대는 최소 40 (10-08 :300 `min-width:40px`). 값 칸이 넓어져 막대가 최소 40에 걸리면(값 칸 128px 초과) 값 글자가 내용 오른쪽 끝을 넘고, 160px 초과면 본문 경계에서 잘린다 — 그 경우 처리
+5. 한 줄 배치 판정식의 `+ 8` — 10-08 :873 `chH - 24 >= 4 * 34 + 8 + …`에서 4 · 34 · 24 · 16의 뜻(몰 수 · 일반 배치 행 18 + 6 + 10 · 위아래 여백 12 × 2 · 기준선 안내 줄)은 원문에서 읽히지만 8은 설명이 없다. 값은 그대로 쓰고 이름만 `SAGE_COMPARE_NORMAL_MIN_SPARE`(일반 배치에 필요한 여유 높이)로 붙였다
+6. 한 줄 배치 몰 이름 칸 84 — 디자인은 고정 폭 + 말줄임(10-08 :298)이고 규격표 3은 「최소값」이다. `coding-rules` *레이아웃 정책*(최소값 상수를 고정 폭으로 쓰지 않는다)을 따라 앱은 `max(84, 가장 긴 몰 이름 폭)`으로 그린다 — 지금 네 몰 이름은 84 안에 들어가 그림이 같다. 지금 구현: 규격표 3대로 최소값 84(가장 긴 이름이 넓으면 늘어남, `SageMallCompareCard::compactNameWidth`), HTML은 고정 + 말줄임
+
 ## 디자인에서 옮길 것
 
 ### 화면 구성 (1440 × 860 기준)
-사이드바 220(로고 「SageRemy」, 「매출 분석」 아래 총매출 · 방문고객수 · 상품결제단가 · 구매전환율, 「기타」 아래 비밀번호 변경) | 구분선 1 | 콘텐츠(헤더 57 · 여백 20/24 · 도구 줄 32 · 요약 줄 96 · 차트 카드 + 비교 카드 320 · 상세 표 252) | 상태 표시줄 24. 탭 줄은 없다.
+사이드바 220(로고 「SageRemy」, 「매출 분석」 아래 총매출 · 방문고객수 · 상품결제단가 · 구매전환율, 「기타」 아래 비밀번호 변경) | 구분선 1 | 콘텐츠(헤더 57 · 여백 20/24 · 도구 줄 32 · 요약 줄 96 · 차트 카드 + 비교 카드 320(바깥 322) · 상세 표 251) | 상태 표시줄 24. 탭 줄은 없다.
+- 상세 표 251 = 테두리 위아래 2 + 제목 줄 38 + 헤더 36 + 행 34 × 4 + 합계 줄 40 − 1. 합계 줄 위 테두리가 마지막 행 아래선과 겹친다 (디자인 :341 `margin-top:-1px`) — 앱은 마지막 행을 33으로 줄이고 그 행의 아래선을 그리지 않아 합계 줄 위 선이 그 자리에 온다 (패널은 `SageTableView::setFooterLineOverlap`을 켜고 표 높이를 `SageTableView::rowAreaHeight(행 수)`로 받는다. 마지막 행 높이 · 아래선 생략 · 겹침을 뺀 행 영역 높이는 `SageTableView`가 정한다 — delegate는 `SageTableRowPainter::hasBottomLine`으로 묻는다)
 
 ### 디자인 기존 값 (규격표 4 — 코드에 있음, 2026-10-07 grep 확인)
 `SAGE_CARD_HEADER_HEIGHT` 38 · `SAGE_CARD_PADDING` 16 · `SAGE_CARD_GAP` 16 · `SAGE_CARD_ROW_GAP` 12 · `SageFilterPillBar`(`SAGE_PILL_*` 28/12/8/14) · 새로고침 `SageButton` Secondary 32, 최소 폭 `SAGE_LOGIN_DLG_BTN_WIDTH` 96 + `SAGE_ICON_RESET_*` · `SageBadge` 20/8 · `SAGE_STATUS_CARD_ICON_SIZE` 18 · `SAGE_STATUS_CARD_PROGRESS_HEIGHT` 6 · `SAGE_STATUS_CARD_ACTION_WIDTH` 80(「폴더 열기」) · `SAGE_LIST_ROW_HEIGHT` 34 · `SAGE_LIST_HEADER_HEIGHT` 36 · `SageTableTotalBar` 40 · `SAGE_LIST_BADGE_RADIUS` 4 · `SAGE_ICON_STROKE` 2 · `SAGE_SUMMARY_FONT_POINT_SIZE` 128(17px) · `SAGE_COLOR_PRIMARY_PRESS` (118, 80, 42). 폰트: 카드 제목 = 섹션 제목 15, 표 13, 라벨 · 축 = 캡션 12.
@@ -89,8 +105,11 @@ A안 = 쇼핑몰별 2×2 카드(카드마다 자기 축), B안 = 같은 축 차�
 | `SAGE_CHART_TOP_PAD` | 차트 위 여백 | 16 | 고정 |
 | `SAGE_CHART_X_AXIS_HEIGHT` | 차트 X축 날짜 칸 (눈금 4) | 30 | 고정 |
 | `SAGE_CHART_MIN_HEIGHT` | 차트 카드 최소 높이 (제목 줄 38 포함, 그림 영역 120) | 160 | 최소값 |
-| `SAGE_COMPARE_CARD_WIDTH` | 「쇼핑몰 비교」 막대 카드 | 320 | 고정 |
+| `SAGE_COMPARE_CARD_WIDTH` | 「쇼핑몰 비교」 막대 카드 안쪽 폭 — 테두리 1 × 2를 더한 바깥 폭은 322, 본문 288 = 320 − 16 × 2 (디자인 :261 `width:320px` content-box + `border:1px`) | 320 | 고정 |
 | `SAGE_COMPARE_BAR_HEIGHT` | 비교 막대 (기준선은 위아래 3씩 넘침) | 10 | 고정 |
+| `SAGE_COMPARE_COMPACT_ROW_HEIGHT` | 비교 카드 한 줄 배치 (이름 84 · 막대 64 · 값 104, 위아래 여백 8) — 카드 본문이 4 × 34 + 8 (+ 기준선 안내 16)보다 낮을 때 (4차) | 20 | 고정 |
+| `SAGE_COMPARE_NAME_WIDTH` | 비교 카드 한 줄 배치의 몰 이름 칸 (4차) | 84 | 최소값 |
+| `SAGE_COMPARE_VALUE_WIDTH` | 비교 카드 한 줄 배치의 값 칸 (오른쪽 정렬, 「131억 5,075만 원」 기준 — `QFontMetrics`로 확인). 네 줄의 막대 폭을 같게 맞춤: 288 − 12 − 84 − 104 − 8 × 3 = 64 (4차) | 104 | 최소값 |
 | `SAGE_DASH_RANK_WIDTH` | 표 순위 열 | 56 | 표 열 최소 폭 |
 | `SAGE_DASH_MALL_WIDTH` | 표 쇼핑몰 열 — 남는 폭을 받음 | 160 | 표 열 최소 폭 |
 | `SAGE_DASH_VALUE_WIDTH` | 표 값 · 이전 기간 열 | 160 | 표 열 최소 폭 |
@@ -177,6 +196,7 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - 비교 카드: 막대 · 기준선 (1d) · 상태 글자, 갱신 중 막대 #DCD6CD (2c), 처음 받기 「—」 (2d)
   - 상세 표 model · delegate: 합친 안내 칸(연동 오류 원인 + 마지막 성공, 미연동 실제 경로) · 「폴더 열기」, 합계 줄(「합계 · 0곳」 (2i)), 갱신 중 값 #7A7064 + 「불러오는 중」 배지 (2c), 표 제목 줄 안내(정상 0곳이면 지움 (2i)), 행 선택 없음 · 마우스 올림 색만
   - 테스트: tests/ui/widgets · models (offscreen, 그린 색 · 칸 내용)
+- [x] PR2 후속 `fix/t21-kpi-table-design-match` — 표 헤더 · 합계 줄 디자인 맞춤(앱 전체), 고정폭 숫자(tnum), 비교 카드 폭 322, 디자인 4차 한 줄 배치, 화면 대조 — 2026-10-08 develop 반영
 - [ ] PR3 `feature/t21-dashboard-chart` — 추이 차트 + 툴팁
   - 4 시리즈 · 마커 · 파선 · 선 끝 라벨 겹침 피하기 · 범례, 정상 아닌 몰 마커 #B4ABA0 · 범례 선 #DCD6CD (규격 2)
   - X축: 오늘 = 시간대별, 그 외 일별 (1g), 7일 이하 모든 점 마커 · 그 외 끝점만 (1h)
@@ -203,8 +223,9 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
 - [ ] PR7 `refactor/t21-remove-workflow` — core/workflow 전체, 워크플로 패널 · 컨트롤러 · 결과/기록 model · 결과 표 delegate, 관련 상수 · 테스트 삭제. 확인: `git ls-files | grep -i workflow` 0건, 빌드 · ctest 통과
   - `SageTableTotalBar`가 쓰는 `SageResultTotalCell` · `SageResultTotalRole` · `SageColumnAlign`(`core/workflow/SageWorkflowResultTable.h`)과 `SAGE_UI_AMOUNT_EMPTY_MARK` · `SAGE_UI_STATUS_CARD_OPEN_FOLDER`는 지우지 말고 알맞은 위치로 옮긴다 (PR2 리뷰 R4)
 - [ ] PR8 `docs/t21-dashboard-close` — 스킬 동기화(`design-values.md` · 위젯 목록 · 타깃 표), 스크린샷 `docs/screenshots/T21/`(1440 × 860 · 1280 × 800 · 1229 × 709 · 상태 조합), T21 → done/, T20 재점검
-  - 비교 카드 최소 창 넘침 — Claude Design 답 반영 (최소 창에서 비교 카드 행이 약 40px 넘친다. 답이 오기 전까지 간격 0 · 위부터 · 카드 안 자르기를 유지한다, 사용자 결정 2026-10-08)
-  - 디자인과 다른 기존 그리기: 표 헤더(`SageStyle` 가운데 · Regular vs 디자인 열별 정렬 · 600), 합계 줄 `SageTableTotalBar` Bold 700 vs 디자인 600 — 대조 때 사용자에게 확인
+  - [x] 비교 카드 최소 창 넘침 — 4차로 해결(한 줄 배치, 2026-10-08 `fix/t21-kpi-table-design-match`). 남은 것은 *Claude Design에 물을 것* 4 ~ 6
+  - [x] 표 헤더 · 합계 줄 굵기 — 열별 정렬 · SemiBold 600, 합계 줄 600, 헤더 아래선으로 처리 (2026-10-08 `fix/t21-kpi-table-design-match`, *화면 대조 뒤 사용자 결정*)
+  - *Claude Design에 물을 것*의 답 반영
   - 스킬 동기화에 PR2 관례 포함: `widgets.md`의 `SageTableView` 행에 「다른 칸에서 놓으면 누른 칸 delegate에 놓기를 넘김」(PR2 리뷰 S1), 새 공용 조각 `SageTitledCard` · `SageTableRowPainter` · `SageMallStateStyle` · `SageSeriesMarker` · `SageBadgePainter`
 
 ## 완료 기준
@@ -231,4 +252,6 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - 상세 표: `SAGE_DASH_TABLE_HEADER_GAP` = 12 (:295 `gap:12px`), `SAGE_DASH_MESSAGE_GAP` = 8 (:316 `gap:8px`)
   - 색: `SAGE_COLOR_SERIES_NAVER` #2F2A24 · `_COUPANG` #9A6B3F · `_CAFE24` #7A7064 · `_KURLY` #5F7F5F (:365 ~ :368 `SERIES`, 규격표 2와 같음), `SAGE_COLOR_SERIES_REFRESHING` #C9BFB1 · `SAGE_COLOR_SERIES_INACTIVE` #B4ABA0 (:385 `STALE` · `OFF`), `SAGE_COLOR_COMPARE_BAR_REFRESHING` #DCD6CD (:724 `barColor`)
   - 폰트 역할: `Kpi` = Pretendard SemiBold 22px (`SAGE_KPI_FONT_POINT_SIZE` 165, 규격표 3 · :160 · :177 `font-weight:600`, :454 `size: 22`), `CaptionStrong` = Pretendard SemiBold 12px (:164 · :181 증감 · :317 원인 `font-weight:600`, 글자 크기는 :163 · :180 · :316 `font-size:12px`)
+- 2026-10-08 4차 디자인에서 읽은 값 — 규격표 3 새 3행 밖의 한 줄 배치 값 (2026-10-08 사본 `DashboardScreenB3.dc.html`): `SAGE_COMPARE_COMPACT_PAD_Y` = 8 (10-08 :294 `padding:8px 16px`), `SAGE_COMPARE_COMPACT_GAP` = 8 (10-08 :296 `gap:8px`), `SAGE_COMPARE_COMPACT_BAR_MIN_WIDTH` = 40 (10-08 :300 `min-width:40px`), `SAGE_COMPARE_REF_NOTE_HEIGHT` = 16 (10-08 :314 `height:16px` · :873 판정식의 `16`), `SAGE_COMPARE_NORMAL_MIN_SPARE` = 8 (10-08 :873 판정식의 `8`, 뜻은 원문에 없음 — *Claude Design에 물을 것* 5). 한 줄 배치의 막대 바탕 #F2EEE7 = `SAGE_COLOR_LIST_HEADER`, 상태 글자 12px #7A7064 = 캡션 · `SAGE_COLOR_SECONDARY_TEXT`, 값 SemiBold 13px = `ListStrong`. 스킬 문서(`design-values.md`) 반영은 PR8
+- 2026-10-08: 최소 창(1229 × 709)의 비교 카드 = 바깥 322 × 160 — 디자인 :692 `chH = max(120, …)`가 최소 창에서 120(그림 영역), 카드 = 120 + 제목 줄 38 + 테두리 2. 본문 120 − 여백 8 × 2 = 104 ≥ 행 20 × 4 + 기준선 안내 16 = 96이라 한 줄 배치로 넘치지 않는다 (테스트 `SageMallCompareCardTest::minimumWindow*FitsInCompactRows`)
 - 2026-10-08: CI clang-tidy는 테스트 .cpp까지 모든 .cpp를 검사한다 (`build.yml:262`). Qt Test `<함수>_data`는 `.clang-tidy` `MethodIgnoredRegexp`로 예외 처리했다. 로컬에는 compile_commands.json이 없어 VS 번들 clang-tidy 22.1.3을 수동 플래그로 돌렸으므로 CI static-analysis 결과와 다를 수 있다

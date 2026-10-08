@@ -49,9 +49,31 @@ void SageTableView::setRowSeparator(bool enabled)
     viewport()->update();
 }
 
+void SageTableView::setFooterLineOverlap(bool enabled)
+{
+    m_hasFooterLineOverlap = enabled;
+    applyRowHeights();
+    viewport()->update();
+}
+
 int SageTableView::hoveredRow() const
 {
     return m_hoveredRow;
+}
+
+bool SageTableView::hasRowBottomLine(int row) const
+{
+    if (!m_hasFooterLineOverlap || model() == nullptr) {
+        return true;
+    }
+    return row != model()->rowCount() - SAGE_LAST_INDEX_OFFSET;
+}
+
+int SageTableView::rowAreaHeight(int rowCount) const
+{
+    const int footerOverlap =
+        m_hasFooterLineOverlap && rowCount > SAGE_FIRST_INDEX ? SAGE_BORDER_THICKNESS : SAGE_NO_MARGIN;
+    return SAGE_LIST_HEADER_HEIGHT + SAGE_LIST_ROW_HEIGHT * rowCount - footerOverlap;
 }
 
 void SageTableView::setModel(QAbstractItemModel* model)
@@ -63,6 +85,12 @@ void SageTableView::setModel(QAbstractItemModel* model)
     connect(model, &QAbstractItemModel::modelReset, this, [this]() { setHoveredRow(-1); });
     connect(model, &QAbstractItemModel::rowsInserted, this, [this]() { setHoveredRow(-1); });
     connect(model, &QAbstractItemModel::rowsRemoved, this, [this]() { setHoveredRow(-1); });
+    connect(model, &QAbstractItemModel::modelReset, this, &SageTableView::onModelRowsChanged);
+    connect(model, &QAbstractItemModel::rowsInserted, this, &SageTableView::onModelRowsChanged);
+    connect(model, &QAbstractItemModel::rowsRemoved, this, &SageTableView::onModelRowsChanged);
+    if (m_hasFooterLineOverlap) {
+        applyRowHeights();
+    }
 }
 
 bool SageTableView::viewportEvent(QEvent* event)
@@ -97,6 +125,13 @@ void SageTableView::mouseReleaseEvent(QMouseEvent* event)
     update(pressedIndex);
 }
 
+void SageTableView::onModelRowsChanged()
+{
+    if (m_hasFooterLineOverlap) {
+        applyRowHeights();
+    }
+}
+
 void SageTableView::applyColumnWidths()
 {
     const int columnCount = qMin(static_cast<int>(m_columnSpecs.size()), horizontalHeader()->count());
@@ -124,6 +159,18 @@ void SageTableView::applyColumnWidths()
             assignedStretchWidth += width;
         }
         horizontalHeader()->resizeSection(column, width);
+    }
+}
+
+void SageTableView::applyRowHeights()
+{
+    QHeaderView* rowHeader = verticalHeader();
+    for (int row = SAGE_FIRST_INDEX; row < rowHeader->count(); ++row) {
+        const int rowHeight =
+            hasRowBottomLine(row) ? SAGE_LIST_ROW_HEIGHT : SAGE_LIST_ROW_HEIGHT - SAGE_BORDER_THICKNESS;
+        if (rowHeader->sectionSize(row) != rowHeight) {
+            rowHeader->resizeSection(row, rowHeight);
+        }
     }
 }
 

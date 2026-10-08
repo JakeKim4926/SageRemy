@@ -5,6 +5,12 @@
 
 ## 열린 항목
 
+### [2026-10-08] 패턴불일치 — SageTableView 겹침 설정의 상수 뜻 · 함수 이름 · 갱신 신호
+- 위치: SageRemy/ui/ui/widgets/SageTableView.h:32 · SageTableView.cpp:72-90
+- 설명: `fix/t21-kpi-table-design-match` 리뷰 3회차(상한)에서 남긴 Minor. ① `rowCount > SAGE_FIRST_INDEX`가 개수를 인덱스 상수와 비교한다 ② `rowAreaHeight`는 헤더 높이까지 더하는데 이름은 행 영역만 말한다 ③ 겹침 행 높이를 `modelReset` · `rowsInserted` · `rowsRemoved`에서만 다시 맞춘다 — 정렬 proxy 표가 이 설정을 켜면 `layoutChanged` 때 마지막이 아닌 행이 33이 될 수 있다
+- 위험도: 낮음 — 동작은 지금 맞다. 겹침을 쓰는 표는 reset만 하는 쇼핑몰 표 하나다
+- 후속: 다음에 SageTableView를 고칠 때 ①은 개수 0 상수로, ②는 헤더 포함이 드러나는 이름(예: `contentHeightForRows`)으로 바꾸고 호출부 · 테스트 · widgets.md를 함께 고친다. ③은 정렬하는 표가 겹침을 켤 때 `layoutChanged`도 연결한다
+
 ### [2026-10-03] 임시구현 — Windows 글자 엔진을 Qt의 예전 엔진(GDI)으로 바꿨다
 - 위치: CMakePresets.json (`SAGE_QPA_PLATFORM_ARGUMENTS`), SageRemy/main.cpp, SageRemy/define/SageAppInfo.h.in
 - 설명: SageSDI와 같은 글자 모양을 위해 `windows:fontengine=gdi`를 쓴다 (사용자 결정). Qt 6.8부터 기본은 DirectWrite이고, GDI 엔진은 컬러 이모지 글꼴을 그리지 못한다. 앞으로 Qt 버전에서 GDI 엔진이 빠지거나 바뀌면 앱이 기본 엔진으로 돌아간다

@@ -12,5 +12,6 @@ class SageTableRowPainter
 public:
     static bool isHoveredRow(const QStyleOptionViewItem& option, const QModelIndex& index);
     static QColor rowColor(const QStyleOptionViewItem& option, const QModelIndex& index);
+    static bool hasBottomLine(const QStyleOptionViewItem& option, const QModelIndex& index);
     static void paintGridLine(QPainter& painter, const QRect& cellRect);
 };

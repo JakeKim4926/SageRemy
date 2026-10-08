@@ -124,10 +124,17 @@ Qt::ItemFlags SageResultTableModel::flags(const QModelIndex& index) const
 
 QVariant SageResultTableModel::headerData(int section, Qt::Orientation orientation, int role) const
 {
-    if (orientation != Qt::Horizontal || role != Qt::DisplayRole || section < 0 || section >= m_columns.size()) {
+    if (orientation != Qt::Horizontal || section < 0 || section >= m_columns.size()) {
         return QAbstractTableModel::headerData(section, orientation, role);
     }
-    return m_columns.at(section).m_label;
+    switch (role) {
+    case Qt::DisplayRole:
+        return m_columns.at(section).m_label;
+    case Qt::TextAlignmentRole:
+        return QVariant::fromValue(columnAlignment(section) | Qt::AlignVCenter);
+    default:
+        return QAbstractTableModel::headerData(section, orientation, role);
+    }
 }
 
 bool SageResultTableModel::isCheckCell(const QModelIndex& index) const

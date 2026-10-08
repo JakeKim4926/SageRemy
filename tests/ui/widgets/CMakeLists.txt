@@ -39,3 +39,8 @@ target_include_directories(SageMallCompareCardTest PRIVATE ${CMAKE_CURRENT_SOURC
 target_link_libraries(SageMallCompareCardTest PRIVATE sage_ui Qt::Test)
 add_test(NAME SageMallCompareCardTest COMMAND SageMallCompareCardTest)
 set_tests_properties(SageMallCompareCardTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+qt_add_executable(SageTableViewTest SageTableViewTest.cpp)
+target_link_libraries(SageTableViewTest PRIVATE sage_ui Qt::Test)
+add_test(NAME SageTableViewTest COMMAND SageTableViewTest)
+set_tests_properties(SageTableViewTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)

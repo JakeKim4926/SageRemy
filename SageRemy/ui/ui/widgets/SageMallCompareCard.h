@@ -40,6 +40,10 @@ public:
     bool hasReference() const;
     double referenceRatio() const;
     QString referenceText() const;
+    bool isCompactLayout() const;
+    QList<QRect> itemRects() const;
+    int compactNameWidth() const;
+    int compactValueWidth() const;
     void setPeriod(SageSalesPeriod period);
     void setData(const SageSalesSummary& summary, const QList<SageMallSalesStatusDto>& statuses);
 
@@ -52,7 +56,10 @@ protected:
 private:
     void updatePeriodText();
     void drawRow(QPainter& painter, const QRect& rowRect, const SageMallCompareRow& row) const;
+    void drawCompactRow(QPainter& painter, const QRect& rowRect, const SageMallCompareRow& row) const;
+    void drawBar(QPainter& painter, const QRect& barRect, const SageMallCompareRow& row) const;
     void drawReferenceLegend(QPainter& painter, const QRect& legendRect) const;
+    static int normalRowHeight();
     static int referenceLegendHeight();
 
 private:

@@ -42,6 +42,11 @@ QString headerText(const SageMallSalesTableModel& model, SageMallSalesColumn col
     return model.headerData(static_cast<int>(column), Qt::Horizontal).toString();
 }
 
+Qt::Alignment headerAlignment(const SageMallSalesTableModel& model, SageMallSalesColumn column)
+{
+    return model.headerData(static_cast<int>(column), Qt::Horizontal, Qt::TextAlignmentRole).value<Qt::Alignment>();
+}
+
 QStringList rowTexts(const SageMallSalesTableModel& model, int row)
 {
     QStringList texts;
@@ -81,6 +86,7 @@ private slots:
     void designMonthRevenueRowsMatchDesign();
     void designMonthRevenueTotalsMatchDesign();
     void headersFollowMetricAndPeriod();
+    void headerAlignmentFollowsDesignColumns();
     void conversionWritesDifferenceFromTotal();
     void errorRowMergesCauseAndLastSuccess();
     void errorRowWithoutLastSuccessShowsRetryHint();
@@ -172,6 +178,19 @@ void SageMallSalesTableModelTest::headersFollowMetricAndPeriod()
     model.setData(SageSalesSummary(SageSalesMetric::AverageOrderValue, designMonthSales()),
                   allStatuses(SageMallSalesState::Normal));
     QCOMPARE(headerText(model, SageMallSalesColumn::Share), QStringLiteral("전체 대비"));
+}
+
+void SageMallSalesTableModelTest::headerAlignmentFollowsDesignColumns()
+{
+    SageMallSalesTableModel model;
+
+    QCOMPARE(headerAlignment(model, SageMallSalesColumn::Rank), Qt::AlignHCenter | Qt::AlignVCenter);
+    QCOMPARE(headerAlignment(model, SageMallSalesColumn::Mall), Qt::AlignLeft | Qt::AlignVCenter);
+    QCOMPARE(headerAlignment(model, SageMallSalesColumn::Value), Qt::AlignRight | Qt::AlignVCenter);
+    QCOMPARE(headerAlignment(model, SageMallSalesColumn::Share), Qt::AlignRight | Qt::AlignVCenter);
+    QCOMPARE(headerAlignment(model, SageMallSalesColumn::Previous), Qt::AlignRight | Qt::AlignVCenter);
+    QCOMPARE(headerAlignment(model, SageMallSalesColumn::Delta), Qt::AlignRight | Qt::AlignVCenter);
+    QCOMPARE(headerAlignment(model, SageMallSalesColumn::State), Qt::AlignHCenter | Qt::AlignVCenter);
 }
 
 void SageMallSalesTableModelTest::conversionWritesDifferenceFromTotal()

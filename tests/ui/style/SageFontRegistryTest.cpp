@@ -5,6 +5,8 @@
 #include <QFont>
 #include <QFontDatabase>
 #include <QFontInfo>
+#include <QFontMetrics>
+#include <QList>
 #include <QObject>
 #include <QString>
 #include <QTest>
@@ -25,6 +27,7 @@ private slots:
     void captionResolvesToPretendardRegular();
     void summaryResolvesToPretendardSemiBold();
     void logoResolvesToGmarketSansBold();
+    void catalogFontsUseTabularNumbers();
 
 private:
     static void compareRole(SageFontRole role, const QString& family, int weight, int pixelSize);
@@ -102,6 +105,24 @@ void SageFontRegistryTest::summaryResolvesToPretendardSemiBold()
 void SageFontRegistryTest::logoResolvesToGmarketSansBold()
 {
     compareRole(SageFontRole::Logo, QStringLiteral("Gmarket Sans TTF"), 700, 19);
+}
+
+void SageFontRegistryTest::catalogFontsUseTabularNumbers()
+{
+    const QList<SageFontRole> pretendardRoles = {
+        SageFontRole::Body,          SageFontRole::BodyStrong, SageFontRole::Title,      SageFontRole::Section,
+        SageFontRole::List,          SageFontRole::ListBold,   SageFontRole::ListStrong, SageFontRole::Caption,
+        SageFontRole::CaptionStrong, SageFontRole::Summary,    SageFontRole::Kpi,
+    };
+    for (const SageFontRole role : pretendardRoles) {
+        const QFont font = SageFontCatalog::font(role);
+        const QFontMetrics metrics(font);
+        QCOMPARE(font.featureValue(QFont::Tag("tnum")), 1U);
+        QCOMPARE(metrics.horizontalAdvance(QStringLiteral("1111111111")),
+                 metrics.horizontalAdvance(QStringLiteral("0000000000")));
+        QCOMPARE(metrics.horizontalAdvance(QStringLiteral("1")), metrics.horizontalAdvance(QStringLiteral("0")));
+    }
+    QCOMPARE(SageFontCatalog::font(SageFontRole::Logo).featureValue(QFont::Tag("tnum")), 1U);
 }
 
 QTEST_MAIN(SageFontRegistryTest)

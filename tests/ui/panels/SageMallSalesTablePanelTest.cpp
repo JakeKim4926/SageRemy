@@ -1,6 +1,7 @@
 #include "ui/panels/SageMallSalesTablePanel.h"
 
 #include "SageTestDashboardSales.h"
+#include "SageTestTablePixels.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesSummary.h"
@@ -16,25 +17,32 @@
 #include <QApplication>
 #include <QColor>
 #include <QDate>
+#include <QFont>
 #include <QHeaderView>
 #include <QImage>
 #include <QList>
 #include <QObject>
+#include <QPainter>
 #include <QPixmap>
 #include <QPoint>
 #include <QRect>
 #include <QScreen>
 #include <QScrollBar>
 #include <QSignalSpy>
+#include <QSize>
 #include <QString>
 #include <QStringList>
 #include <QTest>
 #include <QWidget>
+#include <QtGlobal>
 
 using SageTestDashboardSales::allStatuses;
 using SageTestDashboardSales::designMonthSales;
 using SageTestDashboardSales::designMonthSalesOf;
 using SageTestDashboardSales::statusesOf;
+using SageTestTablePixels::headerSectionRect;
+using SageTestTablePixels::inkBounds;
+using SageTestTablePixels::isPaddingInk;
 
 namespace {
 
@@ -65,6 +73,39 @@ QColor screenPixel(const QWidget& widget, const QPoint& point)
     return widget.screen()->grabWindow(window->winId()).toImage().pixelColor(widget.mapTo(window, point));
 }
 
+int inkAmount(const QImage& image, const QRect& area, const QColor& background)
+{
+    int amount = 0;
+    for (int y = area.top(); y <= area.bottom(); ++y) {
+        for (int x = area.left(); x <= area.right(); ++x) {
+            amount += qMax(0, background.lightness() - image.pixelColor(x, y).lightness());
+        }
+    }
+    return amount;
+}
+
+int referenceInk(const QString& text, int weight, const QColor& color, const QColor& background)
+{
+    QImage image(QSize(400, 40), QImage::Format_RGB32);
+    image.fill(background);
+    QPainter painter(&image);
+    QFont font(QStringLiteral("Pretendard"));
+    font.setWeight(static_cast<QFont::Weight>(weight));
+    font.setPixelSize(13);
+    painter.setFont(font);
+    painter.setPen(color);
+    painter.drawText(image.rect(), Qt::AlignCenter, text);
+    painter.end();
+    return inkAmount(image, image.rect(), background);
+}
+
+bool isSemiBoldInk(int ink, const QString& text, const QColor& color, const QColor& background)
+{
+    const int semiBoldGap = qAbs(ink - referenceInk(text, 600, color, background));
+    return semiBoldGap < qAbs(ink - referenceInk(text, 400, color, background)) &&
+           semiBoldGap < qAbs(ink - referenceInk(text, 700, color, background));
+}
+
 }
 
 class SageMallSalesTablePanelTest : public QObject
@@ -81,6 +122,8 @@ private slots:
     void rowsAreNotSelectable();
     void totalBarFollowsColumnPositions();
     void drawsTitleRowAndStripedRows();
+    void headerLabelsFollowColumnAlignmentInSemiBold();
+    void totalBarTextIsSemiBold();
 
 private:
     static void showPanel(SageMallSalesTablePanel& panel);
@@ -126,7 +169,7 @@ void SageMallSalesTablePanelTest::designMonthShowsTitleNoteAndTotals()
                   allStatuses(SageMallSalesState::Normal));
     showPanel(panel);
 
-    QCOMPARE(panel.sizeHint().height(), 252);
+    QCOMPARE(panel.sizeHint().height(), 251);
     QCOMPARE(findLabel(panel, SageLabel::SageLabelVariant::Section)->text(), QStringLiteral("쇼핑몰별 상세"));
     QCOMPARE(findLabel(panel, SageLabel::SageLabelVariant::SecondaryCaption)->text(),
              QStringLiteral("금액은 원 단위 전체 표기"));
@@ -136,7 +179,7 @@ void SageMallSalesTablePanelTest::designMonthShowsTitleNoteAndTotals()
     const SageTableView* tableView = panel.findChild<SageTableView*>();
     QCOMPARE(tableView->model()->headerData(static_cast<int>(SageMallSalesColumn::Previous), Qt::Horizontal).toString(),
              QStringLiteral("이전 30일"));
-    QCOMPARE(tableView->height(), 36 + 34 * 4);
+    QCOMPARE(tableView->height(), 36 + 34 * 4 - 1);
 }
 
 void SageMallSalesTablePanelTest::noNormalMallClearsNoteAndShowsZeroTotal()
@@ -277,6 +320,58 @@ void SageMallSalesTablePanelTest::drawsTitleRowAndStripedRows()
     QCOMPARE(image.pixelColor(3, firstRowTop + 3), QColor(255, 255, 255));
     QCOMPARE(image.pixelColor(3, firstRowTop + 34 + 3), QColor(250, 248, 244));
     QCOMPARE(image.pixelColor(3, firstRowTop + 34 - 1), QColor(237, 232, 224));
+    QCOMPARE(image.pixelColor(3, firstRowTop + 34 * 3 - 1), QColor(237, 232, 224));
+    QCOMPARE(image.pixelColor(3, firstRowTop + 34 * 3 + 32), QColor(250, 248, 244));
+    QCOMPARE(image.pixelColor(3, firstRowTop + 34 * 3 + 33), QColor(220, 214, 205));
+    QCOMPARE(image.pixelColor(3, firstRowTop + 34 * 3 + 34), QColor(242, 238, 231));
+    QCOMPARE(image.height(), 251);
+}
+
+void SageMallSalesTablePanelTest::headerLabelsFollowColumnAlignmentInSemiBold()
+{
+    SageMallSalesTablePanel panel;
+    panel.setPeriodRange(SageSalesPeriodRange::fromRecentDays(30, QDate(2026, 10, 7)));
+    panel.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSales()),
+                  allStatuses(SageMallSalesState::Normal));
+    showPanel(panel);
+    QHeaderView* header = panel.findChild<SageTableView*>()->horizontalHeader();
+    const QImage image = header->grab().toImage();
+    const QColor face(242, 238, 231);
+    const QColor text(110, 101, 91);
+
+    QCOMPARE(image.pixelColor(3, header->height() - 1), QColor(228, 223, 215));
+    QCOMPARE(image.pixelColor(3, header->height() - 2), face);
+
+    const QRect rankSection = headerSectionRect(*header, static_cast<int>(SageMallSalesColumn::Rank));
+    const QRect rankInk = inkBounds(image, rankSection, face);
+    QVERIFY(qAbs(rankInk.center().x() - rankSection.center().x()) <= 1);
+
+    const QRect mallSection = headerSectionRect(*header, static_cast<int>(SageMallSalesColumn::Mall));
+    const int mallLeftGap = inkBounds(image, mallSection, face).left() - mallSection.left();
+    QVERIFY2(isPaddingInk(mallLeftGap), qPrintable(QString::number(mallLeftGap)));
+
+    const QRect valueSection = headerSectionRect(*header, static_cast<int>(SageMallSalesColumn::Value));
+    const int valueRightGap = valueSection.right() - inkBounds(image, valueSection, face).right();
+    QVERIFY2(isPaddingInk(valueRightGap), qPrintable(QString::number(valueRightGap)));
+
+    QVERIFY(isSemiBoldInk(inkAmount(image, mallSection, face), QStringLiteral("쇼핑몰"), text, face));
+    QVERIFY(isSemiBoldInk(inkAmount(image, valueSection, face), QStringLiteral("총매출 (원)"), text, face));
+}
+
+void SageMallSalesTablePanelTest::totalBarTextIsSemiBold()
+{
+    SageMallSalesTablePanel panel;
+    panel.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSales()),
+                  allStatuses(SageMallSalesState::Normal));
+    showPanel(panel);
+    SageTableTotalBar* totalBar = panel.findChild<SageTableTotalBar*>();
+    const QImage image = totalBar->grab().toImage();
+    const QColor face(242, 238, 231);
+    const SageTableTotalBarCell& labelCell = totalBar->cells().at(0);
+    const QRect labelArea(labelCell.m_left, 1, labelCell.m_width, totalBar->height() - 1);
+
+    QCOMPARE(labelCell.m_text, QStringLiteral("합계 · 4곳"));
+    QVERIFY(isSemiBoldInk(inkAmount(image, labelArea, face), labelCell.m_text, QColor(110, 101, 91), face));
 }
 
 QTEST_MAIN(SageMallSalesTablePanelTest)

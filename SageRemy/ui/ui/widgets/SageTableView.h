@@ -26,7 +26,10 @@ public:
 
     void setColumnSpecs(const QList<SageTableColumnSpec>& columnSpecs);
     void setRowSeparator(bool enabled);
+    void setFooterLineOverlap(bool enabled);
     int hoveredRow() const;
+    bool hasRowBottomLine(int row) const;
+    int rowAreaHeight(int rowCount) const;
     void setModel(QAbstractItemModel* model) override;
 
 signals:
@@ -37,13 +40,18 @@ protected:
     void mousePressEvent(QMouseEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;
 
+private slots:
+    void onModelRowsChanged();
+
 private:
     void applyColumnWidths();
+    void applyRowHeights();
     void setHoveredRow(int row);
 
 private:
     SageResultTableDelegate* m_delegate = nullptr;
     QList<SageTableColumnSpec> m_columnSpecs;
     int m_hoveredRow = SAGE_INDEX_NONE;
+    bool m_hasFooterLineOverlap = false;
     QPersistentModelIndex m_pressedIndex{};
 };

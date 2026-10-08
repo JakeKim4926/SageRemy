@@ -62,7 +62,7 @@ void SageResultTableDelegate::paint(QPainter* painter, const QStyleOptionViewIte
                           QFontMetrics(font).elidedText(index.data().toString(), Qt::ElideRight, textArea.width()));
     }
 
-    if (m_hasRowSeparator) {
+    if (m_hasRowSeparator && SageTableRowPainter::hasBottomLine(option, index)) {
         SageTableRowPainter::paintGridLine(*painter, cellRect);
     }
     if (selected && index.column() == 0) {

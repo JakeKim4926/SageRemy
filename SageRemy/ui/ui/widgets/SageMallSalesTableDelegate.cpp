@@ -76,7 +76,9 @@ void SageMallSalesTableDelegate::paint(QPainter* painter, const QStyleOptionView
             break;
         }
     }
-    SageTableRowPainter::paintGridLine(*painter, cellRect);
+    if (SageTableRowPainter::hasBottomLine(option, index)) {
+        SageTableRowPainter::paintGridLine(*painter, cellRect);
+    }
     painter->restore();
 }
 

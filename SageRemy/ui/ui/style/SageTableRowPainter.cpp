@@ -23,6 +23,12 @@ QColor SageTableRowPainter::rowColor(const QStyleOptionViewItem& option, const Q
                                                                                   : SAGE_COLOR_PANEL;
 }
 
+bool SageTableRowPainter::hasBottomLine(const QStyleOptionViewItem& option, const QModelIndex& index)
+{
+    const SageTableView* tableView = qobject_cast<const SageTableView*>(option.widget);
+    return tableView == nullptr || tableView->hasRowBottomLine(index.row());
+}
+
 void SageTableRowPainter::paintGridLine(QPainter& painter, const QRect& cellRect)
 {
     painter.fillRect(QRect(cellRect.left(), cellRect.top() + cellRect.height() - SAGE_LIST_GRID_THICKNESS,

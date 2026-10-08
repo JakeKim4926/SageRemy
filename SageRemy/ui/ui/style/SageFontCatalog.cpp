@@ -45,5 +45,6 @@ QFont SageFontCatalog::makeFont(QStringView family, QFont::Weight weight, int po
     QFont font(family.toString());
     font.setWeight(weight);
     font.setPixelSize(pixelSize(pointSizeTenths));
+    font.setFeature(SAGE_FONT_FEATURE_TABULAR_NUMBERS, SAGE_FONT_FEATURE_ENABLED);
     return font;
 }

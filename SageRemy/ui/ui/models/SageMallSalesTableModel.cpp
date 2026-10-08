@@ -127,6 +127,9 @@ QVariant SageMallSalesTableModel::data(const QModelIndex& index, int role) const
 
 QVariant SageMallSalesTableModel::headerData(int section, Qt::Orientation orientation, int role) const
 {
+    if (orientation == Qt::Horizontal && role == Qt::TextAlignmentRole) {
+        return QVariant::fromValue(columnAlignment(static_cast<SageMallSalesColumn>(section)) | Qt::AlignVCenter);
+    }
     if (orientation != Qt::Horizontal || role != Qt::DisplayRole) {
         return QAbstractTableModel::headerData(section, orientation, role);
     }
