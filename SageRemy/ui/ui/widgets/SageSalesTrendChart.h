@@ -10,6 +10,8 @@
 
 #include <QColor>
 #include <QList>
+#include <QPen>
+#include <QPixmap>
 #include <QPoint>
 #include <QPointF>
 #include <QPointer>
@@ -18,6 +20,7 @@
 #include <QString>
 #include <QStringList>
 #include <QWidget>
+#include <QtGlobal>
 
 class QEvent;
 class QHideEvent;
@@ -81,6 +84,8 @@ public:
     int emptyProgressPercent() const;
     int hoverIndex() const;
     const SageSalesChartTooltip* findTooltip() const;
+    qint64 gridLayerCacheKey() const;
+    qint64 seriesLayerCacheKey() const;
     void setPeriodRange(const SageSalesPeriodRange& range);
     void setData(const SageSalesSummary& summary, const QList<SageMallSalesStatusDto>& statuses);
 
@@ -96,6 +101,9 @@ protected:
 
 private:
     void rebuildAxis();
+    bool hasCurrentPaintCache() const;
+    void rebuildPaintCache();
+    QPixmap transparentLayer() const;
     void setHoverIndex(int hoverIndex);
     void syncTooltip();
     void watchAncestorMoves();
@@ -111,6 +119,9 @@ private:
     static QColor lineColor(const SageSalesTrendSeries& series);
     static QString seriesLabelText(const SageSalesTrendSeries& series);
     static int xTickInterval(int binCount);
+    static QPen hoverOutlinePen();
+    QRect guideRect(int hoverIndex) const;
+    QRect hoverBandRect(int hoverIndex) const;
     void drawGrid(QPainter& painter) const;
     void drawGuide(QPainter& painter) const;
     void drawSeries(QPainter& painter) const;
@@ -132,5 +143,11 @@ private:
     int m_doneCount = SAGE_SALES_MALL_COUNT_NONE;
     int m_linkedCount = SAGE_SALES_MALL_COUNT_NONE;
     int m_hoverIndex = SAGE_INDEX_NONE;
+    QPixmap m_gridLayer{};
+    QPixmap m_seriesLayer{};
+    QList<SageSalesTrendYTick> m_cachedYTicks{};
+    QList<SageSalesTrendXTick> m_cachedXTicks{};
+    QList<SageSalesTrendLabel> m_cachedSeriesLabels{};
+    bool m_hasValidPaintCache = false;
     QPointer<SageSalesChartTooltip> m_tooltip{};
 };

@@ -7,6 +7,8 @@
 #include <QPolygonF>
 #include <QRectF>
 
+#include <algorithm>
+
 QColor SageSeriesMarker::seriesColor(SageMall mall)
 {
     switch (mall) {
@@ -34,6 +36,14 @@ QPen SageSeriesMarker::seriesPen(SageMall mall, const QColor& color)
             QList<qreal>({SAGE_CHART_KURLY_DASH_LENGTH / penWidth, SAGE_CHART_KURLY_DASH_GAP / penWidth}));
     }
     return pen;
+}
+
+double SageSeriesMarker::reach(int markerSize, const QPen& outline)
+{
+    const double radius = static_cast<double>(markerSize) / SAGE_CENTER_DIVISOR;
+    const double shapeReach = radius + std::max(SAGE_MARKER_TRIANGLE_OUTSET, SAGE_MARKER_DIAMOND_OUTSET);
+    const double miterJoinReach = outline.miterLimit() * outline.widthF() / SAGE_CENTER_DIVISOR;
+    return shapeReach + miterJoinReach;
 }
 
 void SageSeriesMarker::paint(QPainter& painter, SageMall mall, const QPointF& center, int markerSize,

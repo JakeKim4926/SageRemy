@@ -15,7 +15,10 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QPen>
+#include <QPixmap>
+#include <QRegion>
 #include <QResizeEvent>
+#include <QSize>
 #include <QSizePolicy>
 
 #include <algorithm>
@@ -216,9 +219,20 @@ const SageSalesChartTooltip* SageSalesTrendChart::findTooltip() const
     return m_tooltip.data();
 }
 
+qint64 SageSalesTrendChart::gridLayerCacheKey() const
+{
+    return m_gridLayer.cacheKey();
+}
+
+qint64 SageSalesTrendChart::seriesLayerCacheKey() const
+{
+    return m_seriesLayer.cacheKey();
+}
+
 void SageSalesTrendChart::setPeriodRange(const SageSalesPeriodRange& range)
 {
     m_range = range;
+    m_hasValidPaintCache = false;
     syncTooltip();
     update();
 }
@@ -257,6 +271,7 @@ void SageSalesTrendChart::setData(const SageSalesSummary& summary, const QList<S
     }
     m_doneCount = m_linkedCount - pendingCount;
     rebuildAxis();
+    m_hasValidPaintCache = false;
     if (m_hoverIndex >= binCount()) {
         m_hoverIndex = SAGE_INDEX_NONE;
     }
@@ -267,14 +282,18 @@ void SageSalesTrendChart::setData(const SageSalesSummary& summary, const QList<S
 void SageSalesTrendChart::paintEvent(QPaintEvent* event)
 {
     Q_UNUSED(event)
-    QPainter painter(this);
     if (isEmptyState()) {
+        QPainter painter(this);
         drawEmptyState(painter);
         return;
     }
-    drawGrid(painter);
+    if (!hasCurrentPaintCache()) {
+        rebuildPaintCache();
+    }
+    QPainter painter(this);
+    painter.drawPixmap(QPoint(), m_gridLayer);
     drawGuide(painter);
-    drawSeries(painter);
+    painter.drawPixmap(QPoint(), m_seriesLayer);
     drawHoverMarkers(painter);
     drawAxisLabels(painter);
     drawSeriesLabels(painter);
@@ -305,6 +324,7 @@ void SageSalesTrendChart::leaveEvent(QEvent* event)
 void SageSalesTrendChart::resizeEvent(QResizeEvent* event)
 {
     QWidget::resizeEvent(event);
+    m_hasValidPaintCache = false;
     syncTooltip();
 }
 
@@ -347,14 +367,43 @@ void SageSalesTrendChart::rebuildAxis()
     }
 }
 
+bool SageSalesTrendChart::hasCurrentPaintCache() const
+{
+    return m_hasValidPaintCache && m_gridLayer.devicePixelRatio() == devicePixelRatioF();
+}
+
+void SageSalesTrendChart::rebuildPaintCache()
+{
+    m_cachedYTicks = yTicks();
+    m_cachedXTicks = xTicks();
+    m_cachedSeriesLabels = seriesLabels();
+    m_gridLayer = transparentLayer();
+    m_seriesLayer = transparentLayer();
+    QPainter gridPainter(&m_gridLayer);
+    drawGrid(gridPainter);
+    QPainter seriesPainter(&m_seriesLayer);
+    drawSeries(seriesPainter);
+    m_hasValidPaintCache = true;
+}
+
+QPixmap SageSalesTrendChart::transparentLayer() const
+{
+    const qreal ratio = devicePixelRatioF();
+    QPixmap layer(size() * ratio);
+    layer.setDevicePixelRatio(ratio);
+    layer.fill(Qt::transparent);
+    return layer;
+}
+
 void SageSalesTrendChart::setHoverIndex(int hoverIndex)
 {
     if (hoverIndex == m_hoverIndex) {
         return;
     }
+    const QRect previousBand = hoverBandRect(m_hoverIndex);
     m_hoverIndex = hoverIndex;
     syncTooltip();
-    update();
+    update(QRegion(previousBand).united(hoverBandRect(m_hoverIndex)));
 }
 
 void SageSalesTrendChart::syncTooltip()
@@ -530,17 +579,38 @@ int SageSalesTrendChart::xTickInterval(int binCount)
     return SAGE_SALES_CHART_X_TICK_WIDEST_INTERVAL;
 }
 
+QPen SageSalesTrendChart::hoverOutlinePen()
+{
+    return QPen(SAGE_COLOR_PANEL, SAGE_ICON_STROKE, Qt::SolidLine, Qt::FlatCap, Qt::MiterJoin);
+}
+
+QRect SageSalesTrendChart::guideRect(int hoverIndex) const
+{
+    const int guideLeft = static_cast<int>(SageSalesFormatter::roundHalfUp(binX(hoverIndex)));
+    return {guideLeft, SAGE_CHART_TOP_PAD, SAGE_CHART_GUIDE_WIDTH, plotBottom() - SAGE_CHART_TOP_PAD};
+}
+
+QRect SageSalesTrendChart::hoverBandRect(int hoverIndex) const
+{
+    if (hoverIndex == SAGE_INDEX_NONE) {
+        return {};
+    }
+    const double markerReach = SageSeriesMarker::reach(SAGE_CHART_HOVER_MARKER_SIZE, hoverOutlinePen());
+    const QRectF markerBand(binX(hoverIndex) - markerReach, SAGE_NO_MARGIN, markerReach + markerReach, height());
+    return markerBand.toAlignedRect().united(guideRect(hoverIndex));
+}
+
 void SageSalesTrendChart::drawGrid(QPainter& painter) const
 {
     const int left = plotLeft();
     const int gridWidth = plotRight() - left;
     const int bottom = plotBottom();
-    for (const SageSalesTrendYTick& tick : yTicks()) {
+    for (const SageSalesTrendYTick& tick : std::as_const(m_cachedYTicks)) {
         const QColor color = tick.m_value == SAGE_SALES_EMPTY_VALUE ? SAGE_COLOR_BORDER : SAGE_COLOR_LIST_GRID;
         painter.fillRect(QRect(left, tick.m_y, gridWidth, SAGE_CHART_GRID_THICKNESS), color);
     }
     painter.fillRect(QRect(left, bottom, gridWidth, SAGE_CHART_GRID_THICKNESS), SAGE_COLOR_BORDER);
-    for (const SageSalesTrendXTick& tick : xTicks()) {
+    for (const SageSalesTrendXTick& tick : std::as_const(m_cachedXTicks)) {
         painter.fillRect(QRect(tick.m_x, bottom, SAGE_CHART_GRID_THICKNESS, SAGE_CHART_X_TICK_LENGTH),
                          SAGE_COLOR_BORDER);
     }
@@ -551,15 +621,12 @@ void SageSalesTrendChart::drawGuide(QPainter& painter) const
     if (m_hoverIndex == SAGE_INDEX_NONE) {
         return;
     }
-    const int guideLeft = static_cast<int>(SageSalesFormatter::roundHalfUp(binX(m_hoverIndex)));
-    painter.fillRect(QRect(guideLeft, SAGE_CHART_TOP_PAD, SAGE_CHART_GUIDE_WIDTH, plotBottom() - SAGE_CHART_TOP_PAD),
-                     SAGE_COLOR_TEXT_MUTED);
+    painter.fillRect(guideRect(m_hoverIndex), SAGE_COLOR_TEXT_MUTED);
 }
 
 void SageSalesTrendChart::drawSeries(QPainter& painter) const
 {
     const bool isAllMarkers = hasAllMarkers();
-    const QList<SageSalesTrendLabel> labels = seriesLabels();
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing);
     for (int seriesIndex = SAGE_FIRST_INDEX; seriesIndex < m_series.size(); ++seriesIndex) {
@@ -585,7 +652,7 @@ void SageSalesTrendChart::drawSeries(QPainter& painter) const
         } else {
             SageSeriesMarker::paint(painter, series.m_mall, points.last(), SAGE_CHART_MARKER_SIZE, color);
         }
-        for (const SageSalesTrendLabel& label : labels) {
+        for (const SageSalesTrendLabel& label : std::as_const(m_cachedSeriesLabels)) {
             if (label.m_mall == series.m_mall) {
                 painter.setPen(QPen(color, SAGE_CHART_LEADER_WIDTH));
                 painter.drawLine(QLineF(label.m_end.x() + SAGE_CHART_LEADER_START_OFFSET, label.m_end.y(),
@@ -601,7 +668,7 @@ void SageSalesTrendChart::drawHoverMarkers(QPainter& painter) const
     if (m_hoverIndex == SAGE_INDEX_NONE) {
         return;
     }
-    const QPen outline(SAGE_COLOR_PANEL, SAGE_ICON_STROKE, Qt::SolidLine, Qt::FlatCap, Qt::MiterJoin);
+    const QPen outline = hoverOutlinePen();
     for (const SageSalesTrendSeries& series : m_series) {
         if (m_hoverIndex < series.m_values.size()) {
             const QPointF point(binX(m_hoverIndex), valueY(series.m_values.at(m_hoverIndex)));
@@ -617,13 +684,13 @@ void SageSalesTrendChart::drawAxisLabels(QPainter& painter) const
     painter.setPen(SAGE_COLOR_SECONDARY_TEXT);
     const int halfLine = SAGE_CHART_TEXT_LINE_HEIGHT / SAGE_CENTER_DIVISOR;
     const int yLabelWidth = plotLeft() - SAGE_CHART_AXIS_LABEL_GAP;
-    for (const SageSalesTrendYTick& tick : yTicks()) {
+    for (const SageSalesTrendYTick& tick : std::as_const(m_cachedYTicks)) {
         painter.drawText(QRect(SAGE_NO_MARGIN, tick.m_y - halfLine, yLabelWidth, SAGE_CHART_TEXT_LINE_HEIGHT),
                          Qt::AlignRight | Qt::AlignVCenter, tick.m_label);
     }
     const int halfLabel = SAGE_CHART_X_LABEL_WIDTH / SAGE_CENTER_DIVISOR;
     const int xLabelTop = plotBottom() + SAGE_CHART_X_LABEL_OFFSET;
-    for (const SageSalesTrendXTick& tick : xTicks()) {
+    for (const SageSalesTrendXTick& tick : std::as_const(m_cachedXTicks)) {
         painter.drawText(QRect(tick.m_x - halfLabel, xLabelTop, SAGE_CHART_X_LABEL_WIDTH, SAGE_CHART_TEXT_LINE_HEIGHT),
                          Qt::AlignHCenter | Qt::AlignVCenter | Qt::TextDontClip, tick.m_label);
     }
@@ -632,7 +699,7 @@ void SageSalesTrendChart::drawAxisLabels(QPainter& painter) const
 void SageSalesTrendChart::drawSeriesLabels(QPainter& painter) const
 {
     painter.setFont(SageFontCatalog::font(SageFontRole::Caption));
-    for (const SageSalesTrendLabel& label : seriesLabels()) {
+    for (const SageSalesTrendLabel& label : std::as_const(m_cachedSeriesLabels)) {
         painter.setPen(label.m_textColor);
         painter.drawText(labelRect(label), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextDontClip, label.m_text);
     }

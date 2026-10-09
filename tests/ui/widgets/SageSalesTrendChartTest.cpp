@@ -21,10 +21,13 @@
 #include <QList>
 #include <QMouseEvent>
 #include <QObject>
+#include <QPaintEvent>
 #include <QPoint>
 #include <QPointF>
 #include <QPointer>
 #include <QRect>
+#include <QRegion>
+#include <QScreen>
 #include <QSize>
 #include <QString>
 #include <QStringList>
@@ -142,6 +145,40 @@ QList<int> xTickColumns(const SageSalesTrendChart& chart)
     return columns;
 }
 
+void leaveChart(QWidget& chart)
+{
+    QEvent leaveEvent(QEvent::Leave);
+    QCoreApplication::sendEvent(&chart, &leaveEvent);
+}
+
+QImage windowImage(const QWidget& window)
+{
+    QCoreApplication::processEvents();
+    return window.screen()->grabWindow(window.winId()).toImage();
+}
+
+QRegion visibleTooltipArea(const SageSalesTrendChart& chart)
+{
+    const SageSalesChartTooltip* tooltip = chart.findTooltip();
+    if (tooltip == nullptr || !tooltip->isVisible()) {
+        return {};
+    }
+    return QRegion(tooltip->geometry().translated(-chart.mapTo(chart.window(), QPoint(0, 0))));
+}
+
+struct SageTrendChartCase
+{
+    SageSalesPeriodRange m_range{};
+    QList<SageMallSalesDto> m_sales{};
+};
+
+QList<SageTrendChartCase> layerCases()
+{
+    return {{recentRange(7), designRecentSales(7)},
+            {recentRange(30), designRecentSales(30)},
+            {todayRange(14, 32), designTodaySales(14, 32)}};
+}
+
 QList<int> labelTops(const SageSalesTrendChart& chart)
 {
     QList<int> tops;
@@ -152,6 +189,33 @@ QList<int> labelTops(const SageSalesTrendChart& chart)
 }
 
 }
+
+class SageTestPaintRegionRecorder : public QObject
+{
+    Q_OBJECT
+
+public:
+    QRegion region() const
+    {
+        return m_region;
+    }
+
+    void clearRegion()
+    {
+        m_region = QRegion();
+    }
+
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        if (event->type() == QEvent::Paint) {
+            m_region += static_cast<QPaintEvent*>(event)->region();
+        }
+        return QObject::eventFilter(watched, event);
+    }
+
+private:
+    QRegion m_region{};
+};
 
 class SageSalesTrendChartTest : public QObject
 {
@@ -186,9 +250,16 @@ private slots:
     void tooltipFollowsChartResize();
     void tooltipFollowsAncestorMove();
     void tooltipIsDeletedWithChart();
+    void reusedLayersMatchFreshPaintWhileHoverMoves();
+    void layersFollowDataRangeAndMetricChanges();
+    void layersFollowResize();
+    void hoverMoveRepaintsOnlyHoverBands();
 
 private:
     static bool showChart(SageSalesTrendChart& chart, int width, int height);
+    static QImage freshChartImage(const SageSalesPeriodRange& range, SageSalesMetric metric,
+                                  const QList<SageMallSalesDto>& sales, const QList<SageMallSalesStatusDto>& statuses,
+                                  const QSize& size, int hoverIndex);
 };
 
 void SageSalesTrendChartTest::initTestCase()
@@ -204,6 +275,22 @@ bool SageSalesTrendChartTest::showChart(SageSalesTrendChart& chart, int width, i
     chart.resize(width, height);
     chart.show();
     return QTest::qWaitForWindowExposed(&chart);
+}
+
+QImage SageSalesTrendChartTest::freshChartImage(const SageSalesPeriodRange& range, SageSalesMetric metric,
+                                                const QList<SageMallSalesDto>& sales,
+                                                const QList<SageMallSalesStatusDto>& statuses, const QSize& size,
+                                                int hoverIndex)
+{
+    SageSalesTrendChart chart;
+    setChartData(chart, range, metric, sales, statuses);
+    if (!showChart(chart, size.width(), size.height())) {
+        return {};
+    }
+    if (hoverIndex != -1) {
+        hoverBin(chart, hoverIndex);
+    }
+    return windowImage(chart);
 }
 
 void SageSalesTrendChartTest::monthRevenueAxisMatchesDesign()
@@ -762,6 +849,121 @@ void SageSalesTrendChartTest::tooltipIsDeletedWithChart()
     }
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     QVERIFY(tooltip.isNull());
+}
+
+void SageSalesTrendChartTest::reusedLayersMatchFreshPaintWhileHoverMoves()
+{
+    for (const SageTrendChartCase& chartCase : layerCases()) {
+        const QList<SageMallSalesStatusDto> statuses = allStatuses(SageMallSalesState::Normal);
+        SageSalesTrendChart chart;
+        setChartData(chart, chartCase.m_range, SageSalesMetric::Revenue, chartCase.m_sales, statuses);
+        QVERIFY(showChart(chart, 833, 271));
+        QCOMPARE(windowImage(chart), freshChartImage(chartCase.m_range, SageSalesMetric::Revenue, chartCase.m_sales,
+                                                     statuses, QSize(833, 271), -1));
+        const qint64 gridKey = chart.gridLayerCacheKey();
+        const qint64 seriesKey = chart.seriesLayerCacheKey();
+
+        for (int binIndex = 0; binIndex < chart.binCount(); ++binIndex) {
+            hoverBin(chart, binIndex);
+            QCoreApplication::processEvents();
+        }
+        const int middleIndex = chart.binCount() / 2;
+        hoverBin(chart, middleIndex);
+        QCOMPARE(windowImage(chart), freshChartImage(chartCase.m_range, SageSalesMetric::Revenue, chartCase.m_sales,
+                                                     statuses, QSize(833, 271), middleIndex));
+
+        leaveChart(chart);
+        QCOMPARE(windowImage(chart), freshChartImage(chartCase.m_range, SageSalesMetric::Revenue, chartCase.m_sales,
+                                                     statuses, QSize(833, 271), -1));
+        QCOMPARE(chart.gridLayerCacheKey(), gridKey);
+        QCOMPARE(chart.seriesLayerCacheKey(), seriesKey);
+    }
+}
+
+void SageSalesTrendChartTest::layersFollowDataRangeAndMetricChanges()
+{
+    SageSalesTrendChart chart;
+    setChartData(chart, recentRange(30), SageSalesMetric::Revenue, designRecentSales(30),
+                 allStatuses(SageMallSalesState::Normal));
+    QVERIFY(showChart(chart, 833, 271));
+    hoverBin(chart, 10);
+    windowImage(chart);
+    qint64 gridKey = chart.gridLayerCacheKey();
+    qint64 seriesKey = chart.seriesLayerCacheKey();
+
+    const QList<SageMallSalesDto> weekSales = designRecentSales(7, {SageMall::Naver, SageMall::Kurly});
+    setChartData(chart, recentRange(7), SageSalesMetric::Revenue, weekSales, errorStatuses());
+    hoverBin(chart, 3);
+    QCOMPARE(windowImage(chart),
+             freshChartImage(recentRange(7), SageSalesMetric::Revenue, weekSales, errorStatuses(), QSize(833, 271), 3));
+    QVERIFY(chart.gridLayerCacheKey() != gridKey);
+    QVERIFY(chart.seriesLayerCacheKey() != seriesKey);
+    gridKey = chart.gridLayerCacheKey();
+    seriesKey = chart.seriesLayerCacheKey();
+
+    const SageSalesPeriodRange earlierWeek = SageSalesPeriodRange::fromRecentDays(7, QDate(2026, 9, 30));
+    chart.setPeriodRange(earlierWeek);
+    QCOMPARE(windowImage(chart),
+             freshChartImage(earlierWeek, SageSalesMetric::Revenue, weekSales, errorStatuses(), QSize(833, 271), 3));
+    QVERIFY(chart.gridLayerCacheKey() != gridKey);
+    QVERIFY(chart.seriesLayerCacheKey() != seriesKey);
+    gridKey = chart.gridLayerCacheKey();
+    seriesKey = chart.seriesLayerCacheKey();
+
+    chart.setData(SageSalesSummary(SageSalesMetric::Visitors, weekSales), errorStatuses());
+    QCOMPARE(windowImage(chart),
+             freshChartImage(earlierWeek, SageSalesMetric::Visitors, weekSales, errorStatuses(), QSize(833, 271), 3));
+    QVERIFY(chart.gridLayerCacheKey() != gridKey);
+    QVERIFY(chart.seriesLayerCacheKey() != seriesKey);
+}
+
+void SageSalesTrendChartTest::layersFollowResize()
+{
+    const QList<SageMallSalesStatusDto> statuses = allStatuses(SageMallSalesState::Normal);
+    SageSalesTrendChart chart;
+    setChartData(chart, recentRange(30), SageSalesMetric::Revenue, designRecentSales(30), statuses);
+    QVERIFY(showChart(chart, 833, 271));
+    hoverBin(chart, 10);
+    windowImage(chart);
+    const qint64 gridKey = chart.gridLayerCacheKey();
+    const qint64 seriesKey = chart.seriesLayerCacheKey();
+
+    chart.resize(620, 200);
+    QCoreApplication::processEvents();
+    hoverBin(chart, 12);
+    QCOMPARE(windowImage(chart), freshChartImage(recentRange(30), SageSalesMetric::Revenue, designRecentSales(30),
+                                                 statuses, QSize(620, 200), 12));
+    QVERIFY(chart.gridLayerCacheKey() != gridKey);
+    QVERIFY(chart.seriesLayerCacheKey() != seriesKey);
+}
+
+void SageSalesTrendChartTest::hoverMoveRepaintsOnlyHoverBands()
+{
+    SageSalesTrendChart chart;
+    setChartData(chart, recentRange(30), SageSalesMetric::Revenue, designRecentSales(30),
+                 allStatuses(SageMallSalesState::Normal));
+    QVERIFY(showChart(chart, 833, 271));
+    windowImage(chart);
+    SageTestPaintRegionRecorder recorder;
+    chart.installEventFilter(&recorder);
+    const QRegion band26(637, 0, 17, 271);
+    const QRegion band27(660, 0, 17, 271);
+
+    hoverBin(chart, 26);
+    QRegion tooltipArea = visibleTooltipArea(chart);
+    windowImage(chart);
+    QCOMPARE(recorder.region().subtracted(tooltipArea), band26.subtracted(tooltipArea));
+
+    recorder.clearRegion();
+    hoverBin(chart, 27);
+    tooltipArea += visibleTooltipArea(chart);
+    windowImage(chart);
+    QCOMPARE(recorder.region().subtracted(tooltipArea), band26.united(band27).subtracted(tooltipArea));
+
+    recorder.clearRegion();
+    leaveChart(chart);
+    windowImage(chart);
+    QCOMPARE(recorder.region().subtracted(tooltipArea), band27.subtracted(tooltipArea));
 }
 
 QTEST_MAIN(SageSalesTrendChartTest)

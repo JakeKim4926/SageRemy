@@ -300,6 +300,7 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - 테스트: 컨트롤러(취소 · 분모/분자), 패널 · 메인 창 테스트 갱신
 - [x] PR5 후속 `fix/t21-screen-design-answers` — Claude Design 규격 20(10-09a) 반영: 상태 표시줄 좌우 여백 24 · 오른쪽 말줄임 + 잘렸을 때 툴팁(`SageElidedLabel`), 「마지막 동기화 없음」 · 「연동된 쇼핑몰 없음」, 미연동 행 설명 가운데 말줄임, 창을 띄운 뒤 가용 영역에 맞춤 — 2026-10-09 develop 반영 (CI 없이 로컬 검증, DEBT_LOG)
 - [x] PR5 후속 2 `fix/t21-window-fit-top` — Claude Design 규격 20 8차(10-09b) 반영: 가용 영역이 최소 창보다 작으면 위 · 왼쪽 끝에 맞춤, 연동 0곳 + 빈 범위 우선순위 테스트 — 2026-10-09 develop 반영 (CI 없이 로컬 검증, DEBT_LOG)
+- [x] PR5 후속 3 `fix/t21-chart-hover-cache` — 차트 hover 끊김: 눈금 · 선만 보관 그림(글자 · 안내선 · hover 점은 직접 그림, ClearType 유지), 위치 계산 보관, 칸 이동은 이전 · 새 띠만 다시 그림. Release 365일 칸 이동 157 → 1.1ms, Debug 3,026 → 17ms. 선 겹침 픽셀 채널 ±1 차이는 사용자 수용(2026-10-09) — 2026-10-09 develop 반영 (CI 없이 로컬 검증, DEBT_LOG)
 - [ ] PR6 `feature/t21-startup-login` — 시작 시 로그인 창 · 취소하면 종료 · 로그아웃하면 다시 로그인 창. main.cpp, `SageMainWindow`, `SageHeaderPanel`(로그인 버튼 제거). `tests/app/SageLoginFlowTest` 수정
 - [ ] PR7 `refactor/t21-remove-workflow` — core/workflow 전체, 워크플로 패널 · 컨트롤러 · 결과/기록 model · 결과 표 delegate, 관련 상수 · 테스트 삭제. 확인: `git ls-files | grep -i workflow` 0건, 빌드 · ctest 통과
   - `SageTableTotalBar`가 쓰는 `SageResultTotalCell` · `SageResultTotalRole` · `SageColumnAlign`(`core/workflow/SageWorkflowResultTable.h`)과 `SAGE_UI_AMOUNT_EMPTY_MARK` · `SAGE_UI_STATUS_CARD_OPEN_FOLDER`는 지우지 말고 알맞은 위치로 옮긴다 (PR2 리뷰 R4)
