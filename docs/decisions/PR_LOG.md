@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-10-09] docs/macos-build-guide
+- **목적**: 고객(맥)용 데모 앱을 맥북에서 직접 만들기 위한 가이드 — GitHub Actions 사용량 소진으로 CI 맥 빌드를 쓸 수 없음
+- **변경 내용**: `docs/guides/MACOS_BUILD.md` — 맥 초보 기준 0~8단계(칩 · 버전 확인, 명령줄 도구 · Homebrew · CMake · Ninja, aqtinstall로 Qt 6.11.2, 소스 zip, 앱만 빌드, cpack .dmg, 설치 · 첫 실행 확인, 정리), 오류 표, 확인하지 못한 부분(실기 미실행)
+- **PR 링크**: 없음
+- **규칙 점검**: 코드 변경 없음
+- **결과**: merged (develop, 2026-10-09)
+
 ## [2026-10-09] feature/t21-demo-ini-first-run
 - **목적**: 고객(맥)에게 데모 앱을 넘길 때 설정 파일이 없어 몰 4곳이 전부 미연동으로 보이는 문제
 - **변경 내용**: `SageMallSettingsRepository::writeExampleFileIfMissing` — 사용자 설정 폴더(AppDataLocation)에 `sageremy.ini`가 없으면 실행 파일 리소스 `:/settings/sageremy.ini.example`을 바이트 그대로 씀(폴더 생성, QSaveFile), 있으면 손대지 않음, 실패하면 false + 오류 문구. main.cpp가 조립 직후 한 번 부르고 실패 시 경고만 남김(미연동으로 계속). PR1 「ini 없음 = 미연동」 결정을 대체(사용자 결정 2026-10-09). 테스트 3건(없음 → 생성 · 있음 → 유지 · 만들 수 없음 → 미연동)
