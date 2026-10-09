@@ -15,6 +15,8 @@ public:
 
     static bool buildDefaultFilePath(QString& outFilePath, QString& outError);
 
+    bool writeExampleFileIfMissing(QString& outError) const;
+
     QString filePath() const override;
     bool isLinked(SageMall mall) const override;
     std::optional<QDateTime> lastSuccess(SageMall mall) const override;

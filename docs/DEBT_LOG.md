@@ -5,6 +5,12 @@
 
 ## 열린 항목
 
+### [2026-10-09] 임시구현 — ini 자동 생성 내용이 데모(demo_state=normal)라 실제 API 연동 때 다시 정해야 한다
+- 위치: SageRemy/infra/infra/mall/SageMallSettingsRepository.cpp `writeExampleFileIfMissing` · SageRemy/main.cpp (저장소 조립 직후 호출) · sageremy.ini.example
+- 설명: 고객 맥 데모 배포를 위해 `sageremy.ini`가 없으면 예시 파일 내용(4곳 모두 `demo_state=normal`)으로 만든다(사용자 결정 2026-10-09). 실제 API를 연결하면 연동 키가 없는데도 데모가 켜져 4곳이 정상으로 보이는 문제가 된다
+- 위험도: 중
+- 후속: 실제 API 연결 주제에서 자동 생성 내용(또는 생성 여부)을 다시 정하고, 예시 파일 · 테스트 `missingFileIsCreatedFromExample`를 함께 고친다
+
 ### [2026-10-09] 검증누락 — 차트 보관 그림(눈금 · 선 겹)을 소수 배율(125% · 150%)과 배율 2(macOS 레티나)에서 확인하지 않았다
 - 위치: SageRemy/ui/ui/widgets/SageSalesTrendChart.cpp `rebuildPaintCache` · `hasCurrentPaintCache` · `paintEvent`
 - 설명: 눈금 · 선을 위젯 크기 × devicePixelRatio 크기의 QPixmap에 그려 두고 paint 때 붙인다. 배율이 바뀌면 paint 때 pixmap 배율과 비교해 다시 만든다. 픽셀 비교는 배율 1(offscreen · Windows gdi)에서만 했다. 소수 배율에서는 크기 × 배율이 반올림되고 위젯 위치가 기기 픽셀 기준 소수가 될 수 있어, 붙인 그림이 직접 그린 그림과 어긋나거나 흐려질 수 있다(문제가 있다고 확인한 것이 아니라 미검증). 배율이 바뀌는 경로(창을 다른 배율 모니터로 옮김)도 실제로 시험하지 않았다
@@ -30,7 +36,7 @@
 - 후속: 실제 API 연결 주제에서 컨트롤러가 소유한 `QThreadPool`을 두고 `QtConcurrent::run(&m_threadPool, …)`으로 돌린다. 종료 대기(`main.cpp`의 `QThreadPool::globalInstance()->waitForDone()`)도 그 풀로 바꾼다
 
 ### [2026-10-08] 검증누락 — GitHub Actions 사용량 소진으로 3-OS CI(macOS · Linux 빌드 · ctest, CI clang-tidy compile db · clazy, 스크린샷) 미실행
-- 위치: develop ff44626 · 58f1c31 · 0a06b80, 그리고 T21 PR3 이후 브랜치 — `feature/t21-dashboard-chart` · `test/t21-chart-design-answers` · `feature/t21-period-picker` · `fix/t21-today-range-design` · `fix/t21-empty-range-text` · `feature/t21-dashboard-screen` · `fix/t21-screen-design-answers` · `fix/t21-window-fit-top` · `fix/t21-chart-hover-cache`
+- 위치: develop ff44626 · 58f1c31 · 0a06b80, 그리고 T21 PR3 이후 브랜치 — `feature/t21-dashboard-chart` · `test/t21-chart-design-answers` · `feature/t21-period-picker` · `fix/t21-today-range-design` · `fix/t21-empty-range-text` · `feature/t21-dashboard-screen` · `fix/t21-screen-design-answers` · `fix/t21-window-fit-top` · `fix/t21-chart-hover-cache` · `feature/t21-demo-ini-first-run`
 - 설명: GitHub Actions 사용량이 소진되어 위 커밋 · 브랜치를 CI 없이 로컬 검증(Windows MSVC 빌드 · ctest, VS 번들 clang-format · clang-tidy 22.1.3 수동 플래그, `check_rules.py`)만으로 develop에 반영한다 (사용자 결정 2026-10-08). macOS · Linux 빌드와 ctest, CI의 compile_commands.json 기반 clang-tidy · clazy, CI 스크린샷은 돌지 않았다. 이후 CI 없이 반영하는 브랜치는 새 항목을 만들지 않고 이 항목의 위치에 브랜치 이름만 덧붙인다
 - 위험도: 중 — Windows 밖 컴파일러 경고(CI에서는 에러) · 플랫폼 차이 · clazy 검사 위반이 develop에 쌓여 있을 수 있다
 - 후속: 사용량이 복구되면 develop HEAD로 CI를 다시 돌리고, 실패하면 위치의 커밋 · 브랜치 중 원인 커밋을 추적해 고친다

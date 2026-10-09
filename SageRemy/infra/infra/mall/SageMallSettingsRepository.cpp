@@ -2,7 +2,11 @@
 
 #include "core/dashboard/SageDashboardDefine.h"
 
+#include <QByteArray>
 #include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QSaveFile>
 #include <QSettings>
 #include <QStandardPaths>
 
@@ -20,6 +24,29 @@ bool SageMallSettingsRepository::buildDefaultFilePath(QString& outFilePath, QStr
     }
 
     outFilePath = QDir(dataDirectory).filePath(SAGE_MALL_SETTINGS_FILE_NAME);
+    return true;
+}
+
+bool SageMallSettingsRepository::writeExampleFileIfMissing(QString& outError) const
+{
+    const QFileInfo fileInfo(m_filePath);
+    if (fileInfo.exists()) {
+        return true;
+    }
+
+    QFile exampleFile(SAGE_MALL_SETTINGS_EXAMPLE_RESOURCE);
+    if (!exampleFile.open(QIODevice::ReadOnly)) {
+        outError = SAGE_MALL_ERROR_EXAMPLE_READ.arg(SAGE_MALL_SETTINGS_EXAMPLE_RESOURCE);
+        return false;
+    }
+    const QByteArray exampleContent = exampleFile.readAll();
+
+    QSaveFile settingsFile(m_filePath);
+    if (!QDir().mkpath(fileInfo.absolutePath()) || !settingsFile.open(QIODevice::WriteOnly) ||
+        settingsFile.write(exampleContent) != exampleContent.size() || !settingsFile.commit()) {
+        outError = SAGE_MALL_ERROR_CREATE.arg(m_filePath);
+        return false;
+    }
     return true;
 }
 

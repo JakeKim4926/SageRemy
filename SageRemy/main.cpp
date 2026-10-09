@@ -80,6 +80,9 @@ int main(int argc, char* argv[])
         return failStartup(error);
     }
     const SageMallSettingsRepository mallSettingsRepository(mallSettingsPath);
+    if (!mallSettingsRepository.writeExampleFileIfMissing(error)) {
+        qCWarning(sageAppLog).noquote() << error;
+    }
     const SageDemoMallSalesSource mallSalesSource(mallSettingsRepository,
                                                   []() { return QDateTime::currentDateTime(); });
     SageDashboardController dashboardController(mallSalesSource, mallSettingsRepository);

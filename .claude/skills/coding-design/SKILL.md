@@ -52,7 +52,7 @@ SageRemy/                                 ← 저장소 루트
 ├── CMakeLists.txt                      ← 최상위 (project() · 앱 식별 정보 SAGE_* 변수 · 하위 디렉터리 추가 · enable_testing(), T17)
 ├── CMakePresets.json                   ← OS별 세팅 — OS는 코드가 아니라 여기서 갈린다
 ├── CLAUDE.md
-├── sageremy.ini.example                ← 쇼핑몰 설정 예시 (주석 없음, T21). 실제 파일은 AppDataLocation/sageremy.ini
+├── sageremy.ini.example                ← 쇼핑몰 설정 예시 (주석 없음, T21). 실제 파일은 AppDataLocation/sageremy.ini — 없으면 처음 실행 때 이 내용으로 만든다 (실행 파일 리소스 :/settings)
 ├── docs/
 │   ├── DEBT_LOG.md
 │   ├── RELEASE_NOTES.md

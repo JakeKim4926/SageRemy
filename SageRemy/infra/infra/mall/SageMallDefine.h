@@ -14,6 +14,7 @@ enum class SageMallDemoState
 };
 
 inline const QString SAGE_MALL_SETTINGS_FILE_NAME = QStringLiteral("sageremy.ini");
+inline const QString SAGE_MALL_SETTINGS_EXAMPLE_RESOURCE = QStringLiteral(":/settings/sageremy.ini.example");
 inline const QString SAGE_MALL_KEY_DEMO_STATE = QStringLiteral("demo_state");
 inline const QString SAGE_MALL_KEY_LAST_SUCCESS = QStringLiteral("last_success");
 inline const QString SAGE_MALL_DEMO_STATE_NORMAL = QStringLiteral("normal");
@@ -22,6 +23,8 @@ inline const QString SAGE_MALL_DEMO_STATE_ERROR = QStringLiteral("error");
 
 inline const QString SAGE_MALL_ERROR_DIRECTORY_NOT_FOUND = QStringLiteral("설정 폴더 경로를 찾을 수 없습니다. File=%1");
 inline const QString SAGE_MALL_ERROR_SAVE = QStringLiteral("설정 파일 저장 실패. File=%1");
+inline const QString SAGE_MALL_ERROR_EXAMPLE_READ = QStringLiteral("설정 예시를 읽을 수 없습니다. Resource=%1");
+inline const QString SAGE_MALL_ERROR_CREATE = QStringLiteral("설정 파일 생성 실패. File=%1");
 inline const QString SAGE_MALL_ERROR_UNLINKED = QStringLiteral("연동 정보가 없는 쇼핑몰입니다. Mall=%1");
 inline const QString SAGE_MALL_ERROR_CANCELED = QStringLiteral("요청이 취소되었습니다. Mall=%1");
 inline const QString SAGE_MALL_ERROR_FUTURE_DATE = QStringLiteral("기준일 뒤의 날짜는 요청할 수 없습니다. Date=%1");

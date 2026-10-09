@@ -145,6 +145,9 @@ PR4에서 물은 6건(10-08d 기준)의 답이 v3 규격 19 「「오늘」 시�
 1. 가용 영역 < 최소 크기 (v3 :70) — 위쪽을 가용 영역 위 끝에 맞춘다(제목줄은 늘 화면 안). 가로는 남으면 가운데, 모자라면 왼쪽 끝. 넘치는 쪽은 아래 · 오른쪽뿐, 최소 크기는 줄이지 않는다. 반영: `SageMainWindow::fittedClientGeometry`가 축마다 남는 공간이 음수면 0으로, 테스트 `fittedClientGeometryStopsAtMinimumSize`(위 끝 31) · `fittedClientGeometryAlignsLeftWhenWidthOverflows` (`fix/t21-window-fit-top`)
 2. 연동 0곳 + 「오늘」 빈 범위 (v3 :71) — 「연동된 쇼핑몰 없음」이 먼저(앱과 같음). 우선순위 연동 0곳 → 빈 범위 → 몰별 상태. 테스트 `SageDashboardControllerTest::noLinkedMallComesBeforeEmptyRange`
 
+### 데모 배포 사용자 결정 (2026-10-09)
+- `sageremy.ini`가 없으면 처음 실행 때 예시 내용으로 자동 생성한다 — PR1 「ini 없음 = 미연동」을 대체한다. 고객 맥 데모 배포용. 반영: `sageremy.ini.example`을 실행 파일 리소스 `:/settings/sageremy.ini.example`로 등록, `SageMallSettingsRepository::writeExampleFileIfMissing`(파일이 없을 때만 폴더를 만들고 바이트 그대로 씀)을 `main.cpp`가 저장소 조립 직후 부른다. 만들지 못하면 `sage.app` 경고만 남기고 미연동으로 계속. 저장소 자체의 「파일 없음 = 미연동」 판정은 그대로다. 테스트 `SageMallSettingsRepositoryTest::missingFileIsCreatedFromExample` · `existingFileIsKeptUnchanged` · `uncreatableFileKeepsMallsUnlinked` (`feature/t21-demo-ini-first-run`)
+
 ## 디자인에서 옮길 것
 
 ### 화면 구성 (1440 × 860 기준)
@@ -301,7 +304,9 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
 - [x] PR5 후속 `fix/t21-screen-design-answers` — Claude Design 규격 20(10-09a) 반영: 상태 표시줄 좌우 여백 24 · 오른쪽 말줄임 + 잘렸을 때 툴팁(`SageElidedLabel`), 「마지막 동기화 없음」 · 「연동된 쇼핑몰 없음」, 미연동 행 설명 가운데 말줄임, 창을 띄운 뒤 가용 영역에 맞춤 — 2026-10-09 develop 반영 (CI 없이 로컬 검증, DEBT_LOG)
 - [x] PR5 후속 2 `fix/t21-window-fit-top` — Claude Design 규격 20 8차(10-09b) 반영: 가용 영역이 최소 창보다 작으면 위 · 왼쪽 끝에 맞춤, 연동 0곳 + 빈 범위 우선순위 테스트 — 2026-10-09 develop 반영 (CI 없이 로컬 검증, DEBT_LOG)
 - [x] PR5 후속 3 `fix/t21-chart-hover-cache` — 차트 hover 끊김: 눈금 · 선만 보관 그림(글자 · 안내선 · hover 점은 직접 그림, ClearType 유지), 위치 계산 보관, 칸 이동은 이전 · 새 띠만 다시 그림. Release 365일 칸 이동 157 → 1.1ms, Debug 3,026 → 17ms. 선 겹침 픽셀 채널 ±1 차이는 사용자 수용(2026-10-09) — 2026-10-09 develop 반영 (CI 없이 로컬 검증, DEBT_LOG)
+- [x] PR5 후속 4 `feature/t21-demo-ini-first-run` — 고객(맥) 데모 배포: 사용자 설정 폴더에 `sageremy.ini`가 없으면 처음 실행 때 `sageremy.ini.example` 내용(리소스)으로 만듦, 있으면 그대로, 실패 시 미연동 + 경고 — 2026-10-09 develop 반영 (CI 없이 로컬 검증, DEBT_LOG)
 - [ ] PR6 `feature/t21-startup-login` — 시작 시 로그인 창 · 취소하면 종료 · 로그아웃하면 다시 로그인 창. main.cpp, `SageMainWindow`, `SageHeaderPanel`(로그인 버튼 제거). `tests/app/SageLoginFlowTest` 수정
+  - `tests/app/SageLoginFlowTest`의 조립에 `writeExampleFileIfMissing` 호출을 넣을지 함께 정한다 — 넣으면 처음 실행 화면(4곳 정상)이 조립 수준에서 검증되지만 스크린샷 기대가 바뀐다 (`feature/t21-demo-ini-first-run` 리뷰 S1)
 - [ ] PR7 `refactor/t21-remove-workflow` — core/workflow 전체, 워크플로 패널 · 컨트롤러 · 결과/기록 model · 결과 표 delegate, 관련 상수 · 테스트 삭제. 확인: `git ls-files | grep -i workflow` 0건, 빌드 · ctest 통과
   - `SageTableTotalBar`가 쓰는 `SageResultTotalCell` · `SageResultTotalRole` · `SageColumnAlign`(`core/workflow/SageWorkflowResultTable.h`)과 `SAGE_UI_AMOUNT_EMPTY_MARK` · `SAGE_UI_STATUS_CARD_OPEN_FOLDER`는 지우지 말고 알맞은 위치로 옮긴다 (PR2 리뷰 R4)
   - `coding-design/references/ui-composition.md`의 「사이드바 트리는 등록부의 핸들러 목록으로 만든다」와 완료 기준 D(워크플로 1종 추가 = 4곳)는 워크플로 삭제와 함께 다시 쓴다 — 사이드바는 이미 지표 목록이다 (PR5 리뷰 R2)

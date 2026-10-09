@@ -56,6 +56,9 @@ private slots:
     void emptyLastSuccessIsMissing();
     void saveLastSuccessWritesMallSection();
     void saveLastSuccessKeepsOtherValues();
+    void missingFileIsCreatedFromExample();
+    void existingFileIsKeptUnchanged();
+    void uncreatableFileKeepsMallsUnlinked();
 
 private:
     QString iniPath() const;
@@ -176,6 +179,56 @@ void SageMallSettingsRepositoryTest::saveLastSuccessKeepsOtherValues()
 
     QCOMPARE(repository.demoState(SageMall::Naver), SageMallDemoState::Error);
     QCOMPARE(repository.demoState(SageMall::Kurly), SageMallDemoState::Loading);
+}
+
+void SageMallSettingsRepositoryTest::missingFileIsCreatedFromExample()
+{
+    const QString filePath = QDir(iniPath()).filePath(QStringLiteral("sageremy.ini"));
+    const SageMallSettingsRepository repository(filePath);
+    QString error;
+
+    QCOMPARE(repository.writeExampleFileIfMissing(error), true);
+
+    QVERIFY(error.isEmpty());
+    const QByteArray exampleContent = readIni(QStringLiteral(":/settings/sageremy.ini.example"));
+    QVERIFY(!exampleContent.isEmpty());
+    QCOMPARE(readIni(filePath), exampleContent);
+    for (const SageMall mall : SAGE_MALLS) {
+        QCOMPARE(repository.demoState(mall), SageMallDemoState::Normal);
+        QCOMPARE(repository.lastSuccess(mall).has_value(), false);
+    }
+}
+
+void SageMallSettingsRepositoryTest::existingFileIsKeptUnchanged()
+{
+    const QByteArray content = "[naver]\ndemo_state=error\n";
+    QVERIFY(writeIni(iniPath(), content));
+    const SageMallSettingsRepository repository(iniPath());
+    QString error;
+
+    QCOMPARE(repository.writeExampleFileIfMissing(error), true);
+
+    QVERIFY(error.isEmpty());
+    QCOMPARE(readIni(iniPath()), content);
+    QCOMPARE(repository.demoState(SageMall::Naver), SageMallDemoState::Error);
+    QCOMPARE(repository.demoState(SageMall::Coupang), SageMallDemoState::Unlinked);
+}
+
+void SageMallSettingsRepositoryTest::uncreatableFileKeepsMallsUnlinked()
+{
+    QVERIFY(writeIni(iniPath(), "blocker"));
+    const QString filePath = QDir(iniPath()).filePath(QStringLiteral("sageremy.ini"));
+    const SageMallSettingsRepository repository(filePath);
+    QString error;
+
+    QCOMPARE(repository.writeExampleFileIfMissing(error), false);
+
+    QVERIFY(!error.isEmpty());
+    QCOMPARE(QFile::exists(filePath), false);
+    for (const SageMall mall : SAGE_MALLS) {
+        QCOMPARE(repository.demoState(mall), SageMallDemoState::Unlinked);
+        QCOMPARE(repository.isLinked(mall), false);
+    }
 }
 
 QString SageMallSettingsRepositoryTest::iniPath() const

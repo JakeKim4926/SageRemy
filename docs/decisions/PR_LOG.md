@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-10-09] feature/t21-demo-ini-first-run
+- **목적**: 고객(맥)에게 데모 앱을 넘길 때 설정 파일이 없어 몰 4곳이 전부 미연동으로 보이는 문제
+- **변경 내용**: `SageMallSettingsRepository::writeExampleFileIfMissing` — 사용자 설정 폴더(AppDataLocation)에 `sageremy.ini`가 없으면 실행 파일 리소스 `:/settings/sageremy.ini.example`을 바이트 그대로 씀(폴더 생성, QSaveFile), 있으면 손대지 않음, 실패하면 false + 오류 문구. main.cpp가 조립 직후 한 번 부르고 실패 시 경고만 남김(미연동으로 계속). PR1 「ini 없음 = 미연동」 결정을 대체(사용자 결정 2026-10-09). 테스트 3건(없음 → 생성 · 있음 → 유지 · 만들 수 없음 → 미연동)
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 1 (리뷰 1회차). R1 DEBT_LOG 검증누락 위치에 브랜치 추가. 실제 API 연동 때 자동 생성 내용 재검토는 DEBT_LOG [2026-10-09] 임시구현. macOS 실제 경로 미확인. CI 없이 로컬 검증(ctest 53/53, DEBT_LOG 검증누락)
+- **결과**: merged (develop, 2026-10-09)
+
 ## [2026-10-09] fix/t21-chart-hover-cache
 - **목적**: 차트 위 마우스 이동이 끊기는 문제(사용자 보고) — hover 칸이 바뀔 때마다 차트 전체를 다시 그리던 것
 - **변경 내용**: `SageSalesTrendChart`가 눈금 · 선 두 겹을 QPixmap으로 보관(배율 맞춤)하고 축 · 몰 이름 글자 · 안내선 · hover 점은 매번 직접 그림(Windows ClearType 유지 — 세 겹 모두 보관하는 안은 글자가 회색조로 바뀌어 버림), 눈금 · 라벨 위치 계산 보관, 무효화는 setPeriodRange · setData · resize · 배율 비교. 칸 이동은 이전 띠 ∪ 새 띠만 갱신(띠 폭은 `SageSeriesMarker::reach`). 측정(offscreen 831 × 272, 칸 이동 1회 평균): Release 30일 15.6 → 1.1ms · 365일 157 → 1.1ms, Debug 30일 271 → 16ms · 365일 3,026 → 17ms. 픽셀 비교: 글자 차이 0, 선 겹침 픽셀 채널 최대 1 차이(사용자 수용), 띠 부분 갱신 화면 = 전체 다시 그린 화면
