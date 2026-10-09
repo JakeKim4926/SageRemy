@@ -1,0 +1,81 @@
+#pragma once
+
+#include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageMallSalesBoard.h"
+#include "core/dashboard/SageMallSalesStatusDto.h"
+#include "core/dashboard/SageSalesPeriodRange.h"
+#include "core/dashboard/SageSalesSummary.h"
+
+#include <QColor>
+#include <QFont>
+#include <QList>
+#include <QRect>
+#include <QString>
+#include <QWidget>
+
+#include <optional>
+
+class QHBoxLayout;
+class QPaintEvent;
+class QPainter;
+class QVBoxLayout;
+class SageBadge;
+
+struct SageSalesKpiCell
+{
+    QString m_label{};
+    QString m_tag{};
+    bool m_hasMarker = false;
+    SageMall m_mall = SageMall::Naver;
+    QColor m_markerColor{};
+    QString m_value{};
+    QColor m_valueColor{};
+    QString m_unit{};
+    QString m_delta{};
+    QColor m_deltaColor{};
+    QString m_sub{};
+    bool m_hasBadge = false;
+    SageMallSalesState m_badgeState = SageMallSalesState::Normal;
+};
+
+class SageSalesKpiStrip : public QWidget
+{
+    Q_OBJECT
+
+public:
+    explicit SageSalesKpiStrip(QWidget* parent = nullptr);
+
+    const QList<SageSalesKpiCell>& cells() const;
+    int valuePixelSize(int cellIndex) const;
+    void setPeriodRange(const SageSalesPeriodRange& range);
+    void setData(const SageSalesSummary& summary, const QList<SageMallSalesStatusDto>& statuses);
+
+protected:
+    void paintEvent(QPaintEvent* event) override;
+
+private:
+    void createWidgets();
+    void createLayout();
+    void rebuildCells();
+    void syncBadges();
+    SageSalesKpiCell totalCell(const SageSalesSummary& summary, const SageMallSalesBoard& board) const;
+    SageSalesKpiCell mallCell(const SageSalesSummary& summary, const SageMallSalesBoardRow& row) const;
+    static QColor deltaColor(SageSalesMetric metric, double change);
+    static int dividerWidth(int cellIndex);
+    QRect contentRect(int cellIndex) const;
+    QFont valueFont(int cellIndex) const;
+    void drawCell(QPainter& painter, int cellIndex) const;
+    static void drawLabelRow(QPainter& painter, const QRect& row, const SageSalesKpiCell& cell);
+    void drawValueRow(QPainter& painter, const QRect& row, int cellIndex) const;
+    static void drawDeltaRow(QPainter& painter, const QRect& row, const SageSalesKpiCell& cell);
+
+private:
+    QHBoxLayout* m_layout = nullptr;
+    QList<QVBoxLayout*> m_cellLayouts{};
+    QList<SageBadge*> m_badges{};
+    std::optional<SageSalesSummary> m_summary{};
+    QList<SageMallSalesStatusDto> m_statuses{};
+    SageSalesPeriodRange m_range{};
+    QString m_previousLabel{};
+    QList<SageSalesKpiCell> m_cells{};
+};

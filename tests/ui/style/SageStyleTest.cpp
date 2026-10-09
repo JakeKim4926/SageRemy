@@ -6,12 +6,16 @@
 #include <QPainter>
 
 #include <QColor>
+#include <QFont>
+#include <QFontMetrics>
 #include <QImage>
 #include <QObject>
 #include <QPalette>
 #include <QPushButton>
+#include <QRect>
 #include <QSize>
 #include <QStyle>
+#include <QStyleOptionButton>
 #include <QStyleOptionTab>
 #include <QTest>
 
@@ -24,19 +28,27 @@ private slots:
     void paletteUsesSageSdiColors();
     void pushButtonHeightIsFixed();
     void primaryButtonFollowsState();
+    void disabledPrimaryButtonDrawsWhiteText();
     void secondaryButtonDrawsBorder();
+    void disabledSecondaryButtonDrawsPlaceholderTextAndIcon();
+    void secondaryIconButtonWidthFollowsDesignPadding();
+    void secondaryTextButtonWidthFollowsDesignPadding();
+    void flatButtonOptionWithoutWidgetDrawsGhost();
     void standardIconsAreDrawn();
     void messageIconHasTransparentBackground();
     void lineEditTextStartsAfterBorderAndPad();
     void readOnlyLineEditTextStartsAfterPanelPad();
     void tabLabelFollowsSelectionAndHover();
     void lineEditBorderFollowsFocusAndError();
+    void activeLineEditDrawsPrimaryBorderWithoutFocus();
 
 private:
     static QColor faceColor(QPushButton& button);
     static int firstDarkColumn(const QImage& image, int fromColumn);
     static int lineEditTextStart(bool isReadOnly);
     static QColor darkestTabLabelColor(QStyle::State state);
+    static QImage drawnFlatButton(const QStyle& style, const QStyleOptionButton& option);
+    static QColor darkestColor(const QImage& image);
 };
 
 void SageStyleTest::baseStyleIsFusion()
@@ -90,6 +102,29 @@ void SageStyleTest::primaryButtonFollowsState()
     QCOMPARE(faceColor(button), QColor(220, 214, 205));
 }
 
+void SageStyleTest::disabledPrimaryButtonDrawsWhiteText()
+{
+    SageStyle style;
+    SageButton button(QStringLiteral("확인"));
+    button.setStyle(&style);
+    button.setVariant(SageButton::SageButtonVariant::Primary);
+    button.setEnabled(false);
+    button.resize(96, 32);
+
+    const QImage image = button.grab().toImage();
+    QColor lightest(Qt::black);
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            if (image.pixelColor(x, y).lightness() > lightest.lightness()) {
+                lightest = image.pixelColor(x, y);
+            }
+        }
+    }
+    QCOMPARE(image.pixelColor(2, 2), QColor(220, 214, 205));
+    QCOMPARE(lightest, QColor(255, 255, 255));
+    QCOMPARE(darkestColor(image), QColor(220, 214, 205));
+}
+
 void SageStyleTest::secondaryButtonDrawsBorder()
 {
     SageStyle style;
@@ -101,6 +136,84 @@ void SageStyleTest::secondaryButtonDrawsBorder()
 
     QCOMPARE(image.pixelColor(0, 0), QColor(201, 191, 177));
     QCOMPARE(image.pixelColor(1, 1), QColor(255, 255, 255));
+}
+
+void SageStyleTest::disabledSecondaryButtonDrawsPlaceholderTextAndIcon()
+{
+    SageStyle style;
+    SageButton textButton(QStringLiteral("새로고침 중"));
+    textButton.setStyle(&style);
+    textButton.setEnabled(false);
+    textButton.resize(120, 32);
+    SageButton iconButton{QString()};
+    iconButton.setStyle(&style);
+    iconButton.setIcon(style.standardIcon(QStyle::SP_BrowserReload));
+    iconButton.setEnabled(false);
+    iconButton.resize(96, 32);
+
+    const QImage textImage = textButton.grab().toImage();
+    const QImage iconImage = iconButton.grab().toImage();
+
+    QCOMPARE(textImage.pixelColor(0, 0), QColor(220, 214, 205));
+    QCOMPARE(textImage.pixelColor(1, 1), QColor(248, 246, 241));
+    QCOMPARE(darkestColor(textImage), QColor(180, 171, 160));
+    QCOMPARE(darkestColor(iconImage), QColor(180, 171, 160));
+}
+
+void SageStyleTest::secondaryIconButtonWidthFollowsDesignPadding()
+{
+    SageStyle style;
+    SageButton button(QStringLiteral("새로고침 중"));
+    button.setStyle(&style);
+    button.setIcon(style.standardIcon(QStyle::SP_BrowserReload));
+    const int textWidth = QFontMetrics(button.font()).horizontalAdvance(QStringLiteral("새로고침 중"));
+
+    QCOMPARE(button.sizeHint().width(), 1 + 12 + 15 + 6 + textWidth + 12 + 1);
+    QCOMPARE(button.sizeHint().height(), 32);
+}
+
+void SageStyleTest::secondaryTextButtonWidthFollowsDesignPadding()
+{
+    SageStyle style;
+    SageButton button(QStringLiteral("로그아웃"));
+    button.setStyle(&style);
+    const int textWidth = QFontMetrics(button.font()).horizontalAdvance(QStringLiteral("로그아웃"));
+
+    QCOMPARE(button.sizeHint().width(), 1 + 12 + textWidth + 12 + 1);
+    QCOMPARE(button.sizeHint().height(), 32);
+}
+
+void SageStyleTest::flatButtonOptionWithoutWidgetDrawsGhost()
+{
+    const SageStyle style;
+    QStyleOptionButton option;
+    option.features = QStyleOptionButton::Flat;
+    option.text = QStringLiteral("I");
+    option.rect = QRect(0, 0, 80, 60);
+    option.palette.setColor(QPalette::Window, QColor(250, 248, 244));
+
+    option.state = QStyle::State_Enabled | QStyle::State_Raised;
+    const QImage raised = drawnFlatButton(style, option);
+    QCOMPARE(raised.pixelColor(1, 1), QColor(250, 248, 244));
+    QCOMPARE(darkestColor(raised), QColor(110, 101, 91));
+
+    option.state = QStyle::State_Enabled | QStyle::State_Sunken;
+    QCOMPARE(drawnFlatButton(style, option).pixelColor(1, 1), QColor(242, 238, 231));
+}
+
+QImage SageStyleTest::drawnFlatButton(const QStyle& style, const QStyleOptionButton& option)
+{
+    QImage image(option.rect.size(), QImage::Format_RGB32);
+    image.fill(Qt::white);
+    QPainter painter(&image);
+    QFont font = painter.font();
+    font.setPixelSize(40);
+    font.setBold(true);
+    painter.setFont(font);
+    style.drawPrimitive(QStyle::PE_PanelButtonCommand, &option, &painter, nullptr);
+    style.drawControl(QStyle::CE_PushButtonLabel, &option, &painter, nullptr);
+    painter.end();
+    return image;
 }
 
 void SageStyleTest::standardIconsAreDrawn()
@@ -184,6 +297,24 @@ void SageStyleTest::lineEditBorderFollowsFocusAndError()
     QCOMPARE(edit.grab().toImage().pixelColor(0, 10), QColor(184, 92, 74));
 }
 
+void SageStyleTest::activeLineEditDrawsPrimaryBorderWithoutFocus()
+{
+    SageStyle style;
+    SageLineEdit edit;
+    edit.setStyle(&style);
+    edit.setReadOnly(true);
+    edit.resize(100, 32);
+    edit.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&edit));
+    edit.clearFocus();
+    QTRY_VERIFY(!edit.hasFocus());
+    QCOMPARE(edit.grab().toImage().pixelColor(0, 10), QColor(220, 214, 205));
+
+    edit.setVariant(SageLineEdit::SageLineEditVariant::Active);
+    QCOMPARE(edit.grab().toImage().pixelColor(0, 10), QColor(154, 107, 63));
+    QCOMPARE(edit.grab().toImage().pixelColor(10, 16), QColor(248, 246, 241));
+}
+
 int SageStyleTest::firstDarkColumn(const QImage& image, int fromColumn)
 {
     for (int x = fromColumn; x < image.width(); ++x) {
@@ -220,6 +351,11 @@ QColor SageStyleTest::darkestTabLabelColor(QStyle::State state)
     QPainter painter(&image);
     style.drawControl(QStyle::CE_TabBarTabLabel, &option, &painter);
     painter.end();
+    return darkestColor(image);
+}
+
+QColor SageStyleTest::darkestColor(const QImage& image)
+{
     QColor darkest(Qt::white);
     for (int y = 0; y < image.height(); ++y) {
         for (int x = 0; x < image.width(); ++x) {

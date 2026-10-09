@@ -1,12 +1,10 @@
 #pragma once
 
-#include "SageDefine.h"
+#include "core/dashboard/SageDashboardDefine.h"
 
 #include <QItemSelection>
 #include <QPersistentModelIndex>
 #include <QWidget>
-
-#include <optional>
 
 class QFrame;
 class QTreeView;
@@ -14,31 +12,29 @@ class SageAuthSession;
 class SageLabel;
 class SageSidebarModel;
 class SageSurface;
-class SageWorkflowRegistry;
 
 class SageSidebarPanel : public QWidget
 {
     Q_OBJECT
 
 public:
-    SageSidebarPanel(const SageWorkflowRegistry& registry, const SageAuthSession& authSession,
-                     QWidget* parent = nullptr);
+    explicit SageSidebarPanel(const SageAuthSession& authSession, QWidget* parent = nullptr);
 
-    std::optional<SageWorkflowType> selectedWorkflow() const;
+    SageSalesMetric selectedMetric() const;
 
 signals:
-    void workflowSelected(SageWorkflowType workflowType);
+    void metricSelected(SageSalesMetric metric);
     void passwordChangeRequested();
 
 private slots:
-    void onWorkflowTreeSelectionChanged(const QItemSelection& selected, const QItemSelection& deselected);
+    void onMenuTreeSelectionChanged(const QItemSelection& selected, const QItemSelection& deselected);
 
 private:
-    void createWidgets(const SageWorkflowRegistry& registry);
+    void createWidgets();
     void createLayout();
     void connectSignals();
-    void selectFirstWorkflow();
-    void restoreLastWorkflow();
+    void selectFirstMetric();
+    void restoreLastMetric();
 
 private:
     const SageAuthSession& m_authSession;
@@ -46,7 +42,7 @@ private:
     SageLabel* m_titleLabel = nullptr;
     QFrame* m_titleDivider = nullptr;
     SageSidebarModel* m_sidebarModel = nullptr;
-    QTreeView* m_workflowTree = nullptr;
-    QPersistentModelIndex m_lastWorkflowIndex;
-    std::optional<SageWorkflowType> m_selectedWorkflow;
+    QTreeView* m_menuTree = nullptr;
+    QPersistentModelIndex m_lastMetricIndex{};
+    SageSalesMetric m_selectedMetric = SageSalesMetric::Revenue;
 };

@@ -5,6 +5,54 @@
 
 ## 열린 항목
 
+### [2026-10-09] 임시구현 — ini 자동 생성 내용이 데모(demo_state=normal)라 실제 API 연동 때 다시 정해야 한다
+- 위치: SageRemy/infra/infra/mall/SageMallSettingsRepository.cpp `writeExampleFileIfMissing` · SageRemy/main.cpp (저장소 조립 직후 호출) · sageremy.ini.example
+- 설명: 고객 맥 데모 배포를 위해 `sageremy.ini`가 없으면 예시 파일 내용(4곳 모두 `demo_state=normal`)으로 만든다(사용자 결정 2026-10-09). 실제 API를 연결하면 연동 키가 없는데도 데모가 켜져 4곳이 정상으로 보이는 문제가 된다
+- 위험도: 중
+- 후속: 실제 API 연결 주제에서 자동 생성 내용(또는 생성 여부)을 다시 정하고, 예시 파일 · 테스트 `missingFileIsCreatedFromExample`를 함께 고친다
+
+### [2026-10-09] 검증누락 — 차트 보관 그림(눈금 · 선 겹)을 소수 배율(125% · 150%)과 배율 2(macOS 레티나)에서 확인하지 않았다
+- 위치: SageRemy/ui/ui/widgets/SageSalesTrendChart.cpp `rebuildPaintCache` · `hasCurrentPaintCache` · `paintEvent`
+- 설명: 눈금 · 선을 위젯 크기 × devicePixelRatio 크기의 QPixmap에 그려 두고 paint 때 붙인다. 배율이 바뀌면 paint 때 pixmap 배율과 비교해 다시 만든다. 픽셀 비교는 배율 1(offscreen · Windows gdi)에서만 했다. 소수 배율에서는 크기 × 배율이 반올림되고 위젯 위치가 기기 픽셀 기준 소수가 될 수 있어, 붙인 그림이 직접 그린 그림과 어긋나거나 흐려질 수 있다(문제가 있다고 확인한 것이 아니라 미검증). 배율이 바뀌는 경로(창을 다른 배율 모니터로 옮김)도 실제로 시험하지 않았다
+- 위험도: 중
+- 후속: QT_SCALE_FACTOR 1.25 · 1.5 · 2로 offscreen 비교 테스트를 더하거나, Windows 125% · 150% 화면과 macOS 레티나에서 차트를 화면 대조한다 (`fix/t21-chart-hover-cache` 리뷰 R4)
+
+### [2026-10-09] 검증누락 — 창을 띄운 직후 창 틀 맞춤(fitToAvailableScreen)을 macOS · Linux(X11 · Wayland)에서 확인하지 않았다
+- 위치: SageRemy/ui/ui/window/SageMainWindow.cpp `fitToAvailableScreen` · SageRemy/main.cpp (`show()` 직후 호출)
+- 설명: `show()` 직후 `frameGeometry()`가 실제 창 틀을 반영한다는 가정으로 틀 두께를 `frameGeometry()`와 `geometry()`의 차이로 잰다. Windows에서만 확인했다. X11은 창 관리자가 틀을 늦게 붙여 `show()` 직후에는 틀 두께가 0으로 잡힐 수 있고, Wayland는 앱이 정한 창 위치를 무시할 수 있어 가운데 배치가 듣지 않을 수 있다
+- 위험도: 중
+- 후속: 세 OS 실제 PC(macOS · Linux X11 · Wayland)에서 1440 × 860보다 작은 화면으로 띄워 제목줄까지 가용 영역 안에 드는지 확인한다
+
+### [2026-10-09] 구조불일치 — SageSalesPeriodBar::renewRangeToNow가 상태를 바꾸면서 「마지막 날이 바뀌었는지」를 bool로 돌려준다
+- 위치: SageRemy/ui/ui/widgets/SageSalesPeriodBar.h:35 · SageSalesPeriodBar.cpp:73, 호출부 SageRemy/ui/ui/panels/SageDashboardPanel.cpp:41-49
+- 설명: `feature/t21-dashboard-screen` 리뷰 3회차(상한)에서 남긴 Minor. coding-rules api-shape.md *반환 규약*은 상태 변경 함수를 void로, bool을 실패 가능 함수의 성공 여부로 쓴다. 이 함수의 true는 실패가 아니라 「날짜가 바뀜」이라 호출부 `!renewRangeToNow()`가 실패 검사처럼 읽힌다
+- 위험도: 낮음 — 동작은 맞고 테스트가 있다(refreshOnNextDayClearsValuesAndRefetches)
+- 후속: 다음에 기간 줄을 고칠 때 void로 되돌리고, 패널이 호출 전후 `periodRange().lastDate()`를 비교해 changePeriod/refresh를 고른다. 테스트의 반환값 확인도 lastDate 비교로 바꾼다
+
+### [2026-10-08] 임시구현 — 대시보드 몰 요청이 전역 스레드 풀을 임시로 쓰고, 데모 「불러오는 중」 몰은 취소될 때까지 스레드를 잡는다
+- 위치: SageRemy/ui/ui/dashboard/SageDashboardController.cpp `requestMall`(`QtConcurrent::run` — `QThreadPool::globalInstance()`), SageRemy/infra/infra/mall/SageDemoMallSalesSource.cpp `fetchMallSales` · `waitForCancel`, tests/ui/dashboard/SageDashboardControllerTest.cpp `initTestCase`
+- 설명: 몰 4곳 요청이 로그인 · 비밀번호 변경의 해시 작업(`SageLoginDlg` · `SagePasswordChangeDlg`)과 같은 전역 풀에서 돈다. 데모 `loading` 상태 몰은 취소될 때까지 작업이 끝나지 않아 스레드 하나를 계속 잡는다. 풀 크기가 1 ~ 2인 환경(코어가 적은 PC · 가상 머신)에서는 다른 몰 요청이나 해시 작업이 그 스레드가 풀릴 때까지 시작하지 못한다. 테스트는 `setMaxThreadCount(8)`로 피했다 (T21 PR5 리뷰 R5)
+- 위험도: 중 — 지금은 데모뿐이지만, 실제 API에서 응답이 늦는 몰이 있으면 같은 막힘이 생긴다
+- 후속: 실제 API 연결 주제에서 컨트롤러가 소유한 `QThreadPool`을 두고 `QtConcurrent::run(&m_threadPool, …)`으로 돌린다. 종료 대기(`main.cpp`의 `QThreadPool::globalInstance()->waitForDone()`)도 그 풀로 바꾼다
+
+### [2026-10-08] 검증누락 — GitHub Actions 사용량 소진으로 3-OS CI(macOS · Linux 빌드 · ctest, CI clang-tidy compile db · clazy, 스크린샷) 미실행
+- 위치: develop ff44626 · 58f1c31 · 0a06b80, 그리고 T21 PR3 이후 브랜치 — `feature/t21-dashboard-chart` · `test/t21-chart-design-answers` · `feature/t21-period-picker` · `fix/t21-today-range-design` · `fix/t21-empty-range-text` · `feature/t21-dashboard-screen` · `fix/t21-screen-design-answers` · `fix/t21-window-fit-top` · `fix/t21-chart-hover-cache` · `feature/t21-demo-ini-first-run`
+- 설명: GitHub Actions 사용량이 소진되어 위 커밋 · 브랜치를 CI 없이 로컬 검증(Windows MSVC 빌드 · ctest, VS 번들 clang-format · clang-tidy 22.1.3 수동 플래그, `check_rules.py`)만으로 develop에 반영한다 (사용자 결정 2026-10-08). macOS · Linux 빌드와 ctest, CI의 compile_commands.json 기반 clang-tidy · clazy, CI 스크린샷은 돌지 않았다. 이후 CI 없이 반영하는 브랜치는 새 항목을 만들지 않고 이 항목의 위치에 브랜치 이름만 덧붙인다
+- 위험도: 중 — Windows 밖 컴파일러 경고(CI에서는 에러) · 플랫폼 차이 · clazy 검사 위반이 develop에 쌓여 있을 수 있다
+- 후속: 사용량이 복구되면 develop HEAD로 CI를 다시 돌리고, 실패하면 위치의 커밋 · 브랜치 중 원인 커밋을 추적해 고친다
+
+### [2026-10-08] 중복로직 — 디자인 데모 생성식이 테스트 헤더와 infra 두 곳
+- 위치: tests/ui/SageTestDashboardSales.h:35-141 · SageRemy/infra/infra/mall/SageDemoMallSalesSource.cpp
+- 설명: 디자인 `rng(seed)` 난수 · 요일 효과 · 시간대 가중치로 데모 매출을 만드는 식이 ui 테스트 헤더와 `SageDemoMallSalesSource`에 따로 있다. ui 테스트는 `sage_infra`를 링크하지 않고(ui는 infra를 모른다), 디자인 고정일(2026-10-07) 숫자와 대조하는 용도라 그대로 두었다 (T21 PR3 리뷰 R6)
+- 위험도: 낮음 — 두 식은 각자 디자인 숫자와 대조한다(infra는 `tests/infra/mall`). 한쪽 식만 바꾸면 ui 테스트의 입력이 앱 데모 화면과 어긋난다
+- 후속: 데모 생성식을 바꿀 때 두 곳을 함께 고친다. 공용 위치(예: 테스트 전용 헬퍼 타깃)가 생기면 하나로 합친다
+
+### [2026-10-08] 패턴불일치 — SageTableView 겹침 설정의 상수 뜻 · 함수 이름 · 갱신 신호
+- 위치: SageRemy/ui/ui/widgets/SageTableView.h:32 · SageTableView.cpp:72-90
+- 설명: `fix/t21-kpi-table-design-match` 리뷰 3회차(상한)에서 남긴 Minor. ① `rowCount > SAGE_FIRST_INDEX`가 개수를 인덱스 상수와 비교한다 ② `rowAreaHeight`는 헤더 높이까지 더하는데 이름은 행 영역만 말한다 ③ 겹침 행 높이를 `modelReset` · `rowsInserted` · `rowsRemoved`에서만 다시 맞춘다 — 정렬 proxy 표가 이 설정을 켜면 `layoutChanged` 때 마지막이 아닌 행이 33이 될 수 있다
+- 위험도: 낮음 — 동작은 지금 맞다. 겹침을 쓰는 표는 reset만 하는 쇼핑몰 표 하나다
+- 후속: 다음에 SageTableView를 고칠 때 ①은 개수 0 상수로, ②는 헤더 포함이 드러나는 이름(예: `contentHeightForRows`)으로 바꾸고 호출부 · 테스트 · widgets.md를 함께 고친다. ③은 정렬하는 표가 겹침을 켤 때 `layoutChanged`도 연결한다
+
 ### [2026-10-03] 임시구현 — Windows 글자 엔진을 Qt의 예전 엔진(GDI)으로 바꿨다
 - 위치: CMakePresets.json (`SAGE_QPA_PLATFORM_ARGUMENTS`), SageRemy/main.cpp, SageRemy/define/SageAppInfo.h.in
 - 설명: SageSDI와 같은 글자 모양을 위해 `windows:fontengine=gdi`를 쓴다 (사용자 결정). Qt 6.8부터 기본은 DirectWrite이고, GDI 엔진은 컬러 이모지 글꼴을 그리지 못한다. 앞으로 Qt 버전에서 GDI 엔진이 빠지거나 바뀌면 앱이 기본 엔진으로 돌아간다

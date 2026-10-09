@@ -90,6 +90,10 @@ SageWorkflowController                  실행 상태 전이 · 백그라운드 
 3. **레이아웃은 패널이 자기 `QLayout`으로 정한다.** 부모는 패널을 자기 레이아웃에 넣기만 한다. **자식 위젯의 좌표·크기를 코드로 지정하지 않는다** (`move` / `resize` / `setGeometry` 금지). 최소·최대 크기 제약은 허용하되 값은 디자인 값에서 가져온다 — 높이의 `setFixedHeight`, 글자가 없는 칸(선 · 사이드바)의 `setFixedWidth`가 여기에 든다. 글자가 들어가는 폭은 최소값만 준다 (`sageremy-ui` *레이아웃 정책*)
 4. **실행 상태와 화면 상태는 컨트롤러 또는 패널이 보관한다.** 창 멤버로 두지 않는다
 
+예외 (사용자 결정 2026-10-08, T21 PR3): 카드 밖 · 창 안으로 겹쳐 그리는 차트 툴팁(`SageSalesChartTooltip`)은 최상위 창(`window()`)의 자식으로 만들고, 띄우는 위젯(`SageSalesTrendChart`)이 `move`로 위치를 정한다 — 규칙 1 · 3의 예외. `Qt::ToolTip` 창은 쓰지 않는다. 띄우는 위젯이 처음 마우스를 받을 때 만들어 `QPointer`로 들고, 띄우는 위젯의 `destroyed`에 툴팁 `deleteLater`를 연결하며, 툴팁은 `Qt::WA_TransparentForMouseEvents`로 마우스를 받지 않는다
+
+예외 (2026-10-08, T21 PR4): 입력칸 아래에 여는 `Qt::Popup` 최상위 창(`SageDateRangePopup` · `SageHourRangePopup`)은 여는 위젯(`SageSalesPeriodBar`)이 부모로 소유하고(규칙 1 그대로), 화면 좌표 위치만 `move`로 정한다 — 규칙 3의 예외. 별도 창이라 레이아웃에 넣을 수 없고 Qt 자신도 같은 방식으로 띄운다(`QComboBox` 목록 · `QMenu::popup`). 크기는 팝업이 자기 레이아웃으로 정한다
+
 ### 창의 역할은 네 가지뿐이다
 
 - 최상위 패널 생성
@@ -161,7 +165,7 @@ void SageSamplePanel::onRunButtonClicked()
 **B. 무엇을 알아야 하는가**
 창은 **워크플로 종류 · SQL · 그리는 방법 · 좌표를 몰라야 한다.**
 측정: `SageWorkflowType` 비교, `paintEvent`, `setPalette` / `setFont`, `move` / `resize` / `setGeometry` 호출이 남아 있으면 지식이 새어 있다.
-예외 (사용자 결정 2026-10-03): 창 생성자가 **자기 자신의** 초기 크기를 디자인 값으로 정하는 `resize(SAGE_MAIN_WINDOW_WIDTH, SAGE_MAIN_WINDOW_HEIGHT)`는 허용한다. 자식의 좌표 · 크기는 여전히 금지다.
+예외 (사용자 결정 2026-10-03): 창 생성자가 **자기 자신의** 초기 크기를 디자인 값으로 정하는 `resize(SAGE_MAIN_WINDOW_WIDTH, SAGE_MAIN_WINDOW_HEIGHT)`는 허용한다. 자식의 좌표 · 크기는 여전히 금지다. 띄운 직후 **자기 자신의** 창 틀이 화면 가용 영역을 넘을 때 줄이고 가운데에 두는(남는 공간이 없으면 위 · 왼쪽 끝) `SageMainWindow::fitToAvailableScreen`의 `setGeometry`도 같은 예외다 (T21 2026-10-09a 규격 20, 사용자 승인 2026-10-09).
 (`infra` include는 CMake가 막으므로 측정할 필요가 없다.)
 
 **C. 위젯 · 연결 · 레이아웃이 한 클래스에 함께 있는가**

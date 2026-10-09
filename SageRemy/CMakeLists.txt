@@ -35,6 +35,17 @@ qt_add_resources(SageRemy "sage_fonts"
     FILES ${SAGE_FONT_RESOURCES}
 )
 
+set(SAGE_SETTINGS_RESOURCE_DIR ${PROJECT_SOURCE_DIR})
+set(SAGE_SETTINGS_RESOURCES
+    ${SAGE_SETTINGS_RESOURCE_DIR}/sageremy.ini.example
+)
+
+qt_add_resources(SageRemy "sage_settings"
+    PREFIX "/settings"
+    BASE ${SAGE_SETTINGS_RESOURCE_DIR}
+    FILES ${SAGE_SETTINGS_RESOURCES}
+)
+
 set(SAGE_APP_ICON_DIR ${CMAKE_CURRENT_SOURCE_DIR}/resources/icons)
 set(SAGE_APP_ICON_NAME "sageremy")
 set(SAGE_APP_ICON_ICO ${SAGE_APP_ICON_DIR}/sageremy.ico)

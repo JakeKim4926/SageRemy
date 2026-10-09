@@ -13,6 +13,132 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-10-09] docs/macos-build-guide
+- **목적**: 고객(맥)용 데모 앱을 맥북에서 직접 만들기 위한 가이드 — GitHub Actions 사용량 소진으로 CI 맥 빌드를 쓸 수 없음
+- **변경 내용**: `docs/guides/MACOS_BUILD.md` — 맥 초보 기준 0~8단계(칩 · 버전 확인, 명령줄 도구 · Homebrew · CMake · Ninja, aqtinstall로 Qt 6.11.2, 소스 zip, 앱만 빌드, cpack .dmg, 설치 · 첫 실행 확인, 정리), 오류 표, 확인하지 못한 부분(실기 미실행)
+- **PR 링크**: 없음
+- **규칙 점검**: 코드 변경 없음
+- **결과**: merged (develop, 2026-10-09)
+
+## [2026-10-09] feature/t21-demo-ini-first-run
+- **목적**: 고객(맥)에게 데모 앱을 넘길 때 설정 파일이 없어 몰 4곳이 전부 미연동으로 보이는 문제
+- **변경 내용**: `SageMallSettingsRepository::writeExampleFileIfMissing` — 사용자 설정 폴더(AppDataLocation)에 `sageremy.ini`가 없으면 실행 파일 리소스 `:/settings/sageremy.ini.example`을 바이트 그대로 씀(폴더 생성, QSaveFile), 있으면 손대지 않음, 실패하면 false + 오류 문구. main.cpp가 조립 직후 한 번 부르고 실패 시 경고만 남김(미연동으로 계속). PR1 「ini 없음 = 미연동」 결정을 대체(사용자 결정 2026-10-09). 테스트 3건(없음 → 생성 · 있음 → 유지 · 만들 수 없음 → 미연동)
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 1 (리뷰 1회차). R1 DEBT_LOG 검증누락 위치에 브랜치 추가. 실제 API 연동 때 자동 생성 내용 재검토는 DEBT_LOG [2026-10-09] 임시구현. macOS 실제 경로 미확인. CI 없이 로컬 검증(ctest 53/53, DEBT_LOG 검증누락)
+- **결과**: merged (develop, 2026-10-09)
+
+## [2026-10-09] fix/t21-chart-hover-cache
+- **목적**: 차트 위 마우스 이동이 끊기는 문제(사용자 보고) — hover 칸이 바뀔 때마다 차트 전체를 다시 그리던 것
+- **변경 내용**: `SageSalesTrendChart`가 눈금 · 선 두 겹을 QPixmap으로 보관(배율 맞춤)하고 축 · 몰 이름 글자 · 안내선 · hover 점은 매번 직접 그림(Windows ClearType 유지 — 세 겹 모두 보관하는 안은 글자가 회색조로 바뀌어 버림), 눈금 · 라벨 위치 계산 보관, 무효화는 setPeriodRange · setData · resize · 배율 비교. 칸 이동은 이전 띠 ∪ 새 띠만 갱신(띠 폭은 `SageSeriesMarker::reach`). 측정(offscreen 831 × 272, 칸 이동 1회 평균): Release 30일 15.6 → 1.1ms · 365일 157 → 1.1ms, Debug 30일 271 → 16ms · 365일 3,026 → 17ms. 픽셀 비교: 글자 차이 0, 선 겹침 픽셀 채널 최대 1 차이(사용자 수용), 띠 부분 갱신 화면 = 전체 다시 그린 화면
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 4 (리뷰 1회차). R1 재사용 검증(cacheKey) · R2 테스트 대역 · R3 마커 범위 위치 수정, R4 배율 미검증은 DEBT_LOG [2026-10-09] 검증누락. CI 없이 로컬 검증(ctest 53/53, DEBT_LOG 검증누락)
+- **결과**: merged (develop, 2026-10-09)
+
+## [2026-10-09] fix/t21-window-fit-top
+- **목적**: Claude Design 규격 20 「8차」(디자인 2026-10-09b) — 묻는 중이던 2건의 답 반영
+- **변경 내용**: 가용 영역이 최소 창 크기보다 작으면 창 틀을 위 · 왼쪽 끝에 맞춤(가운데 → 남는 공간이 음수면 0, 넘침은 아래 · 오른쪽뿐), 연동 0곳 + 「오늘」 빈 범위에서 「연동된 쇼핑몰 없음」이 먼저인 것을 테스트로 고정(코드 변경 없음). T21 · screens.md · ui-composition.md 기록
+- **PR 링크**: 없음
+- **규칙 점검**: 사용자 요청으로 빠르게 진행 — 리뷰 에이전트 생략, 직접 점검(clang-format · check_rules 0건). CI 없이 로컬 검증(ctest 53/53, DEBT_LOG 검증누락)
+- **결과**: merged (develop, 2026-10-09)
+
+## [2026-10-09] fix/t21-screen-design-answers
+- **목적**: Claude Design 규격 20(PR5 질문 3건과 알릴 것 2건의 답, 디자인 2026-10-09a) 반영
+- **변경 내용**: 상태 표시줄 좌우 여백 24 · 오른쪽 말줄임 + 잘렸을 때만 전체 문장 툴팁 — 새 범용 위젯 `SageElidedLabel`(ui/widgets), 동기화 기록 없을 때 「마지막 동기화 없음」, 연동 0곳이면 「연동된 쇼핑몰 없음」 문구(새로고침 켜 둠, 기록 저장 안 함), 미연동 행 설명 가운데 말줄임, 창을 띄운 뒤 틀까지 가용 영역에 맞춰 줄이고 가운데(`fitToAvailableScreen`)
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차). 1회차 Major 1(창의 말줄임 로직 → 위젯) · Minor 2 처리. 창 틀 맞춤 macOS · Linux 미검증은 DEBT_LOG [2026-10-09] 검증누락. Claude Design 질문 2건(최소 크기 > 가용 영역일 때 배치, 연동 0곳 + 빈 범위 문구 우선순위)은 T21에 기록. CI 없이 로컬 검증(ctest 53/53, DEBT_LOG 검증누락)
+- **결과**: merged (develop, 2026-10-09)
+
+## [2026-10-09] feature/t21-dashboard-screen
+- **목적**: T21 PR5 — 대시보드 화면 조립과 데이터 받기
+- **변경 내용**: `SageDashboardController`(ui/ui/dashboard — QtConcurrent 몰별 받기, 기간 변경 시 취소 · 결과 버리기, 새로고침 갱신 중, 지표 변경 다시 계산, 마지막 성공 저장, 빈 범위 요청 안 함, 종료 시 취소 후 대기, 상태 표시줄 · 도구 줄 문구), `SageDashboardPanel` 조립, 사이드바(지표 4 + 기타) · 헤더(지표 제목) · 메인 창(대시보드, 기본 1440 × 860 · 최소 1229 × 709), main.cpp 조립, 데모 기준일 = 요청할 때의 날짜, 툴팁 조상 이동 감지, ui 로그 카테고리 헤더(`SageUiLog`), 폴더 열기. 디자인대로 앱 전체: Secondary 버튼 폭(여백 12, 아이콘 유무 공통) · 비활성 글자 · 아이콘 #B4ABA0. 「오늘 · 현재」 새로고침은 지금 시각으로, 날짜가 바뀌면 값을 비우고 기간 변경처럼 다시 받음. 디자인 HTML과 1a · 1e · 1f · 2c · 2d · 2i · 3d · 3e · 3f · 1j · 1k 전체 화면 대조
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 1 (리뷰 3회차 = 상한). 1회차 Major 1 · Minor 6, 2회차 Minor 4 처리. 남은 Minor 1(renewRangeToNow bool 반환)은 DEBT_LOG [2026-10-09] 구조불일치. Claude Design 질문 3건(상태 표시줄 말줄임 · 동기화 기록 없음 · 창 크기와 제목줄)과 알릴 것 2건(미연동 몰 미제공 순서 · 자정 넘긴 새로고침)은 T21에 기록. CI 없이 로컬 검증(ctest 51/51, DEBT_LOG 검증누락)
+- **결과**: merged (develop, 2026-10-09)
+
+## [2026-10-08] fix/t21-empty-range-text
+- **목적**: Claude Design 답(2026-10-08f) — 「오늘」 빈 범위 문구를 그때 시각으로
+- **변경 내용**: 몰 설명 「hh:00 ~ hh:00 · 요청 안 함」 · 차트 본문 「hh:00 ~ hh:00 — hh:01부터 값이 표시됩니다」를 %n 형식 상수 + 기간 범위 시각으로, 비교 카드에 setPeriodRange 추가(요약 줄과 같은 방식), PR5 상태 표시줄 문구를 시각 형식으로 기록. T21 디자인 기준 2026-10-08f, 규격 19 남은 질문 3건 답 기록(0시대 「현재」 맨 앞 · 스크롤바 Qt 기본은 앱과 같음)
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 1회차). 디자인 글 v3 :57에 「00:01」이 남은 문장은 스크립트(:891)대로 하고 Claude Design에 글 수정 요청. CI 없이 로컬 검증(ctest 49/49, DEBT_LOG 검증누락)
+- **결과**: merged (develop, 2026-10-08)
+
+## [2026-10-08] fix/t21-today-range-design
+- **목적**: Claude Design 규격 19(PR4 질문 6건의 답, 디자인 2026-10-08e) — 「오늘」 시각 범위 반영
+- **변경 내용**: 시각 팝업 폭 334 · 시각 콤보 100(최소값, 두 콤보 같은 폭), 종료 목록을 디자인 endList대로(정각엔 「hh:00」 · 「현재 hh:00」 둘 다 — 사용자 승인), 시작 이하 막기, 시작 > 종료면 종료 자동 맞춤. core 기간에 정각 종료 · 「현재」 종료 구분과 빈 범위 판정, 데모 시간 칸이 고른 범위를 따름, 차트 X축 · 툴팁이 고른 시작부터. 새 몰 상태 「범위 없음」(배지 · 몰 설명 · 차트 빈 상태 · 캡션). 디자인 4a · 4b · 4c와 화면 대조
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차). 1회차 Minor 2(문서) 수정. Claude Design 질문 3건(0시대 종료 목록 「현재」 위치, 빈 범위 문구 00:00 고정, 콤보 스크롤바 모양)은 T21에 기록, 요청 생략 · 상태 표시줄 문구는 PR5로. CI 없이 로컬 검증(ctest 49/49, DEBT_LOG 검증누락)
+- **결과**: merged (develop, 2026-10-08)
+
+## [2026-10-08] feature/t21-period-picker
+- **목적**: T21 PR4 — 기간 선택(알약 + 기간 입력칸 + 날짜 팝업 + 「오늘」 시각 팝업). 확정된 기간을 signal로 내기만
+- **변경 내용**: core에 입력칸 글 · 캡션 · 안내 문구 · 시각 표기와 기간 순서 `SAGE_SALES_PERIODS`. ui에 `SageSalesPeriodBar`(직접 지정 자동 열림 · 직전 기간 미리 선택 · 취소 복귀) · `SagePeriodField` · `SageDateRangePopup` · `SageDateRangeCalendar`(두 달, 미래 · 365일 막기) · `SageHourRangePopup`(Qt::Popup, 현재 이후 막기), `SageComboItemDelegate` · `SageComboArrowPainter`, `SageLineEdit` Active 변형. 앱 전체: 콤보 목록(항목 28 · 최대 7 · 13px · 막힌 항목 #B4ABA0), 콤보 입력칸(테두리 · 면 · 왼쪽 글자 · 화살표), 콤보 폭 계산 한 곳, 알약 폭에 테두리 포함, Primary 비활성 흰 글자. 정각 시각 목록 중복 수정. 디자인 HTML(2026-10-08d)과 1i · 3a · 3b · 2b 대조
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 3회차). 1회차 Major 1 · Minor 3, 2회차 Minor 3 모두 수정. Claude Design 질문 6건(콤보 목록 스크롤 · 종료 목록 끝 · 라벨 폭 · 시작>종료 · 팝업 열린 채 다른 알약 · 시각 팝업 폭)은 T21에 기록, 시각 팝업 폭은 임시로 최소값 320(실측 324). CI 없이 로컬 검증(ctest 49/49, DEBT_LOG 검증누락)
+- **결과**: merged (develop, 2026-10-08)
+
+## [2026-10-08] test/t21-chart-design-answers
+- **목적**: Claude Design이 PR3 질문 6건에 답한 것(v3 규격 18 「모두 앱 쪽으로 맞춤」)을 기록하고 정해진 동작을 테스트로 고정
+- **변경 내용**: 앱 코드 변경 없음. 「모든 값 0」(눈금 0 하나 · 점 바닥선 · 위쪽 격자 없음) 테스트 추가, 빈 차트 축 없음 확인 보강. T21 디자인 기준을 2026-10-08d 사본으로, 「묻는 중」 절을 「답 (규격 18)」으로. 새 디자인 HTML과 차트 화면 10장 재대조(2d · 2i 선 픽셀 수 일치)
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 2 (리뷰 1회차) — 둘 다 반영 기록(DEBT_LOG 브랜치 이름 · T21 작업 줄)이라 이 docs 커밋에서 처리. CI 없이 로컬 검증(ctest 46/46, DEBT_LOG 검증누락)
+- **결과**: merged (develop, 2026-10-08)
+
+## [2026-10-08] feature/t21-dashboard-chart
+- **목적**: T21 PR3 — 매출 추이 차트 + 툴팁 (데이터를 받아 그리기만)
+- **변경 내용**: core에 칸별 지표 시리즈 · 칸별 합계 시리즈, X축 · 툴팁 제목 라벨(「09.07」 「14시」 「10.03 (토)」 「14:00 ~ 14:32」), 차트 동작 상수 `SAGE_SALES_CHART_*`. ui에 `SageSalesTrendCard`(제목 + 제목 줄 범례) · `SageSalesChartLegend` · `SageSalesTrendChart`(Y축 억/만 정확 눈금 · X축 · 4 시리즈 선 모양 · 마커 규칙 · 선 끝 라벨 겹침 피하기 · 갱신 중 · 처음 받기 · 정상 0곳 · 점 1개 · 안내선) · `SageSalesChartTooltip`(최상위 창 자식 겹친 위젯, 뒤집기 · 카드 밖 넘침, 금액 전체 자리), `SageTitledCard` 제목 변경 · 제목 줄 위젯, `SageSeriesMarker` 선 모양. ui-composition 소유 규칙 예외(차트 툴팁) 기록. 디자인 HTML(2026-10-08c)과 1a · 1g · 1h · 2c · 2d · 2e · 2f · 2g · 2i · 2j 화면 대조
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차). 1회차 Major 3 · Minor 3 모두 처리. 디자인 원문끼리 어긋난 6건은 Claude Design 질문 중(T21 결정 기록). GitHub Actions 사용량 소진으로 3-OS CI 미실행 — 로컬 Windows 빌드 · ctest 46/46 · check_rules · 로컬 clang-format/clang-tidy로 검증(사용자 결정, DEBT_LOG 검증누락)
+- **결과**: merged (develop, 2026-10-08)
+
+## [2026-10-08] fix/t21-compare-card-row-spacing
+- **목적**: Claude Design 수정(2026-10-08c, 규격 17 추가 두 줄)에 맞춰 비교 카드 행 간격과 기준선 안내 줄을 고침
+- **변경 내용**: space-evenly를 버리고 고정 간격 + 세로 가운데로(일반 배치 행 사이 · 기준선 줄 위 8, 한 줄 배치 4 · 위아래 여백 4), 남는 높이가 홀수면 1px를 위쪽에(디자인 Chrome 렌더와 같게, 사용자 결정), 한 줄 배치에서 막대를 숨기면 기준선 안내 줄도 숨김. 안 쓰는 상수 2개 삭제. 새 디자인 HTML과 대조해 1440 · 최소 창 비교 카드 막대 위치가 픽셀 단위로 같음. 묶음이 안쪽보다 클 때의 넘침 처리(디자인은 위아래로 넘침)는 생기지 않는 상황이라 지금처럼 둠(사용자 결정)
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 1 (리뷰 2회차). 1회차 Minor 1(문서 부정확) 수정, 2회차 Minor 1(대기 항목 추적)은 사용자 결정을 받아 T21에 기록
+- **결과**: merged (develop, 2026-10-08)
+
+## [2026-10-08] fix/t21-compare-card-design-answers
+- **목적**: Claude Design 4차 확인 답(v3 규격 17, 우리 질문 6개의 답)을 비교 카드에 반영
+- **변경 내용**: 비교 카드 행 값을 단위 없는 전체 자리로, 단위는 제목 줄 「… · 단위 원|명|%」로. 한 줄 배치 값 칸은 네 줄 공통 최대 폭(QFontMetrics, 최소 64), 막대 칸이 40 미만이면 네 줄 모두 막대 숨김. 한 줄 배치 판정을 안쪽 높이 160 / 184(행 사이 8 × 3)로, 기준선 안내 줄 16을 두 배치 공통으로. 디자인 기준을 2026-10-08b 사본으로. 새 디자인 HTML과 비교 카드 화면 대조(막대 위치 일치, 최소 창 총매출만 막대 끝 2px — 디자인 HTML의 글자 폭 추정식 차이)
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차). 1회차 Minor 3 수정. 남은 질문 2개(행 사이 최소 8 vs 그림 space-evenly, 막대 숨김 시 기준선 안내 줄)는 T21에 Claude Design 질문으로 기록
+- **결과**: merged (develop, 2026-10-08)
+
+## [2026-10-08] fix/t21-kpi-table-design-match
+- **목적**: T21 PR2 위젯을 디자인과 맞추고(사용자 지적 「디자인과 다르다」) 디자인 4차(비교 카드 한 줄 배치)를 반영
+- **변경 내용**: 표 헤더 열별 정렬 · SemiBold · 여백 6 · 아래선 #E4DFD7과 합계 줄 SemiBold를 앱 전체 표에 적용(결과 · 기록 표 model도 헤더 정렬 제공), 앱 전체 글꼴 고정폭 숫자(tnum), 비교 카드 바깥 322 · 안쪽 320, 상세 표 251(마지막 행과 합계 줄 위 선 겹침을 `SageTableView` 설정으로), 비교 카드 한 줄 배치(값 칸 넘침 시 넓힘은 Claude Design 답 대기 임시 동작). 디자인 HTML(Chrome headless)과 위젯 offscreen 캡처를 대조 — 상세 표 가로선 14개 위치 일치, 글자 1px 이내. 디자인 기준을 2026-10-08 사본으로, Claude Design에 물을 것 6개를 T21에 기록
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 3 (리뷰 3회차 = 상한). 1회차 Minor 5 · 2회차 Minor 3 수정. 남은 Minor 중 2건(상수 뜻 · 함수 이름)과 Suggestion 1건은 DEBT_LOG [2026-10-08] SageTableView 항목, 1건(커밋에 문서 섞임)은 squash merge로 이력에 남지 않아 기록 안 함
+- **결과**: merged (develop, 2026-10-08)
+
+## [2026-10-08] feature/t21-dashboard-kpi-table
+- **목적**: T21 PR2 — 매출 요약 줄 · 쇼핑몰 비교 카드 · 상세 표 (데이터를 받아 그리기만)
+- **변경 내용**: core에 몰 상태(`SageMallSalesState`) · 상태 DTO · 표시 묶음(`SageMallSalesBoard`) · 표기 함수 추가, ini 섹션 이름을 core 자유 함수로 이동. ui에 `SageSalesKpiStrip` · `SageMallCompareCard` · `SageMallSalesTableModel` · `SageMallSalesTableDelegate`(「폴더 열기」를 delegate가 그림) · `SageMallSalesTablePanel`, 공용 `SageTitledCard` · `SageTableRowPainter` · `SageMallStateStyle` · `SageSeriesMarker` · `SageBadgePainter`, `SageBadge` 상태 변형 4개, 폰트 역할 Kpi · CaptionStrong, `SageTableView` 열 위치 signal · 다른 칸에서 놓기 전달. SageStyle에 위젯 없는 Flat 버튼 = Ghost 판정. 디자인 값 출처를 T21 *확인한 사실*에 기록
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 3회차). 1회차 Major 2 · Minor 8, 2회차 Minor 2 모두 수정. 합계 줄 workflow 타입 이전은 T21 PR7, 비교 카드 최소 창 넘침(Claude Design 답 대기) · 표 헤더 · 합계 줄 굵기 대조 · 스킬 동기화는 T21 PR8 작업으로 넘김
+- **결과**: merged (develop, 2026-10-08)
+
+## [2026-10-08] feature/t21-dashboard-core
+- **목적**: T21 PR1 — 매출 대시보드의 데이터 · 계산 · 표기 (화면 없음)
+- **변경 내용**: core/core/dashboard(기간 · 비교 기간 · 365일 한도, 합계 · 비중 · 순위 · 증감, 전체 자리 표기 · 비율만 반올림 · 정확한 축 눈금, 데이터 소스 · 설정 경계 인터페이스), infra/infra/mall(`sageremy.ini` QSettings 읽기 · 쓰기 `demo_state` · `last_success`, 디자인 난수 데모 소스 · 지연 · 취소), `sageremy.ini.example`, `SAGE_FIRST_INDEX`, 테스트 5개(디자인 기대값 72행), `.clang-tidy` Qt Test `_data` 예외, coding-design 폴더 구조도 · naming.md · T21 결정 기록 갱신
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차). 1회차 Major 2 · Minor 6 모두 수정, 그중 Minor 2건(종료 시 요청 취소 · 기준일 자정 넘김)과 2회차 Suggestion S1은 T21 PR5 작업으로 넘김
+- **결과**: merged (develop, 2026-10-08)
+
+## [2026-10-07] docs/t21-dashboard-plan
+- **목적**: 매출 대시보드(B안, 데모 데이터)를 새 주제 T21로 추가하고 T20보다 먼저 진행
+- **변경 내용**: T21 구현 지시서 추가 — Claude Design v3 기준 파일, B안 선택 이유(Review 문서 8번 표), 사용자 결정(워크플로 구조 삭제 · `.ini` · 기간 규칙 · 로그인 흐름 등), 디자인 새 값 41개 원문, PR 4단계 · 완료 기준. 진행 목록을 T21 → T20 순서로 바꾸고 T20을 멈춤으로 표시
+- **PR 링크**: 없음
+- **규칙 점검**: 코드 변경 없음
+- **결과**: merged (develop, 2026-10-07)
+
+## [2026-10-07] docs/agent-delivery-loop
+- **목적**: 작업 요청 하나를 브랜치 생성 → 구현 → 테스트 → 리뷰 → develop 반영까지 에이전트 루프로 진행
+- **변경 내용**: 에이전트 3종(`sageremy-implementer` · `sageremy-tester` · `sageremy-reviewer`)과 지휘 skill `sageremy-deliver` 추가. 관문은 계획 승인 하나, 루프 상한은 테스트 연속 3회 · 리뷰 반려 3회, 작업 브랜치 push · CI 확인은 하지 않음 (사용자 결정 2026-10-07)
+- **PR 링크**: 없음
+- **규칙 점검**: 코드 변경 없음
+- **결과**: merged (develop, 2026-10-07)
+
 ## [2026-10-06] chore/rename-to-sageremy
 - **목적**: SageQt를 복사한 새 저장소의 프로젝트 이름을 SageRemy로 변경
 - **변경 내용**: 소스 폴더 · 실행 파일 · CMake 프로젝트 · 번들 ID · 아이콘 · DB 파일 이름, skill 이름(`sageremy-plan` · `sageremy-ui`), CI 워크플로 · 문서 · 도구 스크립트의 경로와 이름. 이력 문서의 SageQt GitHub 링크와 SageQt 스크래치 경로는 실제 위치라 그대로 둠

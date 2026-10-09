@@ -16,6 +16,8 @@
 - 문서 처리
 - 데이터 파싱 및 변환
 
+예외 (T21 사용자 결정 2026-10-08): 작은 설정 파일 조회(`QSettings` ini — 요청을 시작할 때 몰 연동 여부, `SageDashboardController::requestAll`의 `isLinked`)는 UI 스레드에서 해도 된다.
+
 ### 결과 전달 구조
 
 ```

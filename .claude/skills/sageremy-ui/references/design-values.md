@@ -70,7 +70,7 @@
 | `SAGE_CONTROL_FONT_FACE` | `L"Pretendard"` | 패밀리 + 굵기 (SKILL.md *폰트*) | 246 | 4 files | GDI 패밀리 이름. font-probe SAGE_FONT_PROBE_FAMILY_PRETENDARD("Pretendard") · LEGACY_FACES에 같은 값 (측정 도구 전용) |
 | `SAGE_LOGO_FONT_FACE` | `L"Gmarket Sans TTF Bold"` | 패밀리 + 굵기 (SKILL.md *폰트*) | 247 | 1 — SageUiResources.cpp | GDI식 이름. Qt는 "Gmarket Sans TTF" + QFont::Bold (T02). font-probe LEGACY_FACES에 같은 값 (측정 도구 전용) |
 
-## 공통 — 여백 · 컨트롤 · 아이콘 (32개)
+## 공통 — 여백 · 컨트롤 · 아이콘 (31개)
 
 | 이름 | 값 (원문) | 쓰는 방식 | 줄 | 쓰는 곳 | 비고 |
 |---|---|---|---|---|---|
@@ -92,7 +92,6 @@
 | `SAGE_ICON_CLOSE_SPAN` | `10` | 고정 | 108 | 1 — SageButton.cpp |  |
 | `SAGE_ICON_ARROW_HALF_WIDTH` | `4` | 고정 | 109 | 1 — SageButton.cpp |  |
 | `SAGE_ICON_ARROW_HALF_HEIGHT` | `2` | 고정 | 110 | 1 — SageButton.cpp |  |
-| `SAGE_COMBO_FIELD_INSET` | `6` | 고정 | 141 | 2 — SageFilterComboBox.cpp, SageSearchBox.cpp |  |
 | `SAGE_EDIT_TEXT_TOP_PAD` | `9` | 고정 | 143 | 3 — SageLoginDlg.cpp, SagePasswordChangeDlg.cpp, SageWorkflowInputPanel.cpp | EM_SETRECT 서식 사각형 안쪽 여백 → Qt는 textMargins/스타일로 |
 | `SAGE_EDIT_TEXT_LEFT_PAD` | `10` | 고정 | 144 | 2 — SageSearchBox.cpp, SageWorkflowInputPanel.cpp | EM_SETRECT 서식 사각형 안쪽 여백 → Qt는 textMargins/스타일로 |
 | `SAGE_BUTTON_VERT_ADJUST` | `2` | 고정 — 결과 표 띠 안의 버튼 배치 오프셋 (T15, `SageResultTablePanel.cpp`) | 148 | 1 — SageResultTablePanel.cpp | GDI 배치 보정값 — Qt에서 필요 여부 측정 후 판단 |
@@ -127,7 +126,7 @@
 | `SAGE_MSGBOX_INFO_DOT_TOP` | `5` | 고정 | 130 | 1 — SageMessageBody.cpp |  |
 | `SAGE_MSGBOX_INFO_STEM_TOP` | `9` | 고정 | 131 | 1 — SageMessageBody.cpp |  |
 | `SAGE_MSGBOX_INFO_STEM_BOTTOM` | `16` | 고정 | 132 | 1 — SageMessageBody.cpp |  |
-| `SAGE_LOGIN_BTN_WIDTH` | `68` | **최소값** (글자 폭) | 419 | 1 — SageHeaderPanel.cpp |  |
+| `SAGE_LOGIN_BTN_WIDTH` | `68` | **최소값** (글자 폭) | 419 | 1 — SageHeaderPanel.cpp | T21 디자인 `DashboardScreenB3.dc.html` 10-08f :48 로그아웃 `min-width:68px`와 같은 값. 폭 = 최소값과 `Secondary` 폭 식(`style-scope.md` *버튼 변형*) 중 큰 값 |
 | `SAGE_LOGIN_DLG_WIDTH` | `320` | **최소값** (글자 폭) | 421 | 1 — SageLoginDlg.cpp |  |
 | `SAGE_PASSWORD_DLG_WIDTH` | `360` | **최소값** (글자 폭) | 422 | 1 — SagePasswordChangeDlg.cpp |  |
 | `SAGE_LOGIN_DLG_LABEL_WIDTH` | `64` | **최소값** (글자 폭) | 423 | 1 — SageLoginDlg.cpp | SAGE_FORM_LABEL_WIDTH와 같은 값 64 |
@@ -235,7 +234,7 @@
 | `SAGE_LIST_SELECTION_ACCENT_WIDTH` | `4` | 고정 | 172 | 2 — SageListBox.cpp, SageListCtrl.cpp | SAGE_SELECTION_ACCENT_WIDTH(3)와 값이 다름(4) |
 | `SAGE_RESULT_HEADER_HEIGHT` | `26` | 고정 | 207 | 3 — SageResultTablePanel.cpp, SageWorkflowInputPanel.cpp, SageWorkspacePanel.cpp |  |
 | `SAGE_PILL_HEIGHT` | `28` | 고정 | 217 | 2 — SageFilterPillBar.cpp, SageWorkflowHistoryPanel.cpp |  |
-| `SAGE_PILL_PAD_X` | `12` | 고정 | 218 | 1 — SageFilterPillBar.cpp |  |
+| `SAGE_PILL_PAD_X` | `12` | 고정 | 218 | 1 — SageFilterPillBar.cpp | 알약 폭 = 글자 폭 + 여백 12 × 2 + 테두리 `SAGE_BORDER_THICKNESS` × 2 (T21 디자인 `DashboardScreenB3.dc.html` 10-08d :55 · :58 `box-sizing:border-box;padding:0 12px;border:1px`, 사용자 결정 2026-10-08) |
 | `SAGE_PILL_GAP` | `8` | 고정 | 219 | 1 — SageFilterPillBar.cpp |  |
 | `SAGE_PILL_RADIUS` | `14` | 고정 | 220 | 1 — SageFilterPillBar.cpp |  |
 | `SAGE_RESULT_FIELD_WIDTH` | `140` | 표 열 최소 폭 | 221 | 1 — SageWorkflowResultTable.cpp | WorkflowResultTable 열 폭 → DistributeColumnWidths(T03 미이관, T15에서 QHeaderView로 대체). 픽셀 폭 필요 여부 T15 확인 |
@@ -281,7 +280,7 @@
 | `SAGE_HISTORY_OUTPUT_WIDTH` | `360` | 표 열 최소 폭 | 211 | 1 — SageWorkflowHistoryPanel.cpp | 위와 같음 (T16 확인) |
 | `SAGE_HISTORY_REASON_WIDTH` | `208` | 표 열 최소 폭 | 212 | 1 — SageWorkflowHistoryPanel.cpp | 위와 같음 (T16 확인) |
 
-합계: 색 41 · 폰트 10 · 여백 · 크기 161 = **212개** (분류표의 `SageDesignDefine.h` 행 수와 같다)
+합계: 색 41 · 폰트 10 · 여백 · 크기 160 = **211개** (분류표의 `SageDesignDefine.h` 행 212개에서 T21 PR4에서 삭제한 `SAGE_COMBO_FIELD_INSET` 1개를 뺀 수)
 
 ## SageRemy에서 정한 값
 
@@ -289,8 +288,10 @@ SageSDI 상수에 없어 사용자가 정했거나, SageSDI 코드의 리터럴�
 
 | 이름 | 값 | 쓰는 방식 | 정한 곳 |
 |---|---|---|---|
-| `SAGE_MAIN_WINDOW_WIDTH` | `1280` | 초기 크기 | T11, 사용자 결정 2026-09-28 |
-| `SAGE_MAIN_WINDOW_HEIGHT` | `800` | 초기 크기 | T11, 사용자 결정 2026-09-28 |
+| `SAGE_MAIN_WINDOW_WIDTH` | `1440` | 초기 크기 (화면 가용 영역보다 크면 그 안으로) | T21 — Claude Design 규격 1 (v3 :420, 규격표 3). T11의 1280에서 변경 |
+| `SAGE_MAIN_WINDOW_HEIGHT` | `860` | 초기 크기 (화면 가용 영역보다 크면 그 안으로) | T21 — Claude Design 규격 1 (v3 :420, 규격표 3). T11의 800에서 변경 |
+| `SAGE_MAIN_WINDOW_MIN_WIDTH` | `1229` | 최소 크기 | T21 — Claude Design 규격 1 (v3 :421, 규격표 3), 콘텐츠 폭 960 |
+| `SAGE_MAIN_WINDOW_MIN_HEIGHT` | `709` | 최소 크기 | T21 — Claude Design 규격 1 (v3 :421, 규격표 3), 차트 카드 높이 160 |
 | `SAGE_TAB_PAD_X` | `16` | 고정 | T13, 사용자 결정 2026-09-28 — 탭 좌우 여백 (SageSDI는 Windows 기본값) |
 | `SAGE_DLG_EDIT_TEXT_PAD_X` | `4` | 고정 | T10 — SageSDI 다이얼로그 코드의 리터럴 (`SageLoginDlg.cpp:139`, `SagePasswordChangeDlg.cpp:162`)에 이름을 붙였다 |
 | `SAGE_FONT_TENTHS_PER_POINT` · `SAGE_FONT_REFERENCE_DPI` · `SAGE_FONT_POINTS_PER_INCH` | `10.0` · `96.0` · `72.0` | 환산 | T08 — 0.1pt 단위 폰트 크기를 96 DPI 픽셀로 바꾸는 계수 (`SageFontCatalog.cpp`) |
@@ -299,3 +300,8 @@ SageSDI 상수에 없어 사용자가 정했거나, SageSDI 코드의 리터럴�
 | `SAGE_ICON_ARROW_TIP` | `3` | 고정 | T15 — SageSDI 콤보 화살표 코드의 리터럴 `+3`에 이름을 붙였다 (`SageFilterComboBox.cpp`) |
 | `SAGE_COLOR_LIST_ROW_HOVER` | `#F8F1E6` | 색 | T15, 사용자 결정 2026-10-01 — 마우스를 올린 행 (후보 A · B · C 중 B) |
 | `SAGE_STATUS_BAR_HEIGHT` | `24` | 고정 | T16, 사용자 결정 2026-10-02 — 상태 표시줄 높이 |
+| `SAGE_BUTTON_PAD_X` | `12` | 고정 | T21, 사용자 결정 2026-10-08 — `Secondary` 버튼의 테두리 안쪽 좌우 여백, 아이콘 유무 공통 (디자인 `DashboardScreenB3.dc.html` 10-08f :146 · :152 · :48 `padding:0 12px`). 폭 계산은 `style-scope.md` *버튼 변형* |
+| `SAGE_COMBO_FIELD_PAD_X` | `10` | 고정 | T21, 사용자 결정 2026-10-08 — 콤보 입력칸 테두리 안쪽 좌우 여백 (디자인 `DashboardScreenB3.dc.html` 10-08d :117 · :121 `padding:0 10px`), 앱 전체 콤보 |
+| `SAGE_COMBO_ARROW_BOX_WIDTH` · `SAGE_COMBO_ARROW_BOX_HEIGHT` | `9` · `6` | 고정 | T21 — 콤보 · 기간 입력칸 화살표 칸 (디자인 10-08d :66 · :117 `svg width="9" height="6"`) |
+| `SAGE_TIME_POPUP_WIDTH` | `334` | **최소값** (내용이 넓으면 늘어남) | T21 — 「오늘」 시각 팝업. 내용 300(라벨 28 × 2 · 콤보 100 × 2 · 「~」 12 · 간격 8 × 4) + 여백 16 × 2 + 테두리 1 × 2 (Claude Design 규격 19, 디자인 10-08e v3 :59 · 규격표 3 :524 · 마크업 :112 `min-width:334px`, 320에서 변경) |
+| `SAGE_HOUR_COMBO_WIDTH` | `100` | **최소값** (글자 폭) | T21 — 「오늘」 시각 콤보. 「현재 14:32」 + 화살표가 들어가는 폭, 시작 · 종료 두 콤보는 둘 중 넓은 폭으로 같게 (`SageHourRangePopup::syncComboWidths`, 디자인 10-08e 규격표 3 :531 · 마크업 :117 · :121, 92에서 변경) |

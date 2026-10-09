@@ -13,7 +13,9 @@ enum class SageFontRole
     ListBold,
     ListStrong,
     Caption,
+    CaptionStrong,
     Summary,
+    Kpi,
     Logo
 };
 

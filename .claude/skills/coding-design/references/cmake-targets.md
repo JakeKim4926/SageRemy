@@ -66,4 +66,4 @@
 - IDE 프로젝트 파일(`.sln`, `.vcxproj`, `.xcodeproj`, `.pro`)을 만들거나 커밋하지 않는다. 예외는 저장소 루트의 `SageRemy.slnx` 하나다 — Visual Studio 진입점으로 유지하며, 빌드 설정을 담지 않는다
 - OS별 차이(컴파일러, Qt 경로, 아키텍처)는 `CMakePresets.json`에 둔다
 - `CMakeLists.txt`의 `if(WIN32)` / `if(APPLE)` 분기는 패키징·배포 설정에만 허용한다
-- 리소스(폰트 · 아이콘)는 **`SageRemy` 실행 파일 타깃에 등록한다.** 정적 라이브러리에 넣은 리소스는 링커가 등록 코드를 제거할 수 있다
+- 리소스(폰트 · 아이콘 · 설정 예시 `sageremy.ini.example`)는 **`SageRemy` 실행 파일 타깃에 등록한다.** 리소스를 읽는 코드의 테스트는 같은 변수(`SAGE_FONT_RESOURCES` · `SAGE_SETTINGS_RESOURCES`)로 테스트 실행 파일에 다시 등록한다. 정적 라이브러리에 넣은 리소스는 링커가 등록 코드를 제거할 수 있다

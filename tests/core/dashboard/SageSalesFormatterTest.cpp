@@ -1,0 +1,556 @@
+#include "core/dashboard/SageSalesFormatter.h"
+
+#include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageMallSalesStatusDto.h"
+#include "core/dashboard/SageSalesPeriodRange.h"
+
+#include <QDate>
+#include <QObject>
+#include <QString>
+#include <QTest>
+#include <QTime>
+
+class SageSalesFormatterTest : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void formatValueWritesAllDigitsWithCommas_data();
+    void formatValueWritesAllDigitsWithCommas();
+    void formatValueRoundsConversionLikeToFixed_data();
+    void formatValueRoundsConversionLikeToFixed();
+    void formatNumberLeavesOutPercentSign();
+    void formatValueWithUnitMatchesDesign();
+    void formatSharePercentRoundsLikeToFixed_data();
+    void formatSharePercentRoundsLikeToFixed();
+    void formatDeltaMatchesDesign_data();
+    void formatDeltaMatchesDesign();
+    void deltaDirectionFollowsFlatLimit();
+    void formatDifferenceMatchesDesign_data();
+    void formatDifferenceMatchesDesign();
+    void niceAxisStepMatchesDesign_data();
+    void niceAxisStepMatchesDesign();
+    void formatAxisTickWritesExactValue_data();
+    void formatAxisTickWritesExactValue();
+    void labelsMatchDesign();
+    void mallStateLabelMatchesDesignBadges();
+    void previousPeriodLabelFollowsBinUnit();
+    void totalLabelNamesSumOrOverall();
+    void joinedMallShortNamesKeepsOrder();
+    void mallStateCauseMatchesDesign();
+    void emptyRangeCauseWritesRangeTime();
+    void dayBinLabelsMatchDesign();
+    void hourBinLabelsMatchDesign();
+    void selectedHourBinLabelsStartAtStartHour();
+    void periodFieldTextMatchesDesign();
+    void periodFieldTextMarksOnlyEndAsCurrent();
+    void periodFieldTextWritesSelectedHours();
+    void customFieldTextLeavesEndOpenWithoutLastDate();
+    void periodCaptionMatchesDesign();
+    void periodCaptionKeepsOnTheHourRange();
+    void periodCaptionWritesSelectedHours();
+    void emptyRangeChartBodyWritesRangeTime();
+    void customRangeHintWithStartOnlyShowsLimit();
+    void customRangeHintWithBothDatesShowsDayCount();
+    void hourLabelWritesTimeOnly();
+    void currentTimeLabelMarksCurrentTime();
+    void calendarTitlesMatchDesign();
+};
+
+void SageSalesFormatterTest::formatValueWritesAllDigitsWithCommas_data()
+{
+    QTest::addColumn<int>("metric");
+    QTest::addColumn<double>("value");
+    QTest::addColumn<QString>("expected");
+
+    const int revenue = static_cast<int>(SageSalesMetric::Revenue);
+    const int visitors = static_cast<int>(SageSalesMetric::Visitors);
+    const int averageOrderValue = static_cast<int>(SageSalesMetric::AverageOrderValue);
+    QTest::newRow("revenue-eok") << revenue << 578210000.0 << QStringLiteral("578,210,000");
+    QTest::newRow("revenue-below-eok") << revenue << 99995000.0 << QStringLiteral("99,995,000");
+    QTest::newRow("visitors") << visitors << 426118.0 << QStringLiteral("426,118");
+    QTest::newRow("aov-half-up") << averageOrderValue << 46812.5 << QStringLiteral("46,813");
+    QTest::newRow("aov-below-half") << averageOrderValue << 46812.4999 << QStringLiteral("46,812");
+    QTest::newRow("half-up-carry") << revenue << 999.5 << QStringLiteral("1,000");
+    QTest::newRow("just-below-half") << revenue << 0.49999999999999994 << QStringLiteral("0");
+    QTest::newRow("two-and-half") << revenue << 2.5 << QStringLiteral("3");
+    QTest::newRow("large-half") << revenue << 1000000000000000.5 << QStringLiteral("1,000,000,000,000,001");
+    QTest::newRow("design-d30-naver") << revenue << 626226401.6984292 << QStringLiteral("626,226,402");
+}
+
+void SageSalesFormatterTest::formatValueWritesAllDigitsWithCommas()
+{
+    QFETCH(int, metric);
+    QFETCH(double, value);
+    QFETCH(QString, expected);
+
+    QCOMPARE(SageSalesFormatter::formatValue(static_cast<SageSalesMetric>(metric), value), expected);
+}
+
+void SageSalesFormatterTest::formatValueRoundsConversionLikeToFixed_data()
+{
+    QTest::addColumn<double>("value");
+    QTest::addColumn<QString>("expected");
+
+    QTest::newRow("design") << 2.84 << QStringLiteral("2.84%");
+    QTest::newRow("binary-below-half") << 2.675 << QStringLiteral("2.67%");
+    QTest::newRow("exact-half") << 0.125 << QStringLiteral("0.13%");
+    QTest::newRow("binary-below-half-small") << 1.005 << QStringLiteral("1.00%");
+    QTest::newRow("binary-above-half") << 2.845 << QStringLiteral("2.85%");
+    QTest::newRow("binary-above-half-2") << 8.345 << QStringLiteral("8.35%");
+    QTest::newRow("design-d30-coupang") << 4.0910665511607975 << QStringLiteral("4.09%");
+}
+
+void SageSalesFormatterTest::formatValueRoundsConversionLikeToFixed()
+{
+    QFETCH(double, value);
+    QFETCH(QString, expected);
+
+    QCOMPARE(SageSalesFormatter::formatValue(SageSalesMetric::ConversionRate, value), expected);
+}
+
+void SageSalesFormatterTest::formatNumberLeavesOutPercentSign()
+{
+    QCOMPARE(SageSalesFormatter::formatNumber(SageSalesMetric::ConversionRate, 3.1789), QStringLiteral("3.18"));
+    QCOMPARE(SageSalesFormatter::formatNumber(SageSalesMetric::ConversionRate, 2.675), QStringLiteral("2.67"));
+    QCOMPARE(SageSalesFormatter::formatNumber(SageSalesMetric::Revenue, 1151745578.2122),
+             QStringLiteral("1,151,745,578"));
+    QCOMPARE(SageSalesFormatter::formatNumber(SageSalesMetric::Visitors, 853509.7), QStringLiteral("853,510"));
+}
+
+void SageSalesFormatterTest::formatValueWithUnitMatchesDesign()
+{
+    QCOMPARE(SageSalesFormatter::formatValueWithUnit(SageSalesMetric::Revenue, 626226401.69842923),
+             QStringLiteral("626,226,402 원"));
+    QCOMPARE(SageSalesFormatter::formatValueWithUnit(SageSalesMetric::Visitors, 467532.9946281212),
+             QStringLiteral("467,533 명"));
+    QCOMPARE(SageSalesFormatter::formatValueWithUnit(SageSalesMetric::ConversionRate, 4.0910665511607975),
+             QStringLiteral("4.09%"));
+}
+
+void SageSalesFormatterTest::formatSharePercentRoundsLikeToFixed_data()
+{
+    QTest::addColumn<double>("sharePercent");
+    QTest::addColumn<QString>("expected");
+
+    QTest::newRow("exact-half") << 1.25 << QStringLiteral("1.3%");
+    QTest::newRow("binary-above-half") << 1.35 << QStringLiteral("1.4%");
+    QTest::newRow("binary-below-half") << 1.45 << QStringLiteral("1.4%");
+    QTest::newRow("small") << 0.05 << QStringLiteral("0.1%");
+    QTest::newRow("quarter") << 0.25 << QStringLiteral("0.3%");
+    QTest::newRow("whole") << 100.0 << QStringLiteral("100.0%");
+}
+
+void SageSalesFormatterTest::formatSharePercentRoundsLikeToFixed()
+{
+    QFETCH(double, sharePercent);
+    QFETCH(QString, expected);
+
+    QCOMPARE(SageSalesFormatter::formatSharePercent(sharePercent), expected);
+}
+
+void SageSalesFormatterTest::formatDeltaMatchesDesign_data()
+{
+    QTest::addColumn<int>("metric");
+    QTest::addColumn<double>("change");
+    QTest::addColumn<QString>("expected");
+
+    const int revenue = static_cast<int>(SageSalesMetric::Revenue);
+    const int conversion = static_cast<int>(SageSalesMetric::ConversionRate);
+    QTest::newRow("up") << revenue << 7.65 << QStringLiteral("▲ 7.7%");
+    QTest::newRow("up-binary-below-half") << revenue << 13.45 << QStringLiteral("▲ 13.4%");
+    QTest::newRow("down") << revenue << -10.55 << QStringLiteral("▼ 10.6%");
+    QTest::newRow("limit-up") << revenue << 0.05 << QStringLiteral("▲ 0.1%");
+    QTest::newRow("limit-down") << revenue << -0.05 << QStringLiteral("▼ 0.1%");
+    QTest::newRow("flat-up") << revenue << 0.0499 << QStringLiteral("– 0.0%");
+    QTest::newRow("flat-down") << revenue << -0.04 << QStringLiteral("– 0.0%");
+    QTest::newRow("flat-zero") << revenue << 0.0 << QStringLiteral("– 0.0%");
+    QTest::newRow("point-up") << conversion << 0.27 << QStringLiteral("▲ 0.27%p");
+    QTest::newRow("point-limit") << conversion << 0.005 << QStringLiteral("▲ 0.01%p");
+    QTest::newRow("point-flat") << conversion << 0.0049 << QStringLiteral("– 0.00%p");
+    QTest::newRow("point-down-binary") << conversion << -0.015 << QStringLiteral("▼ 0.01%p");
+    QTest::newRow("point-down") << conversion << -0.0051 << QStringLiteral("▼ 0.01%p");
+}
+
+void SageSalesFormatterTest::formatDeltaMatchesDesign()
+{
+    QFETCH(int, metric);
+    QFETCH(double, change);
+    QFETCH(QString, expected);
+
+    QCOMPARE(SageSalesFormatter::formatDelta(static_cast<SageSalesMetric>(metric), change), expected);
+}
+
+void SageSalesFormatterTest::deltaDirectionFollowsFlatLimit()
+{
+    QCOMPARE(SageSalesFormatter::deltaDirection(SageSalesMetric::Revenue, 0.05), SageSalesDeltaDirection::Up);
+    QCOMPARE(SageSalesFormatter::deltaDirection(SageSalesMetric::Revenue, -0.05), SageSalesDeltaDirection::Down);
+    QCOMPARE(SageSalesFormatter::deltaDirection(SageSalesMetric::Revenue, 0.0499), SageSalesDeltaDirection::Flat);
+    QCOMPARE(SageSalesFormatter::deltaDirection(SageSalesMetric::ConversionRate, 0.0049),
+             SageSalesDeltaDirection::Flat);
+    QCOMPARE(SageSalesFormatter::deltaDirection(SageSalesMetric::ConversionRate, -0.005),
+             SageSalesDeltaDirection::Down);
+}
+
+void SageSalesFormatterTest::formatDifferenceMatchesDesign_data()
+{
+    QTest::addColumn<int>("metric");
+    QTest::addColumn<double>("difference");
+    QTest::addColumn<QString>("expected");
+
+    const int averageOrderValue = static_cast<int>(SageSalesMetric::AverageOrderValue);
+    const int conversion = static_cast<int>(SageSalesMetric::ConversionRate);
+    QTest::newRow("above") << averageOrderValue << 48.3 << QStringLiteral("+48.3%");
+    QTest::newRow("below") << averageOrderValue << -21.6 << QStringLiteral("−21.6%");
+    QTest::newRow("zero") << averageOrderValue << 0.0 << QStringLiteral("+0.0%");
+    QTest::newRow("binary-below-half") << averageOrderValue << 13.45 << QStringLiteral("+13.4%");
+    QTest::newRow("point-above") << conversion << 0.91 << QStringLiteral("+0.91%p");
+    QTest::newRow("point-below") << conversion << -0.32 << QStringLiteral("−0.32%p");
+    QTest::newRow("point-exact-half") << conversion << -0.125 << QStringLiteral("−0.13%p");
+}
+
+void SageSalesFormatterTest::formatDifferenceMatchesDesign()
+{
+    QFETCH(int, metric);
+    QFETCH(double, difference);
+    QFETCH(QString, expected);
+
+    QCOMPARE(SageSalesFormatter::formatDifference(static_cast<SageSalesMetric>(metric), difference), expected);
+}
+
+void SageSalesFormatterTest::niceAxisStepMatchesDesign_data()
+{
+    QTest::addColumn<double>("rawStep");
+    QTest::addColumn<double>("expectedStep");
+    QTest::addColumn<int>("expectedDecimals");
+
+    QTest::newRow("five-small") << 0.3 << 0.5 << 1;
+    QTest::newRow("five-large") << 32000000.0 << 50000000.0 << 0;
+    QTest::newRow("two-half") << 21000000.0 << 25000000.0 << 0;
+    QTest::newRow("two") << 0.13 << 0.2 << 1;
+    QTest::newRow("two-half-small") << 0.21 << 0.25 << 2;
+    QTest::newRow("two-half-unit") << 2.1 << 2.5 << 1;
+    QTest::newRow("two-half-tens") << 21.0 << 25.0 << 0;
+    QTest::newRow("two-half-man") << 21000.0 << 25000.0 << 0;
+    QTest::newRow("one") << 1.0 << 1.0 << 0;
+    QTest::newRow("zero") << 0.0 << 1.0 << 0;
+    QTest::newRow("ten") << 9.5 << 10.0 << 0;
+    QTest::newRow("ten-small") << 0.095 << 0.1 << 1;
+    QTest::newRow("two-thousand") << 1234.0 << 2000.0 << 0;
+    QTest::newRow("tiny") << 0.0003 << 0.0005 << 4;
+}
+
+void SageSalesFormatterTest::niceAxisStepMatchesDesign()
+{
+    QFETCH(double, rawStep);
+    QFETCH(double, expectedStep);
+    QFETCH(int, expectedDecimals);
+
+    const SageSalesAxisStep step = SageSalesFormatter::niceAxisStep(rawStep);
+
+    QCOMPARE(step.m_value, expectedStep);
+    QCOMPARE(step.m_decimals, expectedDecimals);
+}
+
+void SageSalesFormatterTest::formatAxisTickWritesExactValue_data()
+{
+    QTest::addColumn<int>("metric");
+    QTest::addColumn<double>("tickValue");
+    QTest::addColumn<int>("stepDecimals");
+    QTest::addColumn<QString>("expected");
+
+    const int revenue = static_cast<int>(SageSalesMetric::Revenue);
+    const int visitors = static_cast<int>(SageSalesMetric::Visitors);
+    const int averageOrderValue = static_cast<int>(SageSalesMetric::AverageOrderValue);
+    const int conversion = static_cast<int>(SageSalesMetric::ConversionRate);
+    QTest::newRow("zero") << revenue << 0.0 << 0 << QStringLiteral("0");
+    QTest::newRow("eok") << revenue << 200000000.0 << 0 << QStringLiteral("2억");
+    QTest::newRow("eok-half") << revenue << 150000000.0 << 0 << QStringLiteral("1.5억");
+    QTest::newRow("eok-quarter-not-rounded") << revenue << 125000000.0 << 0 << QStringLiteral("1.25억");
+    QTest::newRow("man") << revenue << 500000.0 << 0 << QStringLiteral("50만");
+    QTest::newRow("man-many") << revenue << 75000000.0 << 0 << QStringLiteral("7500만");
+    QTest::newRow("man-two-half-step") << revenue << 25000.0 << 0 << QStringLiteral("2.5만");
+    QTest::newRow("man-two-half-step-third") << revenue << 75000.0 << 0 << QStringLiteral("7.5만");
+    QTest::newRow("eok-two-half-step") << revenue << 225000000.0 << 0 << QStringLiteral("2.25억");
+    QTest::newRow("aov-man") << averageOrderValue << 20000.0 << 0 << QStringLiteral("2만");
+    QTest::newRow("aov-man-fraction") << averageOrderValue << 12500.0 << 0 << QStringLiteral("1.25만");
+    QTest::newRow("small-won") << averageOrderValue << 2500.0 << 0 << QStringLiteral("2,500");
+    QTest::newRow("visitors") << visitors << 25000.0 << 0 << QStringLiteral("25,000");
+    QTest::newRow("percent-zero") << conversion << 0.0 << 1 << QStringLiteral("0");
+    QTest::newRow("percent-whole") << conversion << 2.0 << 0 << QStringLiteral("2.0%");
+    QTest::newRow("percent-whole-half-step") << conversion << 2.0 << 1 << QStringLiteral("2.0%");
+    QTest::newRow("percent-whole-quarter-step") << conversion << 2.0 << 2 << QStringLiteral("2.0%");
+    QTest::newRow("percent-half") << conversion << 1.5 << 1 << QStringLiteral("1.5%");
+    QTest::newRow("percent-half-quarter-step") << conversion << 1.5 << 2 << QStringLiteral("1.5%");
+    QTest::newRow("percent-quarter") << conversion << 0.75 << 2 << QStringLiteral("0.75%");
+    QTest::newRow("percent-quarter-not-rounded") << conversion << 1.25 << 2 << QStringLiteral("1.25%");
+    QTest::newRow("percent-binary-sum") << conversion << 0.6000000000000001 << 1 << QStringLiteral("0.6%");
+    QTest::newRow("percent-binary-sum-whole") << conversion << 3.0000000000000004 << 1 << QStringLiteral("3.0%");
+}
+
+void SageSalesFormatterTest::formatAxisTickWritesExactValue()
+{
+    QFETCH(int, metric);
+    QFETCH(double, tickValue);
+    QFETCH(int, stepDecimals);
+    QFETCH(QString, expected);
+
+    QCOMPARE(SageSalesFormatter::formatAxisTick(static_cast<SageSalesMetric>(metric), tickValue, stepDecimals),
+             expected);
+}
+
+void SageSalesFormatterTest::labelsMatchDesign()
+{
+    QCOMPARE(SageSalesFormatter::mallName(SageMall::Naver), QStringLiteral("네이버 스마트스토어"));
+    QCOMPARE(SageSalesFormatter::mallShortName(SageMall::Cafe24), QStringLiteral("CAFE24"));
+    QCOMPARE(SageSalesFormatter::metricLabel(SageSalesMetric::AverageOrderValue), QStringLiteral("상품결제단가"));
+    QCOMPARE(SageSalesFormatter::unitLabel(SageSalesFormatter::metricUnit(SageSalesMetric::Visitors)),
+             QStringLiteral("명"));
+    QCOMPARE(SageSalesFormatter::periodLabel(SageSalesPeriod::RecentWeek), QStringLiteral("최근 7일"));
+    QCOMPARE(SageSalesFormatter::periodLabel(SageSalesPeriod::RecentMonth), QStringLiteral("최근 30일"));
+    QCOMPARE(SageSalesFormatter::periodLabel(SageSalesPeriod::Custom), QStringLiteral("직접 지정"));
+}
+
+void SageSalesFormatterTest::mallStateLabelMatchesDesignBadges()
+{
+    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::Normal), QStringLiteral("정상"));
+    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::Loading), QStringLiteral("불러오는 중"));
+    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::Refreshing), QStringLiteral("불러오는 중"));
+    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::Error), QStringLiteral("연동 오류"));
+    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::Unlinked), QStringLiteral("미연동"));
+    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::NotProvided), QStringLiteral("미제공"));
+    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::EmptyRange), QStringLiteral("범위 없음"));
+}
+
+void SageSalesFormatterTest::previousPeriodLabelFollowsBinUnit()
+{
+    const QDate referenceDate(2026, 10, 7);
+    QCOMPARE(SageSalesFormatter::previousPeriodLabel(SageSalesPeriodRange::fromRecentDays(30, referenceDate)),
+             QStringLiteral("이전 30일"));
+    QCOMPARE(SageSalesFormatter::previousPeriodLabel(
+                 SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 23), QDate(2026, 10, 6))),
+             QStringLiteral("이전 14일"));
+    QCOMPARE(SageSalesFormatter::previousPeriodLabel(
+                 SageSalesPeriodRange::fromToday(referenceDate, QTime(0, 0), QTime(14, 32))),
+             QStringLiteral("어제 같은 시간"));
+}
+
+void SageSalesFormatterTest::totalLabelNamesSumOrOverall()
+{
+    QCOMPARE(SageSalesFormatter::totalLabel(SageSalesMetric::Revenue, 4), QStringLiteral("합계 · 4곳"));
+    QCOMPARE(SageSalesFormatter::totalLabel(SageSalesMetric::Visitors, 3), QStringLiteral("합계 · 3곳"));
+    QCOMPARE(SageSalesFormatter::totalLabel(SageSalesMetric::AverageOrderValue, 0), QStringLiteral("전체 · 0곳"));
+    QCOMPARE(SageSalesFormatter::totalLabel(SageSalesMetric::ConversionRate, 3), QStringLiteral("전체 · 3곳"));
+}
+
+void SageSalesFormatterTest::joinedMallShortNamesKeepsOrder()
+{
+    QCOMPARE(SageSalesFormatter::joinedMallShortNames({SageMall::Cafe24, SageMall::Kurly}),
+             QStringLiteral("CAFE24 · 마켓컬리"));
+    QCOMPARE(SageSalesFormatter::joinedMallShortNames({SageMall::Naver}), QStringLiteral("스마트스토어"));
+    QCOMPARE(SageSalesFormatter::joinedMallShortNames({}), QString());
+}
+
+void SageSalesFormatterTest::mallStateCauseMatchesDesign()
+{
+    const SageSalesPeriodRange range = SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(0, 0), QTime(0, 0));
+    SageMallSalesStatusDto status;
+    status.m_state = SageMallSalesState::Error;
+    status.m_errorCause = QStringLiteral("인증 만료 (HTTP 401)");
+    QCOMPARE(SageSalesFormatter::mallStateCause(status, range), QStringLiteral("인증 만료 (HTTP 401)"));
+    status.m_state = SageMallSalesState::Unlinked;
+    QCOMPARE(SageSalesFormatter::mallStateCause(status, range), QStringLiteral("설정 파일에 연동 정보 없음"));
+    status.m_state = SageMallSalesState::NotProvided;
+    QCOMPARE(SageSalesFormatter::mallStateCause(status, range), QStringLiteral("API에 해당 지표 없음"));
+    status.m_state = SageMallSalesState::EmptyRange;
+    QCOMPARE(SageSalesFormatter::mallStateCause(status, range), QStringLiteral("00:00 ~ 00:00 · 요청 안 함"));
+    status.m_state = SageMallSalesState::Loading;
+    QCOMPARE(SageSalesFormatter::mallStateCause(status, range), QStringLiteral("요청 중"));
+    status.m_state = SageMallSalesState::Normal;
+    QCOMPARE(SageSalesFormatter::mallStateCause(status, range), QString());
+}
+
+void SageSalesFormatterTest::emptyRangeCauseWritesRangeTime()
+{
+    SageMallSalesStatusDto status;
+    status.m_state = SageMallSalesState::EmptyRange;
+    QCOMPARE(SageSalesFormatter::mallStateCause(
+                 status, SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(14, 0), QTime(14, 0))),
+             QStringLiteral("14:00 ~ 14:00 · 요청 안 함"));
+}
+
+void SageSalesFormatterTest::dayBinLabelsMatchDesign()
+{
+    const SageSalesPeriodRange range = SageSalesPeriodRange::fromRecentDays(30, QDate(2026, 10, 7));
+    QCOMPARE(SageSalesFormatter::binAxisLabel(range, 0), QStringLiteral("09.07"));
+    QCOMPARE(SageSalesFormatter::binAxisLabel(range, 7), QStringLiteral("09.14"));
+    QCOMPARE(SageSalesFormatter::binAxisLabel(range, 29), QStringLiteral("10.06"));
+    QCOMPARE(SageSalesFormatter::binTitle(range, 0), QStringLiteral("09.07 (월)"));
+    QCOMPARE(SageSalesFormatter::binTitle(range, 26), QStringLiteral("10.03 (토)"));
+    QCOMPARE(SageSalesFormatter::binTitle(range, 29), QStringLiteral("10.06 (화)"));
+}
+
+void SageSalesFormatterTest::hourBinLabelsMatchDesign()
+{
+    const SageSalesPeriodRange range = SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(0, 0), QTime(14, 32));
+    QCOMPARE(SageSalesFormatter::binAxisLabel(range, 0), QStringLiteral("0시"));
+    QCOMPARE(SageSalesFormatter::binAxisLabel(range, 14), QStringLiteral("14시"));
+    QCOMPARE(SageSalesFormatter::binTitle(range, 0), QStringLiteral("00:00 ~ 01:00"));
+    QCOMPARE(SageSalesFormatter::binTitle(range, 9), QStringLiteral("09:00 ~ 10:00"));
+    QCOMPARE(SageSalesFormatter::binTitle(range, 14), QStringLiteral("14:00 ~ 14:32"));
+
+    const SageSalesPeriodRange firstHour =
+        SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(0, 0), QTime(0, 12));
+    QCOMPARE(SageSalesFormatter::binAxisLabel(firstHour, 0), QStringLiteral("0시"));
+    QCOMPARE(SageSalesFormatter::binTitle(firstHour, 0), QStringLiteral("00:00 ~ 00:12"));
+}
+
+void SageSalesFormatterTest::selectedHourBinLabelsStartAtStartHour()
+{
+    const SageSalesPeriodRange hours =
+        SageSalesPeriodRange::fromTodayHours(QDate(2026, 10, 7), QTime(9, 0), QTime(13, 0));
+    QCOMPARE(SageSalesFormatter::binAxisLabel(hours, 0), QStringLiteral("9시"));
+    QCOMPARE(SageSalesFormatter::binAxisLabel(hours, 3), QStringLiteral("12시"));
+    QCOMPARE(SageSalesFormatter::binTitle(hours, 0), QStringLiteral("09:00 ~ 10:00"));
+    QCOMPARE(SageSalesFormatter::binTitle(hours, 3), QStringLiteral("12:00 ~ 13:00"));
+
+    const SageSalesPeriodRange untilNow =
+        SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(9, 0), QTime(14, 32));
+    QCOMPARE(SageSalesFormatter::binAxisLabel(untilNow, 5), QStringLiteral("14시"));
+    QCOMPARE(SageSalesFormatter::binTitle(untilNow, 5), QStringLiteral("14:00 ~ 14:32"));
+}
+
+void SageSalesFormatterTest::periodFieldTextMatchesDesign()
+{
+    const SageSalesPeriodRange today = SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(0, 0), QTime(14, 32));
+    QCOMPARE(SageSalesFormatter::periodFieldText(today), QStringLiteral("00:00 ~ 현재 14:32"));
+
+    const SageSalesPeriodRange custom = SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 23), QDate(2026, 10, 6));
+    QCOMPARE(SageSalesFormatter::periodFieldText(custom), QStringLiteral("2026.09.23 ~ 2026.10.06"));
+}
+
+void SageSalesFormatterTest::periodFieldTextMarksOnlyEndAsCurrent()
+{
+    const QDate referenceDate(2026, 10, 7);
+    const QTime onTheHour(14, 0);
+    QCOMPARE(
+        SageSalesFormatter::periodFieldText(SageSalesPeriodRange::fromToday(referenceDate, QTime(0, 0), onTheHour)),
+        QStringLiteral("00:00 ~ 현재 14:00"));
+    QCOMPARE(SageSalesFormatter::periodFieldText(SageSalesPeriodRange::fromToday(referenceDate, onTheHour, onTheHour)),
+             QStringLiteral("14:00 ~ 현재 14:00"));
+    QCOMPARE(SageSalesFormatter::periodFieldText(
+                 SageSalesPeriodRange::fromTodayHours(referenceDate, QTime(0, 0), onTheHour)),
+             QStringLiteral("00:00 ~ 14:00"));
+
+    const QTime midnight(0, 0);
+    QCOMPARE(SageSalesFormatter::periodFieldText(SageSalesPeriodRange::fromToday(referenceDate, midnight, midnight)),
+             QStringLiteral("00:00 ~ 현재 00:00"));
+}
+
+void SageSalesFormatterTest::periodFieldTextWritesSelectedHours()
+{
+    const QDate referenceDate(2026, 10, 7);
+    QCOMPARE(SageSalesFormatter::periodFieldText(
+                 SageSalesPeriodRange::fromTodayHours(referenceDate, QTime(9, 0), QTime(13, 0))),
+             QStringLiteral("09:00 ~ 13:00"));
+    QCOMPARE(
+        SageSalesFormatter::periodFieldText(SageSalesPeriodRange::fromToday(referenceDate, QTime(9, 0), QTime(14, 32))),
+        QStringLiteral("09:00 ~ 현재 14:32"));
+}
+
+void SageSalesFormatterTest::customFieldTextLeavesEndOpenWithoutLastDate()
+{
+    QCOMPARE(SageSalesFormatter::customFieldText(QDate(2023, 12, 5), QDate()), QStringLiteral("2023.12.05 ~"));
+    QCOMPARE(SageSalesFormatter::customFieldText(QDate(2026, 9, 7), QDate(2026, 10, 6)),
+             QStringLiteral("2026.09.07 ~ 2026.10.06"));
+}
+
+void SageSalesFormatterTest::periodCaptionMatchesDesign()
+{
+    const QDate referenceDate(2026, 10, 7);
+    QCOMPARE(SageSalesFormatter::periodCaption(
+                 SageSalesPeriod::Today, SageSalesPeriodRange::fromToday(referenceDate, QTime(0, 0), QTime(14, 32))),
+             QStringLiteral("비교: 어제 00:00 ~ 14:32"));
+    QCOMPARE(SageSalesFormatter::periodCaption(SageSalesPeriod::RecentWeek,
+                                               SageSalesPeriodRange::fromRecentDays(7, referenceDate)),
+             QStringLiteral("09.30 ~ 10.06 (7일) · 비교: 09.23 ~ 09.29"));
+    QCOMPARE(SageSalesFormatter::periodCaption(SageSalesPeriod::RecentMonth,
+                                               SageSalesPeriodRange::fromRecentDays(30, referenceDate)),
+             QStringLiteral("09.07 ~ 10.06 (30일) · 비교: 08.08 ~ 09.06"));
+    QCOMPARE(SageSalesFormatter::periodCaption(
+                 SageSalesPeriod::Custom, SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 23), QDate(2026, 10, 6))),
+             QStringLiteral("14일 · 비교: 2026.09.09 ~ 2026.09.22"));
+}
+
+void SageSalesFormatterTest::periodCaptionKeepsOnTheHourRange()
+{
+    const QDate referenceDate(2026, 10, 7);
+    QCOMPARE(SageSalesFormatter::periodCaption(
+                 SageSalesPeriod::Today, SageSalesPeriodRange::fromToday(referenceDate, QTime(0, 0), QTime(14, 0))),
+             QStringLiteral("비교: 어제 00:00 ~ 14:00"));
+    QCOMPARE(SageSalesFormatter::periodCaption(
+                 SageSalesPeriod::Today, SageSalesPeriodRange::fromToday(referenceDate, QTime(14, 0), QTime(14, 0))),
+             QStringLiteral("선택한 범위가 비어 있습니다"));
+    QCOMPARE(SageSalesFormatter::periodCaption(
+                 SageSalesPeriod::Today, SageSalesPeriodRange::fromToday(referenceDate, QTime(0, 0), QTime(0, 0))),
+             QStringLiteral("선택한 범위가 비어 있습니다"));
+}
+
+void SageSalesFormatterTest::periodCaptionWritesSelectedHours()
+{
+    const QDate referenceDate(2026, 10, 7);
+    QCOMPARE(SageSalesFormatter::periodCaption(SageSalesPeriod::Today, SageSalesPeriodRange::fromTodayHours(
+                                                                           referenceDate, QTime(9, 0), QTime(13, 0))),
+             QStringLiteral("비교: 어제 09:00 ~ 13:00"));
+    QCOMPARE(SageSalesFormatter::periodCaption(
+                 SageSalesPeriod::Today, SageSalesPeriodRange::fromToday(referenceDate, QTime(9, 0), QTime(14, 32))),
+             QStringLiteral("비교: 어제 09:00 ~ 14:32"));
+}
+
+void SageSalesFormatterTest::emptyRangeChartBodyWritesRangeTime()
+{
+    const QDate referenceDate(2026, 10, 7);
+    QCOMPARE(SageSalesFormatter::emptyRangeChartBody(
+                 SageSalesPeriodRange::fromToday(referenceDate, QTime(0, 0), QTime(0, 0))),
+             QStringLiteral("00:00 ~ 00:00 — 00:01부터 값이 표시됩니다"));
+    QCOMPARE(SageSalesFormatter::emptyRangeChartBody(
+                 SageSalesPeriodRange::fromToday(referenceDate, QTime(14, 0), QTime(14, 0))),
+             QStringLiteral("14:00 ~ 14:00 — 14:01부터 값이 표시됩니다"));
+}
+
+void SageSalesFormatterTest::customRangeHintWithStartOnlyShowsLimit()
+{
+    QCOMPARE(SageSalesFormatter::customRangeHint(QDate(2023, 12, 5), QDate(), QDate(2026, 10, 7)),
+             QStringLiteral("종료일을 고르세요 — 최대 366일 (2022.12.06 ~ 2024.12.04)"));
+    QCOMPARE(SageSalesFormatter::customRangeHint(QDate(2026, 3, 10), QDate(), QDate(2026, 10, 7)),
+             QStringLiteral("종료일을 고르세요 — 최대 365일 (2025.03.11 ~ 2026.10.07)"));
+}
+
+void SageSalesFormatterTest::customRangeHintWithBothDatesShowsDayCount()
+{
+    QCOMPARE(SageSalesFormatter::customRangeHint(QDate(2026, 9, 23), QDate(2026, 10, 6), QDate(2026, 10, 7)),
+             QStringLiteral("14일 선택 · 최대 365일 (윤년 포함 시 366일)"));
+}
+
+void SageSalesFormatterTest::hourLabelWritesTimeOnly()
+{
+    QCOMPARE(SageSalesFormatter::hourLabel(QTime(0, 0)), QStringLiteral("00:00"));
+    QCOMPARE(SageSalesFormatter::hourLabel(QTime(14, 0)), QStringLiteral("14:00"));
+}
+
+void SageSalesFormatterTest::currentTimeLabelMarksCurrentTime()
+{
+    QCOMPARE(SageSalesFormatter::currentTimeLabel(QTime(14, 32)), QStringLiteral("현재 14:32"));
+    QCOMPARE(SageSalesFormatter::currentTimeLabel(QTime(0, 0)), QStringLiteral("현재 00:00"));
+}
+
+void SageSalesFormatterTest::calendarTitlesMatchDesign()
+{
+    QCOMPARE(SageSalesFormatter::calendarMonthTitle(QDate(2026, 10, 1)), QStringLiteral("2026년 10월"));
+    QCOMPARE(SageSalesFormatter::calendarMonthTitle(QDate(2026, 9, 1)), QStringLiteral("2026년 9월"));
+    QCOMPARE(SageSalesFormatter::todayPopupTitle(QDate(2026, 10, 7)), QStringLiteral("오늘 · 2026.10.07 (수)"));
+}
+
+QTEST_GUILESS_MAIN(SageSalesFormatterTest)
+
+#include "SageSalesFormatterTest.moc"

@@ -23,8 +23,12 @@ QFont SageFontCatalog::font(SageFontRole role)
         return makeFont(SAGE_FONT_FAMILY_PRETENDARD, QFont::Bold, SAGE_LIST_FONT_POINT_SIZE);
     case SageFontRole::Caption:
         return makeFont(SAGE_FONT_FAMILY_PRETENDARD, QFont::Normal, SAGE_CAPTION_FONT_POINT_SIZE);
+    case SageFontRole::CaptionStrong:
+        return makeFont(SAGE_FONT_FAMILY_PRETENDARD, QFont::DemiBold, SAGE_CAPTION_FONT_POINT_SIZE);
     case SageFontRole::Summary:
         return makeFont(SAGE_FONT_FAMILY_PRETENDARD, QFont::DemiBold, SAGE_SUMMARY_FONT_POINT_SIZE);
+    case SageFontRole::Kpi:
+        return makeFont(SAGE_FONT_FAMILY_PRETENDARD, QFont::DemiBold, SAGE_KPI_FONT_POINT_SIZE);
     case SageFontRole::Logo:
         return makeFont(SAGE_FONT_FAMILY_GMARKET, QFont::Bold, SAGE_TITLE_FONT_POINT_SIZE);
     }
@@ -41,5 +45,6 @@ QFont SageFontCatalog::makeFont(QStringView family, QFont::Weight weight, int po
     QFont font(family.toString());
     font.setWeight(weight);
     font.setPixelSize(pixelSize(pointSizeTenths));
+    font.setFeature(SAGE_FONT_FEATURE_TABULAR_NUMBERS, SAGE_FONT_FEATURE_ENABLED);
     return font;
 }

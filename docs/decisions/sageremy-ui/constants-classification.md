@@ -144,7 +144,7 @@
 | 132 | 138 | `SAGE_UI_MSGBOX_YES` | `L"예"` | UI 문자열 | 1 — SageMessageBoxDlg.cpp | SageDefine.h (T09) |  |
 | 133 | 139 | `SAGE_UI_MSGBOX_NO` | `L"아니오"` | UI 문자열 | 1 — SageMessageBoxDlg.cpp | SageDefine.h (T09) |  |
 | 134 | 140 | `SAGE_RESULT_MIN_HEIGHT` | `160` | 여백·크기 | 3 — SageResultTablePanel.cpp, SageWorkflowInputPanel.cpp, SageWorkspacePanel.cpp | SageDesignDefine.h |  |
-| 135 | 141 | `SAGE_COMBO_FIELD_INSET` | `6` | 여백·크기 | 2 — SageFilterComboBox.cpp, SageSearchBox.cpp | SageDesignDefine.h |  |
+| 135 | 141 | `SAGE_COMBO_FIELD_INSET` | `6` | 여백·크기 | 2 — SageFilterComboBox.cpp, SageSearchBox.cpp | SageDesignDefine.h | T21 PR4에서 삭제 |
 | 136 | 142 | `SAGE_COMBO_FIT_MAX_PASS` | `3` | 업무 | 1 — SageComboBox.cpp | 옮기지 않음 — 기타: 쓰는 CSageComboBox 클래스 자체가 외부 사용 0곳 · COMBOBOXINFO 높이 맞춤 반복 횟수(Win32) |  |
 | 137 | 143 | `SAGE_EDIT_TEXT_TOP_PAD` | `9` | 여백·크기 | 3 — SageLoginDlg.cpp, SagePasswordChangeDlg.cpp, SageWorkflowInputPanel.cpp | SageDesignDefine.h | EM_SETRECT 서식 사각형 안쪽 여백 → Qt는 textMargins/스타일로 |
 | 138 | 144 | `SAGE_EDIT_TEXT_LEFT_PAD` | `10` | 여백·크기 | 2 — SageSearchBox.cpp, SageWorkflowInputPanel.cpp | SageDesignDefine.h | EM_SETRECT 서식 사각형 안쪽 여백 → Qt는 textMargins/스타일로 |

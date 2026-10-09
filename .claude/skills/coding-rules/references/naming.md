@@ -33,6 +33,7 @@
 | slot (public, 밖에서 부르는 동작) | 동사 + 목적어 (일반 함수와 같다) | `showWorkflow()`, `applyDroppedPaths()` |
 | 테스트 클래스 | `Sage` + 대상 + `Test` | `SageUserServiceTest` |
 | 테스트 함수 | camelCase, 기대 동작 서술 | `loginFailsWithWrongPassword()` |
+| Qt Test 데이터 함수 | `<테스트함수>_data` (Qt Test 요구, `.clang-tidy` 예외) | `loginFailsWithWrongPassword_data()` |
 | 파일 | 클래스명과 동일 | `SageUserService.h` / `.cpp` |
 
 `get` 접두사는 쓰지 않는다 (Qt 관례). null 계약은 `api-shape.md`의 *null 계약*에 따라 반환 타입과 `find*`가 표현한다.

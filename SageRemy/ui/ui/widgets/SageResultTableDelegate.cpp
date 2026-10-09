@@ -3,6 +3,7 @@
 #include "ui/models/SageTableRole.h"
 #include "ui/style/SageDesignDefine.h"
 #include "ui/style/SageFontCatalog.h"
+#include "ui/style/SageTableRowPainter.h"
 
 #include <QAbstractItemModel>
 #include <QEvent>
@@ -29,22 +30,15 @@ void SageResultTableDelegate::setRowSeparator(bool enabled)
     m_hasRowSeparator = enabled;
 }
 
-void SageResultTableDelegate::setHoveredRow(int row)
-{
-    m_hoveredRow = row;
-}
-
 void SageResultTableDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option,
                                     const QModelIndex& index) const
 {
     const QRect cellRect = option.rect;
     const bool selected = option.state.testFlag(QStyle::State_Selected);
-    QColor background = index.row() % 2 == 1 ? SAGE_COLOR_LIST_ROW_ALT : SAGE_COLOR_PANEL;
-    if (index.data(static_cast<int>(SageTableRole::RowTone)).value<SageTableTone>() == SageTableTone::Failed) {
+    QColor background = SageTableRowPainter::rowColor(option, index);
+    if (!SageTableRowPainter::isHoveredRow(option, index) &&
+        index.data(static_cast<int>(SageTableRole::RowTone)).value<SageTableTone>() == SageTableTone::Failed) {
         background = SAGE_COLOR_STATUS_CARD_BG_ERROR;
-    }
-    if (index.row() == m_hoveredRow) {
-        background = SAGE_COLOR_LIST_ROW_HOVER;
     }
     if (selected) {
         background = SAGE_COLOR_LIST_ROW_SELECTED;
@@ -68,10 +62,8 @@ void SageResultTableDelegate::paint(QPainter* painter, const QStyleOptionViewIte
                           QFontMetrics(font).elidedText(index.data().toString(), Qt::ElideRight, textArea.width()));
     }
 
-    if (m_hasRowSeparator) {
-        painter->fillRect(QRect(cellRect.left(), cellRect.bottom() + 1 - SAGE_LIST_GRID_THICKNESS, cellRect.width(),
-                                SAGE_LIST_GRID_THICKNESS),
-                          SAGE_COLOR_LIST_GRID);
+    if (m_hasRowSeparator && SageTableRowPainter::hasBottomLine(option, index)) {
+        SageTableRowPainter::paintGridLine(*painter, cellRect);
     }
     if (selected && index.column() == 0) {
         painter->fillRect(QRect(cellRect.left(), cellRect.top(), SAGE_LIST_SELECTION_ACCENT_WIDTH, cellRect.height()),

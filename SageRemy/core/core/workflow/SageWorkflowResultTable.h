@@ -25,7 +25,9 @@ enum class SageResultTotalRole
     Label,
     Count,
     Amount,
-    AmountHighlight
+    AmountHighlight,
+    Decrease,
+    Muted
 };
 
 struct SageWorkflowColumn

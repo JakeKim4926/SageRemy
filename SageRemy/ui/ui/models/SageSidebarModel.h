@@ -1,24 +1,24 @@
 #pragma once
 
-#include <QList>
+#include "core/dashboard/SageDashboardDefine.h"
+
 #include <QModelIndex>
 #include <QStandardItemModel>
 #include <QString>
 
-class ISageWorkflowHandler;
 class QStandardItem;
 
 enum class SageSidebarRole
 {
     ItemKind = Qt::UserRole,
-    WorkflowType,
+    Metric,
     LoginRequired
 };
 
 enum class SageSidebarItemKind
 {
     Group,
-    Workflow,
+    Metric,
     ChangePassword
 };
 
@@ -27,12 +27,12 @@ class SageSidebarModel : public QStandardItemModel
     Q_OBJECT
 
 public:
-    explicit SageSidebarModel(const QList<const ISageWorkflowHandler*>& handlers, QObject* parent = nullptr);
+    explicit SageSidebarModel(QObject* parent = nullptr);
 
-    QModelIndex firstWorkflowIndex() const;
+    QModelIndex firstMetricIndex() const;
 
 private:
     QStandardItem* addGroup(const QString& label);
-    static void addWorkflow(QStandardItem& group, const ISageWorkflowHandler& handler);
+    static void addMetric(QStandardItem& group, SageSalesMetric metric);
     static void addChangePassword(QStandardItem& group);
 };

@@ -6,6 +6,21 @@ qt_add_library(sage_core STATIC
     core/auth/SageUserDto.h
     core/auth/SageUserService.cpp
     core/auth/SageUserService.h
+    core/dashboard/ISageMallSalesSource.h
+    core/dashboard/ISageMallSettingsRepository.h
+    core/dashboard/SageDashboardDefine.h
+    core/dashboard/SageMallSalesBoard.cpp
+    core/dashboard/SageMallSalesBoard.h
+    core/dashboard/SageMallSalesDto.h
+    core/dashboard/SageMallSalesStatusDto.h
+    core/dashboard/SageSalesBinDto.h
+    core/dashboard/SageSalesFormatter.cpp
+    core/dashboard/SageSalesFormatter.h
+    core/dashboard/SageSalesPeriodRange.cpp
+    core/dashboard/SageSalesPeriodRange.h
+    core/dashboard/SageSalesRequest.h
+    core/dashboard/SageSalesSummary.cpp
+    core/dashboard/SageSalesSummary.h
     core/workflow/ISageWorkflowHandler.h
     core/workflow/SageResultRow.h
     core/workflow/SageWorkflowRegistry.cpp

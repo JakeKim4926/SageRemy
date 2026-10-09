@@ -32,6 +32,7 @@ private:
     void paintClose(QPainter* painter, const QRect& rect, QIcon::Mode mode) const;
     void paintReset(QPainter* painter, const QRect& rect, QIcon::Mode mode) const;
     void paintMessage(QPainter* painter, const QRect& rect) const;
+    static QColor strokeColor(QIcon::Mode mode);
     QColor messageColor() const;
 
 private:

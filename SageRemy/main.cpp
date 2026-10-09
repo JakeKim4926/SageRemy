@@ -2,11 +2,13 @@
 #include "SageDefine.h"
 #include "core/auth/SageAuthSession.h"
 #include "core/auth/SageUserService.h"
-#include "core/workflow/SageWorkflowRegistry.h"
 #include "infra/auth/SagePbkdf2PasswordHasher.h"
 #include "infra/db/SageDbConfig.h"
 #include "infra/db/SageSchemaInitializer.h"
 #include "infra/db/SageUserRepository.h"
+#include "infra/mall/SageDemoMallSalesSource.h"
+#include "infra/mall/SageMallSettingsRepository.h"
+#include "ui/dashboard/SageDashboardController.h"
 #include "ui/dialogs/SageMessageBoxDlg.h"
 #include "ui/style/SageFontCatalog.h"
 #include "ui/style/SageFontRegistry.h"
@@ -15,6 +17,7 @@
 
 #include <QApplication>
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QIcon>
 #include <QLoggingCategory>
 #include <QString>
@@ -71,12 +74,25 @@ int main(int argc, char* argv[])
         noticeDialog.exec();
     }
     SageAuthSession authSession;
-    const SageWorkflowRegistry workflowRegistry;
 
-    SageMainWindow mainWindow(workflowRegistry, userService, authSession);
+    QString mallSettingsPath;
+    if (!SageMallSettingsRepository::buildDefaultFilePath(mallSettingsPath, error)) {
+        return failStartup(error);
+    }
+    const SageMallSettingsRepository mallSettingsRepository(mallSettingsPath);
+    if (!mallSettingsRepository.writeExampleFileIfMissing(error)) {
+        qCWarning(sageAppLog).noquote() << error;
+    }
+    const SageDemoMallSalesSource mallSalesSource(mallSettingsRepository,
+                                                  []() { return QDateTime::currentDateTime(); });
+    SageDashboardController dashboardController(mallSalesSource, mallSettingsRepository);
+
+    SageMainWindow mainWindow(userService, authSession, dashboardController);
     mainWindow.show();
+    mainWindow.fitToAvailableScreen();
     const int exitCode = QApplication::exec();
 
+    dashboardController.cancelRequests();
     QThreadPool::globalInstance()->waitForDone();
     return exitCode;
 }

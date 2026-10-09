@@ -1,10 +1,12 @@
 #include "ui/style/SageStyle.h"
 
+#include "ui/style/SageComboArrowPainter.h"
 #include "ui/style/SageDesignDefine.h"
 #include "ui/style/SageFontCatalog.h"
 #include "ui/style/SageIconEngine.h"
 #include "ui/style/SageStyleDefine.h"
 #include "ui/widgets/SageButton.h"
+#include "ui/widgets/SageComboItemDelegate.h"
 #include "ui/widgets/SageLabel.h"
 #include "ui/widgets/SageLineEdit.h"
 #include "ui/widgets/SageSurface.h"
@@ -16,7 +18,6 @@
 #include <QFrame>
 #include <QPainter>
 #include <QPointF>
-#include <QPolygonF>
 #include <QRect>
 #include <QStyleFactory>
 #include <QStyleOption>
@@ -56,6 +57,7 @@ void SageStyle::polish(QWidget* widget)
     if (qobject_cast<QTabBar*>(widget) != nullptr) {
         widget->setAttribute(Qt::WA_Hover);
     }
+    polishComboBox(widget);
     polishSurface(widget);
     polishLabel(widget);
 }
@@ -88,6 +90,12 @@ void SageStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* opti
         return;
     case PE_FrameStatusBarItem:
         return;
+    case PE_Frame:
+        if (isComboPopupFrame(widget)) {
+            qDrawPlainRect(painter, option->rect, SAGE_COLOR_BUTTON_BORDER, SAGE_BORDER_THICKNESS);
+            return;
+        }
+        break;
     case PE_FrameFocusRect:
         if (qobject_cast<const QAbstractButton*>(widget) != nullptr ||
             qobject_cast<const QTabBar*>(widget) != nullptr) {
@@ -125,21 +133,27 @@ void SageStyle::drawControl(ControlElement element, const QStyleOption* option, 
         return;
     }
     if (element == CE_MenuItem && qobject_cast<const QComboBox*>(widget) != nullptr) {
-        drawComboMenuItem(option, painter, widget);
+        drawComboMenuItem(option, painter);
         return;
     }
     if (element == CE_ComboBoxLabel) {
         const QStyleOptionComboBox* comboOption = qstyleoption_cast<const QStyleOptionComboBox*>(option);
         if (comboOption != nullptr) {
-            QRect textRect = option->rect;
-            textRect.setRight(subControlRect(CC_ComboBox, comboOption, SC_ComboBoxArrow, widget).left() - 1);
+            QRect textRect = option->rect.adjusted(SAGE_EDIT_BORDER_WIDTH + SAGE_COMBO_FIELD_PAD_X, SAGE_NO_MARGIN,
+                                                   SAGE_NO_MARGIN, SAGE_NO_MARGIN);
+            textRect.setRight(comboArrowRect(option->rect).left() - SAGE_RECT_EDGE_OFFSET);
             painter->setPen(SAGE_COLOR_TEXT);
-            painter->drawText(textRect, Qt::AlignCenter, comboOption->currentText);
+            painter->drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter, comboOption->currentText);
             return;
         }
     }
+    if (element == CE_Header) {
+        drawHeaderSection(option->rect, painter);
+        drawHeaderLabel(option, painter);
+        return;
+    }
     if (element == CE_HeaderSection || element == CE_HeaderEmptyArea) {
-        painter->fillRect(option->rect, SAGE_COLOR_LIST_HEADER);
+        drawHeaderSection(option->rect, painter);
         return;
     }
     if (element == CE_HeaderLabel) {
@@ -178,15 +192,23 @@ QSize SageStyle::sizeFromContents(ContentsType type, const QStyleOption* option,
     QSize size = QProxyStyle::sizeFromContents(type, option, contentsSize, widget);
     if (type == CT_PushButton) {
         size.setHeight(SAGE_BUTTON_HEIGHT);
+        const QStyleOptionButton* buttonOption = qstyleoption_cast<const QStyleOptionButton*>(option);
+        if (buttonOption != nullptr && !isPrimaryButton(widget) && !isGhostButton(option, widget)) {
+            size.setWidth(secondaryButtonWidth(*buttonOption));
+        }
     }
-    if (type == CT_LineEdit) {
+    if (type == CT_LineEdit || type == CT_ComboBox) {
         size.setHeight(SAGE_EDIT_HEIGHT);
+    }
+    if (type == CT_ComboBox) {
+        size.setWidth(contentsSize.width() + (SAGE_EDIT_BORDER_WIDTH + SAGE_COMBO_FIELD_PAD_X) * SAGE_CENTER_DIVISOR +
+                      SAGE_COMBO_ARROW_BOX_WIDTH);
     }
     if (type == CT_HeaderSection) {
         size.setHeight(SAGE_LIST_HEADER_HEIGHT);
     }
     if (type == CT_MenuItem && qobject_cast<const QComboBox*>(widget) != nullptr) {
-        size.setHeight(SAGE_EDIT_HEIGHT - SAGE_EDIT_BORDER_WIDTH * 2 - SAGE_COMBO_FIELD_INSET);
+        size.setHeight(SAGE_COMBO_ITEM_HEIGHT);
     }
     if (type == CT_TabBarTab) {
         const QTabBar* tabBar = qobject_cast<const QTabBar*>(widget);
@@ -206,6 +228,25 @@ QRect SageStyle::subElementRect(SubElement element, const QStyleOption* option, 
                                      -SAGE_EDIT_BORDER_WIDTH);
     }
     return QProxyStyle::subElementRect(element, option, widget);
+}
+
+QRect SageStyle::subControlRect(ComplexControl control, const QStyleOptionComplex* option, SubControl subControl,
+                                const QWidget* widget) const
+{
+    QRect rect = QProxyStyle::subControlRect(control, option, subControl, widget);
+    if (control == CC_ComboBox && subControl == SC_ComboBoxListBoxPopup) {
+        rect.setHeight(rect.height() + SAGE_RECT_EDGE_OFFSET);
+    }
+    return rect;
+}
+
+int SageStyle::styleHint(StyleHint hint, const QStyleOption* option, const QWidget* widget,
+                         QStyleHintReturn* returnData) const
+{
+    if (hint == SH_ComboBox_Popup) {
+        return static_cast<int>(false);
+    }
+    return QProxyStyle::styleHint(hint, option, widget, returnData);
 }
 
 QIcon SageStyle::standardIcon(StandardPixmap standardIcon, const QStyleOption* option, const QWidget* widget) const
@@ -230,7 +271,7 @@ void SageStyle::drawComplexControl(ComplexControl control, const QStyleOptionCom
                                    const QWidget* widget) const
 {
     if (control == CC_ComboBox) {
-        drawComboBox(option, painter, *this, widget);
+        drawComboBox(option, painter);
         return;
     }
     QProxyStyle::drawComplexControl(control, option, painter, widget);
@@ -258,10 +299,21 @@ QColor SageStyle::surfaceColor(const QStyleOption* option, const QWidget* widget
     return option->palette.color(QPalette::Window);
 }
 
-bool SageStyle::isGhostButton(const QWidget* widget)
+bool SageStyle::isGhostButton(const QStyleOption* option, const QWidget* widget)
 {
     const SageButton* button = qobject_cast<const SageButton*>(widget);
-    return button != nullptr && button->variant() == SageButton::SageButtonVariant::Ghost;
+    if (button != nullptr) {
+        return button->variant() == SageButton::SageButtonVariant::Ghost;
+    }
+    const QStyleOptionButton* buttonOption = qstyleoption_cast<const QStyleOptionButton*>(option);
+    return buttonOption != nullptr && buttonOption->features.testFlag(QStyleOptionButton::Flat);
+}
+
+int SageStyle::secondaryButtonWidth(const QStyleOptionButton& option)
+{
+    const int iconWidth = option.icon.isNull() ? SAGE_NO_MARGIN : SAGE_ICON_SIZE + SAGE_ICON_TEXT_GAP;
+    return option.fontMetrics.horizontalAdvance(option.text) + iconWidth +
+           (SAGE_BORDER_THICKNESS + SAGE_BUTTON_PAD_X) * SAGE_CENTER_DIVISOR;
 }
 
 void SageStyle::drawPushButtonIconLabel(const QStyleOptionButton& option, QPainter* painter, const QColor& textColor)
@@ -302,34 +354,34 @@ void SageStyle::drawCheckIndicator(const QStyleOption* option, QPainter* painter
     painter->restore();
 }
 
-void SageStyle::drawComboBox(const QStyleOptionComplex* option, QPainter* painter, const QStyle& style,
-                             const QWidget* widget)
+void SageStyle::drawComboBox(const QStyleOptionComplex* option, QPainter* painter)
 {
-    painter->fillRect(option->rect, SAGE_COLOR_APP_BACKGROUND);
-    const QPointF center = QRectF(style.subControlRect(CC_ComboBox, option, SC_ComboBoxArrow, widget)).center();
-    const QPolygonF arrow({
-        center + QPointF(-SAGE_ICON_ARROW_HALF_WIDTH, -SAGE_ICON_ARROW_HALF_HEIGHT),
-        center + QPointF(SAGE_ICON_ARROW_HALF_WIDTH, -SAGE_ICON_ARROW_HALF_HEIGHT),
-        center + QPointF(0, SAGE_ICON_ARROW_TIP),
-    });
-    painter->save();
-    painter->setRenderHint(QPainter::Antialiasing);
-    painter->setPen(Qt::NoPen);
-    painter->setBrush(SAGE_COLOR_PRIMARY);
-    painter->drawPolygon(arrow);
-    painter->restore();
+    const QBrush face(SAGE_COLOR_APP_BACKGROUND);
+    const bool isPopupOpen = option->state.testFlag(State_On);
+    qDrawPlainRect(painter, option->rect, isPopupOpen ? SAGE_COLOR_PRIMARY : SAGE_COLOR_BORDER, SAGE_EDIT_BORDER_WIDTH,
+                   &face);
+    SageComboArrowPainter::paint(*painter, comboArrowRect(option->rect));
 }
 
-void SageStyle::drawComboMenuItem(const QStyleOption* option, QPainter* painter, const QWidget* widget)
+QRect SageStyle::comboArrowRect(const QRect& comboRect)
+{
+    const int left = comboRect.right() + SAGE_RECT_EDGE_OFFSET - SAGE_EDIT_BORDER_WIDTH - SAGE_COMBO_FIELD_PAD_X -
+                     SAGE_COMBO_ARROW_BOX_WIDTH;
+    const int top = comboRect.top() + (comboRect.height() - SAGE_COMBO_ARROW_BOX_HEIGHT) / SAGE_CENTER_DIVISOR;
+    return {left, top, SAGE_COMBO_ARROW_BOX_WIDTH, SAGE_COMBO_ARROW_BOX_HEIGHT};
+}
+
+void SageStyle::drawComboMenuItem(const QStyleOption* option, QPainter* painter)
 {
     const QStyleOptionMenuItem* itemOption = qstyleoption_cast<const QStyleOptionMenuItem*>(option);
     if (itemOption == nullptr) {
         return;
     }
-    const bool isSelected = option->state.testFlag(State_Selected);
+    const bool isEnabled = option->state.testFlag(State_Enabled);
+    const bool isSelected = isEnabled && option->state.testFlag(State_Selected);
     painter->fillRect(option->rect, isSelected ? SAGE_COLOR_PRIMARY : SAGE_COLOR_PANEL);
-    painter->setFont(widget->font());
-    painter->setPen(isSelected ? SAGE_COLOR_PANEL : SAGE_COLOR_TEXT);
+    painter->setFont(SageFontCatalog::font(SageFontRole::List));
+    painter->setPen(isSelected ? SAGE_COLOR_PANEL : isEnabled ? SAGE_COLOR_TEXT : SAGE_COLOR_TEXT_PLACEHOLDER);
     painter->drawText(option->rect, Qt::AlignCenter, itemOption->text);
 }
 
@@ -350,7 +402,7 @@ void SageStyle::drawPushButtonPanel(const QStyleOption* option, QPainter* painte
         return;
     }
 
-    if (isGhostButton(widget)) {
+    if (isGhostButton(option, widget)) {
         painter->fillRect(option->rect, isEnabled && isPressed ? SAGE_COLOR_LIST_HEADER : surfaceColor(option, widget));
         return;
     }
@@ -419,9 +471,18 @@ void SageStyle::drawLineEditFrame(const QStyleOption* option, QPainter* painter,
 {
     const SageLineEdit* lineEdit = qobject_cast<const SageLineEdit*>(widget);
     const bool isError = lineEdit != nullptr && lineEdit->variant() == SageLineEdit::SageLineEditVariant::Error;
+    const bool isActive = lineEdit != nullptr && lineEdit->variant() == SageLineEdit::SageLineEditVariant::Active;
     const bool hasFocus = option->state.testFlag(State_HasFocus);
-    const QColor border = isError ? SAGE_COLOR_ERROR : hasFocus ? SAGE_COLOR_PRIMARY : SAGE_COLOR_BORDER;
+    const QColor border = isError ? SAGE_COLOR_ERROR : hasFocus || isActive ? SAGE_COLOR_PRIMARY : SAGE_COLOR_BORDER;
     qDrawPlainRect(painter, option->rect, border, SAGE_EDIT_BORDER_WIDTH);
+}
+
+void SageStyle::drawHeaderSection(const QRect& rect, QPainter* painter)
+{
+    painter->fillRect(rect, SAGE_COLOR_LIST_HEADER);
+    painter->fillRect(
+        QRect(rect.left(), rect.top() + rect.height() - SAGE_BORDER_THICKNESS, rect.width(), SAGE_BORDER_THICKNESS),
+        SAGE_COLOR_LIST_HEADER_BORDER);
 }
 
 void SageStyle::drawHeaderLabel(const QStyleOption* option, QPainter* painter)
@@ -430,11 +491,19 @@ void SageStyle::drawHeaderLabel(const QStyleOption* option, QPainter* painter)
     if (headerOption == nullptr) {
         return;
     }
-    const QFont font = SageFontCatalog::font(SageFontRole::List);
+    const Qt::Alignment horizontalAlignment = headerOption->textAlignment & Qt::AlignHorizontal_Mask;
+    QRect textRect = option->rect;
+    textRect.setBottom(textRect.bottom() - SAGE_BORDER_THICKNESS);
+    if (horizontalAlignment.testFlag(Qt::AlignRight)) {
+        textRect.setRight(textRect.right() - SAGE_LIST_CELL_RIGHT_PAD);
+    } else if (horizontalAlignment.testFlag(Qt::AlignLeft)) {
+        textRect.setLeft(textRect.left() + SAGE_LIST_CELL_LEFT_PAD);
+    }
+    const QFont font = SageFontCatalog::font(SageFontRole::ListStrong);
     painter->setFont(font);
     painter->setPen(SAGE_COLOR_TEXT_MUTED);
-    painter->drawText(option->rect, Qt::AlignCenter,
-                      QFontMetrics(font).elidedText(headerOption->text, Qt::ElideRight, option->rect.width()));
+    painter->drawText(textRect, horizontalAlignment | Qt::AlignVCenter,
+                      QFontMetrics(font).elidedText(headerOption->text, Qt::ElideRight, textRect.width()));
 }
 
 void SageStyle::drawProgressBar(const QStyleOption* option, QPainter* painter)
@@ -453,6 +522,23 @@ void SageStyle::drawProgressBar(const QStyleOption* option, QPainter* painter)
     QRect fill = option->rect;
     fill.setWidth(fillWidth);
     painter->fillRect(fill, SAGE_COLOR_PRIMARY);
+}
+
+void SageStyle::polishComboBox(QWidget* widget)
+{
+    QComboBox* comboBox = qobject_cast<QComboBox*>(widget);
+    if (comboBox == nullptr) {
+        return;
+    }
+    comboBox->setMaxVisibleItems(SAGE_COMBO_MAX_VISIBLE_ITEMS);
+    if (qobject_cast<SageComboItemDelegate*>(comboBox->itemDelegate()) == nullptr) {
+        comboBox->setItemDelegate(new SageComboItemDelegate(comboBox));
+    }
+}
+
+bool SageStyle::isComboPopupFrame(const QWidget* widget)
+{
+    return widget != nullptr && widget->isWindow() && qobject_cast<const QComboBox*>(widget->parentWidget()) != nullptr;
 }
 
 void SageStyle::polishSurface(QWidget* widget)
@@ -529,11 +615,11 @@ void SageStyle::setTextColor(QWidget* widget, const QColor& color)
 
 QColor SageStyle::pushButtonTextColor(const QStyleOption* option, const QWidget* widget)
 {
-    if (isGhostButton(widget)) {
+    if (isGhostButton(option, widget)) {
         return option->state.testFlag(State_Enabled) ? SAGE_COLOR_TEXT_MUTED : SAGE_COLOR_BORDER;
     }
-    if (!option->state.testFlag(State_Enabled)) {
-        return SAGE_COLOR_SECONDARY_TEXT;
+    if (isPrimaryButton(widget)) {
+        return SAGE_COLOR_BUTTON_TEXT;
     }
-    return isPrimaryButton(widget) ? SAGE_COLOR_BUTTON_TEXT : SAGE_COLOR_TEXT;
+    return option->state.testFlag(State_Enabled) ? SAGE_COLOR_TEXT : SAGE_COLOR_TEXT_PLACEHOLDER;
 }

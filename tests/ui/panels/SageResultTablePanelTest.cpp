@@ -1,6 +1,7 @@
 #include "ui/panels/SageResultTablePanel.h"
 
 #include "SageDefine.h"
+#include "SageTestTablePixels.h"
 #include "core/workflow/SageResultRow.h"
 #include "core/workflow/SageWorkflowResultTable.h"
 #include "ui/style/SageDesignDefine.h"
@@ -16,6 +17,7 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QColor>
 #include <QComboBox>
 #include <QHeaderView>
 #include <QImage>
@@ -28,6 +30,11 @@
 #include <QString>
 #include <QTableView>
 #include <QTest>
+#include <QtGlobal>
+
+using SageTestTablePixels::headerSectionRect;
+using SageTestTablePixels::inkBounds;
+using SageTestTablePixels::isPaddingInk;
 
 class SageResultTablePanelTest : public QObject
 {
@@ -40,6 +47,7 @@ private slots:
     void keepsFixedColumnWidthsAndStretchesValue();
     void scrollsHorizontallyWhenValueWouldShrink();
     void drawsHeaderAndAlternateRows();
+    void headerLabelsFollowColumnAlignment();
     void drawsSelectionAccentAndGridLine();
     void togglesCheckBoxByClick();
     void paintsHoveredRowAcrossColumns();
@@ -176,10 +184,44 @@ void SageResultTablePanelTest::drawsHeaderAndAlternateRows()
     QCOMPARE(image.pixelColor(1, tableTop + 40), SAGE_COLOR_PANEL);
     QCOMPARE(image.pixelColor(500, tableTop), SAGE_COLOR_BORDER);
     QCOMPARE(image.pixelColor(500, tableTop + 1), SAGE_COLOR_LIST_HEADER);
-    QCOMPARE(image.pixelColor(500, tableTop + 36), SAGE_COLOR_LIST_HEADER);
+    QCOMPARE(image.pixelColor(500, tableTop + 35), QColor(242, 238, 231));
+    QCOMPARE(image.pixelColor(500, tableTop + 36), QColor(228, 223, 215));
     QCOMPARE(image.pixelColor(500, tableTop + 37), SAGE_COLOR_PANEL);
     QCOMPARE(image.pixelColor(500, 12 + 5), SAGE_COLOR_LIST_HEADER);
     QCOMPARE(image.pixelColor(500, 12 + 25), SAGE_COLOR_BORDER);
+}
+
+void SageResultTablePanelTest::headerLabelsFollowColumnAlignment()
+{
+    SageResultTablePanel panel(SAGE_UI_SECTION_RESULT);
+    panel.setColumns({{SAGE_UI_RESULT_FIELD, SageColumnAlign::Left, false, SageResultField::Field},
+                      {SAGE_UI_RESULT_VALUE, SageColumnAlign::Right, true, SageResultField::Value},
+                      {SAGE_UI_RESULT_STATUS, SageColumnAlign::Left, false, SageResultField::Status},
+                      {SAGE_UI_RESULT_REASON, SageColumnAlign::Center, false, SageResultField::Reason}},
+                     {});
+    panel.setRows(sampleRows());
+    render(panel);
+    QHeaderView* header = panel.findChild<QTableView*>()->horizontalHeader();
+    const QImage image = header->grab().toImage();
+    const QColor face(242, 238, 231);
+
+    QCOMPARE(image.pixelColor(headerSectionRect(*header, 1).center().x(), header->height() - 1), QColor(228, 223, 215));
+
+    const QRect firstSection = headerSectionRect(*header, 0);
+    const QRect firstInk = inkBounds(image, firstSection, face);
+    QVERIFY(!firstInk.isEmpty());
+    QVERIFY(qAbs(firstInk.center().x() - firstSection.center().x()) <= 1);
+
+    const QRect valueSection = headerSectionRect(*header, 1);
+    const int valueRightGap = valueSection.right() - inkBounds(image, valueSection, face).right();
+    QVERIFY2(isPaddingInk(valueRightGap), qPrintable(QString::number(valueRightGap)));
+
+    const QRect statusSection = headerSectionRect(*header, 2);
+    const int statusLeftGap = inkBounds(image, statusSection, face).left() - statusSection.left();
+    QVERIFY2(isPaddingInk(statusLeftGap), qPrintable(QString::number(statusLeftGap)));
+
+    const QRect reasonSection = headerSectionRect(*header, 3);
+    QVERIFY(qAbs(inkBounds(image, reasonSection, face).center().x() - reasonSection.center().x()) <= 1);
 }
 
 void SageResultTablePanelTest::drawsSelectionAccentAndGridLine()

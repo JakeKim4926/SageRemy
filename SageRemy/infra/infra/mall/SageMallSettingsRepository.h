@@ -1,0 +1,32 @@
+#pragma once
+
+#include "core/dashboard/ISageMallSettingsRepository.h"
+#include "infra/mall/SageMallDefine.h"
+
+#include <QDateTime>
+#include <QString>
+
+#include <optional>
+
+class SageMallSettingsRepository : public ISageMallSettingsRepository
+{
+public:
+    explicit SageMallSettingsRepository(const QString& filePath);
+
+    static bool buildDefaultFilePath(QString& outFilePath, QString& outError);
+
+    bool writeExampleFileIfMissing(QString& outError) const;
+
+    QString filePath() const override;
+    bool isLinked(SageMall mall) const override;
+    std::optional<QDateTime> lastSuccess(SageMall mall) const override;
+    bool saveLastSuccess(SageMall mall, const QDateTime& successTime, QString& outError) const override;
+
+    SageMallDemoState demoState(SageMall mall) const;
+
+private:
+    QString readValue(SageMall mall, const QString& key) const;
+
+private:
+    QString m_filePath{};
+};

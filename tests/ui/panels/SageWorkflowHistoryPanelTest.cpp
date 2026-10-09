@@ -2,6 +2,7 @@
 
 #include "SageDefine.h"
 #include "core/workflow/SageWorkflowHistory.h"
+#include "ui/models/SageHistoryModel.h"
 #include "ui/style/SageDesignDefine.h"
 #include "ui/style/SageFontCatalog.h"
 #include "ui/style/SageFontRegistry.h"
@@ -33,6 +34,7 @@ private slots:
     void filterPillsSwitchRows();
     void drawsFailedRowAndBadges();
     void tableSitsBelowPills();
+    void headerAlignsLikeCells();
 
 private:
     static QList<SageHistoryEntry> twoEntries();
@@ -110,8 +112,8 @@ void SageWorkflowHistoryPanelTest::filterPillsSwitchRows()
     QVERIFY(pills->isVisible());
 
     const QFontMetrics metrics(SageFontCatalog::font(SageFontRole::Caption));
-    const int allWidth = metrics.horizontalAdvance(SAGE_UI_HISTORY_FILTER_ALL.arg(2)) + 24;
-    const int successWidth = metrics.horizontalAdvance(SAGE_UI_HISTORY_FILTER_SUCCESS.arg(1)) + 24;
+    const int allWidth = metrics.horizontalAdvance(SAGE_UI_HISTORY_FILTER_ALL.arg(2)) + 26;
+    const int successWidth = metrics.horizontalAdvance(SAGE_UI_HISTORY_FILTER_SUCCESS.arg(1)) + 26;
     QTest::mouseClick(pills, Qt::LeftButton, {}, QPoint(allWidth + 8 + successWidth / 2, 14));
     QCOMPARE(pills->selectedIndex(), 1);
     QCOMPARE(panel.visibleRowCount(), 1);
@@ -158,6 +160,20 @@ void SageWorkflowHistoryPanelTest::tableSitsBelowPills()
     const SageTableView* table = panel.findChild<SageTableView*>();
     QCOMPARE(table->columnWidth(0), 124);
     QCOMPARE(table->columnWidth(1), 88);
+}
+
+void SageWorkflowHistoryPanelTest::headerAlignsLikeCells()
+{
+    SageWorkflowHistoryPanel panel;
+    panel.appendEntries(twoEntries());
+
+    const QAbstractItemModel* model = panel.findChild<SageTableView*>()->model();
+    for (int column = 0; column < static_cast<int>(SageHistoryColumn::Count); ++column) {
+        QCOMPARE(model->headerData(column, Qt::Horizontal, Qt::TextAlignmentRole).value<Qt::Alignment>(),
+                 model->index(0, column).data(Qt::TextAlignmentRole).value<Qt::Alignment>());
+        QCOMPARE(model->headerData(column, Qt::Horizontal, Qt::TextAlignmentRole).value<Qt::Alignment>(),
+                 Qt::Alignment(Qt::AlignCenter));
+    }
 }
 
 QTEST_MAIN(SageWorkflowHistoryPanelTest)

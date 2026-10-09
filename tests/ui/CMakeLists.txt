@@ -1,3 +1,4 @@
+add_subdirectory(dashboard)
 add_subdirectory(dialogs)
 add_subdirectory(models)
 add_subdirectory(panels)

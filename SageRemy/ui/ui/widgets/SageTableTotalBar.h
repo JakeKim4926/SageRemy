@@ -25,6 +25,7 @@ class SageTableTotalBar : public QWidget
 public:
     explicit SageTableTotalBar(QWidget* parent = nullptr);
 
+    const QList<SageTableTotalBarCell>& cells() const;
     void setCells(const QList<SageTableTotalBarCell>& cells);
 
     QSize sizeHint() const override;

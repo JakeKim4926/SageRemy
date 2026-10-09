@@ -1,4 +1,8 @@
 qt_add_library(sage_ui STATIC
+    ui/SageUiLog.cpp
+    ui/SageUiLog.h
+    ui/dashboard/SageDashboardController.cpp
+    ui/dashboard/SageDashboardController.h
     ui/dialogs/SageFramelessDlg.cpp
     ui/dialogs/SageFramelessDlg.h
     ui/dialogs/SageMessageBoxDlg.cpp
@@ -11,6 +15,8 @@ qt_add_library(sage_ui STATIC
     ui/models/SageHistoryFilterProxyModel.h
     ui/models/SageHistoryModel.cpp
     ui/models/SageHistoryModel.h
+    ui/models/SageMallSalesTableModel.cpp
+    ui/models/SageMallSalesTableModel.h
     ui/models/SageResultFilterProxyModel.cpp
     ui/models/SageResultFilterProxyModel.h
     ui/models/SageResultTableModel.cpp
@@ -18,8 +24,12 @@ qt_add_library(sage_ui STATIC
     ui/models/SageSidebarModel.cpp
     ui/models/SageSidebarModel.h
     ui/models/SageTableRole.h
+    ui/panels/SageDashboardPanel.cpp
+    ui/panels/SageDashboardPanel.h
     ui/panels/SageHeaderPanel.cpp
     ui/panels/SageHeaderPanel.h
+    ui/panels/SageMallSalesTablePanel.cpp
+    ui/panels/SageMallSalesTablePanel.h
     ui/panels/SageResultTablePanel.cpp
     ui/panels/SageResultTablePanel.h
     ui/panels/SageSidebarPanel.cpp
@@ -32,6 +42,10 @@ qt_add_library(sage_ui STATIC
     ui/panels/SageWorkflowResultPanel.h
     ui/panels/SageWorkspacePanel.cpp
     ui/panels/SageWorkspacePanel.h
+    ui/style/SageBadgePainter.cpp
+    ui/style/SageBadgePainter.h
+    ui/style/SageComboArrowPainter.cpp
+    ui/style/SageComboArrowPainter.h
     ui/style/SageDesignDefine.h
     ui/style/SageFontCatalog.cpp
     ui/style/SageFontCatalog.h
@@ -39,27 +53,61 @@ qt_add_library(sage_ui STATIC
     ui/style/SageFontRegistry.h
     ui/style/SageIconEngine.cpp
     ui/style/SageIconEngine.h
+    ui/style/SageMallStateStyle.cpp
+    ui/style/SageMallStateStyle.h
+    ui/style/SageSeriesMarker.cpp
+    ui/style/SageSeriesMarker.h
     ui/style/SageStyle.cpp
     ui/style/SageStyle.h
     ui/style/SageStyleDefine.h
+    ui/style/SageTableRowPainter.cpp
+    ui/style/SageTableRowPainter.h
     ui/widgets/SageBadge.cpp
     ui/widgets/SageBadge.h
     ui/widgets/SageButton.cpp
     ui/widgets/SageButton.h
+    ui/widgets/SageComboItemDelegate.cpp
+    ui/widgets/SageComboItemDelegate.h
+    ui/widgets/SageDateRangeCalendar.cpp
+    ui/widgets/SageDateRangeCalendar.h
+    ui/widgets/SageDateRangePopup.cpp
+    ui/widgets/SageDateRangePopup.h
     ui/widgets/SageDialogCaptionBar.cpp
     ui/widgets/SageDialogCaptionBar.h
+    ui/widgets/SageElidedLabel.cpp
+    ui/widgets/SageElidedLabel.h
     ui/widgets/SageEmptyState.cpp
     ui/widgets/SageEmptyState.h
     ui/widgets/SageFilterPillBar.cpp
     ui/widgets/SageFilterPillBar.h
+    ui/widgets/SageHourRangePopup.cpp
+    ui/widgets/SageHourRangePopup.h
     ui/widgets/SageInlineMessage.cpp
     ui/widgets/SageInlineMessage.h
     ui/widgets/SageLabel.cpp
     ui/widgets/SageLabel.h
     ui/widgets/SageLineEdit.cpp
     ui/widgets/SageLineEdit.h
+    ui/widgets/SageMallCompareCard.cpp
+    ui/widgets/SageMallCompareCard.h
+    ui/widgets/SageMallSalesTableDelegate.cpp
+    ui/widgets/SageMallSalesTableDelegate.h
+    ui/widgets/SagePeriodField.cpp
+    ui/widgets/SagePeriodField.h
     ui/widgets/SageResultTableDelegate.cpp
     ui/widgets/SageResultTableDelegate.h
+    ui/widgets/SageSalesChartLegend.cpp
+    ui/widgets/SageSalesChartLegend.h
+    ui/widgets/SageSalesChartTooltip.cpp
+    ui/widgets/SageSalesChartTooltip.h
+    ui/widgets/SageSalesKpiStrip.cpp
+    ui/widgets/SageSalesKpiStrip.h
+    ui/widgets/SageSalesPeriodBar.cpp
+    ui/widgets/SageSalesPeriodBar.h
+    ui/widgets/SageSalesTrendCard.cpp
+    ui/widgets/SageSalesTrendCard.h
+    ui/widgets/SageSalesTrendChart.cpp
+    ui/widgets/SageSalesTrendChart.h
     ui/widgets/SageSearchBox.cpp
     ui/widgets/SageSearchBox.h
     ui/widgets/SageSelectionBar.cpp
@@ -76,6 +124,8 @@ qt_add_library(sage_ui STATIC
     ui/widgets/SageTableTotalBar.h
     ui/widgets/SageTableView.cpp
     ui/widgets/SageTableView.h
+    ui/widgets/SageTitledCard.cpp
+    ui/widgets/SageTitledCard.h
     ui/widgets/SageSurface.cpp
     ui/widgets/SageSurface.h
     ui/window/SageFileDropFilter.cpp

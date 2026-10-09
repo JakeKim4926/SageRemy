@@ -11,7 +11,8 @@ public:
     enum class SageLineEditVariant
     {
         Normal,
-        Error
+        Error,
+        Active
     };
     Q_ENUM(SageLineEditVariant)
 

@@ -34,6 +34,7 @@ public:
     QVariant headerData(int section, Qt::Orientation orientation, int role = Qt::DisplayRole) const override;
 
 private:
+    static Qt::Alignment cellAlignment();
     static QString displayText(const SageHistoryEntry& entry, SageHistoryColumn column);
 
 private:
