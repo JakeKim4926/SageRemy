@@ -32,7 +32,7 @@ description: >
 | ID | 단계 | 주제 | 선행 | 결정 대기 | 상태 |
 |---|---|---|---|---|---|
 | [T22](references/T22-mall-connection-check.md) | 기능 | 쇼핑몰 API 연결 확인 창 (네이버 · 쿠팡 · CAFE24) | — | — | 진행 중 |
-| [T21](references/T21-sales-dashboard.md) | 기능 | 매출 대시보드 (B안, 데모 데이터) — 남은 순서 PR7 워크플로 삭제 → PR6 로그인 제거 → PR8 | — | PR6 DB 스키마 · 기존 DB 파일 처리 (착수 때) | 진행 중 |
+| [T21](references/T21-sales-dashboard.md) | 기능 | 매출 대시보드 (B안, 데모 데이터) — 남은 순서 PR6 로그인 제거 → PR8 | — | PR6 DB 스키마 · 기존 DB 파일 처리 (착수 때) | 진행 중 |
 | [T20](references/T20-rule-violations.md) | 품질 | 규칙 위반 정리 (PR2까지 완료, T21 뒤 재점검) | T21 | — | 멈춤 |
 | [T19](references/T19-signing.md) | 배포 | 서명 · 공증 | — | — | 대기 |
 

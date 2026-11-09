@@ -21,7 +21,7 @@
 ### 결과 전달 구조
 
 ```
-UI 스레드 — SageWorkflowController
+UI 스레드 — SageDashboardController
    │  QtConcurrent::run(요청 값)
    ▼
 백그라운드
@@ -34,7 +34,7 @@ UI 스레드 — SageWorkflowController
 ```
 
 - 요청과 결과는 **값**으로 주고받는다. 포인터를 스레드 너머로 넘기지 않는다
-  - 예외 (사용자 결정 2026-10-03): `main.cpp`가 소유하고 앱 수명 동안 살아 있는 **서비스 · 등록부의 참조**는 람다로 캡처해 넘길 수 있다 (`[&registry = m_registry, request]`). 아래 *종료 대기*가 수명을 보장한다. `QObject` · 위젯 · DB 연결은 이 예외에 들지 않는다
+  - 예외 (사용자 결정 2026-10-03): `main.cpp`가 소유하고 앱 수명 동안 살아 있는 **서비스 · 데이터 소스의 참조**는 람다로 캡처해 넘길 수 있다 (`[&salesSource = m_salesSource, request]` — `SageDashboardController`). 아래 *종료 대기*가 수명을 보장한다. `QObject` · 위젯 · DB 연결은 이 예외에 들지 않는다
 - 예외 (사용자 결정 2026-10-03): **모달 다이얼로그 안에서만 쓰는 짧은 작업**(로그인 · 비밀번호 변경의 인증)은 다이얼로그가 `QtConcurrent::run`과 자기를 부모로 둔 `QFutureWatcher`로 직접 돌린다. 컨트롤러를 따로 두지 않는다. 값만 주고받는 규칙은 같다
 - `QFutureWatcher`는 컨트롤러가 부모로 소유한다. 컨트롤러가 먼저 파괴되면 결과는 버려진다 — 수신 창 생존을 따로 검증하지 않는다
 - 진행률은 `QPromise<T>`로 보고하고 `QFutureWatcher::progressValueChanged`로 받는다

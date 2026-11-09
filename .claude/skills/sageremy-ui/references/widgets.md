@@ -22,20 +22,20 @@
 | `SageHeaderCtrl` | 기본 위젯 + SageStyle | `QHeaderView` | — | T15 · T16 |
 | `SageFilterComboBox` | 기본 위젯 + SageStyle | `QComboBox` | 필드 색 차이를 변형으로 둘지 T15에서 | T15 |
 | `SageMessageBody` | 기본 위젯 + SageStyle | `QLabel` ×2 (아이콘 · 본문) + `SageStyle::standardIcon` | — | T09 |
-| `SageSelectionBar` | 기본 위젯 + SageStyle | `QCheckBox` + `QLabel` + `QPushButton` 조합 패널 | — | T15 |
+| `SageSelectionBar` | 기본 위젯 + SageStyle | `SageSelectionBar` — `QCheckBox` + `QLabel` + `QPushButton` 조합 패널. **쓰는 곳 없음 — 재사용 후보로 남김 (2026-11-09)** | — | T15 |
 | `SageBadge` | 커스텀 위젯 | `SageBadge` | `SageBadgeVariant { Neutral, Loading, Error, Unlinked, NotProvided, EmptyRange }` — 값은 쓰는 주제에서 추가 (T12: `Neutral`, T21: 몰 상태 — `Unlinked` · `NotProvided` · `EmptyRange`(「범위 없음」, 디자인 10-08e :431 `BADGES.empty`)는 면 #FFFFFF · 테두리 #DCD6CD · 글자 #6E655B로 같은 색). 몰 상태 → 변형은 `SageMallStateStyle::badgeVariant` | T12 · T15 · T21 |
 | `SageDialogCaptionBar` | 커스텀 위젯 | `SageDialogCaptionBar` | — | T09 |
 | `SageInlineError` | 커스텀 위젯 | `SageInlineMessage` | `SageInlineMessageVariant { Error }` (경고는 사용처 0) | T10 |
-| `SageStatusCard` | 커스텀 위젯 | `SageStatusCard` (진행 막대는 `QProgressBar`) | `SageStatusCardVariant { Idle, Running, Completed, Failed }` | T14 |
-| `SageSummaryBar` | 커스텀 위젯 | `SageSummaryBar` | — (항목 단위 강조 · 배지) | T15 |
-| `SageTableTotalBar` | 커스텀 위젯 | `SageTableTotalBar` | — | T15 |
-| `SageSearchBox` | 커스텀 위젯 | `SageSearchBox` (`QComboBox` + `QLineEdit` 조합) | — | T15 |
+| `SageStatusCard` | 커스텀 위젯 | `SageStatusCard` (진행 막대는 `QProgressBar`). **쓰는 곳 없음 — 재사용 후보로 남김 (2026-11-09)** | `SageStatusCardVariant { Idle, Running, Completed, Failed }` | T14 |
+| `SageSummaryBar` | 커스텀 위젯 | `SageSummaryBar` — 항목 `SageResultSummaryItem`은 `SageSummaryBar.h`. **쓰는 곳 없음 — 재사용 후보로 남김 (2026-11-09)** | — (항목 단위 강조 · 배지) | T15 |
+| `SageTableTotalBar` | 커스텀 위젯 | `SageTableTotalBar` — model이 주는 칸 `SageResultTotalCell` · 역할 `SageResultTotalRole` · 정렬 `SageColumnAlign`은 `ui/models/SageResultTotalCell.h` (T21 PR7에서 `core/workflow`에서 옮김) | — | T15 |
+| `SageSearchBox` | 커스텀 위젯 | `SageSearchBox` (`QComboBox` + `QLineEdit` 조합) — 검색 기준 `SageSearchCriteria`는 `SageSearchBox.h`. **쓰는 곳 없음 — 재사용 후보로 남김 (2026-11-09)** | — | T15 |
 | `SageFilterPillBar` | 커스텀 위젯 | `SageFilterPillBar` | — (선택은 상태) | T16 |
-| `SageEmptyState` | 커스텀 위젯 | `SageEmptyState` | — | T16 |
-| `SageListCtrl` | delegate | `QTableView` + model/proxy + `QHeaderView` + `SageResultTableDelegate` | — (model role) | T15 · T16 |
-| (SageSDI 선택 막대의 「N건 중 N건 선택됨」 글자 그리기) | 커스텀 위젯 | `SageSelectionCountLabel` | — (글자 조각마다 색이 다르다) | T15 |
+| `SageEmptyState` | 커스텀 위젯 | `SageEmptyState`. **쓰는 곳 없음 — 재사용 후보로 남김 (2026-11-09)** | — | T16 |
+| `SageListCtrl` | delegate | `SageTableView` + model/proxy + `QHeaderView` + 표마다 delegate (지금은 `SageMallSalesTableDelegate`). 결과 · 기록 표 delegate `SageResultTableDelegate`는 삭제됨 (T21 PR7) | — (model role) | T15 · T16 |
+| (SageSDI 선택 막대의 「N건 중 N건 선택됨」 글자 그리기) | 커스텀 위젯 | `SageSelectionCountLabel`. **쓰는 곳 없음 — 재사용 후보로 남김 (2026-11-09)** | — (글자 조각마다 색이 다르다) | T15 |
 | (상태 표시줄 · 캡션의 한 줄 문장 말줄임) | 기본 위젯 + SageStyle | `SageElidedLabel : SageLabel` — `setText`로 전체 문장을 받아 폭에 맞춰 오른쪽 말줄임(`Qt::ElideRight`, `indent`를 뺀 폭), `resizeEvent`에서 다시 말줄임, 잘렸을 때만 전체 문장 툴팁. 가로 크기 정책 `Ignored`(글 길이가 창 최소 폭을 늘리지 않게). `text()`는 보이는 글, 전체 문장은 `fullText()`. 쓰는 곳: 상태 표시줄(`SageMainWindow`, T21 규격 20) | 위 `SageLabel` enum 그대로 | T21 |
-| (결과 표 · 기록 표의 공통 설정) | 기본 위젯 + SageStyle | `SageTableView : QTableView` — 테두리 · 행 높이 · 헤더 · 선택 · delegate · 행 hover · 열 폭 규칙 (`model-view.md` 예외) · 합계 줄 위 선과 마지막 행 아래선 겹침(`setFooterLineOverlap` — 마지막 행 높이 −1 · 아래선 생략, 헤더 + 행 수의 높이는 `rowAreaHeight`, T21) | — | T15 · T16 |
+| (표의 공통 설정) | 기본 위젯 + SageStyle | `SageTableView : QTableView` — 테두리 · 행 높이 · 헤더 · 선택 · 행 hover · 열 폭 규칙 (`model-view.md` 예외) · 합계 줄 위 선과 마지막 행 아래선 겹침(`setFooterLineOverlap` — 마지막 행 높이 −1 · 아래선 생략, 헤더 + 행 수의 높이는 `rowAreaHeight`, T21). delegate는 표마다 설치한다 — 결과 표 delegate를 기본으로 넣던 것은 T21 PR7에서 뺐다 | — | T15 · T16 |
 | `SageSidebarTree` | delegate | `QTreeView` + `SageSidebarDelegate` | — | T11 |
 | (SageSDI의 패널 `OnEraseBkgnd` 면 칠하기) | 기본 위젯 + SageStyle | `SageSurface : QWidget` | `SageSurfaceVariant { Sidebar, Panel }` — `Panel`은 흰 면(헤더 · 탭 줄) | T11 · T12 · T13 |
 | `SageUiResources` | 공용 자원 | 앱 폰트 · 역할 폰트 · `QPalette` · `SageDesignDefine.h` | — | T08 |

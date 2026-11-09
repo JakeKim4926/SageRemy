@@ -5,6 +5,12 @@
 
 ## 열린 항목
 
+### [2026-11-09] 패턴불일치 — 쓰는 곳이 없어진 PretendardBold 폰트 파일이 아직 등록되어 있다
+- 위치: SageRemy/CMakeLists.txt:27 (`SAGE_FONT_RESOURCES`), SageRemy/ui/ui/style/SageStyleDefine.h:27 (`SAGE_FONT_FILES`), .claude/skills/sageremy-ui/SKILL.md 폰트 표 「표 셀 · 목록」 행의 「(선택 · 강조는 SemiBold · Bold)」와 「등록하는 폰트 파일은 쓰이는 4개다」
+- 설명: T21 PR7에서 워크플로 결과 표 delegate와 함께 `SageFontRole::ListBold`를 지워, 제품 코드에서 Pretendard를 `QFont::Bold`로 쓰는 곳이 0곳이 됐다 (`git grep -nE "QFont::Bold|setBold"` — Gmarket 로고 하나뿐). 그런데 `PretendardBold.ttf`는 계속 리소스에 넣고 등록하며, 스킬 문서도 Bold를 쓰는 것처럼 적혀 있다. 쓰는 곳 0곳인 폰트는 등록하지 않는다는 선례(GmarketSansTTFLight · Medium)와 어긋난다 (`refactor/t21-remove-workflow` 3회차 리뷰 R1, 리뷰 회차 상한으로 기록)
+- 위험도: 낮음 — 실행 파일 크기와 등록 시간만 조금 늘고 화면은 같다. 다만 등록을 빼면 Bold를 요청하는 곳(테스트 `SageStyleTest.cpp:211`의 `setBold(true)` 등)이 Qt 합성 굵기로 그려질 수 있어 화면 확인이 필요하다
+- 후속: T21 PR8 스킬 동기화 때 등록 해제(ttf 파일은 저장소에 남김) · 문서 두 줄 정정을 하고, 빌드 · ctest · 화면 대조로 확인한다
+
 ### [2026-11-06] 검증누락 — 연결 확인 창(SageMallConnectionDlg)을 화면 없이(offscreen) 시험하지 않았다
 - 위치: SageRemy/ui/ui/dialogs/SageMallConnectionDlg.cpp (`onAuthorizeButtonClicked` · `onCheckButtonClicked` · `onCheckWatcherFinished`), tests/ui/dialogs/ (테스트 없음)
 - 설명: 빈 칸 · 인증 코드 칸 제외 검사, 인라인 오류(쇼핑몰 ID · 브라우저 열기 실패), 확인 중 버튼 끄기, true면 「연결되었습니다.」 · false면 오류 문구를 띄우는 흐름을 테스트하지 않았다. checker 쪽(infra)과 사이드바 · 메인 창에서 창이 열리는 것까지만 시험했다 (재리뷰 S5)
@@ -54,7 +60,7 @@
 - 후속: 실제 API 연결 주제에서 컨트롤러가 소유한 `QThreadPool`을 두고 `QtConcurrent::run(&m_threadPool, …)`으로 돌린다. 종료 대기(`main.cpp`의 `QThreadPool::globalInstance()->waitForDone()`)도 그 풀로 바꾼다. 연결 확인도 그 풀로 옮기고, 창을 닫거나 앱을 끌 때 진행 중인 요청을 끊을 수 있게(`QNetworkReply::abort` 등) 한다
 
 ### [2026-10-08] 검증누락 — GitHub Actions 사용량 소진으로 3-OS CI(macOS · Linux 빌드 · ctest, CI clang-tidy compile db · clazy, 스크린샷) 미실행
-- 위치: develop ff44626 · 58f1c31 · 0a06b80, 그리고 T21 PR3 이후 브랜치 — `feature/t21-dashboard-chart` · `test/t21-chart-design-answers` · `feature/t21-period-picker` · `fix/t21-today-range-design` · `fix/t21-empty-range-text` · `feature/t21-dashboard-screen` · `fix/t21-screen-design-answers` · `fix/t21-window-fit-top` · `fix/t21-chart-hover-cache` · `feature/t21-demo-ini-first-run` · `feature/t22-mall-connection-check`
+- 위치: develop ff44626 · 58f1c31 · 0a06b80, 그리고 T21 PR3 이후 브랜치 — `feature/t21-dashboard-chart` · `test/t21-chart-design-answers` · `feature/t21-period-picker` · `fix/t21-today-range-design` · `fix/t21-empty-range-text` · `feature/t21-dashboard-screen` · `fix/t21-screen-design-answers` · `fix/t21-window-fit-top` · `fix/t21-chart-hover-cache` · `feature/t21-demo-ini-first-run` · `feature/t22-mall-connection-check` · `refactor/t21-remove-workflow`
 - 설명: GitHub Actions 사용량이 소진되어 위 커밋 · 브랜치를 CI 없이 로컬 검증(Windows MSVC 빌드 · ctest, VS 번들 clang-format · clang-tidy 22.1.3 수동 플래그, `check_rules.py`)만으로 develop에 반영한다 (사용자 결정 2026-10-08). macOS · Linux 빌드와 ctest, CI의 compile_commands.json 기반 clang-tidy · clazy, CI 스크린샷은 돌지 않았다. 이후 CI 없이 반영하는 브랜치는 새 항목을 만들지 않고 이 항목의 위치에 브랜치 이름만 덧붙인다
 - 위험도: 중 — Windows 밖 컴파일러 경고(CI에서는 에러) · 플랫폼 차이 · clazy 검사 위반이 develop에 쌓여 있을 수 있다
 - 후속: 사용량이 복구되면 develop HEAD로 CI를 다시 돌리고, 실패하면 위치의 커밋 · 브랜치 중 원인 커밋을 추적해 고친다
@@ -66,10 +72,10 @@
 - 후속: 데모 생성식을 바꿀 때 두 곳을 함께 고친다. 공용 위치(예: 테스트 전용 헬퍼 타깃)가 생기면 하나로 합친다
 
 ### [2026-10-08] 패턴불일치 — SageTableView 겹침 설정의 상수 뜻 · 함수 이름 · 갱신 신호
-- 위치: SageRemy/ui/ui/widgets/SageTableView.h:32 · SageTableView.cpp:72-90
+- 위치: SageRemy/ui/ui/widgets/SageTableView.h:30 · SageTableView.cpp:63-81
 - 설명: `fix/t21-kpi-table-design-match` 리뷰 3회차(상한)에서 남긴 Minor. ① `rowCount > SAGE_FIRST_INDEX`가 개수를 인덱스 상수와 비교한다 ② `rowAreaHeight`는 헤더 높이까지 더하는데 이름은 행 영역만 말한다 ③ 겹침 행 높이를 `modelReset` · `rowsInserted` · `rowsRemoved`에서만 다시 맞춘다 — 정렬 proxy 표가 이 설정을 켜면 `layoutChanged` 때 마지막이 아닌 행이 33이 될 수 있다
 - 위험도: 낮음 — 동작은 지금 맞다. 겹침을 쓰는 표는 reset만 하는 쇼핑몰 표 하나다
-- 후속: 다음에 SageTableView를 고칠 때 ①은 개수 0 상수로, ②는 헤더 포함이 드러나는 이름(예: `contentHeightForRows`)으로 바꾸고 호출부 · 테스트 · widgets.md를 함께 고친다. ③은 정렬하는 표가 겹침을 켤 때 `layoutChanged`도 연결한다
+- 후속: 다음에 SageTableView를 고칠 때 ①은 개수 0 상수로, ②는 헤더 포함이 드러나는 이름(예: `contentHeightForRows`)으로 바꾸고 호출부 · 테스트 · widgets.md를 함께 고친다. ③은 정렬하는 표가 겹침을 켤 때 `layoutChanged`도 연결한다. T21 PR7(`refactor/t21-remove-workflow`, 2026-11-09)에서 SageTableView를 고쳤지만(지운 결과 표 delegate · `setRowSeparator` 삭제) 삭제만 하는 PR이라 범위 밖으로 두었다 — 그다음 SageTableView 변경 때 한다
 
 ### [2026-10-03] 임시구현 — Windows 글자 엔진을 Qt의 예전 엔진(GDI)으로 바꿨다
 - 위치: CMakePresets.json (`SAGE_QPA_PLATFORM_ARGUMENTS`), SageRemy/main.cpp, SageRemy/define/SageAppInfo.h.in
@@ -77,41 +83,23 @@
 - 위험도: 낮음 — 지금 앱은 이모지를 쓰지 않는다. Qt를 올릴 때 확인할 항목이다
 - 후속: Qt 버전을 올릴 때 GDI 엔진이 남아 있는지 · 같은 모양인지 SageSDI 화면과 다시 대조한다. 고해상도(125% · 150%) 화면에서는 재지 않았다 — 실제 PC에서 확인한다
 
-### [2026-10-02] 검증누락 — 배포 결과물로 로그인 · 샘플 업무를 해 보지 않았다
+### [2026-10-02] 검증누락 — 배포 결과물로 로그인 · 대시보드를 해 보지 않았다
 - 위치: .github/workflows/build.yml (`verify-package`), SageRemy/packaging/CMakeLists.txt
-- 설명: Qt가 없는 새 러너에서 세 결과물이 실행되고 DB가 만들어지는 것까지만 CI로 확인했다. 로그인 창 · 샘플 업무 실행 · 파일 선택 창은 결과물로 해 보지 않았다. Linux tar.gz는 시스템 라이브러리(`libopengl0 libegl1 libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0`)가 있어야 실행된다 — 배포 안내에 아직 적지 않았다
+- 설명: Qt가 없는 새 러너에서 세 결과물이 실행되고 DB가 만들어지는 것까지만 CI로 확인했다. 로그인 창 · 대시보드(데모 매출 받기) · 몰 연결 확인 창은 결과물로 해 보지 않았다 (샘플 업무 · 파일 선택 창은 T21 PR7에서 삭제됨). Linux tar.gz는 시스템 라이브러리(`libopengl0 libegl1 libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0`)가 있어야 실행된다 — 배포 안내에 아직 적지 않았다
 - 위험도: 중 — 배포 직전 확인이다
-- 후속: 세 OS 실제 PC(Mac mini 포함)에 결과물을 풀어 로그인 · 샘플 업무 · 기록까지 해 본다 (2026-10-02 "샘플 업무 전 구간" 항목과 함께). Linux 시스템 라이브러리 목록을 배포 안내(릴리스 노트 · README)에 적는다
+- 후속: 세 OS 실제 PC(Mac mini 포함)에 결과물을 풀어 로그인 · 대시보드 · 몰 연결 확인까지 해 본다. Linux 시스템 라이브러리 목록을 배포 안내(릴리스 노트 · README)에 적는다
 
-### [2026-10-02] 검증누락 — 샘플 업무 전 구간(입력 → 실행 → 결과 → 기록)을 사람이 세 OS에서 실행해 보지 않았다
-- 위치: SageRemy/ui/ui/panels/SageWorkspacePanel.cpp, SageWorkflowHistoryPanel.cpp, SageRemy/ui/ui/window/SageMainWindow.cpp
-- 설명: T16 완료 기준의 "세 OS에서 샘플 업무 전 구간 동작 (Mac mini 포함, 확인 표)"은 세 OS CI의 오프스크린 테스트(`SageWorkspacePanelTest` — 실행 · 결과 표 · 상태 카드 · 기록 · 상태 문자열)로만 확인했다. CI 스크린샷은 실행 전 화면(입력 · 결과 · 기록 탭)뿐이다 — 파일 선택 창을 CI에서 조작할 수 없어 실제 실행 후 화면은 없다. Mac mini가 아직 없다
-- 위험도: 중 — UI 이관의 마지막 확인이다. 실제 실행 후 결과 표 · 기록 표 · 상태 표시줄을 사람이 보지 않았다
-- 후속: Mac mini 준비 뒤 세 OS에서 샘플 업무를 한 번씩 실행하고 확인 표(사이드바 → 입력 → 실행 → 결과 → 기록 · 상태 표시줄)를 채운다. 파일 끌어 놓기 · 선택 창 확인(2026-09-29 항목)과 함께 한다
-
-### [2026-10-02] 가정 — 실행 기록의 파일별 행(`files` 배열) 위치를 `payload.files`로 가정했다
-- 위치: SageRemy/core/core/workflow/SageWorkflowHistory.cpp
-- 설명: SageSDI는 응답 JSON 문자열에서 `"files"`를 처음 찾는 곳을 썼다. 이 배열을 내는 핸들러가 두 앱 모두 없어 실제 위치를 확인할 수 없었다
-- 위험도: 낮음 — 지금 업무에는 영향이 없다. `files`를 내는 업무를 붙이면 기록이 파일별로 나뉘지 않을 수 있다
-- 후속: 파일별 결과를 내는 업무를 추가하는 주제에서 응답 형식을 정하고 `SageWorkflowHistoryTest`를 맞춘다
-
-### [2026-10-01] 검증누락 — 입력 표 · 검색 · 선택 막대 · 요약 · 합계를 실제 업무로 확인하지 않았다
-- 위치: SageRemy/ui/ui/panels/SageResultTablePanel.cpp, SageRemy/ui/ui/panels/SageWorkspacePanel.cpp, SageRemy/ui/ui/widgets/SageSearchBox.cpp · SageSelectionBar.cpp · SageSummaryBar.cpp · SageTableTotalBar.cpp
-- 설명: 두 앱의 유일한 업무(샘플)는 이 기능들을 켜지 않는다. 테스트용 핸들러(오프스크린)로만 확인했고, 세 OS 실제 화면은 빈 결과 표와 빈 상태 안내뿐이다. 기준 콤보를 펼친 목록 · 검색창 포커스 · 가로 스크롤 시 합계 칸 맞춤은 실제 화면에서 보지 않았다
-- 위험도: 중 — 입력 표 업무를 처음 붙일 때 모양 · 동작 차이가 한꺼번에 드러날 수 있다
-- 후속: 입력 표 업무를 추가하는 주제에서 세 OS 실제 화면으로 확인한다 (입력 표 · 선택 · 검색 · 요약 · 합계 · 업무 전환 복원)
+### [2026-10-01] 검증누락 — 남긴 위젯 5개에 쓰는 곳 · 직접 테스트가 없다
+- 위치: SageRemy/ui/ui/widgets/SageSearchBox.cpp · SageSummaryBar.cpp · SageSelectionBar.cpp · SageSelectionCountLabel.cpp · SageEmptyState.cpp
+- 설명: 남긴 위젯 5개(SageSearchBox · SageSummaryBar · SageSelectionBar · SageSelectionCountLabel · SageEmptyState) — 쓰는 곳 · 직접 테스트 없음(사용자 결정 2026-11-09로 남김). 이 위젯들을 쓰던 결과 표 · 작업 영역 패널과 그 오프스크린 테스트가 T21 PR7(`refactor/t21-remove-workflow`)에서 삭제되어 지금은 빌드만 된다. 처음 기록(입력 표 · 검색 · 선택 막대 · 요약 · 합계를 실제 업무로 확인하지 않음)을 T21 PR7에서 바꿔 썼다 — 합계 줄(`SageTableTotalBar`)은 몰별 상세 표가 쓰고 `SageMallSalesTablePanelTest`가 본다
+- 위험도: 중 — 다시 쓸 때 모양 · 동작 차이가 한꺼번에 드러날 수 있다
+- 후속: 재사용 주제에서 테스트와 3-OS 화면 확인
 
 ### [2026-10-01] 검증누락 — 표에서 마우스가 나갈 때 hover 행이 풀리는지 확인하지 않았다
-- 위치: SageRemy/ui/ui/panels/SageResultTablePanel.cpp (`eventFilter`의 `QEvent::Leave`)
-- 설명: 오프스크린 테스트에서는 viewport `Leave` 이벤트를 만들 수 없어 hover 해제를 테스트하지 않았다. 행이 바뀔 때(리셋 · 필터)의 해제는 코드로만 넣었다
+- 위치: SageRemy/ui/ui/widgets/SageTableView.cpp (`viewportEvent`의 `QEvent::Leave`)
+- 설명: 오프스크린 테스트에서는 viewport `Leave` 이벤트를 만들 수 없어 hover 해제를 테스트하지 않았다. 행이 바뀔 때(리셋 · 행 추가 · 삭제 — `setModel`)의 해제는 코드로만 넣었다
 - 위험도: 낮음 — 틀리면 마우스가 표 밖으로 나가도 마지막 행이 옅게 남는다
-- 후속: 실제 화면에서 결과 표에 행이 있을 때 마우스를 넣었다 빼 본다
-
-### [2026-09-29] 검증누락 — 실제 OS 파일 끌어 놓기와 파일 · 폴더 선택 창을 사람이 확인하지 않았다
-- 위치: SageRemy/ui/ui/window/SageFileDropFilter.cpp, SageRemy/ui/ui/panels/SageWorkflowInputPanel.cpp
-- 설명: 드롭은 Qt 드래그 이벤트를 위젯에 보내는 테스트로만 확인했다 (탐색기 · Finder · 파일 관리자에서 실제로 끌어 놓지 않았다). `QFileDialog` 파일 · 폴더 선택 창은 CI에서 띄워 조작할 수 없어 확인하지 않았다 (macOS 시트 여부 포함)
-- 위험도: 중 — 입력 경로를 넣는 두 경로라 동작하지 않으면 업무를 시작할 수 없다
-- 후속: 세 OS 실제 화면에서 창의 세 곳에 파일을 끌어 놓고, 파일 · 폴더 선택 창을 한 번씩 띄운다 (Mac mini 준비 뒤 macOS)
+- 후속: 실제 화면에서 몰별 상세 표에 행이 있을 때 마우스를 넣었다 빼 본다
 
 ### [2026-09-28] 임시구현 — design-values.md 생성 스크립트와 입력 분류표가 저장소 밖(임시 폴더)에 있다
 - 위치: .claude/skills/sageremy-ui/references/design-values.md (생성물), 생성 스크립트 gen_design_values.py · t07-constants.md (`D:\ClaudeWork\SageQt\scratch\29665854-ab1b-4256-8f1f-688b9eeceb19\`)
@@ -147,6 +135,27 @@
 - 후속: aqtinstall 3.4.0 이상이 릴리스되면 aqtsource를 지우고 aqtversion으로 되돌린다
 
 ## 해결됨
+
+### [2026-10-02] 검증누락 — 샘플 업무 전 구간(입력 → 실행 → 결과 → 기록)을 사람이 세 OS에서 실행해 보지 않았다
+- 위치: SageRemy/ui/ui/panels/SageWorkspacePanel.cpp, SageWorkflowHistoryPanel.cpp, SageRemy/ui/ui/window/SageMainWindow.cpp
+- 설명: T16 완료 기준의 "세 OS에서 샘플 업무 전 구간 동작 (Mac mini 포함, 확인 표)"은 세 OS CI의 오프스크린 테스트(`SageWorkspacePanelTest` — 실행 · 결과 표 · 상태 카드 · 기록 · 상태 문자열)로만 확인했다. CI 스크린샷은 실행 전 화면(입력 · 결과 · 기록 탭)뿐이다 — 파일 선택 창을 CI에서 조작할 수 없어 실제 실행 후 화면은 없다. Mac mini가 아직 없다
+- 위험도: 중 — UI 이관의 마지막 확인이다. 실제 실행 후 결과 표 · 기록 표 · 상태 표시줄을 사람이 보지 않았다
+- 후속: Mac mini 준비 뒤 세 OS에서 샘플 업무를 한 번씩 실행하고 확인 표(사이드바 → 입력 → 실행 → 결과 → 기록 · 상태 표시줄)를 채운다. 파일 끌어 놓기 · 선택 창 확인(2026-09-29 항목)과 함께 한다
+- 해결: [2026-11-09] 대상 삭제(T21 PR7, `refactor/t21-remove-workflow`) — 샘플 업무 · 작업 영역 · 실행 기록 패널을 지웠다. 남은 화면(로그인 · 대시보드 · 몰 연결 확인)의 배포 결과물 확인은 2026-10-02 「배포 결과물로 로그인 · 대시보드를 해 보지 않았다」 항목이 맡는다
+
+### [2026-10-02] 가정 — 실행 기록의 파일별 행(`files` 배열) 위치를 `payload.files`로 가정했다
+- 위치: SageRemy/core/core/workflow/SageWorkflowHistory.cpp
+- 설명: SageSDI는 응답 JSON 문자열에서 `"files"`를 처음 찾는 곳을 썼다. 이 배열을 내는 핸들러가 두 앱 모두 없어 실제 위치를 확인할 수 없었다
+- 위험도: 낮음 — 지금 업무에는 영향이 없다. `files`를 내는 업무를 붙이면 기록이 파일별로 나뉘지 않을 수 있다
+- 후속: 파일별 결과를 내는 업무를 추가하는 주제에서 응답 형식을 정하고 `SageWorkflowHistoryTest`를 맞춘다
+- 해결: [2026-11-09] 대상 삭제(T21 PR7, `refactor/t21-remove-workflow`) — `core/workflow` 전체(`SageWorkflowHistory` 포함)와 `SageWorkflowHistoryTest`를 지웠다
+
+### [2026-09-29] 검증누락 — 실제 OS 파일 끌어 놓기와 파일 · 폴더 선택 창을 사람이 확인하지 않았다
+- 위치: SageRemy/ui/ui/window/SageFileDropFilter.cpp, SageRemy/ui/ui/panels/SageWorkflowInputPanel.cpp
+- 설명: 드롭은 Qt 드래그 이벤트를 위젯에 보내는 테스트로만 확인했다 (탐색기 · Finder · 파일 관리자에서 실제로 끌어 놓지 않았다). `QFileDialog` 파일 · 폴더 선택 창은 CI에서 띄워 조작할 수 없어 확인하지 않았다 (macOS 시트 여부 포함)
+- 위험도: 중 — 입력 경로를 넣는 두 경로라 동작하지 않으면 업무를 시작할 수 없다
+- 후속: 세 OS 실제 화면에서 창의 세 곳에 파일을 끌어 놓고, 파일 · 폴더 선택 창을 한 번씩 띄운다 (Mac mini 준비 뒤 macOS)
+- 해결: [2026-11-09] 대상 삭제(T21 PR7, `refactor/t21-remove-workflow`) — `SageFileDropFilter` · `SageWorkflowInputPanel`을 지웠다. 앱에 파일 끌어 놓기 · `QFileDialog`가 남지 않았다
 
 ### [2026-10-02] 임시구현 — 앱 아이콘이 없다 (고해상도 원본 대기)
 - 위치: SageRemy/packaging/ (windows `SageRemy.rc.in` · linux `SageRemy.desktop.in`), SageRemy/CMakeLists.txt (macOS `.icns`)

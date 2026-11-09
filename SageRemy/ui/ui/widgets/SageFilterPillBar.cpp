@@ -83,7 +83,6 @@ void SageFilterPillBar::mousePressEvent(QMouseEvent* event)
         if (index != m_selectedIndex) {
             m_selectedIndex = index;
             update();
-            emit selectedIndexChanged(index);
         }
         emit pillClicked(index);
         return;

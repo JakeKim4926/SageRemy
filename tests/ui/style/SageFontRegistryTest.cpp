@@ -110,9 +110,9 @@ void SageFontRegistryTest::logoResolvesToGmarketSansBold()
 void SageFontRegistryTest::catalogFontsUseTabularNumbers()
 {
     const QList<SageFontRole> pretendardRoles = {
-        SageFontRole::Body,          SageFontRole::BodyStrong, SageFontRole::Title,      SageFontRole::Section,
-        SageFontRole::List,          SageFontRole::ListBold,   SageFontRole::ListStrong, SageFontRole::Caption,
-        SageFontRole::CaptionStrong, SageFontRole::Summary,    SageFontRole::Kpi,
+        SageFontRole::Body,    SageFontRole::BodyStrong, SageFontRole::Title,   SageFontRole::Section,
+        SageFontRole::List,    SageFontRole::ListStrong, SageFontRole::Caption, SageFontRole::CaptionStrong,
+        SageFontRole::Summary, SageFontRole::Kpi,
     };
     for (const SageFontRole role : pretendardRoles) {
         const QFont font = SageFontCatalog::font(role);

@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-09] refactor/t21-remove-workflow
+- **목적**: 매출 대시보드로 바뀐 앱에서 쓰지 않는 워크플로 구조 전체 삭제 (T21 PR7, 사용자 결정 2026-10-07 「워크플로 전체 삭제」, 순서는 2026-11-09 결정으로 PR6 로그인 제거보다 먼저)
+- **변경 내용**: core/workflow 전체 · ui/workflow 컨트롤러 · 작업 영역 · 입력 · 결과 · 기록 · 결과 표 패널 · 결과/기록 model · 필터 proxy · `SageTableRole` · `SageResultTableDelegate`(`SageTableView` 기본 delegate · `setRowSeparator` 포함) · `SageFileDropFilter` · 테스트 실행 파일 12개 삭제 — 소스 · 테스트 59개 파일. 표 공통 타입(`SageColumnAlign` · `SageResultTotalRole` · `SageResultTotalCell`)은 `ui/models/SageResultTotalCell.h`로, `SageResultSummaryItem`은 `SageSummaryBar.h`로, 필터 기준은 `SageSearchBox.h`의 `SageSearchCriteria`로 옮김. 이번 삭제로 안 쓰이게 된 상수(SageDefine.h 98개 · enum 3개, SageDesignDefine.h 26개) · `SageFilterPillBar::selectedIndexChanged` · `SageFontRole::ListBold` 삭제. 쓰는 곳 없는 위젯 6개(SageSearchBox · SageSummaryBar · SageSelectionBar · SageSelectionCountLabel · SageStatusCard · SageEmptyState)는 사용자 결정(2026-11-09)으로 남김. 스킬 문서: ui-composition 완료 기준 D(지표 · 몰 연결 확인 추가 때 고칠 곳), 폴더 구조도 · 타깃 표, 규칙 · 리뷰 문서의 워크플로 예시 · 확장 기준, screens.md · widgets.md · style-scope.md. DEBT_LOG 대상 삭제 3건 해결됨, 위치 갱신. 화면 변화 없음(워크플로 화면은 창에 연결되어 있지 않았음). diff 101 files +239 / −6949 (코드 · 테스트 83 files +53 / −6756)
+- **PR 링크**: 없음
+- **규칙 점검**: 리뷰 3회 — 1회차 Blocker 0 · Major 0 · Minor 6, 2회차 Minor 1, 3회차 Minor 1, 모두 통과. 1 · 2회차 Minor는 고침, 3회차 R1(PretendardBold 등록 남음)은 회차 상한으로 DEBT_LOG [2026-11-09] 패턴불일치 · T21 PR8 하위 항목. 남긴 위젯 5개 검증 공백은 DEBT_LOG [2026-10-01] 항목을 바꿔 씀. CI 없이 로컬 검증(Windows Debug 경고 0, ctest 46/46, check_rules 0, clang-format 통과, clang-tidy · clazy 미실행, macOS · Linux 미검증 — DEBT_LOG [2026-10-08] 검증누락)
+- **결과**: merged (develop, 2026-11-09, push 안 함)
+
 ## [2026-11-09] docs/t21-remove-login-plan
 - **목적**: 아이디 · 비밀번호 로그인 기능을 모두 없애기로 한 사용자 결정을 계획에 반영
 - **변경 내용**: T21 결정 기록의 「시작 시 로그인 창」을 대체됨으로 표시, PR6을 `refactor/t21-remove-login`(로그인 기능 전체 삭제, DB 연결 · 스키마 틀은 남김, 헤더 오른쪽 · 「기타」 빈자리는 비워 둠)으로 교체, 순서 PR7 → PR6 → PR8, 함정의 `SageLoginFlowTest` 문장 갱신. sageremy-plan 진행 목록 T21 행, MIGRATION_PLAN 결정 기록 2026-11-09

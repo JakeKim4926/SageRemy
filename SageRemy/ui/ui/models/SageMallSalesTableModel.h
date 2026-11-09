@@ -5,7 +5,7 @@
 #include "core/dashboard/SageMallSalesStatusDto.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesSummary.h"
-#include "core/workflow/SageWorkflowResultTable.h"
+#include "ui/models/SageResultTotalCell.h"
 
 #include <QAbstractTableModel>
 #include <QList>

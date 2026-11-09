@@ -94,7 +94,7 @@
 | `SAGE_ICON_ARROW_HALF_HEIGHT` | `2` | 고정 | 110 | 1 — SageButton.cpp |  |
 | `SAGE_EDIT_TEXT_TOP_PAD` | `9` | 고정 | 143 | 3 — SageLoginDlg.cpp, SagePasswordChangeDlg.cpp, SageWorkflowInputPanel.cpp | EM_SETRECT 서식 사각형 안쪽 여백 → Qt는 textMargins/스타일로 |
 | `SAGE_EDIT_TEXT_LEFT_PAD` | `10` | 고정 | 144 | 2 — SageSearchBox.cpp, SageWorkflowInputPanel.cpp | EM_SETRECT 서식 사각형 안쪽 여백 → Qt는 textMargins/스타일로 |
-| `SAGE_BUTTON_VERT_ADJUST` | `2` | 고정 — 결과 표 띠 안의 버튼 배치 오프셋 (T15, `SageResultTablePanel.cpp`) | 148 | 1 — SageResultTablePanel.cpp | GDI 배치 보정값 — Qt에서 필요 여부 측정 후 판단 |
+| `SAGE_BUTTON_VERT_ADJUST` | `2` | 고정 — 결과 표 띠 안의 버튼 배치 오프셋 (T15, `SageResultTablePanel.cpp` — T21 PR7에서 결과 표와 함께 `SageDesignDefine.h`에서 삭제) | 148 | 1 — SageResultTablePanel.cpp | GDI 배치 보정값 — Qt에서 필요 여부 측정 후 판단 |
 | `SAGE_BUTTON_TEXT_TOP_OFFSET` | `0` | 옮기지 않음 — 값 0 (글자 위치 보정 없음, T09) | 149 | 1 — SageButton.cpp | GDI 텍스트 위치 보정값(0) — Qt에서 필요 여부 측정 후 판단 |
 | `SAGE_ACTION_GAP` | `8` | 고정 | 160 | 2 — SageResultTablePanel.cpp, SageWorkflowInputPanel.cpp |  |
 | `SAGE_CONTENT_PAD_X` | `24` | 고정 | 174 | 2 — SageHeaderPanel.cpp, SageWorkspacePanel.cpp |  |
@@ -296,7 +296,7 @@ SageSDI 상수에 없어 사용자가 정했거나, SageSDI 코드의 리터럴�
 | `SAGE_DLG_EDIT_TEXT_PAD_X` | `4` | 고정 | T10 — SageSDI 다이얼로그 코드의 리터럴 (`SageLoginDlg.cpp:139`, `SagePasswordChangeDlg.cpp:162`)에 이름을 붙였다 |
 | `SAGE_FONT_TENTHS_PER_POINT` · `SAGE_FONT_REFERENCE_DPI` · `SAGE_FONT_POINTS_PER_INCH` | `10.0` · `96.0` · `72.0` | 환산 | T08 — 0.1pt 단위 폰트 크기를 96 DPI 픽셀로 바꾸는 계수 (`SageFontCatalog.cpp`) |
 | `SAGE_FONT_FAMILY_PRETENDARD` · `SAGE_FONT_FAMILY_GMARKET` | `"Pretendard"` · `"Gmarket Sans TTF"` | 패밀리 이름 | T08 — `*_FONT_FACE`의 GDI식 이름을 패밀리 + 굵기로 나눈 패밀리 부분 (T02) |
-| `SAGE_LIST_CHECK_CELL_WIDTH` | `20` | 고정 | T15 — SageSDI `SAGE_LIST_CHECK_IMAGE_WIDTH`(CImageList 폭)를 체크 칸 폭으로 옮겼다 |
+| `SAGE_LIST_CHECK_CELL_WIDTH` | `20` | 고정 | T15 — SageSDI `SAGE_LIST_CHECK_IMAGE_WIDTH`(CImageList 폭)를 체크 칸 폭으로 옮겼다. **삭제됨 (T21 PR7)** — 쓰던 결과 표 delegate와 함께 `SageDesignDefine.h`에서 지웠다 |
 | `SAGE_ICON_ARROW_TIP` | `3` | 고정 | T15 — SageSDI 콤보 화살표 코드의 리터럴 `+3`에 이름을 붙였다 (`SageFilterComboBox.cpp`) |
 | `SAGE_COLOR_LIST_ROW_HOVER` | `#F8F1E6` | 색 | T15, 사용자 결정 2026-10-01 — 마우스를 올린 행 (후보 A · B · C 중 B) |
 | `SAGE_STATUS_BAR_HEIGHT` | `24` | 고정 | T16, 사용자 결정 2026-10-02 — 상태 표시줄 높이 |

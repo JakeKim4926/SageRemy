@@ -77,10 +77,10 @@ raw 포인터(`T*`)는 항상 **빌려 쓰는 것**이다.
 
 ```cpp
 // 금지 — this가 먼저 파괴되면 크래시
-connect(m_watcher, &QFutureWatcher<SageWorkflowResult>::finished, [this]() { applyResult(); });
+connect(m_checkWatcher, &QFutureWatcher<SageMallConnectionAttempt>::finished, [this]() { onCheckWatcherFinished(); });
 
 // 올바름 — this가 파괴되면 연결도 자동 해제
-connect(m_watcher, &QFutureWatcher<SageWorkflowResult>::finished, this, &SageWorkflowController::onWorkflowFinished);
+connect(m_checkWatcher, &QFutureWatcher<SageMallConnectionAttempt>::finished, this, &SageMallConnectionDlg::onCheckWatcherFinished);
 ```
 
 멤버 함수 연결을 우선한다. 람다는 인자를 가공해야 할 때만 쓰고, 그때도 3번째 인자로 수신 객체를 넘긴다.
@@ -101,7 +101,7 @@ connect(m_watcher, &QFutureWatcher<SageWorkflowResult>::finished, this, &SageWor
 
 ## 스레드
 - UI 스레드에서 DB 조회, 파일 처리, 문서 생성 등 무거운 작업 금지
-- 백그라운드 코드에서 `QWidget`과 UI 스레드 소속 `QObject`에 접근 금지 — **값을 받고 값을 돌려준다**. 앱 수명 동안 사는 서비스 · 등록부의 참조만 예외다 (`coding-design/references/threads-and-db.md`)
+- 백그라운드 코드에서 `QWidget`과 UI 스레드 소속 `QObject`에 접근 금지 — **값을 받고 값을 돌려준다**. 앱 수명 동안 사는 서비스 · 데이터 소스의 참조만 예외다 (`coding-design/references/threads-and-db.md`)
 - UI 스레드를 막는 대기 금지: `QFuture::waitForFinished()`, `Qt::BlockingQueuedConnection` (교착 위험)
 - `QThread` 서브클래싱 금지 — 백그라운드 작업은 `QtConcurrent::run`으로 통일한다
 - 백그라운드 작업은 예외를 밖으로 던지지 않는다 — 실패는 결과 값에 담는다

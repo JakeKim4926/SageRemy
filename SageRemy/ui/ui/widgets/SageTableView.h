@@ -9,7 +9,6 @@
 class QAbstractItemModel;
 class QEvent;
 class QMouseEvent;
-class SageResultTableDelegate;
 
 struct SageTableColumnSpec
 {
@@ -25,7 +24,6 @@ public:
     explicit SageTableView(QWidget* parent = nullptr);
 
     void setColumnSpecs(const QList<SageTableColumnSpec>& columnSpecs);
-    void setRowSeparator(bool enabled);
     void setFooterLineOverlap(bool enabled);
     int hoveredRow() const;
     bool hasRowBottomLine(int row) const;
@@ -49,7 +47,6 @@ private:
     void setHoveredRow(int row);
 
 private:
-    SageResultTableDelegate* m_delegate = nullptr;
     QList<SageTableColumnSpec> m_columnSpecs;
     int m_hoveredRow = SAGE_INDEX_NONE;
     bool m_hasFooterLineOverlap = false;

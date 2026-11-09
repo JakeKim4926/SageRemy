@@ -37,11 +37,11 @@ SageSearchBox::SageSearchBox(QWidget* parent)
     connect(m_criteriaCombo, &QComboBox::activated, this, &SageSearchBox::onCriteriaComboActivated);
 }
 
-void SageSearchBox::setCriteria(const QList<SageWorkflowFilterCriteria>& criteria, int selectedCriteria)
+void SageSearchBox::setCriteria(const QList<SageSearchCriteria>& criteria, int selectedCriteria)
 {
     const QSignalBlocker blocker(m_criteriaCombo);
     m_criteriaCombo->clear();
-    for (const SageWorkflowFilterCriteria& definition : criteria) {
+    for (const SageSearchCriteria& definition : criteria) {
         m_criteriaCombo->addItem(definition.m_label, definition.m_criteria);
     }
     const int selectedIndex = m_criteriaCombo->findData(selectedCriteria);

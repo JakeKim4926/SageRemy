@@ -81,9 +81,9 @@ ui  ──→  core  ←──  infra
 
 `SageMainWindow`는 이 프로젝트에서 가장 커지기 쉬운 파일이다.
 
-- 워크플로별 `if` / `switch` 분기가 창이나 패널에 추가되지 않았는가
-- 업무 추가 시 사이드바 코드를 고쳤는가 (등록부에서 만들어져야 한다)
-- 새 기능이 창 대신 워크플로 핸들러 / 패널로 갔는가
+- 지표 · 몰 종류별 `if` / `switch` 분기가 창이나 패널에 추가되지 않았는가
+- 지표 · 연결 확인 몰 추가 시 사이드바 패널 · 창 코드를 고쳤는가 (`SageSidebarModel`이 core 목록으로 만들어야 한다)
+- 새 기능이 창 대신 종류별 동작이 답하는 곳(`SageSalesFormatter` · 몰 연결 확인 checker) / 패널로 갔는가
 - **중계 slot**(창이 패널 대신 받아 넘기는 slot)이 생기지 않았는가
 - 화면 클래스에 `paintEvent` / `setPalette` / `setFont` / `move` / `resize` / `setGeometry`가 들어가지 않았는가
 - `setStyleSheet` 호출이나 `.qss` 파일이 추가되지 않았는가
@@ -128,7 +128,7 @@ ui  ──→  core  ←──  infra
 - model이 그리기를, delegate가 데이터 변환을 하고 있지 않은가
 
 ### 2. 확장성
-- 워크플로를 하나 더 추가할 때 이 코드가 또 수정되어야 하는가
+- 지표 · 몰 연결 확인을 하나 더 추가할 때 이 코드가 또 수정되어야 하는가 (`coding-design/references/ui-composition.md` 완료 기준 D의 목록 밖이면 확장점이 없다)
 - 특정 포맷 전용 명칭이 `core`로 스며들고 있지 않은가
 
 ### 3. 일관성

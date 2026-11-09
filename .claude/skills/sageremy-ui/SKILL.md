@@ -61,7 +61,7 @@ description: >
 |---|---|---|
 | 높이 · 여백 · 간격 · 반경 · 선 굵기 · 아이콘 | **고정** — `SageDesignDefine.h` 값 그대로 | 버튼 · 입력칸 32, 표 행 34, 헤더 56, 탭 줄 40, 상태 카드 70, 여백 16 |
 | **글자가 들어가는 폭** | **최소값 + 레이아웃 · `QFontMetrics`** — 고정 폭으로 쓰지 않는다 | 폼 라벨 64 · 96, 배지 폭, 버튼 폭, 다이얼로그 폭, 상태 카드 액션 칸 80 |
-| 표 열 폭 | `QHeaderView` 크기 조정 모드 + 최소 폭 (`model-view.md`) | 결과 표 항목 140 · 값 220(늘어남) · 상태 110 · 사유 320 |
+| 표 열 폭 | `QHeaderView` 크기 조정 모드 + 최소 폭 (`model-view.md`) | 몰별 상세 표 순위 `SAGE_DASH_RANK_WIDTH` 56 · 쇼핑몰 `SAGE_DASH_MALL_WIDTH` 160(늘어남) · 값 · 이전 `SAGE_DASH_VALUE_WIDTH` 160 · 비중 `SAGE_DASH_SHARE_WIDTH` 120 · 증감 · 상태 `SAGE_DASH_DELTA_WIDTH` 110 |
 | 긴 경로 · 문장 | `QFontMetrics::elidedText` 또는 view 기본 말줄임 | 상태 카드 저장 경로 |
 
 - **폼 라벨**: 한 폼 안의 라벨 열은 그 폼의 가장 긴 라벨에 맞춰 같은 폭으로 정렬한다 (`QFormLayout` 또는 그리드). 64 · 96은 최소 폭이다. SageSDI의 96은 Windows GDI로 잰 「변경할 비밀번호」 88px에서 나온 값이라 다른 OS에서 맞는다는 보장이 없다
@@ -88,7 +88,7 @@ description: >
 | 요약 수치 | `Pretendard` | SemiBold | 17px | `SAGE_SUMMARY_FONT_POINT_SIZE` (128) |
 | 로고 | `Gmarket Sans TTF` | Bold | 19px | `SAGE_TITLE_FONT_POINT_SIZE` (143) + `SAGE_LOGO_FONT_FACE` |
 
-- 굵기를 쓰는 곳: 강조 열 Bold, 표 헤더 · 합계 밴드 SemiBold (T21, 디자인 `DashboardScreenB3.dc.html` :299 · :341 `font-weight:600`, 사용자 결정 2026-10-08), 목록 선택 SemiBold, *본문 강조* 행의 곳 SemiBold. 버튼은 변형과 무관하게 Regular다 (*값 출처 원칙* 표)
+- 굵기를 쓰는 곳: 표 헤더 · 합계 밴드 SemiBold (T21, 디자인 `DashboardScreenB3.dc.html` :299 · :341 `font-weight:600`, 사용자 결정 2026-10-08), 목록 선택 SemiBold, *본문 강조* 행의 곳 SemiBold. 버튼은 변형과 무관하게 Regular다 (*값 출처 원칙* 표)
 - **숫자는 고정폭이다** — `SageFontCatalog`가 만드는 모든 역할 폰트에 OpenType `tnum` 기능을 켠다 (`QFont::setFeature`, `SAGE_FONT_FEATURE_TABULAR_NUMBERS` · `SAGE_FONT_FEATURE_ENABLED`). 앱 기본 폰트도 이 함수에서 나오므로 앱 전체가 같다. 근거: T21 디자인 `DashboardScreenB3.dc.html` :20 `font-variant-numeric:tabular-nums` (사용자 결정 2026-10-08 — 앱 전체). 확인 테스트 `SageFontRegistryTest::catalogFontsUseTabularNumbers`(「1」과 「0」의 폭이 같다)
 - **등록하는 폰트 파일은 쓰이는 4개다** — `PretendardRegular` · `PretendardSemiBold` · `PretendardBold` · `GmarketSansTTFBold`. `GmarketSansTTFLight` · `Medium`은 저장소에 있지만(T02) 쓰는 곳이 0곳이라 등록하지 않는다
 - 앱 기본 폰트는 본문(14px Regular)이다. 역할 폰트를 누가 적용하는지는 `style-scope.md` *폰트 적용*

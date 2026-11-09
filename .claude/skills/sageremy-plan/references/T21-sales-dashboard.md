@@ -311,11 +311,13 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - `tests/app/SageLoginFlowTest`는 로그인 없는 흐름으로 고치거나 지운다. 남기면 조립에 `writeExampleFileIfMissing` 호출을 넣을지 함께 정한다 — 넣으면 처음 실행 화면(4곳 정상)이 조립 수준에서 검증되지만 스크린샷 기대가 바뀐다 (`feature/t21-demo-ini-first-run` 리뷰 S1)
   - 확인: `git grep -nE "SageAuthSession|SageUserService|SageLoginDlg|SagePasswordChangeDlg|LoginRequired|SagePbkdf2"` 0건, 빌드 경고 0 · ctest 통과
   - 지운 뒤 T20 위반 목록에서 대상 파일째 사라진 항목(`SageLoginDlg` · `SagePasswordChangeDlg` 관련)은 PR8의 T20 재점검 때 정리한다
-- [ ] PR7 `refactor/t21-remove-workflow` — **PR6보다 먼저 한다** (사용자 결정 2026-11-09 — 워크플로 인터페이스의 `isLoginRequired()`가 함께 사라져 로그인 제거가 작아진다). core/workflow 전체, 워크플로 패널 · 컨트롤러 · 결과/기록 model · 결과 표 delegate, 관련 상수 · 테스트 삭제. 확인: `git ls-files | grep -i workflow` 0건, 빌드 · ctest 통과
-  - `SageTableTotalBar`가 쓰는 `SageResultTotalCell` · `SageResultTotalRole` · `SageColumnAlign`(`core/workflow/SageWorkflowResultTable.h`)과 `SAGE_UI_AMOUNT_EMPTY_MARK` · `SAGE_UI_STATUS_CARD_OPEN_FOLDER`는 지우지 말고 알맞은 위치로 옮긴다 (PR2 리뷰 R4)
+- [x] PR7 `refactor/t21-remove-workflow` — **PR6보다 먼저 한다** (사용자 결정 2026-11-09 — 워크플로 인터페이스의 `isLoginRequired()`가 함께 사라져 로그인 제거가 작아진다). core/workflow 전체, 워크플로 패널 · 컨트롤러 · 결과/기록 model · 결과 표 delegate, 관련 상수 · 테스트 삭제. 확인: `git ls-files SageRemy tests | grep -i workflow` 0건, 빌드 · ctest 통과
+  - 2026-11-09 develop 로컬 반영 (push 안 함, CI 없이 로컬 검증 — Windows Debug 경고 0 · ctest 46/46 · check_rules 0). 리뷰 3회 모두 통과 — 1회차 Minor 6 · 2회차 Minor 1(`ListBold` 삭제) 고침, 3회차 Minor 1(PretendardBold 등록)은 회차 상한으로 DEBT_LOG [2026-11-09] 패턴불일치 (결과는 *확인한 사실* 2026-11-09)
+  - `SageTableTotalBar`가 쓰는 `SageResultTotalCell` · `SageResultTotalRole` · `SageColumnAlign`(`core/workflow/SageWorkflowResultTable.h`)과 `SAGE_UI_AMOUNT_EMPTY_MARK` · `SAGE_UI_STATUS_CARD_OPEN_FOLDER`는 지우지 말고 알맞은 위치로 옮긴다 (PR2 리뷰 R4) — 결론(2026-11-09): 세 타입은 `ui/models/SageResultTotalCell.h`로 옮겼다. 두 상수는 `SageDefine.h`에 그대로 둔다 — `SAGE_UI_AMOUNT_EMPTY_MARK`는 `SageMallSalesTableModel` · `SageMallCompareCard` · `SageSalesKpiStrip`, `SAGE_UI_STATUS_CARD_OPEN_FOLDER`는 `SageStatusCard` · `SageMallSalesTableDelegate`가 쓰는 ui 여러 곳의 화면 문자열이라 한 모듈 옆 `Sage*Define.h`로 옮길 자리가 없다
   - `coding-design/references/ui-composition.md`의 「사이드바 트리는 등록부의 핸들러 목록으로 만든다」와 완료 기준 D(워크플로 1종 추가 = 4곳)는 워크플로 삭제와 함께 다시 쓴다 — 사이드바는 이미 지표 목록이다 (PR5 리뷰 R2)
-  - `SageFileDropFilter`(`ui/ui/window/SageFileDropFilter.cpp` · `.h`)는 쓰는 곳이 없다 — 파일 · `SageRemy/ui/CMakeLists.txt` 등록 두 줄 · `coding-design/SKILL.md` 폴더 구조도 `window/` 줄의 언급을 함께 지운다. 이름에 workflow가 없어 위 확인 명령(`git ls-files | grep -i workflow`)에 잡히지 않는다 (PR5 리뷰 R6)
+  - `SageFileDropFilter`(`ui/ui/window/SageFileDropFilter.cpp` · `.h`)는 쓰는 곳이 없다 — 파일 · `SageRemy/ui/CMakeLists.txt` 등록 두 줄 · `coding-design/SKILL.md` 폴더 구조도 `window/` 줄의 언급을 함께 지운다. 이름에 workflow가 없어 위 확인 명령(`git ls-files SageRemy tests | grep -i workflow`)에 잡히지 않는다 (PR5 리뷰 R6)
 - [ ] PR8 `docs/t21-dashboard-close` — 스킬 동기화(`design-values.md` · 위젯 목록 · 타깃 표), 스크린샷 `docs/screenshots/T21/`(1440 × 860 · 1280 × 800 · 1229 × 709 · 상태 조합), T21 → done/, T20 재점검
+  - 쓰는 곳이 없어진 `PretendardBold.ttf` 등록 해제와 sageremy-ui SKILL.md 폰트 문장 정정 — DEBT_LOG [2026-11-09] 패턴불일치 (PR7 3회차 리뷰 R1). 등록을 빼면 화면 대조로 확인한다
   - 기간 줄 캡션 말줄임을 새 위젯으로 통일 — `SageSalesPeriodBar`의 `eventFilter` · `elideCaption`을 `SageElidedLabel`로 바꾼다 (`fix/t21-screen-design-answers` 리뷰 R1) — 바꾸면 캡션에 「잘렸을 때만 툴팁」이 새로 생기므로 착수 때 넣을지 먼저 묻는다 (리뷰 2회차 S2)
   - git-workflow 브랜치 전략 표에 `test/*` · `chore/*` 접두사를 넣을지 정한다 (선례: `test/t21-chart-design-answers`, PR_LOG의 `chore/` 11건 — PR3 후속 리뷰 S1)
   - [x] 비교 카드 최소 창 넘침 — 4차로 해결(한 줄 배치, 2026-10-08 `fix/t21-kpi-table-design-match`). 4차 확인 답 반영(2026-10-08 `fix/t21-compare-card-design-answers`)
@@ -326,13 +328,15 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - 스킬 동기화에 PR3 새 공용 조각 포함: `SageSalesChartLegend`, `SageTitledCard::setTitle` · `addTitleWidget`, `SageSeriesMarker::seriesPen` · 마커 테두리(`paint`의 테두리 펜 인자)
   - 스킬 동기화에 PR4 새 위젯 · 조각 포함: `SagePeriodField` · `SageSalesPeriodBar` · `SageDateRangePopup` · `SageHourRangePopup` · `SageDateRangeCalendar` · `SageComboItemDelegate` · `SageComboArrowPainter` (PR4 리뷰 R4)
   - 스크린샷: 날짜 팝업 3b의 안내 문구 · 버튼이 macOS · Linux 글자 폭에서 들어가는지 확인 (PR4 리뷰 S3)
+  - 후보: `SAGE_UI_STATUS_CARD_OPEN_FOLDER`를 몰별 상세 표 delegate(`SageMallSalesTableDelegate`)도 쓰게 되어 이름의 `STATUS_CARD`가 쓰임과 어긋난다 — 이름을 바꿀지 착수 때 정한다 (PR7 리뷰 S3)
+  - DEBT_LOG · T20 주제 파일에 지운 파일(워크플로 · 로그인) 참조가 남지 않았는지 확인하고 정리한다 (PR7 리뷰 S3)
 
 ## 완료 기준
 - 3-OS CI 통과, `tools/rule-check/check_rules.py` 0건
 - 표기 · 집계 테스트가 디자인 예시 값(규격표 5)과 같은 문자열을 낸다
 - 1440 × 860 · 1280 × 800 · 1229 × 709 스크린샷이 디자인 1a · 1j · 1k와 배치가 같다 (요소 위치 차이를 측정해 *확인한 사실*에 적는다)
 - 데모 상태 조합(정상 · 연동 오류 + 불러오는 중 · 미연동 · 정상 0곳)마다 스크린샷이 디자인 1e · 3e · 3f · 2i와 같은 요소를 보여 준다
-- 저장소에 `core/workflow` · 워크플로 패널 · 컨트롤러 · 관련 테스트 파일이 0개 (`git ls-files | grep -i workflow`)
+- 저장소에 `core/workflow` · 워크플로 패널 · 컨트롤러 · 관련 테스트 파일이 0개 (`git ls-files SageRemy tests | grep -i workflow`)
 - 각 PR의 규칙 점검 Blocker · Major 0 (PR_LOG)
 
 ## 범위 밖
@@ -379,3 +383,10 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - 받는 방식 (스크립트 :585 ~ :601 `run`, 규격 15 v3 :138 ~ :140): 새로고침은 값이 있던 몰(정상 · 갱신 중)을 갱신 중으로, 나머지(오류 · 불러오는 중)는 불러오는 중으로. 기간 변경은 모두 불러오는 중(값 비움). 미연동은 요청 안 함
   - 상태 표시줄 문구 (스크립트 :800 ~ :809 `statusText`, 규격 16 v3 :146 ~ :148): 받는 중 「{처음 데이터를 받는 중|기간을 바꿔 다시 받는 중|동기화 중} — n / m곳 완료」, 끝나면 「동기화 완료 성공 수 / m곳 · 날짜 시각」 + 연동 오류 몰마다 「 · {몰} 연동 오류 — {원인}」 + 미연동 몰마다 「 · {몰} 미연동 — sageremy.ini에 연동 정보 필요」(파일 이름은 설정 경로에서), 빈 범위 「오늘 hh:00 ~ hh:00 · 범위가 비어 있어 요청하지 않음」. m = 연동된 몰 수(미연동만 뺌)
   - 미제공 판정: 디자인(:577 `statusOf`)은 몰마다 미리 알지만 앱은 받은 응답의 `m_isVisitorsProvided`로 안다 — 한 번도 받지 못한 몰은 「불러오는 중」, 한 번 받은 뒤에는 기억해 기간을 바꿔도 「미제공」
+- 2026-11-09 PR7 `refactor/t21-remove-workflow` (develop c45d77f 기준, 이 주제 파일 갱신 커밋 전 수치)
+  - 삭제 파일 59개 — 소스 44(core/workflow 19 · ui/workflow 2 · 패널 10 · model 9 · 결과 표 delegate 2 · `SageFileDropFilter` 2), 테스트 15(테스트 실행 파일 12개 — core/workflow 6 · `SageWorkflowControllerTest` · `SageResultTableModelTest` · 패널 테스트 4 — 와 CMakeLists · 대역 헤더). 추가 1(`ui/models/SageResultTotalCell.h`). `SageTableViewTest::rowSeparatorSkipsLastRowWhenFooterLineOverlaps` 삭제 — 지운 기본 delegate의 가로선을 보던 테스트, 마지막 행 아래선 생략은 `SageMallSalesTablePanelTest::drawsTitleRowAndStripedRows`가 계속 본다
+  - diff — 소스 · 테스트(`SageRemy` · `tests`) 78 files +50 −6748, 스킬 문서 포함 91 files +147 −6870
+  - 상수 — 이번 삭제로 쓰이지 않게 된 `SageDefine.h` 상수 98개 · enum 3개(`SageWorkflowType` · `SageTaskType` · `SageWorkflowTabKind`), `SageDesignDefine.h` 상수 26개 삭제. 삭제 전 두 파일에 원래 안 쓰이던 상수는 0개였다(스크립트 확인)
+  - 옮긴 타입 — `SageColumnAlign` · `SageResultTotalRole` · `SageResultTotalCell` → `ui/models/SageResultTotalCell.h`, `SageResultSummaryItem` → `SageSummaryBar.h`, `SageWorkflowFilterCriteria` → `SageSearchBox.h`의 `SageSearchCriteria`(쓰지 않던 `m_field` 뺌). `SAGE_UI_AMOUNT_EMPTY_MARK` · `SAGE_UI_STATUS_CARD_OPEN_FOLDER`는 `SageDefine.h`에 그대로(남은 사용처가 대시보드 · 상태 카드 — ui 여러 곳이 쓰는 화면 문자열)
+  - `git ls-files | grep -i workflow` — `.github/workflows/*` 3 · `git-workflow` 스킬 2 · `docs/plans/done/T03-workflow-core.md` · `T14-workflow-run.md`만 남음 (이름에 workflow가 든 이력 · 설정 파일)
+  - `tools/rule-check/check_rules.py` 위반 0, 바뀐 소스 clang-format 통과, 추가 줄 `auto` · `delete` 0. 빌드 · ctest는 다음(테스트) 단계

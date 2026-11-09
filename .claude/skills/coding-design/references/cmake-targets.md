@@ -49,7 +49,7 @@
 
 1. **디스크에 파일 생성** — 위 폴더 구조에 맞는 경로에 생성한다.
 2. **그 계층 타깃의 `CMakeLists.txt` 소스 목록에 추가한다.**
-   `SageRemy/core/core/workflow/SageWorkflowRegistry.cpp` → `SageRemy/core/CMakeLists.txt`
+   `SageRemy/core/core/dashboard/SageSalesSummary.cpp` → `SageRemy/core/CMakeLists.txt`
 
 `core` · `infra` 클래스를 추가하거나 동작을 바꾸면 `tests/`의 같은 계층 경로에 테스트를 추가하거나 고친다.
 
