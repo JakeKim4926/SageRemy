@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-09] docs/t21-remove-login-plan
+- **목적**: 아이디 · 비밀번호 로그인 기능을 모두 없애기로 한 사용자 결정을 계획에 반영
+- **변경 내용**: T21 결정 기록의 「시작 시 로그인 창」을 대체됨으로 표시, PR6을 `refactor/t21-remove-login`(로그인 기능 전체 삭제, DB 연결 · 스키마 틀은 남김, 헤더 오른쪽 · 「기타」 빈자리는 비워 둠)으로 교체, 순서 PR7 → PR6 → PR8, 함정의 `SageLoginFlowTest` 문장 갱신. sageremy-plan 진행 목록 T21 행, MIGRATION_PLAN 결정 기록 2026-11-09
+- **PR 링크**: 없음
+- **규칙 점검**: 코드 변경 없음
+- **결과**: merged (develop, 2026-11-09, push 안 함)
+
 ## [2026-11-09] feature/t22-mall-connection-check
 - **목적**: 고객이 판매자 센터 설정(IP · 권한 · 키)을 마쳤는지 앱에서 확인 — 사이드바 「기타」에서 네이버 · 쿠팡 · CAFE24 Open API 연결(토큰 · 주문 1건 조회)을 확인하는 창 (T22 PR1)
 - **변경 내용**: core 경계 `ISageMallConnectionChecker`(몰 `SageMall`, 칸 정의, 인증 코드 칸 표시), infra `SageNaverConnectionChecker`(bcrypt 서명) · `SageCoupangConnectionChecker`(HMAC-SHA256 CEA 서명) · `SageCafe24ConnectionChecker`(OAuth 인증 코드, 쇼핑몰 ID 검사 · `QUrl::setHost`) · `SageMallHttp`(동기 요청, 15초 제한, 실패 문구 · IP 미등록 판정) · `SageBcrypt` 직접 구현(cost 4 ~ 12, `$2a$`/`$2b$`/`$2y$`만), ui 공용 `SageMallConnectionDlg`(QtConcurrent, 결과는 메시지 상자), 「기타」 순서 비밀번호 변경 → 네이버 · 쿠팡 · CAFE24, 로그인 없이 열림, checker는 메인 창 생성자로 주입. 테스트: Bcrypt(Openwall 벡터 18 + 거부 9) · MallHttp · 세 checker · 사이드바 · 메인 창. 문서: 사용자 가이드 `docs/guides/MALL_CONNECTION_CHECK.md`, T22 주제 파일, bcrypt 직접 구현 결정(MIGRATION_PLAN 2026-11-06), coding-design 구조도 · cmake-targets · values-and-platform. 브랜치 이름 `feature/t22-coupang-connection-check`에서 바꿈(push 전)
