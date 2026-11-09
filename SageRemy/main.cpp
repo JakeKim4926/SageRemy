@@ -1,11 +1,5 @@
 #include "SageAppInfo.h"
 #include "SageDefine.h"
-#include "core/auth/SageAuthSession.h"
-#include "core/auth/SageUserService.h"
-#include "infra/auth/SagePbkdf2PasswordHasher.h"
-#include "infra/db/SageDbConfig.h"
-#include "infra/db/SageSchemaInitializer.h"
-#include "infra/db/SageUserRepository.h"
 #include "infra/mall/SageCafe24ConnectionChecker.h"
 #include "infra/mall/SageCoupangConnectionChecker.h"
 #include "infra/mall/SageDemoMallSalesSource.h"
@@ -28,7 +22,6 @@
 #include <QThreadPool>
 
 #include <cstdlib>
-#include <optional>
 
 Q_STATIC_LOGGING_CATEGORY(sageAppLog, SAGE_LOG_CATEGORY_APP)
 
@@ -59,25 +52,6 @@ int main(int argc, char* argv[])
     QApplication::setPalette(QApplication::style()->standardPalette());
     QApplication::setFont(SageFontCatalog::font(SageFontRole::Body));
 
-    SageDbConfig dbConfig;
-    if (!SageDbConfig::buildDefaultConfig(dbConfig, error) || !SageSchemaInitializer(dbConfig).prepare(error)) {
-        return failStartup(error);
-    }
-
-    const SageUserRepository userRepository(dbConfig);
-    const SagePbkdf2PasswordHasher passwordHasher;
-    const SageUserService userService(userRepository, passwordHasher);
-    std::optional<QString> initialAdminPassword;
-    if (!userService.ensureDefaultAdmin(initialAdminPassword, error)) {
-        return failStartup(error);
-    }
-    if (initialAdminPassword.has_value()) {
-        SageMessageBoxDlg noticeDialog(
-            SageMessageIcon::Info, SAGE_UI_INITIAL_ADMIN_PW_FORMAT.arg(SAGE_DEFAULT_ADMIN_ID, *initialAdminPassword));
-        noticeDialog.exec();
-    }
-    SageAuthSession authSession;
-
     QString mallSettingsPath;
     if (!SageMallSettingsRepository::buildDefaultFilePath(mallSettingsPath, error)) {
         return failStartup(error);
@@ -93,7 +67,7 @@ int main(int argc, char* argv[])
     const SageNaverConnectionChecker naverConnectionChecker;
     const SageCoupangConnectionChecker coupangConnectionChecker;
     const SageCafe24ConnectionChecker cafe24ConnectionChecker;
-    SageMainWindow mainWindow(userService, authSession, dashboardController,
+    SageMainWindow mainWindow(dashboardController,
                               {&naverConnectionChecker, &coupangConnectionChecker, &cafe24ConnectionChecker});
     mainWindow.show();
     mainWindow.fitToAvailableScreen();

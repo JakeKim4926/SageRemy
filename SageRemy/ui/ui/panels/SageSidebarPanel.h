@@ -8,7 +8,6 @@
 
 class QFrame;
 class QTreeView;
-class SageAuthSession;
 class SageLabel;
 class SageSidebarModel;
 class SageSurface;
@@ -18,13 +17,12 @@ class SageSidebarPanel : public QWidget
     Q_OBJECT
 
 public:
-    explicit SageSidebarPanel(const SageAuthSession& authSession, QWidget* parent = nullptr);
+    explicit SageSidebarPanel(QWidget* parent = nullptr);
 
     SageSalesMetric selectedMetric() const;
 
 signals:
     void metricSelected(SageSalesMetric metric);
-    void passwordChangeRequested();
     void mallConnectionRequested(SageMall mall);
 
 private slots:
@@ -38,7 +36,6 @@ private:
     void restoreLastMetric();
 
 private:
-    const SageAuthSession& m_authSession;
     SageSurface* m_surface = nullptr;
     SageLabel* m_titleLabel = nullptr;
     QFrame* m_titleDivider = nullptr;

@@ -208,7 +208,7 @@ jobs:
           echo "--- data directory"
           ls -la "$data_dir" || true
           test "$alive" = 1
-          test -f "$data_dir/sageremy.db"
+          test -f "$data_dir/sageremy.ini"
 
   static-analysis:
     name: static-analysis

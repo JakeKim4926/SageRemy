@@ -126,7 +126,7 @@
 | `SAGE_MSGBOX_INFO_DOT_TOP` | `5` | 고정 | 130 | 1 — SageMessageBody.cpp |  |
 | `SAGE_MSGBOX_INFO_STEM_TOP` | `9` | 고정 | 131 | 1 — SageMessageBody.cpp |  |
 | `SAGE_MSGBOX_INFO_STEM_BOTTOM` | `16` | 고정 | 132 | 1 — SageMessageBody.cpp |  |
-| `SAGE_LOGIN_BTN_WIDTH` | `68` | **최소값** (글자 폭) | 419 | 1 — SageHeaderPanel.cpp | T21 디자인 `DashboardScreenB3.dc.html` 10-08f :48 로그아웃 `min-width:68px`와 같은 값. 폭 = 최소값과 `Secondary` 폭 식(`style-scope.md` *버튼 변형*) 중 큰 값 |
+| `SAGE_LOGIN_BTN_WIDTH` | `68` | **최소값** (글자 폭) | 419 | 1 — SageHeaderPanel.cpp | T21 디자인 `DashboardScreenB3.dc.html` 10-08f :48 로그아웃 `min-width:68px`와 같은 값. 폭 = 최소값과 `Secondary` 폭 식(`style-scope.md` *버튼 변형*) 중 큰 값. **삭제됨 (T21 PR6)** — 헤더 로그인 · 로그아웃 버튼을 빼면서 `SageDesignDefine.h`에서 지웠다 |
 | `SAGE_LOGIN_DLG_WIDTH` | `320` | **최소값** (글자 폭) | 421 | 1 — SageLoginDlg.cpp |  |
 | `SAGE_PASSWORD_DLG_WIDTH` | `360` | **최소값** (글자 폭) | 422 | 1 — SagePasswordChangeDlg.cpp |  |
 | `SAGE_LOGIN_DLG_LABEL_WIDTH` | `64` | **최소값** (글자 폭) | 423 | 1 — SageLoginDlg.cpp | SAGE_FORM_LABEL_WIDTH와 같은 값 64 |
@@ -150,11 +150,11 @@
 | `SAGE_BADGE_HEIGHT` | `20` | 고정 | 161 | 1 — SageBadge.cpp | SAGE_LIST_BADGE_HEIGHT와 같은 값 20 |
 | `SAGE_BADGE_PAD_X` | `8` | 고정 | 162 | 2 — SageBadge.cpp, SageSummaryBar.cpp | SAGE_LIST_BADGE_PAD_X와 같은 값 8 |
 | `SAGE_BADGE_RADIUS` | `4` | 고정 | 163 | 1 — SageSummaryBar.cpp | SAGE_LIST_BADGE_RADIUS와 같은 값 4. 사용처는 SummaryBar뿐 (SageBadge는 안 씀) |
-| `SAGE_HEADER_GAP` | `12` | 고정 | 164 | 1 — SageHeaderPanel.cpp |  |
+| `SAGE_HEADER_GAP` | `12` | 고정 | 164 | 1 — SageHeaderPanel.cpp | **삭제됨 (T21 PR6)** — 헤더 인증 표시를 빼면서 `SageDesignDefine.h`에서 지웠다 |
 | `SAGE_HEADER_TITLE_GAP` | `10` | 고정 | 165 | 1 — SageHeaderPanel.cpp |  |
 | `SAGE_HEADER_CATEGORY_WIDTH` | `80` | **최소값** (글자 폭) | 166 | 1 — SageHeaderPanel.cpp |  |
 | `SAGE_HEADER_HEIGHT` | `56` | 고정 | 173 | 2 — SageSidebarPanel.cpp, SageSDIView.cpp |  |
-| `SAGE_USER_LABEL_WIDTH` | `150` | **최소값** (글자 폭) | 420 | 1 — SageHeaderPanel.cpp |  |
+| `SAGE_USER_LABEL_WIDTH` | `150` | **최소값** (글자 폭) | 420 | 1 — SageHeaderPanel.cpp | **삭제됨 (T21 PR6)** — 헤더 인증 표시를 빼면서 `SageDesignDefine.h`에서 지웠다 |
 
 ## 탭 (2개)
 

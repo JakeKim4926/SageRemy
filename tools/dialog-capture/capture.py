@@ -22,11 +22,7 @@ SETTLE_SECONDS = 2
 DRAG_GRIP = (60, 20)
 DRAG_OFFSET = (150, 100)
 DRAG_SECONDS = 1.0
-HEADER_ROW_HEIGHT = 56
-HEADER_TOTAL_HEIGHT = 57
 TAB_ROW_HEIGHT = 40
-CONTENT_PAD_X = 24
-LOGIN_BUTTON_HALF_WIDTH = 34
 
 
 def grab():
@@ -127,22 +123,6 @@ def main():
             result['workArea'] = work_area
             if work_area is None:
                 return result
-            login_x = (work_area[2] - (CONTENT_PAD_X + LOGIN_BUTTON_HALF_WIDTH) * scale) / scale
-            login_y = (work_area[1] - (TAB_ROW_HEIGHT + HEADER_TOTAL_HEIGHT - HEADER_ROW_HEIGHT / 2) * scale) / scale
-            pyautogui.click(login_x, login_y)
-            image, login_caption = wait_for_caption()
-            image.save(out_dir / f'{prefix}-4-login.png')
-            result['loginOpened'] = login_caption is not None
-            if login_caption is None:
-                return result
-
-            pyautogui.press('enter')
-            time.sleep(SETTLE_SECONDS)
-            grab().save(out_dir / f'{prefix}-5-login-empty-id.png')
-            pyautogui.press('escape')
-            time.sleep(SETTLE_SECONDS)
-            image = grab()
-            result['loginClosedByEscape'] = find_caption(image) is None
 
             indicator = find_tab_indicator(image, work_area, scale)
             result['tabIndicator'] = indicator

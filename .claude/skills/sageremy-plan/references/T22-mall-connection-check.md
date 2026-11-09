@@ -17,9 +17,9 @@
 - **입력 값은 저장하지 않는다.** 창을 닫으면 사라진다
 - **브랜치 이름** `feature/t22-coupang-connection-check` → `feature/t22-mall-connection-check` (네이버 · CAFE24가 함께 들어가 범위에 맞춤, 사용자 결정 2026-11-05, push 전이라 로컬에서만 바꿈)
 - **CI 없음** — GitHub Actions는 사용자가 빌드 확인을 지시할 때만 쓴다 (사용자 결정 2026-11-05). push도 Actions를 돌리므로 develop 반영은 로컬 squash merge까지
-- **사이드바 「기타」 순서** — 비밀번호 변경 → 네이버 연결 확인 → 쿠팡 연결 확인 → CAFE24 연결 확인 (사용자 결정 2026-11-06)
+- ~~**사이드바 「기타」 순서** — 비밀번호 변경 → 네이버 연결 확인 → 쿠팡 연결 확인 → CAFE24 연결 확인 (사용자 결정 2026-11-06)~~ → T21 PR6(2026-11-09)에서 바뀜: 「기타」는 네이버 → 쿠팡 → CAFE24, 고정 테스트 `SageSidebarPanelTest::mallConnectionRequestsAndRestores` · `SageMainWindowTest::mallConnectionOpensCheckerDialog`
 - **연결 확인 창 폭 480 · 배치는 Claude Design에 규격 요청 중** — 답이 오기 전까지 지금 값 · 배치를 그대로 둔다 (사용자 결정 2026-11-06, *시작 전에* 3)
-- **연결 확인 메뉴는 로그인 없이 열린다** — `SageSidebarPanelTest::mallConnectionWhileLoggedOutRequestsAndRestores` · `SageMainWindowTest::mallConnectionOpensWithoutLogin`으로 고정 (사용자 결정 2026-11-06)
+- ~~**연결 확인 메뉴는 로그인 없이 열린다** — `SageSidebarPanelTest::mallConnectionWhileLoggedOutRequestsAndRestores` · `SageMainWindowTest::mallConnectionOpensWithoutLogin`으로 고정 (사용자 결정 2026-11-06)~~ → T21 PR6(2026-11-09)에서 바뀜: 로그인 상태 구분이 앱에서 빠져 연결 확인 메뉴는 늘 열린다, 고정 테스트 `SageSidebarPanelTest::mallConnectionRequestsAndRestores` · `SageMainWindowTest::mallConnectionOpensCheckerDialog`
 - **bcrypt cost는 4 ~ 12만 받는다** — 밖이면 `SageBcrypt::hash`가 false → 「Client Secret 형식이 올바르지 않습니다」. 상수 `SAGE_BCRYPT_MAX_COST` (사용자 결정 2026-11-06). 접두사는 `$2a$` · `$2b$` · `$2y$`와 cost 뒤 `$`만 받는다 (`SAGE_BCRYPT_SETTING_PREFIX_PATTERN`, 재리뷰 R5)
 - **bcrypt 직접 구현 확정** — `docs/decisions/MIGRATION_PLAN.md` 결정 기록 2026-11-06 (사용자 결정 2026-11-06)
 - **메뉴 · 창 제목의 몰 이름은 지금 글 그대로** — 몰별 상수 `SAGE_UI_MALL_CONNECT_*_MENU` · `*_TITLE`을 유지하고 몰 이름 상수(`SAGE_UI_MALL_*_NAME`)를 `arg`로 쓰지 않는다 (사용자 결정 2026-11-06, 리뷰 M2 · R10)

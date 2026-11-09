@@ -21,7 +21,7 @@ constexpr int SAGE_RESULT_PAGE_MAX_ROWS = 12;
   - 그 밖: `SAGE_INDEX_NONE`(없음 -1), `SAGE_FIRST_INDEX`(첫 번째 0), `SAGE_LAST_INDEX_OFFSET`(개수에서 마지막 인덱스로 바꿀 때 빼는 1), `SAGE_MODEL_CHILD_COUNT_NONE`(표 model 항목의 자식 수 0), `SAGE_TABLE_SINGLE_ROW_SPAN`(`setSpan`의 한 행 1)
   - 같은 뜻의 상수가 이미 있으면 새로 만들지 않는다 (`SAGE_SALES_RANK_NONE`처럼 도메인 이름이 붙은 것은 그 도메인에서 쓴다)
 - **화면마다 뜻이 다른 값은 그 자리의 이름**을 준다
-  - 그리드 행 · 열 번호 → 그 화면 클래스 안의 `enum class` (`SageLoginDlgGridRow::Password`)
+  - 그리드 행 · 열 번호 → 그 화면 클래스 안의 `enum class` (`SageMallConnectionDlgGridColumn::Edit`)
   - 표의 열 → model의 열 enum (`SageMallSalesColumn::Rank`)
 - 공통 상수 이름은 이 문서에 추가한 뒤 쓴다. 쓰는 곳마다 새 이름을 만들지 않는다
 

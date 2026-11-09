@@ -37,13 +37,10 @@ SageSDI `SageHeaderPanel.cpp` · `SageBadge.cpp` · `SageSDIView.cpp`에서 옮�
 |---|---|
 | 높이 · 하단선 | 줄 `SAGE_HEADER_HEIGHT` + 아래 1px `SAGE_COLOR_BORDER` (사이드바 제목 아래 선과 같은 높이). 면 `SAGE_COLOR_PANEL` — `SageSurface`(`Panel`) |
 | 좌우 여백 | `SAGE_CONTENT_PAD_X` |
-| 배치 | 왼쪽: 제목 → `SAGE_HEADER_TITLE_GAP` → 분류. 오른쪽: 사용자 라벨 → `SAGE_HEADER_GAP` → 역할 배지 → `SAGE_HEADER_GAP` → 로그인 · 로그아웃 버튼. 모두 세로 가운데 |
+| 배치 | 왼쪽: 제목 → `SAGE_HEADER_TITLE_GAP` → 분류, 세로 가운데. 오른쪽은 비워 둔다 (T21 PR6 — 아래 *인증 표시*) |
 | 제목 | *화면 제목* 폰트 · `SAGE_COLOR_TEXT`, 글은 사이드바에서 고른 지표 이름(`SageSalesFormatter::metricLabel`, `SageHeaderPanel::showMetric`). 폭은 레이아웃이 정한다 (글자 수로 계산하지 않는다) |
 | 분류 | 캡션 폰트 · `SAGE_COLOR_SECONDARY_TEXT`, 글은 `SAGE_UI_SALES_ANALYSIS`. 폭 `SAGE_HEADER_CATEGORY_WIDTH`는 **최소값** |
-| 사용자 라벨 | 캡션 폰트 · `SAGE_COLOR_TEXT_MUTED`, 오른쪽 정렬, 로그인 아이디. 폭 `SAGE_USER_LABEL_WIDTH`는 **최소값** |
-| 역할 배지 | `SageBadge`(`Neutral`) — 높이 `SAGE_BADGE_HEIGHT`, 좌우 여백 `SAGE_BADGE_PAD_X`, 폭 = 글자 폭 + 여백, 캡션 폰트. 면 `SAGE_COLOR_LIST_HEADER` · 테두리 1px `SAGE_COLOR_LIST_HEADER_BORDER` · 글자 `SAGE_COLOR_PRIMARY` — 관리자 · 사용자 같은 색. 모서리는 알약 모양: SageSDI가 `RoundRect`에 타원 지름 `SAGE_BADGE_HEIGHT`를 넘긴다 (`SAGE_BADGE_RADIUS`는 요약 막대 전용) |
-| 로그인 · 로그아웃 | `SageButton` `Secondary`, 본문 폰트, 폭 `SAGE_LOGIN_BTN_WIDTH`는 **최소값** · 높이 `SAGE_BUTTON_HEIGHT` |
-| 인증 표시 | 로그인 안 함: 로그인 버튼만. 로그인함: 사용자 라벨 · 역할 배지(관리자 `SAGE_UI_ROLE_ADMIN`, 아니면 `SAGE_UI_ROLE_USER`) · 로그아웃 버튼 |
+| 인증 표시 | **뺐음 (T21 PR6, 사용자 결정 2026-11-09)** — 사용자 라벨 · 역할 배지 · 로그인/로그아웃 버튼과 그 전용 값(`SAGE_HEADER_GAP` · `SAGE_USER_LABEL_WIDTH` · `SAGE_LOGIN_BTN_WIDTH` · `SAGE_UI_LOGIN_BTN` · `SAGE_UI_LOGOUT_BTN` · `SAGE_UI_ROLE_*`)을 지우고 헤더 오른쪽을 비웠다. 로그인 창 · 인증 코드는 쓰는 곳 없이 남아 있다(*로그인 · 비밀번호 변경*). 다시 붙일 때 이전 규격은 `docs/plans/done/T12-header.md`와 이 절의 git 이력에 있다 |
 
 ## 탭 (T13)
 
@@ -102,6 +99,8 @@ SageSDI `SageHeaderPanel.cpp` · `SageBadge.cpp` · `SageSDIView.cpp`에서 옮�
 | 버튼 | 「확인」 1개 `Primary`, 오른쪽 정렬, 폭 `SAGE_LOGIN_DLG_BTN_WIDTH`는 최소값 · 높이 `SAGE_BUTTON_HEIGHT`. Enter = 확인, Esc · 닫기 = 취소 |
 
 ## 로그인 · 비밀번호 변경 (T10)
+
+**쓰는 곳 없음 — 남김 (T21 PR6, 사용자 결정 2026-11-09).** `SageLoginDlg` · `SagePasswordChangeDlg`와 그 테스트는 그대로 있지만 여는 곳(헤더 로그인 버튼 · 사이드바 「비밀번호 변경」)을 뺐다. 다시 붙일 때 이 규격을 그대로 쓴다.
 
 SageSDI `SageLoginDlg.cpp` · `SagePasswordChangeDlg.cpp` · `SageInlineError.cpp` · `SageEdit.cpp`에서 옮긴다 (2026-09-28 코드 확인).
 

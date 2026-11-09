@@ -60,7 +60,6 @@ SageRemy/                                 ← 저장소 루트
 │   ├── plans/done/                     ← 끝난 계획 주제 파일 (이력, sageremy-plan)
 │   └── screenshots/<주제 ID>/          ← UI 확인 스크린샷 (git-workflow)
 ├── tests/                              ← Qt Test. 소스 계층 구조를 따라간다
-│   ├── app/                            ← 조립 수준 흐름 (실제 DB · 해시 + 창, main.cpp와 같은 조립). 공용 테스트 대역은 tests/ui/의 SageTest*.h
 │   ├── core/
 │   ├── infra/
 │   └── ui/                             ← 화면 없이(offscreen) 검증할 수 있는 스타일 · 폰트 · 다이얼로그 키 동작 · 그린 색
@@ -82,14 +81,14 @@ SageRemy/                                 ← 저장소 루트
     │
     ├── core/                           ← sage_core 타깃 폴더
     │   └── core/
-    │       ├── auth/
+    │       ├── auth/                   ← 인증 (세션 · 사용자 서비스 · 저장소 · 해시 경계 인터페이스, T05) — 쓰는 곳 없음, 남김 (T21 PR6, 사용자 결정 2026-11-09)
     │       └── dashboard/              ← 매출 대시보드 — 몰 · 지표 · 기간 타입, 기간 계산 · 집계 · 표기, 데이터 소스 · 설정 경계 인터페이스 (T21), 몰 API 연결 확인 경계 인터페이스 ISageMallConnectionChecker (T22)
     │
     ├── infra/                          ← sage_infra 타깃 폴더
     │   └── infra/
-    │       ├── db/                     ← QtSql 연결 스코프 · 스키마 초기화 · Sage*Repository
+    │       ├── db/                     ← QtSql 연결 스코프 · 스키마 초기화 · Sage*Repository — 앱 시작 때 열지 않음, 쓰는 곳 없이 남김 (T21 PR6)
     │       ├── file/
-    │       ├── auth/                   ← 비밀번호 해시 구현 (ISagePasswordHasher, T05)
+    │       ├── auth/                   ← 비밀번호 해시 구현 (ISagePasswordHasher, T05) — 쓰는 곳 없음, 남김 (T21 PR6)
     │       ├── mall/                   ← 쇼핑몰 설정 sageremy.ini (QSettings) · 데모 매출 데이터 소스 (T21), 몰별 API 연결 확인 checker · 동기 HTTP(SageMallHttp) · bcrypt(네이버 서명) (T22)
     │       ├── office/                 ← (문서 처리 도입 시 생성)
     │       └── platform/               ← (승인된 OS 전용 코드만. 승인 시 생성)

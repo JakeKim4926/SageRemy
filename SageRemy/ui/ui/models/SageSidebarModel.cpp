@@ -15,7 +15,6 @@ SageSidebarModel::SageSidebarModel(QObject* parent)
     }
 
     QStandardItem* etcGroup = addGroup(SAGE_UI_SIDEBAR_GROUP_ETC);
-    addChangePassword(*etcGroup);
     for (const SageMall mall : SAGE_MALL_CONNECTION_CHECK_MALLS) {
         addMallConnection(*etcGroup, mall);
     }
@@ -77,14 +76,4 @@ QString SageSidebarModel::mallConnectionLabel(SageMall mall)
         break;
     }
     return QString();
-}
-
-void SageSidebarModel::addChangePassword(QStandardItem& group)
-{
-    QStandardItem* changePassword = new QStandardItem(SAGE_UI_CHANGE_PW_MENU);
-    group.appendRow(changePassword);
-    changePassword->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
-    changePassword->setData(QVariant::fromValue(SageSidebarItemKind::ChangePassword),
-                            static_cast<int>(SageSidebarRole::ItemKind));
-    changePassword->setData(true, static_cast<int>(SageSidebarRole::LoginRequired));
 }

@@ -47,8 +47,8 @@ if (metric == SageSalesMetric::Visitors) {
 
 ```
 SageMainWindow                          조립과 최상위 배치만
-  ├ SageSidebarPanel                    지표 선택 · 몰 연결 확인 · 비밀번호 변경
-  ├ SageHeaderPanel                     제목(지표) · 인증 표시
+  ├ SageSidebarPanel                    지표 선택 · 몰 연결 확인
+  ├ SageHeaderPanel                     제목(지표) · 분류
   ├ SageDashboardPanel                  기간 줄 · 새로고침 · 요약 줄 · 추이 차트 · 비교 카드
   │    └ SageMallSalesTablePanel        몰별 상세 표 + 합계 줄
   └ 상태 표시줄 (SageElidedLabel)
@@ -92,7 +92,7 @@ SageDashboardController                 몰별 받기 · 취소 · 상태 문구
 - 활성 업무 패널 교체
 - 앱 수준 연결 (패널 signal ↔ 컨트롤러)
 
-기간 선택 · 받기 진행 · 표 · 인증 표시의 **세부 구현은 창 밖에 있어야 한다.**
+기간 선택 · 받기 진행 · 표의 **세부 구현은 창 밖에 있어야 한다.**
 
 ### 화면 클래스 작성 형태
 

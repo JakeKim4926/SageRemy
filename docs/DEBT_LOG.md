@@ -5,6 +5,18 @@
 
 ## 열린 항목
 
+### [2026-11-09] 구조불일치 — 쓰는 곳 없음 — 사용자 결정으로 남김(2026-11-09): 인증 · DB 코드와 로그인 · 비밀번호 변경 창
+- 위치: SageRemy/core/core/auth/ (전체), SageRemy/infra/infra/auth/ (전체), SageRemy/infra/infra/db/ (전체 — `SageSchemaInitializer`의 SageUser 스키마 포함), SageRemy/ui/ui/dialogs/SageLoginDlg.* · SagePasswordChangeDlg.*, SageDefine.h의 `SAGE_UI_LOGIN_*` · `SAGE_UI_CHANGE_PW_*` · `SAGE_USER_PW_*` · `SAGE_DEFAULT_ADMIN_ID` · `SAGE_INITIAL_PW_*` · `SAGE_UI_INITIAL_ADMIN_PW_FORMAT`, SageDesignDefine.h의 `SAGE_LOGIN_DLG_*` · `SAGE_PASSWORD_DLG_*`, 테스트 tests/core/auth · tests/infra/auth · tests/infra/db · tests/ui/dialogs/SageLoginDlgTest · SagePasswordChangeDlgTest · tests/ui/SageTestAuth.h
+- 설명: T21 PR6에서 로그인 화면과 기능만 뺐다 — 헤더 인증 표시 · 사이드바 「비밀번호 변경」 · 메인 창 인증 slot · `main.cpp`의 DB 준비와 인증 조립을 연결에서 끊었다. 위 코드는 「나중에 다시 넣을 수도 있으니」 지우지 않고 남겨(사용자 결정 2026-11-09), 빌드 · 단위 테스트만 되고 앱에서 쓰는 곳은 0곳이다. 쓰는 곳 0곳인 코드는 지운다는 규칙(`coding-rules` *코드를 삭제할 때*)의 예외다. 다시 붙일 때 확인할 것: 헤더(`SageHeaderPanel` 오른쪽 — 지운 `SAGE_HEADER_GAP` · `SAGE_USER_LABEL_WIDTH` · `SAGE_LOGIN_BTN_WIDTH` · `SAGE_UI_LOGIN_BTN` · `SAGE_UI_LOGOUT_BTN` · `SAGE_UI_ROLE_*`는 다시 만들어야 함, 이전 규격은 `docs/plans/done/T12-header.md`) · 사이드바(「기타」 비밀번호 변경 · `SageSidebarRole::LoginRequired` · 로그아웃 경고 `SAGE_UI_LOGIN_REQUIRED`) · `main.cpp` 조립(DB 준비 · 기본 관리자 · 처음 비밀번호 알림 · 세션 → 메인 창 인자), 조립 수준 흐름 테스트(지운 `tests/app/SageLoginFlowTest`), 캡처 도구(`tools/dialog-capture/capture.py`의 로그인 단계), 배포 결과물 확인(`.github/workflows/build.yml` `verify-package` — PR6에서 `sageremy.db` 대신 `sageremy.ini`를 보게 바꿨다. 예전 DB 확인은 결과물의 `qsqlite` 플러그인 동작도 함께 보았으므로 DB를 다시 쓰면 DB 확인을 되살린다). 앱은 이제 시작 때 DB를 열지 않으며, 이미 사용자 PC에 있는 `sageremy.db`는 그대로 남는다
+- 위험도: 낮음 — 화면 동작에는 영향이 없다. 다만 남긴 코드가 계속 빌드 · 테스트 시간과 규칙 점검(T20) 대상에 들고, 다시 붙일 때 그사이 바뀐 화면 구조(헤더 · 사이드바)와 맞춰야 한다
+- 후속: 로그인을 다시 넣기로 하면 위 「다시 붙일 때 확인할 것」대로 연결과 흐름 테스트를 되살리고, 넣지 않기로 확정하면 위 코드 · 테스트 · 상수 · `Qt::Sql` · `Qt::Network`(`QPasswordDigestor`) 링크와 스킬 문서를 함께 지운다
+
+### [2026-11-09] 검증누락 — 화면 캡처 도구에서 로그인 단계를 뺀 뒤 돌려 보지 않았다 (도구 앞 단계도 지금 앱과 맞지 않음)
+- 위치: tools/dialog-capture/capture.py `main` (1 ~ 3단계 시작 알림 창 · 6 ~ 7단계 탭), .github/workflows/screenshots.yml
+- 설명: T21 PR6에서 로그인 버튼 클릭 · 로그인 창 캡처 · Esc 닫기와 그 상수(`LOGIN_BUTTON_HALF_WIDTH` · `HEADER_ROW_HEIGHT` · `HEADER_TOTAL_HEIGHT` · `CONTENT_PAD_X`)를 뺐다. 이 도구는 CI(screenshots.yml)에서만 돌고 GitHub Actions 사용량이 없어 돌려 보지 않았다. 또 1 ~ 3단계는 앱 시작 때 뜨던 처음 관리자 비밀번호 알림 창(캡션 면 `CAPTION_COLOR` #F2EEE7)을 끌고 Enter로 닫는 순서인데 PR6에서 그 창이 없어졌다 — 대신 무엇이 잡힐지(같은 색인 대시보드 표 헤더 면 `SAGE_COLOR_LIST_HEADER` 등)는 확인하지 않았다(추정). 6 ~ 7단계는 PR7에서 지운 작업 영역 탭을 누른다. 지금 앱에서 의미 있는 캡처가 나온다고 볼 수 없다. 남은 파일 번호도 3 다음이 6이다
+- 위험도: 낮음 — 앱 코드에는 영향이 없다. 스크린샷 job이 지금 앱에서 어떤 결과를 내는지는 확인하지 않았다
+- 후속: T21 PR8 스크린샷 작업 때 도구를 지금 화면(대시보드 · 몰 연결 확인 창)에 맞게 다시 짜거나, 로컬 캡처로 대신하기로 정한다
+
 ### [2026-11-09] 패턴불일치 — 쓰는 곳이 없어진 PretendardBold 폰트 파일이 아직 등록되어 있다
 - 위치: SageRemy/CMakeLists.txt:27 (`SAGE_FONT_RESOURCES`), SageRemy/ui/ui/style/SageStyleDefine.h:27 (`SAGE_FONT_FILES`), .claude/skills/sageremy-ui/SKILL.md 폰트 표 「표 셀 · 목록」 행의 「(선택 · 강조는 SemiBold · Bold)」와 「등록하는 폰트 파일은 쓰이는 4개다」
 - 설명: T21 PR7에서 워크플로 결과 표 delegate와 함께 `SageFontRole::ListBold`를 지워, 제품 코드에서 Pretendard를 `QFont::Bold`로 쓰는 곳이 0곳이 됐다 (`git grep -nE "QFont::Bold|setBold"` — Gmarket 로고 하나뿐). 그런데 `PretendardBold.ttf`는 계속 리소스에 넣고 등록하며, 스킬 문서도 Bold를 쓰는 것처럼 적혀 있다. 쓰는 곳 0곳인 폰트는 등록하지 않는다는 선례(GmarketSansTTFLight · Medium)와 어긋난다 (`refactor/t21-remove-workflow` 3회차 리뷰 R1, 리뷰 회차 상한으로 기록)
@@ -60,7 +72,7 @@
 - 후속: 실제 API 연결 주제에서 컨트롤러가 소유한 `QThreadPool`을 두고 `QtConcurrent::run(&m_threadPool, …)`으로 돌린다. 종료 대기(`main.cpp`의 `QThreadPool::globalInstance()->waitForDone()`)도 그 풀로 바꾼다. 연결 확인도 그 풀로 옮기고, 창을 닫거나 앱을 끌 때 진행 중인 요청을 끊을 수 있게(`QNetworkReply::abort` 등) 한다
 
 ### [2026-10-08] 검증누락 — GitHub Actions 사용량 소진으로 3-OS CI(macOS · Linux 빌드 · ctest, CI clang-tidy compile db · clazy, 스크린샷) 미실행
-- 위치: develop ff44626 · 58f1c31 · 0a06b80, 그리고 T21 PR3 이후 브랜치 — `feature/t21-dashboard-chart` · `test/t21-chart-design-answers` · `feature/t21-period-picker` · `fix/t21-today-range-design` · `fix/t21-empty-range-text` · `feature/t21-dashboard-screen` · `fix/t21-screen-design-answers` · `fix/t21-window-fit-top` · `fix/t21-chart-hover-cache` · `feature/t21-demo-ini-first-run` · `feature/t22-mall-connection-check` · `refactor/t21-remove-workflow`
+- 위치: develop ff44626 · 58f1c31 · 0a06b80, 그리고 T21 PR3 이후 브랜치 — `feature/t21-dashboard-chart` · `test/t21-chart-design-answers` · `feature/t21-period-picker` · `fix/t21-today-range-design` · `fix/t21-empty-range-text` · `feature/t21-dashboard-screen` · `fix/t21-screen-design-answers` · `fix/t21-window-fit-top` · `fix/t21-chart-hover-cache` · `feature/t21-demo-ini-first-run` · `feature/t22-mall-connection-check` · `refactor/t21-remove-workflow` · `refactor/t21-remove-login`
 - 설명: GitHub Actions 사용량이 소진되어 위 커밋 · 브랜치를 CI 없이 로컬 검증(Windows MSVC 빌드 · ctest, VS 번들 clang-format · clang-tidy 22.1.3 수동 플래그, `check_rules.py`)만으로 develop에 반영한다 (사용자 결정 2026-10-08). macOS · Linux 빌드와 ctest, CI의 compile_commands.json 기반 clang-tidy · clazy, CI 스크린샷은 돌지 않았다. 이후 CI 없이 반영하는 브랜치는 새 항목을 만들지 않고 이 항목의 위치에 브랜치 이름만 덧붙인다
 - 위험도: 중 — Windows 밖 컴파일러 경고(CI에서는 에러) · 플랫폼 차이 · clazy 검사 위반이 develop에 쌓여 있을 수 있다
 - 후속: 사용량이 복구되면 develop HEAD로 CI를 다시 돌리고, 실패하면 위치의 커밋 · 브랜치 중 원인 커밋을 추적해 고친다
@@ -83,11 +95,11 @@
 - 위험도: 낮음 — 지금 앱은 이모지를 쓰지 않는다. Qt를 올릴 때 확인할 항목이다
 - 후속: Qt 버전을 올릴 때 GDI 엔진이 남아 있는지 · 같은 모양인지 SageSDI 화면과 다시 대조한다. 고해상도(125% · 150%) 화면에서는 재지 않았다 — 실제 PC에서 확인한다
 
-### [2026-10-02] 검증누락 — 배포 결과물로 로그인 · 대시보드를 해 보지 않았다
+### [2026-10-02] 검증누락 — 배포 결과물로 대시보드 · 몰 연결 확인을 해 보지 않았다
 - 위치: .github/workflows/build.yml (`verify-package`), SageRemy/packaging/CMakeLists.txt
-- 설명: Qt가 없는 새 러너에서 세 결과물이 실행되고 DB가 만들어지는 것까지만 CI로 확인했다. 로그인 창 · 대시보드(데모 매출 받기) · 몰 연결 확인 창은 결과물로 해 보지 않았다 (샘플 업무 · 파일 선택 창은 T21 PR7에서 삭제됨). Linux tar.gz는 시스템 라이브러리(`libopengl0 libegl1 libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0`)가 있어야 실행된다 — 배포 안내에 아직 적지 않았다
+- 설명: Qt가 없는 새 러너에서 세 결과물이 실행되고 설정 파일(`sageremy.ini`)이 만들어지는 것까지만 CI로 확인한다. T21 PR6(`refactor/t21-remove-login`)부터 앱이 시작 때 DB를 열지 않아 확인 대상을 `sageremy.db`에서 `sageremy.ini`(`SageMallSettingsRepository::writeExampleFileIfMissing`, 같은 `AppDataLocation`)로 바꿨다 — 바꾼 확인은 GitHub Actions 사용량이 없어 한 번도 돌리지 않았다 ([2026-10-08] CI 미실행 항목). 대시보드(데모 매출 받기) · 몰 연결 확인 창은 결과물로 해 보지 않았다 (로그인 창은 T21 PR6에서 앱에서 빠짐, 샘플 업무 · 파일 선택 창은 T21 PR7에서 삭제됨). Linux tar.gz는 시스템 라이브러리(`libopengl0 libegl1 libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0`)가 있어야 실행된다 — 배포 안내에 아직 적지 않았다
 - 위험도: 중 — 배포 직전 확인이다
-- 후속: 세 OS 실제 PC(Mac mini 포함)에 결과물을 풀어 로그인 · 대시보드 · 몰 연결 확인까지 해 본다. Linux 시스템 라이브러리 목록을 배포 안내(릴리스 노트 · README)에 적는다
+- 후속: 사용량이 복구되면 `verify-package`가 `sageremy.ini` 확인으로 통과하는지 본다. 세 OS 실제 PC(Mac mini 포함)에 결과물을 풀어 대시보드 · 몰 연결 확인까지 해 본다. Linux 시스템 라이브러리 목록을 배포 안내(릴리스 노트 · README)에 적는다
 
 ### [2026-10-01] 검증누락 — 남긴 위젯 5개에 쓰는 곳 · 직접 테스트가 없다
 - 위치: SageRemy/ui/ui/widgets/SageSearchBox.cpp · SageSummaryBar.cpp · SageSelectionBar.cpp · SageSelectionCountLabel.cpp · SageEmptyState.cpp
@@ -141,7 +153,7 @@
 - 설명: T16 완료 기준의 "세 OS에서 샘플 업무 전 구간 동작 (Mac mini 포함, 확인 표)"은 세 OS CI의 오프스크린 테스트(`SageWorkspacePanelTest` — 실행 · 결과 표 · 상태 카드 · 기록 · 상태 문자열)로만 확인했다. CI 스크린샷은 실행 전 화면(입력 · 결과 · 기록 탭)뿐이다 — 파일 선택 창을 CI에서 조작할 수 없어 실제 실행 후 화면은 없다. Mac mini가 아직 없다
 - 위험도: 중 — UI 이관의 마지막 확인이다. 실제 실행 후 결과 표 · 기록 표 · 상태 표시줄을 사람이 보지 않았다
 - 후속: Mac mini 준비 뒤 세 OS에서 샘플 업무를 한 번씩 실행하고 확인 표(사이드바 → 입력 → 실행 → 결과 → 기록 · 상태 표시줄)를 채운다. 파일 끌어 놓기 · 선택 창 확인(2026-09-29 항목)과 함께 한다
-- 해결: [2026-11-09] 대상 삭제(T21 PR7, `refactor/t21-remove-workflow`) — 샘플 업무 · 작업 영역 · 실행 기록 패널을 지웠다. 남은 화면(로그인 · 대시보드 · 몰 연결 확인)의 배포 결과물 확인은 2026-10-02 「배포 결과물로 로그인 · 대시보드를 해 보지 않았다」 항목이 맡는다
+- 해결: [2026-11-09] 대상 삭제(T21 PR7, `refactor/t21-remove-workflow`) — 샘플 업무 · 작업 영역 · 실행 기록 패널을 지웠다. 남은 화면(로그인 · 대시보드 · 몰 연결 확인)의 배포 결과물 확인은 2026-10-02 「배포 결과물로 대시보드 · 몰 연결 확인을 해 보지 않았다」 항목이 맡는다
 
 ### [2026-10-02] 가정 — 실행 기록의 파일별 행(`files` 배열) 위치를 `payload.files`로 가정했다
 - 위치: SageRemy/core/core/workflow/SageWorkflowHistory.cpp

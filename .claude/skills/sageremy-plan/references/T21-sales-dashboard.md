@@ -49,7 +49,7 @@ A안 = 쇼핑몰별 2×2 카드(카드마다 자기 축), B안 = 같은 축 차�
 - 「오늘」은 시각(1시간 단위) 선택, 「직접 지정」은 날짜만. 직접 지정 최대 기간은 시작일 · 종료일 포함 365일(윤년 2월 29일이 끼면 366일), 미래 날짜 불가
 - 「직접 지정」 알약을 누르면 팝업이 자동으로 열리고 직전 기간이 미리 선택된다. 취소하면 직전 알약 · 직전 기간으로 돌아가고 다시 받지 않는다
 - 차트 툴팁 있음. 표 행 선택 없음(마우스 올림 색만)
-- ~~앱을 시작하면 로그인 창부터 띄운다. 로그인 창 취소 = 앱 종료, 헤더 로그아웃 = 로그인 창을 다시 띄움. 로그인하지 않은 대시보드 화면은 없다~~ → **대체됨 (사용자 결정 2026-11-09): 아이디 · 비밀번호 로그인 기능을 모두 없앤다.** 앱은 로그인 없이 바로 대시보드를 연다. 헤더 오른쪽(사용자 라벨 · 역할 배지 · 로그인/로그아웃 버튼)은 비워 두고, 사이드바 「기타」의 「비밀번호 변경」도 없앤다. SQLite DB 연결 · 스키마 틀은 남긴다. 워크플로 삭제(PR7)를 먼저 하고 그다음 로그인 제거(PR6)
+- ~~앱을 시작하면 로그인 창부터 띄운다. 로그인 창 취소 = 앱 종료, 헤더 로그아웃 = 로그인 창을 다시 띄움. 로그인하지 않은 대시보드 화면은 없다~~ → **대체됨 (사용자 결정 2026-11-09 두 번째): 로그인 화면 · 기능만 뺀다, 코드는 남긴다.** 「나중에 다시 넣을 수도 있으니 화면이랑 기능만 빼 놓는다.」 앱은 로그인 없이 바로 대시보드를 연다. 헤더 오른쪽(사용자 라벨 · 역할 배지 · 로그인/로그아웃 버튼)은 비워 두고, 사이드바 「기타」의 「비밀번호 변경」도 뺀다. 인증 core · PBKDF2 · `infra/db` · 로그인 · 비밀번호 변경 창과 그 단위 테스트는 쓰는 곳 없이 남기고, 앱은 시작 때 DB를 열지 않는다. 같은 날 앞선 결정 「아이디 · 비밀번호 로그인 기능을 모두 없앤다」(코드 삭제)를 대체한다. 워크플로 삭제(PR7)를 먼저 하고 그다음 로그인 제거(PR6)
 - 차트는 `QPainter`로 직접 그린다 (Qt Charts 사용 안 함)
 - 데모 데이터: 기준일 − 60일보다 앞 날짜는 추세 항을 61일 구간 맨 앞 날(i = 0)의 값 `1 + trend × (0 − 30)`으로 고정한다. 요일 효과 · 난수 흔들림은 그대로, 61일 구간 숫자는 바뀌지 않는다 (값이 음수가 되지 않게)
 - `.ini`에 `demo_state` 키가 없거나, 모르는 값이거나, 파일 자체가 없으면 그 몰은 미연동이다 (「미연동 = `.ini`에 연동 정보 없음」과 맞춤)
@@ -253,7 +253,7 @@ PR4에서 물은 6건(10-08d 기준)의 답이 v3 규격 19 「「오늘」 시�
 - 디자인의 숫자 표기는 JS `toLocaleString('ko-KR')` · `toFixed` 기준이다. Qt `QLocale`의 반올림 · 콤마 결과가 같은지 테스트로 확인한다. 경계값 주의: 디자인 `fmtShort`는 1억 이상에서는 만 단위가 10000이 되면 억을 올리지만, 1억 바로 아래(예: 99,995,000원)는 `100만 ~ 1억` 분기로 가서 「10,000만」을 낸다 → 이 경우 표기를 사용자에게 확인한다
 - 데모 데이터는 디자인 `rng(seed)`(seed × 7919, × 16807 mod 2147483647)로 만든다. 같은 값을 내야 디자인 화면과 숫자로 대조할 수 있다. 기준일은 디자인이 2026-10-07 고정, 앱은 현재 날짜
 - 워크플로 구조를 지우면 T20의 남은 PR3 ~ PR7 위반 목록 중 상당수가 대상 파일째 사라진다 → 이 주제가 끝난 뒤 T20을 다시 점검한다
-- 로그인 기능을 없애면 `tests/app/SageLoginFlowTest.cpp`(조립 수준 흐름 테스트)가 깨진다. 같은 PR에서 로그인 없는 흐름으로 고치거나, 남길 검증이 없으면 지운다 (PR6)
+- `tests/app/SageLoginFlowTest.cpp`(조립 수준 흐름 테스트)는 로그인 흐름 하나만 검증해, 로그인 화면 · 기능을 빼면서 지웠다 (PR6, 사용자 결정 2026-11-09). 로그인을 다시 붙이면 흐름 테스트도 다시 만든다 (DEBT_LOG [2026-11-09] 「쓰는 곳 없음」 항목)
 
 ## 작업
 PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차* 1)을 하고 PR_LOG에 적는다. 괄호 안 번호는 디자인 화면 · 규격표 번호다.
@@ -305,12 +305,13 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
 - [x] PR5 후속 2 `fix/t21-window-fit-top` — Claude Design 규격 20 8차(10-09b) 반영: 가용 영역이 최소 창보다 작으면 위 · 왼쪽 끝에 맞춤, 연동 0곳 + 빈 범위 우선순위 테스트 — 2026-10-09 develop 반영 (CI 없이 로컬 검증, DEBT_LOG)
 - [x] PR5 후속 3 `fix/t21-chart-hover-cache` — 차트 hover 끊김: 눈금 · 선만 보관 그림(글자 · 안내선 · hover 점은 직접 그림, ClearType 유지), 위치 계산 보관, 칸 이동은 이전 · 새 띠만 다시 그림. Release 365일 칸 이동 157 → 1.1ms, Debug 3,026 → 17ms. 선 겹침 픽셀 채널 ±1 차이는 사용자 수용(2026-10-09) — 2026-10-09 develop 반영 (CI 없이 로컬 검증, DEBT_LOG)
 - [x] PR5 후속 4 `feature/t21-demo-ini-first-run` — 고객(맥) 데모 배포: 사용자 설정 폴더에 `sageremy.ini`가 없으면 처음 실행 때 `sageremy.ini.example` 내용(리소스)으로 만듦, 있으면 그대로, 실패 시 미연동 + 경고 — 2026-10-09 develop 반영 (CI 없이 로컬 검증, DEBT_LOG)
-- [ ] PR6 `refactor/t21-remove-login` — **PR7 다음에 한다.** 아이디 · 비밀번호 로그인 기능 전체 삭제 (사용자 결정 2026-11-09, 이전 PR6 「시작 시 로그인 창」(`feature/t21-startup-login`)을 대체)
-  - 지울 것: core/auth 전체(`SageAuthSession` · `SageUserService` · `ISageUserRepository` · `ISagePasswordHasher` · `SageUserDto`), infra/auth 전체(`SagePbkdf2PasswordHasher` · `SagePasswordHashDefine.h`), `infra/db/SageUserRepository`, `SageLoginDlg` · `SagePasswordChangeDlg`, 헤더의 사용자 라벨 · 역할 배지 · 로그인/로그아웃 버튼(헤더 오른쪽은 비워 둠), 사이드바 「비밀번호 변경」 · `SageSidebarRole::LoginRequired`, 관련 상수 · 테스트(`tests/core/auth` · `tests/infra/auth` · `SageUserRepositoryTest` · `SageLoginDlgTest` · `SagePasswordChangeDlgTest` · `tests/ui/SageTestAuth.h`), 스킬 문서(screens.md 헤더 · 로그인 절, design-values.md 상수, coding-design 폴더 구조도 · 타깃 표)
-  - 남길 것: SQLite DB 연결 · 스키마 틀(`SageDbConfig` · `SageDbConnection` · `SageSchemaInitializer`, `Qt::Sql`) — 사용자 결정 2026-11-09. 착수 때 정할 것: 스키마에서 사용자 테이블을 뺀 뒤 초기화가 만들 것, 이미 사용자 PC에 만들어진 DB 파일 · 사용자 테이블을 어떻게 둘지(지우는 코드를 넣지 않는 것을 권장안으로 묻는다)
-  - `tests/app/SageLoginFlowTest`는 로그인 없는 흐름으로 고치거나 지운다. 남기면 조립에 `writeExampleFileIfMissing` 호출을 넣을지 함께 정한다 — 넣으면 처음 실행 화면(4곳 정상)이 조립 수준에서 검증되지만 스크린샷 기대가 바뀐다 (`feature/t21-demo-ini-first-run` 리뷰 S1)
-  - 확인: `git grep -nE "SageAuthSession|SageUserService|SageLoginDlg|SagePasswordChangeDlg|LoginRequired|SagePbkdf2"` 0건, 빌드 경고 0 · ctest 통과
-  - 지운 뒤 T20 위반 목록에서 대상 파일째 사라진 항목(`SageLoginDlg` · `SagePasswordChangeDlg` 관련)은 PR8의 T20 재점검 때 정리한다
+- [x] PR6 `refactor/t21-remove-login` — **PR7 다음에 한다.** 로그인 화면 · 기능만 빼기, 코드는 남김 (사용자 결정 2026-11-09 두 번째 — 같은 날 앞선 「로그인 기능 전체 삭제」와 이전 PR6 「시작 시 로그인 창」(`feature/t21-startup-login`)을 대체)
+  - 뺄 것(연결을 끊고 해당 코드만 삭제): 헤더(`SageHeaderPanel`)의 사용자 라벨 · 역할 배지 · 로그인/로그아웃 버튼 · `SageAuthSession` 의존 · `loginRequested`(헤더 오른쪽은 비워 둠, 제목 · 분류 · 높이 · 여백은 그대로), 사이드바(`SageSidebarModel` · `SageSidebarPanel`)의 「비밀번호 변경」 · `SageSidebarRole::LoginRequired` · `SageAuthSession` 의존 · `passwordChangeRequested` · 로그아웃 상태 경고(「기타」에는 몰 연결 확인 3개만), 메인 창의 `SageUserService` · `SageAuthSession` 인자와 로그인 · 비밀번호 변경 창을 여는 slot, `main.cpp`의 DB 준비(`SageDbConfig::buildDefaultConfig` · `SageSchemaInitializer::prepare`) · 사용자 저장소 · 해시 · 서비스 조립 · `ensureDefaultAdmin`과 처음 관리자 비밀번호 알림 · `SageAuthSession`, `tests/app/SageLoginFlowTest`, 캡처 도구(`tools/dialog-capture/capture.py`)의 로그인 단계, 이 연결 끊기로 쓰는 곳이 0이 된 화면 상수(`SAGE_UI_LOGIN_BTN` · `SAGE_UI_LOGOUT_BTN` · `SAGE_UI_ROLE_ADMIN` · `SAGE_UI_ROLE_USER` · `SAGE_UI_CHANGE_PW_MENU` · `SAGE_UI_LOGIN_REQUIRED` · `SAGE_HEADER_GAP` · `SAGE_LOGIN_BTN_WIDTH` · `SAGE_USER_LABEL_WIDTH`)
+  - 남길 것(코드 · 테스트 그대로, 쓰는 곳 없음): core/auth 전체(`SageAuthSession` · `SageUserService` · `ISageUserRepository` · `ISagePasswordHasher` · `SageUserDto`), infra/auth(`SagePbkdf2PasswordHasher` · `SagePasswordHashDefine.h`), `infra/db` 전체(`SageDbConfig` · `SageDbConnection` · `SageSchemaInitializer`(SageUser 스키마 그대로) · `SageUserRepository`), `SageLoginDlg` · `SagePasswordChangeDlg`, 그 단위 테스트(tests/core/auth · tests/infra/auth · tests/infra/db · `SageLoginDlgTest` · `SagePasswordChangeDlgTest`)와 두 창 테스트가 쓰는 `tests/ui/SageTestAuth.h`, 이 클래스들이 쓰는 상수(`SAGE_UI_LOGIN_*` · `SAGE_UI_CHANGE_PW_*` · `SAGE_DEFAULT_ADMIN_ID` 등). `main.cpp`만 쓰던 `SAGE_UI_INITIAL_ADMIN_PW_FORMAT`도 남긴다 — 다시 붙일 때 처음 관리자 비밀번호 알림에 필요하고, `SageMessageBoxDlgTest`가 긴 본문 예로 쓴다. CMake 타깃 · 링크(`Qt::Sql` 등)는 그대로. `SageMallConnectionDlg`가 빌려 쓰는 `SAGE_PASSWORD_DLG_LABEL_WIDTH` · `SAGE_LOGIN_DLG_BTN_WIDTH`는 이름 그대로(Claude Design 답 때 정리). 다시 붙일 때 확인할 곳은 DEBT_LOG [2026-11-09] 「쓰는 곳 없음」 항목
+  - 착수 때 정한 것 (사용자 결정 2026-11-09): 앱은 시작 때 DB를 열지 않는다(`sageremy.db`를 만들지 않음). 스키마는 바꾸지 않는다 — 사용자 테이블을 빼지 않고 초기화 코드도 쓰는 곳 없이 남는다. 이미 사용자 PC에 있는 `sageremy.db`는 건드리지 않는다(지우는 코드 없음). `SageLoginFlowTest`는 지운다 — 조립에 `writeExampleFileIfMissing` 호출을 넣을지(`feature/t21-demo-ini-first-run` 리뷰 S1)는 해당 없음
+  - 확인: `git grep -nE "SageAuthSession|SageUserService|SageLoginDlg|SagePasswordChangeDlg" -- SageRemy/main.cpp SageRemy/ui/ui/window SageRemy/ui/ui/panels SageRemy/ui/ui/models` 0건, `git grep -nE "LoginRequired|passwordChangeRequested|loginRequested" -- SageRemy tests` 0건, 빌드 경고 0 · ctest 통과
+  - `SageLoginDlg` · `SagePasswordChangeDlg`는 남기므로 T20 위반 목록의 해당 항목도 남는다 — PR8의 T20 재점검 때 그대로 다룬다
+  - 2026-11-10 develop 로컬 반영 (push 안 함, CI 없이 로컬 검증 — Windows Debug 경고 0 · ctest 45/45 · check_rules 0). 리뷰 3회 — 1회차 반려(Major 1: CI verify-package가 `sageremy.db`를 확인 → `sageremy.ini`로, 사용자 승인 · Minor 4), 2회차 통과 Minor 2, 3회차 통과 Minor 0, 모두 고침. 캡처 도구는 CI(screenshots.yml)에서만 돌아 로컬에서 확인하지 않았다 — DEBT_LOG, PR8 하위 항목
 - [x] PR7 `refactor/t21-remove-workflow` — **PR6보다 먼저 한다** (사용자 결정 2026-11-09 — 워크플로 인터페이스의 `isLoginRequired()`가 함께 사라져 로그인 제거가 작아진다). core/workflow 전체, 워크플로 패널 · 컨트롤러 · 결과/기록 model · 결과 표 delegate, 관련 상수 · 테스트 삭제. 확인: `git ls-files SageRemy tests | grep -i workflow` 0건, 빌드 · ctest 통과
   - 2026-11-09 develop 로컬 반영 (push 안 함, CI 없이 로컬 검증 — Windows Debug 경고 0 · ctest 46/46 · check_rules 0). 리뷰 3회 모두 통과 — 1회차 Minor 6 · 2회차 Minor 1(`ListBold` 삭제) 고침, 3회차 Minor 1(PretendardBold 등록)은 회차 상한으로 DEBT_LOG [2026-11-09] 패턴불일치 (결과는 *확인한 사실* 2026-11-09)
   - `SageTableTotalBar`가 쓰는 `SageResultTotalCell` · `SageResultTotalRole` · `SageColumnAlign`(`core/workflow/SageWorkflowResultTable.h`)과 `SAGE_UI_AMOUNT_EMPTY_MARK` · `SAGE_UI_STATUS_CARD_OPEN_FOLDER`는 지우지 말고 알맞은 위치로 옮긴다 (PR2 리뷰 R4) — 결론(2026-11-09): 세 타입은 `ui/models/SageResultTotalCell.h`로 옮겼다. 두 상수는 `SageDefine.h`에 그대로 둔다 — `SAGE_UI_AMOUNT_EMPTY_MARK`는 `SageMallSalesTableModel` · `SageMallCompareCard` · `SageSalesKpiStrip`, `SAGE_UI_STATUS_CARD_OPEN_FOLDER`는 `SageStatusCard` · `SageMallSalesTableDelegate`가 쓰는 ui 여러 곳의 화면 문자열이라 한 모듈 옆 `Sage*Define.h`로 옮길 자리가 없다
@@ -329,7 +330,8 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - 스킬 동기화에 PR4 새 위젯 · 조각 포함: `SagePeriodField` · `SageSalesPeriodBar` · `SageDateRangePopup` · `SageHourRangePopup` · `SageDateRangeCalendar` · `SageComboItemDelegate` · `SageComboArrowPainter` (PR4 리뷰 R4)
   - 스크린샷: 날짜 팝업 3b의 안내 문구 · 버튼이 macOS · Linux 글자 폭에서 들어가는지 확인 (PR4 리뷰 S3)
   - 후보: `SAGE_UI_STATUS_CARD_OPEN_FOLDER`를 몰별 상세 표 delegate(`SageMallSalesTableDelegate`)도 쓰게 되어 이름의 `STATUS_CARD`가 쓰임과 어긋난다 — 이름을 바꿀지 착수 때 정한다 (PR7 리뷰 S3)
-  - DEBT_LOG · T20 주제 파일에 지운 파일(워크플로 · 로그인) 참조가 남지 않았는지 확인하고 정리한다 (PR7 리뷰 S3)
+  - DEBT_LOG · T20 주제 파일에서 지운 파일(워크플로 · `SageLoginFlowTest`) 참조 정리 — 남긴 인증 코드 참조(DEBT_LOG [2026-11-09] 쓰는 곳 없음 항목)는 남긴다 (PR7 리뷰 S3)
+  - 화면 캡처 도구(`tools/dialog-capture/capture.py`)를 지금 앱(대시보드 · 몰 연결 확인)에 맞게 다시 짤지, 로컬 캡처로 대신할지 정한다 — DEBT_LOG [2026-11-09] 캡처 도구 검증누락
 
 ## 완료 기준
 - 3-OS CI 통과, `tools/rule-check/check_rules.py` 0건

@@ -3,9 +3,7 @@
 #include "SageDefine.h"
 #include "core/dashboard/ISageMallConnectionChecker.h"
 #include "ui/dashboard/SageDashboardController.h"
-#include "ui/dialogs/SageLoginDlg.h"
 #include "ui/dialogs/SageMallConnectionDlg.h"
-#include "ui/dialogs/SagePasswordChangeDlg.h"
 #include "ui/panels/SageDashboardPanel.h"
 #include "ui/panels/SageHeaderPanel.h"
 #include "ui/panels/SageSidebarPanel.h"
@@ -27,19 +25,16 @@
 
 #include <algorithm>
 
-SageMainWindow::SageMainWindow(const SageUserService& userService, SageAuthSession& authSession,
-                               SageDashboardController& dashboardController,
+SageMainWindow::SageMainWindow(SageDashboardController& dashboardController,
                                const QList<const ISageMallConnectionChecker*>& mallConnectionCheckers, QWidget* parent)
     : QMainWindow(parent)
-    , m_userService(userService)
-    , m_authSession(authSession)
     , m_dashboardController(dashboardController)
     , m_mallConnectionCheckers(mallConnectionCheckers)
 {
     setWindowTitle(SAGE_UI_MAIN_WINDOW_TITLE);
     setMinimumSize(SAGE_MAIN_WINDOW_MIN_WIDTH, SAGE_MAIN_WINDOW_MIN_HEIGHT);
     resize(SAGE_MAIN_WINDOW_WIDTH, SAGE_MAIN_WINDOW_HEIGHT);
-    createWidgets(authSession);
+    createWidgets();
     createLayout();
     connectSignals();
 }
@@ -72,18 +67,6 @@ void SageMainWindow::fitToAvailableScreen()
     setGeometry(fittedClientGeometry(client, frameMargins, screen()->availableGeometry()));
 }
 
-void SageMainWindow::onHeaderPanelLoginRequested()
-{
-    SageLoginDlg loginDialog(m_userService, m_authSession, this);
-    loginDialog.exec();
-}
-
-void SageMainWindow::onSidebarPanelPasswordChangeRequested()
-{
-    SagePasswordChangeDlg passwordDialog(m_userService, m_authSession, this);
-    passwordDialog.exec();
-}
-
 void SageMainWindow::onSidebarPanelMallConnectionRequested(SageMall mall)
 {
     const ISageMallConnectionChecker* connectionChecker = findMallConnectionChecker(mall);
@@ -94,15 +77,15 @@ void SageMainWindow::onSidebarPanelMallConnectionRequested(SageMall mall)
     connectionDialog.exec();
 }
 
-void SageMainWindow::createWidgets(SageAuthSession& authSession)
+void SageMainWindow::createWidgets()
 {
     m_centralWidget = new QWidget(this);
-    m_sidebarPanel = new SageSidebarPanel(authSession, m_centralWidget);
+    m_sidebarPanel = new SageSidebarPanel(m_centralWidget);
     m_sidebarDivider = new QFrame(m_centralWidget);
     m_sidebarDivider->setFrameShape(QFrame::VLine);
     m_sidebarDivider->setFixedWidth(SAGE_BORDER_THICKNESS);
     m_contentArea = new QWidget(m_centralWidget);
-    m_headerPanel = new SageHeaderPanel(authSession, m_contentArea);
+    m_headerPanel = new SageHeaderPanel(m_contentArea);
     m_dashboardPanel = new SageDashboardPanel(m_dashboardController, m_contentArea);
     setCentralWidget(m_centralWidget);
     statusBar()->setSizeGripEnabled(false);
@@ -136,9 +119,6 @@ void SageMainWindow::connectSignals()
     connect(m_sidebarPanel, &SageSidebarPanel::metricSelected, m_headerPanel, &SageHeaderPanel::showMetric);
     connect(m_sidebarPanel, &SageSidebarPanel::metricSelected, &m_dashboardController,
             &SageDashboardController::setMetric);
-    connect(m_headerPanel, &SageHeaderPanel::loginRequested, this, &SageMainWindow::onHeaderPanelLoginRequested);
-    connect(m_sidebarPanel, &SageSidebarPanel::passwordChangeRequested, this,
-            &SageMainWindow::onSidebarPanelPasswordChangeRequested);
     connect(m_sidebarPanel, &SageSidebarPanel::mallConnectionRequested, this,
             &SageMainWindow::onSidebarPanelMallConnectionRequested);
     connect(&m_dashboardController, &SageDashboardController::statusTextChanged, m_statusLabel,
