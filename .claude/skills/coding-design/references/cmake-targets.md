@@ -18,7 +18,7 @@
 | `sage_define` | `SageRemy/define` | `Qt::Core` |
 | `sage_common` | `SageRemy/common` | `sage_define`, `Qt::Core` |
 | `sage_core` | `SageRemy/core` | `sage_common`, `sage_define`, `Qt::Core` |
-| `sage_infra` | `SageRemy/infra` | `sage_core`, `sage_common`, `sage_define`, `Qt::Core`, `Qt::Sql`(PRIVATE), `Qt::Network`(PRIVATE — `QPasswordDigestor`, 결정 기록 2026-09-27) |
+| `sage_infra` | `SageRemy/infra` | `sage_core`, `sage_common`, `sage_define`, `Qt::Core`, `Qt::Sql`(PRIVATE), `Qt::Network`(PRIVATE — `QPasswordDigestor`, 결정 기록 2026-09-27 · 몰 API 연결 확인의 `QNetworkAccessManager`(HTTPS), T22) |
 | `sage_ui` | `SageRemy/ui` | `sage_core`, `sage_common`, `sage_define`, `Qt::Widgets`, `Qt::Concurrent` |
 | `SageRemy` | `SageRemy/` (`main.cpp`) | 위 전부 |
 | 테스트 | `tests/` | 대상 타깃 + `Qt::Test`. 저장된 행을 직접 읽어야 검증되는 infra 테스트만 `Qt::Sql` · `Qt::Concurrent`를 더 링크할 수 있다 (사용자 결정 2026-10-03) |

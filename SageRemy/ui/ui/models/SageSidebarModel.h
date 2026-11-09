@@ -12,14 +12,16 @@ enum class SageSidebarRole
 {
     ItemKind = Qt::UserRole,
     Metric,
-    LoginRequired
+    LoginRequired,
+    Mall
 };
 
 enum class SageSidebarItemKind
 {
     Group,
     Metric,
-    ChangePassword
+    ChangePassword,
+    MallConnection
 };
 
 class SageSidebarModel : public QStandardItemModel
@@ -35,4 +37,6 @@ private:
     QStandardItem* addGroup(const QString& label);
     static void addMetric(QStandardItem& group, SageSalesMetric metric);
     static void addChangePassword(QStandardItem& group);
+    static void addMallConnection(QStandardItem& group, SageMall mall);
+    static QString mallConnectionLabel(SageMall mall);
 };

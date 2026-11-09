@@ -35,6 +35,8 @@ private slots:
     void selectingOtherMetricEmitsOnce();
     void changePasswordWhileLoggedOutWarnsAndRestores();
     void changePasswordWhileLoggedInRequestsAndRestores();
+    void mallConnectionWhileLoggedOutRequestsAndRestores_data();
+    void mallConnectionWhileLoggedOutRequestsAndRestores();
     void clickingGroupKeepsMetricSelected();
     void drawsSidebarSurfaceDividerAndSelection();
 
@@ -99,7 +101,11 @@ void SageSidebarPanelTest::treeListsMetricsAndEtc()
     QCOMPARE(itemIndex(panel, 0, 2).data().toString(), QStringLiteral("상품결제단가"));
     QCOMPARE(itemIndex(panel, 0, 3).data().toString(), QStringLiteral("구매전환율"));
     QCOMPARE(model->index(1, 0).data().toString(), QStringLiteral("기타"));
+    QCOMPARE(model->rowCount(model->index(1, 0)), 4);
     QCOMPARE(itemIndex(panel, 1, 0).data().toString(), QStringLiteral("비밀번호 변경"));
+    QCOMPARE(itemIndex(panel, 1, 1).data().toString(), QStringLiteral("네이버 연결 확인"));
+    QCOMPARE(itemIndex(panel, 1, 2).data().toString(), QStringLiteral("쿠팡 연결 확인"));
+    QCOMPARE(itemIndex(panel, 1, 3).data().toString(), QStringLiteral("CAFE24 연결 확인"));
 }
 
 void SageSidebarPanelTest::startsWithRevenueSelected()
@@ -151,6 +157,38 @@ void SageSidebarPanelTest::changePasswordWhileLoggedInRequestsAndRestores()
     QCOMPARE(passwordSpy.count(), 1);
     QCOMPARE(metricSpy.count(), 0);
     QCOMPARE(tree(panel)->currentIndex(), itemIndex(panel, 0, 0));
+}
+
+void SageSidebarPanelTest::mallConnectionWhileLoggedOutRequestsAndRestores_data()
+{
+    QTest::addColumn<int>("row");
+    QTest::addColumn<SageMall>("mall");
+
+    QTest::newRow("naver") << 1 << SageMall::Naver;
+    QTest::newRow("coupang") << 2 << SageMall::Coupang;
+    QTest::newRow("cafe24") << 3 << SageMall::Cafe24;
+}
+
+void SageSidebarPanelTest::mallConnectionWhileLoggedOutRequestsAndRestores()
+{
+    QFETCH(int, row);
+    QFETCH(SageMall, mall);
+    SageSidebarPanel panel(m_authSession);
+    tree(panel)->setCurrentIndex(itemIndex(panel, 0, 3));
+    QSignalSpy mallSpy(&panel, &SageSidebarPanel::mallConnectionRequested);
+    QSignalSpy metricSpy(&panel, &SageSidebarPanel::metricSelected);
+    closeNextModal();
+
+    tree(panel)->setCurrentIndex(itemIndex(panel, 1, row));
+    QCoreApplication::processEvents();
+
+    QVERIFY(!m_authSession.isLoggedIn());
+    QCOMPARE(m_modalCount, 0);
+    QCOMPARE(mallSpy.count(), 1);
+    QCOMPARE(mallSpy.at(0).at(0).value<SageMall>(), mall);
+    QCOMPARE(metricSpy.count(), 0);
+    QCOMPARE(tree(panel)->currentIndex(), itemIndex(panel, 0, 3));
+    QCOMPARE(panel.selectedMetric(), SageSalesMetric::ConversionRate);
 }
 
 void SageSidebarPanelTest::clickingGroupKeepsMetricSelected()

@@ -1,0 +1,168 @@
+#include "ui/dialogs/SageMallConnectionDlg.h"
+
+#include "SageDefine.h"
+#include "core/dashboard/ISageMallConnectionChecker.h"
+#include "ui/dialogs/SageMessageBoxDlg.h"
+#include "ui/style/SageDesignDefine.h"
+#include "ui/widgets/SageButton.h"
+#include "ui/widgets/SageInlineMessage.h"
+#include "ui/widgets/SageLabel.h"
+#include "ui/widgets/SageLineEdit.h"
+
+#include <QDesktopServices>
+#include <QGridLayout>
+#include <QHBoxLayout>
+#include <QLineEdit>
+#include <QList>
+#include <QString>
+#include <QUrl>
+#include <QWidget>
+#include <QtConcurrentRun>
+
+SageMallConnectionDlg::SageMallConnectionDlg(const ISageMallConnectionChecker& connectionChecker, QWidget* parent)
+    : SageFramelessDlg(connectionChecker.title(), parent)
+    , m_connectionChecker(connectionChecker)
+{
+    setMinimumWidth(SAGE_MALL_CONNECT_DLG_WIDTH);
+    createWidgets();
+    createLayout();
+    connectSignals();
+}
+
+void SageMallConnectionDlg::onAuthorizeButtonClicked()
+{
+    m_errorMessage->clearMessage();
+    const QStringList values = fieldValues();
+    const QList<SageMallConnectionField> fields = m_connectionChecker.fields();
+    for (int index = SAGE_FIRST_INDEX; index < values.size(); ++index) {
+        if (!fields.at(index).m_isAuthorizationCode && values.at(index).isEmpty()) {
+            m_errorMessage->setMessage(SAGE_UI_MALL_CONNECT_AUTH_EMPTY);
+            return;
+        }
+    }
+    QUrl authorizationUrl;
+    QString error;
+    if (!m_connectionChecker.authorizationUrl(values, authorizationUrl, error)) {
+        m_errorMessage->setMessage(error);
+        return;
+    }
+    if (!QDesktopServices::openUrl(authorizationUrl)) {
+        m_errorMessage->setMessage(SAGE_UI_MALL_CONNECT_BROWSER_FAILED);
+    }
+}
+
+void SageMallConnectionDlg::onCheckButtonClicked()
+{
+    m_errorMessage->clearMessage();
+    const QStringList values = fieldValues();
+    for (const QString& value : values) {
+        if (value.isEmpty()) {
+            m_errorMessage->setMessage(SAGE_UI_MALL_CONNECT_EMPTY);
+            return;
+        }
+    }
+
+    m_checkButton->setEnabled(false);
+    const ISageMallConnectionChecker& connectionChecker = m_connectionChecker;
+    m_checkWatcher->setFuture(QtConcurrent::run([&connectionChecker, values]() {
+        SageMallConnectionAttempt attempt;
+        attempt.m_isConnected = connectionChecker.check(values, attempt.m_error);
+        return attempt;
+    }));
+}
+
+void SageMallConnectionDlg::onCheckWatcherFinished()
+{
+    m_checkButton->setEnabled(true);
+    const SageMallConnectionAttempt attempt = m_checkWatcher->result();
+    if (attempt.m_isConnected) {
+        SageMessageBoxDlg connectedDialog(SageMessageIcon::Info, SAGE_UI_MALL_CONNECT_CONNECTED, this);
+        connectedDialog.exec();
+        return;
+    }
+    SageMessageBoxDlg errorDialog(SageMessageIcon::Error, attempt.m_error, this);
+    errorDialog.exec();
+}
+
+void SageMallConnectionDlg::createWidgets()
+{
+    for (const SageMallConnectionField& field : m_connectionChecker.fields()) {
+        SageLabel* label = new SageLabel(SageLabel::SageLabelVariant::FormLabel, field.m_label, contentWidget());
+        label->setMinimumWidth(SAGE_PASSWORD_DLG_LABEL_WIDTH);
+        m_fieldLabels.append(label);
+        SageLineEdit* edit = new SageLineEdit(contentWidget());
+        if (field.m_isSecret) {
+            edit->setEchoMode(QLineEdit::Password);
+        }
+        m_fieldEdits.append(edit);
+    }
+
+    m_errorMessage = new SageInlineMessage(SageInlineMessage::SageInlineMessageVariant::Error, contentWidget());
+    m_hintLabel =
+        new SageLabel(SageLabel::SageLabelVariant::SecondaryCaption, SAGE_UI_MALL_CONNECT_AUTH_HINT, contentWidget());
+    m_hintLabel->setFixedHeight(SAGE_INLINE_MSG_HEIGHT);
+    m_hintLabel->setVisible(m_connectionChecker.hasAuthorizationStep());
+
+    m_buttonRow = new QWidget(contentWidget());
+    m_authorizeButton = new SageButton(SAGE_UI_MALL_CONNECT_AUTHORIZE, m_buttonRow);
+    m_authorizeButton->setMinimumWidth(SAGE_LOGIN_DLG_BTN_WIDTH);
+    m_authorizeButton->setVisible(m_connectionChecker.hasAuthorizationStep());
+    m_checkButton = new SageButton(SAGE_UI_MALL_CONNECT_OK, m_buttonRow);
+    m_checkButton->setVariant(SageButton::SageButtonVariant::Primary);
+    m_checkButton->setMinimumWidth(SAGE_LOGIN_DLG_BTN_WIDTH);
+    m_checkButton->setDefault(true);
+    m_closeButton = new SageButton(SAGE_UI_MALL_CONNECT_CLOSE, m_buttonRow);
+    m_closeButton->setMinimumWidth(SAGE_LOGIN_DLG_BTN_WIDTH);
+
+    m_checkWatcher = new QFutureWatcher<SageMallConnectionAttempt>(this);
+}
+
+void SageMallConnectionDlg::createLayout()
+{
+    QGridLayout* layout = new QGridLayout(contentWidget());
+    layout->setContentsMargins(SAGE_MARGIN, SAGE_MARGIN, SAGE_MARGIN, SAGE_MARGIN);
+    layout->setHorizontalSpacing(SAGE_ROW_GAP);
+    layout->setVerticalSpacing(SAGE_NO_MARGIN);
+    const int labelColumn = static_cast<int>(SageMallConnectionDlgGridColumn::Label);
+    const int editColumn = static_cast<int>(SageMallConnectionDlgGridColumn::Edit);
+    const int columnCount = editColumn + SAGE_LAST_INDEX_OFFSET;
+    int row = SAGE_FIRST_INDEX;
+    for (int index = SAGE_FIRST_INDEX; index < m_fieldEdits.size(); ++index) {
+        if (index > SAGE_FIRST_INDEX) {
+            layout->setRowMinimumHeight(row++, SAGE_ROW_GAP);
+        }
+        layout->addWidget(m_fieldLabels.at(index), row, labelColumn);
+        layout->addWidget(m_fieldEdits.at(index), row++, editColumn);
+    }
+    layout->addWidget(m_errorMessage, row++, editColumn);
+    layout->addWidget(m_hintLabel, row++, editColumn);
+    layout->setRowMinimumHeight(row++, SAGE_ROW_GAP);
+    layout->addWidget(m_buttonRow, row, labelColumn, SAGE_GRID_SINGLE_ROW_SPAN, columnCount);
+    layout->setColumnStretch(editColumn, SAGE_LAYOUT_STRETCH);
+
+    QHBoxLayout* buttonLayout = new QHBoxLayout(m_buttonRow);
+    buttonLayout->setContentsMargins(SAGE_NO_MARGIN, SAGE_NO_MARGIN, SAGE_NO_MARGIN, SAGE_NO_MARGIN);
+    buttonLayout->setSpacing(SAGE_ROW_GAP);
+    buttonLayout->addWidget(m_authorizeButton);
+    buttonLayout->addStretch();
+    buttonLayout->addWidget(m_checkButton);
+    buttonLayout->addWidget(m_closeButton);
+}
+
+void SageMallConnectionDlg::connectSignals()
+{
+    connect(m_authorizeButton, &SageButton::clicked, this, &SageMallConnectionDlg::onAuthorizeButtonClicked);
+    connect(m_checkButton, &SageButton::clicked, this, &SageMallConnectionDlg::onCheckButtonClicked);
+    connect(m_closeButton, &SageButton::clicked, this, &SageMallConnectionDlg::reject);
+    connect(m_checkWatcher, &QFutureWatcher<SageMallConnectionAttempt>::finished, this,
+            &SageMallConnectionDlg::onCheckWatcherFinished);
+}
+
+QStringList SageMallConnectionDlg::fieldValues() const
+{
+    QStringList values;
+    for (const SageLineEdit* edit : m_fieldEdits) {
+        values.append(edit->text().trimmed());
+    }
+    return values;
+}

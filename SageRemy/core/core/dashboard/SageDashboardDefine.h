@@ -62,6 +62,7 @@ enum class SageSalesDeltaDirection
 };
 
 inline const QList<SageMall> SAGE_MALLS = {SageMall::Naver, SageMall::Coupang, SageMall::Cafe24, SageMall::Kurly};
+inline const QList<SageMall> SAGE_MALL_CONNECTION_CHECK_MALLS = {SageMall::Naver, SageMall::Coupang, SageMall::Cafe24};
 inline const QList<SageSalesMetric> SAGE_SALES_METRICS = {SageSalesMetric::Revenue, SageSalesMetric::Visitors,
                                                           SageSalesMetric::AverageOrderValue,
                                                           SageSalesMetric::ConversionRate};

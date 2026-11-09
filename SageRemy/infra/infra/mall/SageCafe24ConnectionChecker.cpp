@@ -1,0 +1,122 @@
+#include "infra/mall/SageCafe24ConnectionChecker.h"
+
+#include "SageDefine.h"
+#include "infra/mall/SageMallDefine.h"
+#include "infra/mall/SageMallHttp.h"
+
+#include <QByteArray>
+#include <QDate>
+#include <QNetworkRequest>
+#include <QRegularExpression>
+#include <QString>
+#include <QUrl>
+#include <QUrlQuery>
+
+SageMall SageCafe24ConnectionChecker::mall() const
+{
+    return SageMall::Cafe24;
+}
+
+QString SageCafe24ConnectionChecker::title() const
+{
+    return SAGE_UI_MALL_CONNECT_CAFE24_TITLE;
+}
+
+QList<SageMallConnectionField> SageCafe24ConnectionChecker::fields() const
+{
+    return {{SAGE_UI_MALL_CONNECT_FIELD_MALL_ID, false},
+            {SAGE_UI_MALL_CONNECT_FIELD_CLIENT_ID, false},
+            {SAGE_UI_MALL_CONNECT_FIELD_CLIENT_SECRET, true},
+            {SAGE_UI_MALL_CONNECT_FIELD_REDIRECT_URI, false},
+            {SAGE_UI_MALL_CONNECT_FIELD_AUTH_CODE, false, true}};
+}
+
+bool SageCafe24ConnectionChecker::hasAuthorizationStep() const
+{
+    return true;
+}
+
+bool SageCafe24ConnectionChecker::authorizationUrl(const QStringList& values, QUrl& outUrl, QString& outError) const
+{
+    if (!apiUrl(values.at(static_cast<int>(SageCafe24Field::MallId)), SAGE_CAFE24_AUTHORIZE_PATH, outUrl, outError)) {
+        return false;
+    }
+    QUrlQuery query;
+    query.addQueryItem(SAGE_OAUTH_KEY_RESPONSE_TYPE, SAGE_OAUTH_RESPONSE_TYPE_CODE);
+    query.addQueryItem(SAGE_OAUTH_KEY_CLIENT_ID, values.at(static_cast<int>(SageCafe24Field::ClientId)));
+    query.addQueryItem(SAGE_OAUTH_KEY_STATE, SAGE_CAFE24_STATE);
+    query.addQueryItem(SAGE_OAUTH_KEY_REDIRECT_URI, values.at(static_cast<int>(SageCafe24Field::RedirectUri)));
+    query.addQueryItem(SAGE_OAUTH_KEY_SCOPE, SAGE_CAFE24_SCOPE);
+    outUrl.setQuery(query);
+    return true;
+}
+
+bool SageCafe24ConnectionChecker::check(const QStringList& values, QString& outError) const
+{
+    const QString& mallId = values.at(static_cast<int>(SageCafe24Field::MallId));
+    const QString& clientId = values.at(static_cast<int>(SageCafe24Field::ClientId));
+    const QString& clientSecret = values.at(static_cast<int>(SageCafe24Field::ClientSecret));
+    const QString& redirectUri = values.at(static_cast<int>(SageCafe24Field::RedirectUri));
+    const QString code = authorizationCode(values.at(static_cast<int>(SageCafe24Field::AuthorizationCode)));
+
+    QUrl tokenUrl;
+    if (!apiUrl(mallId, SAGE_CAFE24_TOKEN_PATH, tokenUrl, outError)) {
+        return false;
+    }
+    QNetworkRequest tokenRequest(tokenUrl);
+    const QByteArray credential = SAGE_HTTP_BASIC_CREDENTIAL_FORMAT.arg(clientId, clientSecret).toUtf8().toBase64();
+    tokenRequest.setRawHeader(SAGE_HTTP_HEADER_AUTHORIZATION,
+                              SAGE_HTTP_BASIC_FORMAT.arg(QString::fromLatin1(credential)).toUtf8());
+    const QByteArray body = SageMallHttp::formBody({{SAGE_OAUTH_KEY_GRANT_TYPE, SAGE_OAUTH_GRANT_AUTHORIZATION_CODE},
+                                                    {SAGE_OAUTH_KEY_CODE, code},
+                                                    {SAGE_OAUTH_KEY_REDIRECT_URI, redirectUri}});
+    const SageMallHttpReply tokenReply = SageMallHttp::postForm(tokenRequest, body);
+    if (tokenReply.m_status != SAGE_HTTP_OK) {
+        outError = SageMallHttp::failureMessage(tokenReply);
+        return false;
+    }
+    QString accessToken;
+    if (!SageMallHttp::readAccessToken(tokenReply, accessToken, outError)) {
+        return false;
+    }
+
+    const QString yesterday = QDate::currentDate().addDays(-SAGE_SALES_ONE_DAY).toString(Qt::ISODate);
+    QUrl countUrl;
+    if (!apiUrl(mallId, SAGE_CAFE24_ORDERS_COUNT_PATH, countUrl, outError)) {
+        return false;
+    }
+    QUrlQuery countQuery;
+    countQuery.addQueryItem(SAGE_CAFE24_QUERY_START_DATE, yesterday);
+    countQuery.addQueryItem(SAGE_CAFE24_QUERY_END_DATE, yesterday);
+    countUrl.setQuery(countQuery);
+    QNetworkRequest countRequest(countUrl);
+    countRequest.setRawHeader(SAGE_HTTP_HEADER_AUTHORIZATION, SAGE_MALL_BEARER_FORMAT.arg(accessToken).toUtf8());
+    const SageMallHttpReply countReply = SageMallHttp::get(countRequest);
+    if (countReply.m_status != SAGE_HTTP_OK) {
+        outError = SageMallHttp::failureMessage(countReply);
+        return false;
+    }
+    return true;
+}
+
+QString SageCafe24ConnectionChecker::authorizationCode(const QString& pastedText)
+{
+    const QUrlQuery pastedQuery(QUrl(pastedText).query());
+    if (!pastedQuery.hasQueryItem(SAGE_OAUTH_KEY_CODE)) {
+        return pastedText;
+    }
+    return pastedQuery.queryItemValue(SAGE_OAUTH_KEY_CODE, QUrl::FullyDecoded);
+}
+
+bool SageCafe24ConnectionChecker::apiUrl(const QString& mallId, const QString& path, QUrl& outUrl, QString& outError)
+{
+    if (!QRegularExpression(SAGE_CAFE24_MALL_ID_PATTERN).match(mallId).hasMatch()) {
+        outError = SAGE_UI_MALL_CONNECT_BAD_MALL_ID;
+        return false;
+    }
+    outUrl = QUrl();
+    outUrl.setScheme(SAGE_HTTPS_SCHEME);
+    outUrl.setHost(SAGE_CAFE24_API_HOST_FORMAT.arg(mallId));
+    outUrl.setPath(path);
+    return true;
+}

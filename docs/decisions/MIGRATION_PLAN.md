@@ -154,6 +154,7 @@ SageSDI는 Windows 전용 MFC 앱이다. 목표는 macOS에서 쓰는 것이고,
 | 2026-10-03 | 규칙 해석 12건 — 숫자 리터럴은 0 · 1 · 2 · -1까지 상수(뜻별 공통 상수, 그리드 · 표 열은 enum, 테스트 입력 · 값 대조는 제외) / Qt 소유권 이전 API는 만든 다음 줄에서 넘기면 허용 / 테스트 픽셀 색은 리터럴 / 문구 속 숫자는 `arg`로 상수 조립 / 부모 소유 위젯을 만들어 빌려 주는 함수는 `add*` / 오버라이드는 기반과 같은 접근 수준 / 높이 `setFixedHeight` 허용, `setFixedWidth`는 글자 없는 칸만 / 창 자신의 초기 `resize` · 다이얼로그의 짧은 백그라운드 작업 · 앱 수명 서비스 참조 캡처 허용 / 화면에도 보이는 값 집합은 enum + 표시 문구 / 업무 추가는 `SageDefine.h` 상수 블록 1개 | 규칙끼리 부딪히거나 범위가 불분명해 파일마다 다르게 쓰였다 (사용자 결정) |
 | 2026-10-03 | 규칙 해석 4건 추가 — 값 타입 멤버는 모두 선언부 기본값(스칼라 `= 값`, 클래스 타입 `{}`, 참조 제외) / DB를 직접 읽는 infra 테스트만 `Qt::Sql` · `Qt::Concurrent` 추가 링크 / 로그 카테고리 규칙은 앱 코드만 / 클래스 헤더가 없는 `<qdrawutil.h>`는 예외 | 기계 검사를 시험하다 문구의 범위가 불분명한 것이 드러났다 (사용자 결정) |
 | 2026-10-03 | slot 이름 — private slot은 발신원을 생략하지 않는다(`onInputPanelRunRequested`), 밖에서 부르는 public slot은 동사 이름(`showWorkflow`) | T20 PR2 착수 시 기존 slot 대부분이 발신원을 생략한 것이 드러났다 (사용자 결정) |
+| 2026-11-06 | 네이버 커머스 API 서명용 bcrypt는 `infra/mall/SageBcrypt`로 **직접 구현**한다 (Blowfish 표 `SageBlowfishTables.h`). cost는 4 ~ 12만 받는다 | Qt에 bcrypt가 없고, 외부 라이브러리를 들이면 세 OS 빌드 설정이 늘어난다 — 2026-09-27 PBKDF2 결정과 같은 사유(Qt 제공 · 외부 의존 없음). OpenBSD `bcrypt.c` 흐름과 대조하고 Openwall crypt_blowfish `wrapper.c` 벡터로 검증(`SageBcryptTest`). cost 상한은 큰 cost로 연결 확인이 오래 멈추지 않게 (사용자 결정, T22) |
 
 ---
 

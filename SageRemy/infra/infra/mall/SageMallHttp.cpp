@@ -1,0 +1,97 @@
+#include "infra/mall/SageMallHttp.h"
+
+#include "SageDefine.h"
+#include "infra/mall/SageMallDefine.h"
+
+#include <QByteArray>
+#include <QEventLoop>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QObject>
+#include <QRegularExpression>
+#include <QString>
+#include <QUrl>
+
+namespace {
+
+enum class SageMallHttpMethod
+{
+    Get,
+    Post
+};
+
+SageMallHttpReply sendAndWait(const QNetworkRequest& request, SageMallHttpMethod method, const QByteArray& body)
+{
+    QNetworkAccessManager manager;
+    QNetworkReply* reply = method == SageMallHttpMethod::Get ? manager.get(request) : manager.post(request, body);
+    QEventLoop loop;
+    QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+    loop.exec();
+    SageMallHttpReply result;
+    result.m_status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    result.m_body = reply->readAll();
+    result.m_networkError = reply->errorString();
+    return result;
+}
+
+}
+
+SageMallHttpReply SageMallHttp::get(const QNetworkRequest& request)
+{
+    QNetworkRequest timedRequest(request);
+    timedRequest.setTransferTimeout(SAGE_MALL_CONNECTION_TIMEOUT_MS);
+    return sendAndWait(timedRequest, SageMallHttpMethod::Get, {});
+}
+
+SageMallHttpReply SageMallHttp::postForm(const QNetworkRequest& request, const QByteArray& body)
+{
+    QNetworkRequest timedRequest(request);
+    timedRequest.setTransferTimeout(SAGE_MALL_CONNECTION_TIMEOUT_MS);
+    timedRequest.setHeader(QNetworkRequest::ContentTypeHeader, SAGE_MALL_FORM_CONTENT_TYPE);
+    return sendAndWait(timedRequest, SageMallHttpMethod::Post, body);
+}
+
+QString SageMallHttp::failureMessage(const SageMallHttpReply& reply)
+{
+    if (reply.m_status == SAGE_HTTP_STATUS_NONE) {
+        return SAGE_UI_MALL_CONNECT_NETWORK.arg(reply.m_networkError);
+    }
+    const QString body = QString::fromUtf8(reply.m_body);
+    QString reason = SAGE_UI_MALL_CONNECT_FAILED.arg(reply.m_status);
+    if (reply.m_status == SAGE_HTTP_UNAUTHORIZED || reply.m_status == SAGE_HTTP_BAD_REQUEST) {
+        reason = SAGE_UI_MALL_CONNECT_BAD_KEY;
+    } else if (reply.m_status == SAGE_HTTP_FORBIDDEN) {
+        const bool isIpRejected = body.contains(QRegularExpression(SAGE_HTTP_IP_WORD_PATTERN));
+        reason = isIpRejected ? SAGE_UI_MALL_CONNECT_BAD_IP : SAGE_UI_MALL_CONNECT_FORBIDDEN;
+    }
+    return SAGE_UI_MALL_CONNECT_DETAIL.arg(reason, body.left(SAGE_MALL_CONNECTION_BODY_PREVIEW));
+}
+
+bool SageMallHttp::readAccessToken(const SageMallHttpReply& reply, QString& outAccessToken, QString& outError)
+{
+    outAccessToken = QJsonDocument::fromJson(reply.m_body).object().value(SAGE_MALL_ACCESS_TOKEN_KEY).toString();
+    if (outAccessToken.isEmpty()) {
+        outError =
+            SAGE_UI_MALL_CONNECT_DETAIL.arg(SAGE_UI_MALL_CONNECT_NO_ACCESS_TOKEN.arg(SAGE_MALL_ACCESS_TOKEN_KEY),
+                                            QString::fromUtf8(reply.m_body).left(SAGE_MALL_CONNECTION_BODY_PREVIEW));
+        return false;
+    }
+    return true;
+}
+
+QByteArray SageMallHttp::formBody(const QList<std::pair<QString, QString>>& fields)
+{
+    QByteArray body;
+    for (const std::pair<QString, QString>& field : fields) {
+        if (!body.isEmpty()) {
+            body.append(SAGE_HTTP_FORM_PAIR_SEPARATOR);
+        }
+        body.append(QUrl::toPercentEncoding(field.first));
+        body.append(SAGE_HTTP_FORM_KEY_VALUE_SEPARATOR);
+        body.append(QUrl::toPercentEncoding(field.second));
+    }
+    return body;
+}

@@ -6,6 +6,7 @@ qt_add_library(sage_core STATIC
     core/auth/SageUserDto.h
     core/auth/SageUserService.cpp
     core/auth/SageUserService.h
+    core/dashboard/ISageMallConnectionChecker.h
     core/dashboard/ISageMallSalesSource.h
     core/dashboard/ISageMallSettingsRepository.h
     core/dashboard/SageDashboardDefine.h

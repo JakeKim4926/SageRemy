@@ -5,6 +5,24 @@
 
 ## 열린 항목
 
+### [2026-11-06] 검증누락 — 연결 확인 창(SageMallConnectionDlg)을 화면 없이(offscreen) 시험하지 않았다
+- 위치: SageRemy/ui/ui/dialogs/SageMallConnectionDlg.cpp (`onAuthorizeButtonClicked` · `onCheckButtonClicked` · `onCheckWatcherFinished`), tests/ui/dialogs/ (테스트 없음)
+- 설명: 빈 칸 · 인증 코드 칸 제외 검사, 인라인 오류(쇼핑몰 ID · 브라우저 열기 실패), 확인 중 버튼 끄기, true면 「연결되었습니다.」 · false면 오류 문구를 띄우는 흐름을 테스트하지 않았다. checker 쪽(infra)과 사이드바 · 메인 창에서 창이 열리는 것까지만 시험했다 (재리뷰 S5)
+- 위험도: 낮음 — 창 코드가 짧고 checker는 시험했다
+- 후속: 연결 확인 창 폭 · 배치를 Claude Design 답으로 고칠 때 `SageMallConnectionDlgTest`를 가짜 checker로 만들어 위 흐름을 시험한다
+
+### [2026-11-06] 가정 — IP 미등록 판정이 대문자 「IP」만 찾는다
+- 위치: SageRemy/infra/infra/mall/SageMallDefine.h `SAGE_HTTP_IP_WORD_PATTERN`, SageRemy/infra/infra/mall/SageMallHttp.cpp `failureMessage`
+- 설명: 네이버 · 쿠팡의 403 응답 본문이 IP를 대문자로 쓴다고 가정했다. 실제 응답 본문은 받아 보지 않았다. 소문자(`ip`)로 오면 IP 미등록 대신 「권한이 없습니다」로 안내한다 (재리뷰 S7)
+- 위험도: 낮음 — 안내 문구만 달라지고 서버 응답 앞부분은 함께 보인다
+- 후속: 고객 실기 확인(T22)에서 IP를 등록하지 않은 상태의 403 본문을 받아 보고, 필요하면 대소문자 무시 또는 몰별 오류 코드로 바꾼다
+
+### [2026-11-06] 검증누락 — 배포 결과물에 TLS 플러그인이 들어가 HTTPS 연결 확인이 되는지 확인하지 않았다
+- 위치: SageRemy/packaging/CMakeLists.txt (`qt_generate_deploy_app_script`), SageRemy/infra/infra/mall/SageMallHttp.cpp (`QNetworkAccessManager`)
+- 설명: T22 몰 연결 확인은 세 몰 API에 HTTPS로 요청한다. Qt 6의 HTTPS는 `tls` 플러그인(Windows `qschannelbackend` · `qopensslbackend`, macOS `qsecuretransportbackend` 등)이 실행 파일 옆에 있어야 된다. 로컬 빌드 폴더에서 테스트를 돌렸지만, 네트워크 테스트는 없고(실제 요청은 하지 않음) 설치 · 패키징 결과물(`cmake --install`, .dmg · .zip · tar.gz)에 `tls` 플러그인이 들어가는지 보지 않았다. 빠지면 연결 확인이 「네트워크 오류: TLS initialization failed」 같은 문구로 실패한다
+- 위험도: 중 — 고객 실기 확인(T22 완료 기준)에서 바로 드러나지만, 원인이 판매자 설정 문제로 오해될 수 있다
+- 후속: 세 OS 설치 결과물의 `plugins/tls`(macOS는 번들 `PlugIns/tls`)를 확인하고, 결과물로 연결 확인 창에서 실제 요청 한 번(키가 틀려도 HTTP 401이 오면 TLS는 된 것)을 해 본다
+
 ### [2026-10-09] 임시구현 — ini 자동 생성 내용이 데모(demo_state=normal)라 실제 API 연동 때 다시 정해야 한다
 - 위치: SageRemy/infra/infra/mall/SageMallSettingsRepository.cpp `writeExampleFileIfMissing` · SageRemy/main.cpp (저장소 조립 직후 호출) · sageremy.ini.example
 - 설명: 고객 맥 데모 배포를 위해 `sageremy.ini`가 없으면 예시 파일 내용(4곳 모두 `demo_state=normal`)으로 만든다(사용자 결정 2026-10-09). 실제 API를 연결하면 연동 키가 없는데도 데모가 켜져 4곳이 정상으로 보이는 문제가 된다
@@ -30,13 +48,13 @@
 - 후속: 다음에 기간 줄을 고칠 때 void로 되돌리고, 패널이 호출 전후 `periodRange().lastDate()`를 비교해 changePeriod/refresh를 고른다. 테스트의 반환값 확인도 lastDate 비교로 바꾼다
 
 ### [2026-10-08] 임시구현 — 대시보드 몰 요청이 전역 스레드 풀을 임시로 쓰고, 데모 「불러오는 중」 몰은 취소될 때까지 스레드를 잡는다
-- 위치: SageRemy/ui/ui/dashboard/SageDashboardController.cpp `requestMall`(`QtConcurrent::run` — `QThreadPool::globalInstance()`), SageRemy/infra/infra/mall/SageDemoMallSalesSource.cpp `fetchMallSales` · `waitForCancel`, tests/ui/dashboard/SageDashboardControllerTest.cpp `initTestCase`
-- 설명: 몰 4곳 요청이 로그인 · 비밀번호 변경의 해시 작업(`SageLoginDlg` · `SagePasswordChangeDlg`)과 같은 전역 풀에서 돈다. 데모 `loading` 상태 몰은 취소될 때까지 작업이 끝나지 않아 스레드 하나를 계속 잡는다. 풀 크기가 1 ~ 2인 환경(코어가 적은 PC · 가상 머신)에서는 다른 몰 요청이나 해시 작업이 그 스레드가 풀릴 때까지 시작하지 못한다. 테스트는 `setMaxThreadCount(8)`로 피했다 (T21 PR5 리뷰 R5)
+- 위치: SageRemy/ui/ui/dashboard/SageDashboardController.cpp `requestMall`(`QtConcurrent::run` — `QThreadPool::globalInstance()`), SageRemy/infra/infra/mall/SageDemoMallSalesSource.cpp `fetchMallSales` · `waitForCancel`, tests/ui/dashboard/SageDashboardControllerTest.cpp `initTestCase`, (T22) SageRemy/ui/ui/dialogs/SageMallConnectionDlg.cpp `onCheckButtonClicked` · SageRemy/infra/infra/mall/SageMallHttp.cpp `sendAndWait` · SageRemy/main.cpp `QThreadPool::globalInstance()->waitForDone()`
+- 설명: 몰 4곳 요청이 로그인 · 비밀번호 변경의 해시 작업(`SageLoginDlg` · `SagePasswordChangeDlg`)과 같은 전역 풀에서 돈다. 데모 `loading` 상태 몰은 취소될 때까지 작업이 끝나지 않아 스레드 하나를 계속 잡는다. 풀 크기가 1 ~ 2인 환경(코어가 적은 PC · 가상 머신)에서는 다른 몰 요청이나 해시 작업이 그 스레드가 풀릴 때까지 시작하지 못한다. 테스트는 `setMaxThreadCount(8)`로 피했다 (T21 PR5 리뷰 R5). T22 몰 연결 확인도 같은 전역 풀에서 동기 HTTP(`QEventLoop` 대기)로 돌고 취소할 수 없다 — 요청 중 창을 닫아도 작업은 끝까지 돌고, 앱을 끄면 `main.cpp`의 `waitForDone()`이 그 작업을 기다린다. 요청 제한 시간이 15초(`SAGE_MALL_CONNECTION_TIMEOUT_MS`)이고 네이버 · CAFE24는 토큰 · 확인 두 번 요청하므로 종료가 최대 약 30초 늦어질 수 있다 (`feature/t22-mall-connection-check` 리뷰 R12)
 - 위험도: 중 — 지금은 데모뿐이지만, 실제 API에서 응답이 늦는 몰이 있으면 같은 막힘이 생긴다
-- 후속: 실제 API 연결 주제에서 컨트롤러가 소유한 `QThreadPool`을 두고 `QtConcurrent::run(&m_threadPool, …)`으로 돌린다. 종료 대기(`main.cpp`의 `QThreadPool::globalInstance()->waitForDone()`)도 그 풀로 바꾼다
+- 후속: 실제 API 연결 주제에서 컨트롤러가 소유한 `QThreadPool`을 두고 `QtConcurrent::run(&m_threadPool, …)`으로 돌린다. 종료 대기(`main.cpp`의 `QThreadPool::globalInstance()->waitForDone()`)도 그 풀로 바꾼다. 연결 확인도 그 풀로 옮기고, 창을 닫거나 앱을 끌 때 진행 중인 요청을 끊을 수 있게(`QNetworkReply::abort` 등) 한다
 
 ### [2026-10-08] 검증누락 — GitHub Actions 사용량 소진으로 3-OS CI(macOS · Linux 빌드 · ctest, CI clang-tidy compile db · clazy, 스크린샷) 미실행
-- 위치: develop ff44626 · 58f1c31 · 0a06b80, 그리고 T21 PR3 이후 브랜치 — `feature/t21-dashboard-chart` · `test/t21-chart-design-answers` · `feature/t21-period-picker` · `fix/t21-today-range-design` · `fix/t21-empty-range-text` · `feature/t21-dashboard-screen` · `fix/t21-screen-design-answers` · `fix/t21-window-fit-top` · `fix/t21-chart-hover-cache` · `feature/t21-demo-ini-first-run`
+- 위치: develop ff44626 · 58f1c31 · 0a06b80, 그리고 T21 PR3 이후 브랜치 — `feature/t21-dashboard-chart` · `test/t21-chart-design-answers` · `feature/t21-period-picker` · `fix/t21-today-range-design` · `fix/t21-empty-range-text` · `feature/t21-dashboard-screen` · `fix/t21-screen-design-answers` · `fix/t21-window-fit-top` · `fix/t21-chart-hover-cache` · `feature/t21-demo-ini-first-run` · `feature/t22-mall-connection-check`
 - 설명: GitHub Actions 사용량이 소진되어 위 커밋 · 브랜치를 CI 없이 로컬 검증(Windows MSVC 빌드 · ctest, VS 번들 clang-format · clang-tidy 22.1.3 수동 플래그, `check_rules.py`)만으로 develop에 반영한다 (사용자 결정 2026-10-08). macOS · Linux 빌드와 ctest, CI의 compile_commands.json 기반 clang-tidy · clazy, CI 스크린샷은 돌지 않았다. 이후 CI 없이 반영하는 브랜치는 새 항목을 만들지 않고 이 항목의 위치에 브랜치 이름만 덧붙인다
 - 위험도: 중 — Windows 밖 컴파일러 경고(CI에서는 에러) · 플랫폼 차이 · clazy 검사 위반이 develop에 쌓여 있을 수 있다
 - 후속: 사용량이 복구되면 develop HEAD로 CI를 다시 돌리고, 실패하면 위치의 커밋 · 브랜치 중 원인 커밋을 추적해 고친다

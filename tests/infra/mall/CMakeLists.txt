@@ -10,3 +10,23 @@ qt_add_resources(SageMallSettingsRepositoryTest "sage_test_settings"
 )
 target_link_libraries(SageMallSettingsRepositoryTest PRIVATE sage_infra Qt::Test)
 add_test(NAME SageMallSettingsRepositoryTest COMMAND SageMallSettingsRepositoryTest)
+
+qt_add_executable(SageBcryptTest SageBcryptTest.cpp)
+target_link_libraries(SageBcryptTest PRIVATE sage_infra Qt::Test)
+add_test(NAME SageBcryptTest COMMAND SageBcryptTest)
+
+qt_add_executable(SageMallHttpTest SageMallHttpTest.cpp)
+target_link_libraries(SageMallHttpTest PRIVATE sage_infra Qt::Test)
+add_test(NAME SageMallHttpTest COMMAND SageMallHttpTest)
+
+qt_add_executable(SageCafe24ConnectionCheckerTest SageCafe24ConnectionCheckerTest.cpp)
+target_link_libraries(SageCafe24ConnectionCheckerTest PRIVATE sage_infra Qt::Test)
+add_test(NAME SageCafe24ConnectionCheckerTest COMMAND SageCafe24ConnectionCheckerTest)
+
+qt_add_executable(SageCoupangConnectionCheckerTest SageCoupangConnectionCheckerTest.cpp)
+target_link_libraries(SageCoupangConnectionCheckerTest PRIVATE sage_infra Qt::Test)
+add_test(NAME SageCoupangConnectionCheckerTest COMMAND SageCoupangConnectionCheckerTest)
+
+qt_add_executable(SageNaverConnectionCheckerTest SageNaverConnectionCheckerTest.cpp)
+target_link_libraries(SageNaverConnectionCheckerTest PRIVATE sage_infra Qt::Test)
+add_test(NAME SageNaverConnectionCheckerTest COMMAND SageNaverConnectionCheckerTest)

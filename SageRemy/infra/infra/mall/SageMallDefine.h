@@ -67,6 +67,68 @@ struct SageDemoMallProfile
     bool m_isVisitorsProvided = true;
 };
 
+inline const QString SAGE_COUPANG_API_HOST = QStringLiteral("https://api-gateway.coupang.com");
+inline const QString SAGE_COUPANG_ORDERSHEETS_PATH =
+    QStringLiteral("/v2/providers/openapi/apis/api/v5/vendors/%1/ordersheets");
+inline const QString SAGE_COUPANG_CHECK_QUERY =
+    QStringLiteral("createdAtFrom=%1&createdAtTo=%1&status=ACCEPT&maxPerPage=1");
+inline const QString SAGE_COUPANG_SIGNED_DATE_FORMAT = QStringLiteral("yyMMdd'T'HHmmss'Z'");
+inline const QString SAGE_COUPANG_METHOD_GET = QStringLiteral("GET");
+inline const QString SAGE_COUPANG_AUTHORIZATION_FORMAT =
+    QStringLiteral("CEA algorithm=HmacSHA256, access-key=%1, signed-date=%2, signature=%3");
+inline constexpr char SAGE_COUPANG_CONTENT_TYPE[] = "application/json;charset=UTF-8";
+inline constexpr int SAGE_MALL_CONNECTION_TIMEOUT_MS = 15000;
+inline constexpr int SAGE_MALL_CONNECTION_BODY_PREVIEW = 300;
+inline constexpr int SAGE_HTTP_STATUS_NONE = 0;
+inline constexpr int SAGE_HTTP_OK = 200;
+inline constexpr int SAGE_HTTP_UNAUTHORIZED = 401;
+inline constexpr int SAGE_HTTP_FORBIDDEN = 403;
+inline constexpr int SAGE_HTTP_BAD_REQUEST = 400;
+inline constexpr char SAGE_MALL_FORM_CONTENT_TYPE[] = "application/x-www-form-urlencoded";
+inline const QString SAGE_MALL_ACCESS_TOKEN_KEY = QStringLiteral("access_token");
+inline const QString SAGE_MALL_BEARER_FORMAT = QStringLiteral("Bearer %1");
+inline const QString SAGE_HTTP_IP_WORD_PATTERN = QStringLiteral("(?<![A-Za-z])IP(?![A-Za-z])");
+inline constexpr char SAGE_HTTP_HEADER_AUTHORIZATION[] = "Authorization";
+inline constexpr char SAGE_HTTP_HEADER_CONTENT_TYPE[] = "Content-Type";
+inline const QString SAGE_HTTP_QUERY_MARK = QStringLiteral("?");
+inline constexpr char SAGE_HTTP_FORM_PAIR_SEPARATOR = '&';
+inline constexpr char SAGE_HTTP_FORM_KEY_VALUE_SEPARATOR = '=';
+inline const QString SAGE_HTTP_BASIC_FORMAT = QStringLiteral("Basic %1");
+inline const QString SAGE_HTTP_BASIC_CREDENTIAL_FORMAT = QStringLiteral("%1:%2");
+inline const QString SAGE_OAUTH_KEY_GRANT_TYPE = QStringLiteral("grant_type");
+inline const QString SAGE_OAUTH_KEY_CLIENT_ID = QStringLiteral("client_id");
+inline const QString SAGE_OAUTH_KEY_CODE = QStringLiteral("code");
+inline const QString SAGE_OAUTH_KEY_REDIRECT_URI = QStringLiteral("redirect_uri");
+inline const QString SAGE_OAUTH_KEY_RESPONSE_TYPE = QStringLiteral("response_type");
+inline const QString SAGE_OAUTH_KEY_STATE = QStringLiteral("state");
+inline const QString SAGE_OAUTH_KEY_SCOPE = QStringLiteral("scope");
+inline const QString SAGE_OAUTH_GRANT_CLIENT_CREDENTIALS = QStringLiteral("client_credentials");
+inline const QString SAGE_OAUTH_GRANT_AUTHORIZATION_CODE = QStringLiteral("authorization_code");
+inline const QString SAGE_OAUTH_RESPONSE_TYPE_CODE = QStringLiteral("code");
+inline constexpr char SAGE_COUPANG_HEADER_REQUESTED_BY[] = "X-Requested-By";
+
+inline const QString SAGE_NAVER_API_HOST = QStringLiteral("https://api.commerce.naver.com/external");
+inline const QString SAGE_NAVER_TOKEN_PATH = QStringLiteral("/v1/oauth2/token");
+inline const QString SAGE_NAVER_ORDERS_PATH = QStringLiteral("/v1/pay-order/seller/product-orders");
+inline const QString SAGE_NAVER_CHECK_QUERY = QStringLiteral("from=%1&rangeType=PAYED_DATETIME&pageSize=1");
+inline const QString SAGE_NAVER_DAY_START_SUFFIX = QStringLiteral("T00:00:00.000+09:00");
+inline const QString SAGE_NAVER_SIGN_PASSWORD_FORMAT = QStringLiteral("%1_%2");
+inline const QString SAGE_NAVER_FORM_TIMESTAMP = QStringLiteral("timestamp");
+inline const QString SAGE_NAVER_FORM_CLIENT_SECRET_SIGN = QStringLiteral("client_secret_sign");
+inline const QString SAGE_NAVER_FORM_TYPE = QStringLiteral("type");
+inline const QString SAGE_NAVER_TOKEN_TYPE_SELF = QStringLiteral("SELF");
+
+inline const QString SAGE_HTTPS_SCHEME = QStringLiteral("https");
+inline const QString SAGE_CAFE24_MALL_ID_PATTERN = QStringLiteral("^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$");
+inline const QString SAGE_CAFE24_API_HOST_FORMAT = QStringLiteral("%1.cafe24api.com");
+inline const QString SAGE_CAFE24_AUTHORIZE_PATH = QStringLiteral("/api/v2/oauth/authorize");
+inline const QString SAGE_CAFE24_TOKEN_PATH = QStringLiteral("/api/v2/oauth/token");
+inline const QString SAGE_CAFE24_ORDERS_COUNT_PATH = QStringLiteral("/api/v2/admin/orders/count");
+inline const QString SAGE_CAFE24_QUERY_START_DATE = QStringLiteral("start_date");
+inline const QString SAGE_CAFE24_QUERY_END_DATE = QStringLiteral("end_date");
+inline const QString SAGE_CAFE24_SCOPE = QStringLiteral("mall.read_order");
+inline const QString SAGE_CAFE24_STATE = QStringLiteral("sageremy");
+
 inline const QList<double> SAGE_DEMO_HOUR_WEIGHTS = {1.0, 0.6, 0.4, 0.3, 0.3, 0.4, 0.8, 1.4, 2.0, 2.6, 3.0, 3.2,
                                                      3.6, 3.3, 3.1, 3.0, 3.2, 3.6, 4.0, 4.6, 5.2, 5.0, 3.6, 2.0};
 

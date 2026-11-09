@@ -53,6 +53,12 @@ void SageSidebarPanel::onMenuTreeSelectionChanged(const QItemSelection& selected
         return;
     }
 
+    if (kind == SageSidebarItemKind::MallConnection) {
+        emit mallConnectionRequested(index.data(static_cast<int>(SageSidebarRole::Mall)).value<SageMall>());
+        restoreLastMetric();
+        return;
+    }
+
     if (kind == SageSidebarItemKind::ChangePassword) {
         emit passwordChangeRequested();
         restoreLastMetric();

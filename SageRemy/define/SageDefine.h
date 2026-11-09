@@ -40,6 +40,41 @@ inline const QString SAGE_UI_MAIN_WINDOW_TITLE = QStringLiteral("SageRemy");
 inline const QString SAGE_UI_APP_TITLE = QStringLiteral("SageRemy");
 inline const QString SAGE_UI_SIDEBAR_GROUP_ETC = QStringLiteral("기타");
 inline const QString SAGE_UI_CHANGE_PW_MENU = QStringLiteral("비밀번호 변경");
+inline const QString SAGE_UI_MALL_CONNECT_NAVER_MENU = QStringLiteral("네이버 연결 확인");
+inline const QString SAGE_UI_MALL_CONNECT_COUPANG_MENU = QStringLiteral("쿠팡 연결 확인");
+inline const QString SAGE_UI_MALL_CONNECT_CAFE24_MENU = QStringLiteral("CAFE24 연결 확인");
+inline const QString SAGE_UI_MALL_CONNECT_AUTHORIZE = QStringLiteral("브라우저에서 인증");
+inline const QString SAGE_UI_MALL_CONNECT_OK = QStringLiteral("연결 확인");
+inline const QString SAGE_UI_MALL_CONNECT_CLOSE = QStringLiteral("닫기");
+inline const QString SAGE_UI_MALL_CONNECT_EMPTY = QStringLiteral("모든 칸을 입력하세요.");
+inline const QString SAGE_UI_MALL_CONNECT_AUTH_HINT =
+    QStringLiteral("인증 후 이동된 주소를 인증 코드 칸에 붙여 넣고 1분 안에 연결 확인을 누르세요.");
+inline const QString SAGE_UI_MALL_CONNECT_AUTH_EMPTY = QStringLiteral("인증 코드 외의 칸을 먼저 입력하세요.");
+inline const QString SAGE_UI_MALL_CONNECT_NAVER_TITLE = QStringLiteral("네이버 스마트스토어 연결 확인");
+inline const QString SAGE_UI_MALL_CONNECT_COUPANG_TITLE = QStringLiteral("쿠팡 윙 연결 확인");
+inline const QString SAGE_UI_MALL_CONNECT_CAFE24_TITLE = QStringLiteral("CAFE24 연결 확인");
+inline const QString SAGE_UI_MALL_CONNECT_FIELD_VENDOR_ID = QStringLiteral("업체코드");
+inline const QString SAGE_UI_MALL_CONNECT_FIELD_ACCESS_KEY = QStringLiteral("Access Key");
+inline const QString SAGE_UI_MALL_CONNECT_FIELD_SECRET_KEY = QStringLiteral("Secret Key");
+inline const QString SAGE_UI_MALL_CONNECT_FIELD_CLIENT_ID = QStringLiteral("Client ID");
+inline const QString SAGE_UI_MALL_CONNECT_FIELD_CLIENT_SECRET = QStringLiteral("Client Secret");
+inline const QString SAGE_UI_MALL_CONNECT_FIELD_MALL_ID = QStringLiteral("쇼핑몰 ID");
+inline const QString SAGE_UI_MALL_CONNECT_FIELD_REDIRECT_URI = QStringLiteral("Redirect URI");
+inline const QString SAGE_UI_MALL_CONNECT_FIELD_AUTH_CODE = QStringLiteral("인증 코드");
+inline const QString SAGE_UI_MALL_CONNECT_CONNECTED = QStringLiteral("연결되었습니다.");
+inline const QString SAGE_UI_MALL_CONNECT_BAD_KEY = QStringLiteral("키 또는 인증 정보가 올바르지 않습니다.");
+inline const QString SAGE_UI_MALL_CONNECT_BAD_SECRET_FORMAT =
+    QStringLiteral("Client Secret 형식이 올바르지 않습니다. 커머스API센터의 값을 그대로 붙여 넣으세요.");
+inline const QString SAGE_UI_MALL_CONNECT_BAD_IP =
+    QStringLiteral("이 PC의 IP가 등록되지 않았습니다. 판매자 센터의 API 설정에 IP를 등록하세요.");
+inline const QString SAGE_UI_MALL_CONNECT_FORBIDDEN = QStringLiteral("권한이 없습니다. API 사용 권한을 확인하세요.");
+inline const QString SAGE_UI_MALL_CONNECT_NETWORK = QStringLiteral("네트워크 오류: %1");
+inline const QString SAGE_UI_MALL_CONNECT_FAILED = QStringLiteral("연결 실패 (HTTP %1)");
+inline const QString SAGE_UI_MALL_CONNECT_BAD_MALL_ID =
+    QStringLiteral("쇼핑몰 ID는 영문 · 숫자 · 하이픈(-)만 쓸 수 있습니다.");
+inline const QString SAGE_UI_MALL_CONNECT_BROWSER_FAILED = QStringLiteral("브라우저를 열 수 없습니다.");
+inline const QString SAGE_UI_MALL_CONNECT_NO_ACCESS_TOKEN = QStringLiteral("토큰 응답에 %1 값이 없습니다.");
+inline const QString SAGE_UI_MALL_CONNECT_DETAIL = QStringLiteral("%1\n\n서버 응답: %2");
 inline const QString SAGE_UI_LOGIN_BTN = QStringLiteral("로그인");
 inline const QString SAGE_UI_LOGOUT_BTN = QStringLiteral("로그아웃");
 inline const QString SAGE_UI_ROLE_ADMIN = QStringLiteral("관리자");

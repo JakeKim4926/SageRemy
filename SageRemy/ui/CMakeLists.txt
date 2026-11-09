@@ -8,6 +8,8 @@ qt_add_library(sage_ui STATIC
     ui/dialogs/SageMessageBoxDlg.cpp
     ui/dialogs/SageLoginDlg.cpp
     ui/dialogs/SageLoginDlg.h
+    ui/dialogs/SageMallConnectionDlg.cpp
+    ui/dialogs/SageMallConnectionDlg.h
     ui/dialogs/SageMessageBoxDlg.h
     ui/dialogs/SagePasswordChangeDlg.cpp
     ui/dialogs/SagePasswordChangeDlg.h

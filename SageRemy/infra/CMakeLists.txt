@@ -11,11 +11,23 @@ qt_add_library(sage_infra STATIC
     infra/db/SageSchemaInitializer.h
     infra/db/SageUserRepository.cpp
     infra/db/SageUserRepository.h
+    infra/mall/SageBcrypt.cpp
+    infra/mall/SageBcrypt.h
+    infra/mall/SageBcryptDefine.h
+    infra/mall/SageBlowfishTables.h
+    infra/mall/SageCafe24ConnectionChecker.cpp
+    infra/mall/SageCafe24ConnectionChecker.h
+    infra/mall/SageCoupangConnectionChecker.cpp
+    infra/mall/SageCoupangConnectionChecker.h
     infra/mall/SageDemoMallSalesSource.cpp
     infra/mall/SageDemoMallSalesSource.h
     infra/mall/SageMallDefine.h
+    infra/mall/SageMallHttp.cpp
+    infra/mall/SageMallHttp.h
     infra/mall/SageMallSettingsRepository.cpp
     infra/mall/SageMallSettingsRepository.h
+    infra/mall/SageNaverConnectionChecker.cpp
+    infra/mall/SageNaverConnectionChecker.h
 )
 
 target_include_directories(sage_infra

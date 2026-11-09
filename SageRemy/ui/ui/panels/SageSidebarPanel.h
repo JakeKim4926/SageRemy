@@ -25,6 +25,7 @@ public:
 signals:
     void metricSelected(SageSalesMetric metric);
     void passwordChangeRequested();
+    void mallConnectionRequested(SageMall mall);
 
 private slots:
     void onMenuTreeSelectionChanged(const QItemSelection& selected, const QItemSelection& deselected);

@@ -6,8 +6,11 @@
 #include "infra/db/SageDbConfig.h"
 #include "infra/db/SageSchemaInitializer.h"
 #include "infra/db/SageUserRepository.h"
+#include "infra/mall/SageCafe24ConnectionChecker.h"
+#include "infra/mall/SageCoupangConnectionChecker.h"
 #include "infra/mall/SageDemoMallSalesSource.h"
 #include "infra/mall/SageMallSettingsRepository.h"
+#include "infra/mall/SageNaverConnectionChecker.h"
 #include "ui/dashboard/SageDashboardController.h"
 #include "ui/dialogs/SageMessageBoxDlg.h"
 #include "ui/style/SageFontCatalog.h"
@@ -87,7 +90,11 @@ int main(int argc, char* argv[])
                                                   []() { return QDateTime::currentDateTime(); });
     SageDashboardController dashboardController(mallSalesSource, mallSettingsRepository);
 
-    SageMainWindow mainWindow(userService, authSession, dashboardController);
+    const SageNaverConnectionChecker naverConnectionChecker;
+    const SageCoupangConnectionChecker coupangConnectionChecker;
+    const SageCafe24ConnectionChecker cafe24ConnectionChecker;
+    SageMainWindow mainWindow(userService, authSession, dashboardController,
+                              {&naverConnectionChecker, &coupangConnectionChecker, &cafe24ConnectionChecker});
     mainWindow.show();
     mainWindow.fitToAvailableScreen();
     const int exitCode = QApplication::exec();

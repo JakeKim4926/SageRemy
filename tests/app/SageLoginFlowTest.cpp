@@ -208,7 +208,7 @@ void SageLoginFlowTest::loginFlowMatchesSageSdiSteps()
     const SageMallSettingsRepository mallSettings(temporaryDirectory.filePath(QStringLiteral("sageremy.ini")));
     const SageDemoMallSalesSource mallSource(mallSettings, []() { return QDateTime::currentDateTime(); });
     SageDashboardController dashboardController(mallSource, mallSettings);
-    SageMainWindow window(userService, session, dashboardController);
+    SageMainWindow window(userService, session, dashboardController, {});
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     save(window, QStringLiteral("00-main-logged-out"));

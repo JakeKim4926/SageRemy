@@ -1,8 +1,10 @@
 #include "ui/window/SageMainWindow.h"
 
 #include "SageDefine.h"
+#include "core/dashboard/ISageMallConnectionChecker.h"
 #include "ui/dashboard/SageDashboardController.h"
 #include "ui/dialogs/SageLoginDlg.h"
+#include "ui/dialogs/SageMallConnectionDlg.h"
 #include "ui/dialogs/SagePasswordChangeDlg.h"
 #include "ui/panels/SageDashboardPanel.h"
 #include "ui/panels/SageHeaderPanel.h"
@@ -26,11 +28,13 @@
 #include <algorithm>
 
 SageMainWindow::SageMainWindow(const SageUserService& userService, SageAuthSession& authSession,
-                               SageDashboardController& dashboardController, QWidget* parent)
+                               SageDashboardController& dashboardController,
+                               const QList<const ISageMallConnectionChecker*>& mallConnectionCheckers, QWidget* parent)
     : QMainWindow(parent)
     , m_userService(userService)
     , m_authSession(authSession)
     , m_dashboardController(dashboardController)
+    , m_mallConnectionCheckers(mallConnectionCheckers)
 {
     setWindowTitle(SAGE_UI_MAIN_WINDOW_TITLE);
     setMinimumSize(SAGE_MAIN_WINDOW_MIN_WIDTH, SAGE_MAIN_WINDOW_MIN_HEIGHT);
@@ -80,6 +84,16 @@ void SageMainWindow::onSidebarPanelPasswordChangeRequested()
     passwordDialog.exec();
 }
 
+void SageMainWindow::onSidebarPanelMallConnectionRequested(SageMall mall)
+{
+    const ISageMallConnectionChecker* connectionChecker = findMallConnectionChecker(mall);
+    if (connectionChecker == nullptr) {
+        return;
+    }
+    SageMallConnectionDlg connectionDialog(*connectionChecker, this);
+    connectionDialog.exec();
+}
+
 void SageMainWindow::createWidgets(SageAuthSession& authSession)
 {
     m_centralWidget = new QWidget(this);
@@ -125,8 +139,20 @@ void SageMainWindow::connectSignals()
     connect(m_headerPanel, &SageHeaderPanel::loginRequested, this, &SageMainWindow::onHeaderPanelLoginRequested);
     connect(m_sidebarPanel, &SageSidebarPanel::passwordChangeRequested, this,
             &SageMainWindow::onSidebarPanelPasswordChangeRequested);
+    connect(m_sidebarPanel, &SageSidebarPanel::mallConnectionRequested, this,
+            &SageMainWindow::onSidebarPanelMallConnectionRequested);
     connect(&m_dashboardController, &SageDashboardController::statusTextChanged, m_statusLabel,
             &SageElidedLabel::setText);
     m_headerPanel->showMetric(m_sidebarPanel->selectedMetric());
     m_dashboardController.setMetric(m_sidebarPanel->selectedMetric());
+}
+
+const ISageMallConnectionChecker* SageMainWindow::findMallConnectionChecker(SageMall mall) const
+{
+    for (const ISageMallConnectionChecker* connectionChecker : m_mallConnectionCheckers) {
+        if (connectionChecker->mall() == mall) {
+            return connectionChecker;
+        }
+    }
+    return nullptr;
 }
