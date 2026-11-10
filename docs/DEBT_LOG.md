@@ -7,12 +7,12 @@
 
 ### [2026-11-10] 검증누락 — 직접 지정 달력 10년 하한의 화면 기록 없음
 - 위치: SageRemy/ui/ui/widgets/SageDateRangeCalendar.cpp (`isDateBlocked` · `canShowPreviousMonth` · `paintEvent`)
-- 설명: `fix/custom-period-ten-year-floor`에서 하한 앞 날짜 막힘과 이전 달 꺾쇠 막힘(`SAGE_COLOR_BORDER`, 사용자 결정 2026-11-10)을 넣었으나 Windows 로컬 화면을 남기지 않았다. 동작은 `SageSalesPeriodBarTest`(`datesBeforeTenYearsAreBlocked` · `previousMonthStopsAtEarliestMonth`)로만 확인했고, 꺾쇠 색 픽셀 테스트는 다음 달 · 이전 달 모두 없다. 주제 ID가 없는 단독 수정이라 `docs/screenshots/` 저장 폴더가 정해지지 않았다
+- 설명: `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month`에서 하한 앞 날짜 막힘, 종료일이 하한의 달이면 왼쪽 달을 하한의 달로 여는 배치, 이전 달 꺾쇠 막힘(`SAGE_COLOR_BORDER`, 사용자 결정 2026-11-10)을 넣었으나 Windows 로컬 화면을 남기지 않았다. 동작은 `SageSalesPeriodBarTest`(`datesBeforeTenYearsAreBlocked` · `previousMonthStopsAtEarliestMonth`)로만 확인했고, 꺾쇠 색 픽셀 테스트는 다음 달 · 이전 달 모두 없다. 주제 ID가 없는 단독 수정이라 `docs/screenshots/` 저장 폴더가 정해지지 않았다
 - 위험도: 낮음 — 그리기는 기존 `paintChevron` · 막힌 날짜 색을 그대로 쓴다
 - 후속: 다음 UI 확인 때 「직접 지정」 팝업(왼쪽 달 = 하한의 달)을 캡처하고 저장 폴더를 사용자에게 묻는다
 
 ### [2026-11-10] 검증누락 — CI(macOS) 없이 반영한 브랜치
-- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor`
+- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month`
 - 설명: push와 CI는 사용자가 빌드 확인을 지시할 때만 한다(사용자 결정 2026-11-10). 지시 없이 로컬 검증(Windows 빌드 · ctest · `check_rules.py`)만으로 develop에 반영한 브랜치를 위치에 덧붙인다. 이전 목록은 해결됨 [2026-10-08] 항목(93c10b8에서 macOS CI로 확인)
 - 위험도: 낮음 ~ 중 — 브랜치마다 다르다. macOS 컴파일러 경고 · 픽셀 차이 · clazy 위반이 다음 빌드 확인 때 드러날 수 있다
 - 후속: 다음 빌드 확인 지시 때 develop HEAD의 macOS CI가 모두 통과하면 위치를 비우고 그 run 번호를 경과로 적는다

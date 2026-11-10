@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-10] fix/custom-period-floor-month
+- **목적**: 「직접 지정」 팝업을 다시 열 때 종료일이 하한의 달(2016년 1월)이면 왼쪽 달이 2015년 12월(전부 막힌 달)로 열리던 것을 막음 — Claude Design 답 B안을 사용자가 승인(2026-11-10)
+- **변경 내용**: `SageDateRangeCalendar::showMonth`가 오른쪽 달을 「하한의 달 + 1달」 이상으로 맞춤(왼쪽 = 하한의 달, 이전 달 꺾쇠 막힘). 테스트 `openingInEarliestMonthKeepsItOnLeft`, sageremy-ui screens.md 갱신
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 1 (screens.md 근거 표기 — 반영)
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
 ## [2026-11-10] fix/custom-period-ten-year-floor
 - **목적**: 「직접 지정」 기간 달력에서 고를 수 있는 날짜를 오늘 기준 10년 전 해의 1월 1일부터 오늘까지로 고정(사용자 결정 2026-11-10). 선택 기간 최대 1년은 그대로
 - **변경 내용**: core `SageSalesPeriodRange::customEarliestDate` · `isCustomRangeAllowed` 하한 검사, 상수 `SAGE_CUSTOM_PERIOD_HISTORY_YEARS` · `SAGE_SALES_YEAR_FIRST_MONTH`, 안내 문구 시작 한도에 하한 반영. 달력은 하한 앞 날짜를 막고 이전 달 꺾쇠를 하한의 달에서 멈춤(`SAGE_COLOR_BORDER`, 사용자 결정). 팝업 확인 버튼은 `isCustomRangeAllowed`로 판정. 테스트 6건 추가, sageremy-ui screens.md 갱신

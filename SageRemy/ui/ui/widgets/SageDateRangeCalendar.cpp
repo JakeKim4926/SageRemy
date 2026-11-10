@@ -177,7 +177,9 @@ int SageDateRangeCalendar::calendarHeight() const
 
 void SageDateRangeCalendar::showMonth(const QDate& rightMonth)
 {
-    m_rightMonth = QDate(rightMonth.year(), rightMonth.month(), SAGE_SALES_MONTH_FIRST_DAY);
+    const QDate monthStart(rightMonth.year(), rightMonth.month(), SAGE_SALES_MONTH_FIRST_DAY);
+    const QDate earliestRightMonth = SageSalesPeriodRange::customEarliestDate(m_today).addMonths(SAGE_SALES_ONE_MONTH);
+    m_rightMonth = std::max(monthStart, earliestRightMonth);
     updateGeometry();
     update();
     emit displayedMonthChanged();

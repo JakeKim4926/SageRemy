@@ -56,6 +56,7 @@ private slots:
     void blockedDateClickIsIgnored();
     void nextMonthStopsAtCurrentMonth();
     void previousMonthStopsAtEarliestMonth();
+    void openingInEarliestMonthKeepsItOnLeft();
     void calendarDrawsEdgesBetweenAndToday();
     void hintFollowsDraftState();
     void confirmDisabledUntilEndPicked();
@@ -320,6 +321,19 @@ void SageSalesPeriodBarTest::previousMonthStopsAtEarliestMonth()
 
     QTest::mouseClick(&calendar, Qt::LeftButton, Qt::NoModifier, calendar.previousMonthButtonRect().center());
     QCOMPARE(calendar.rightMonth(), QDate(2016, 2, 1));
+}
+
+void SageSalesPeriodBarTest::openingInEarliestMonthKeepsItOnLeft()
+{
+    SageDateRangeCalendar calendar;
+    showCalendar(calendar, QDate(2016, 1, 1), QDate(2016, 1, 10));
+    QCOMPARE(calendar.rightMonth(), QDate(2016, 2, 1));
+    QVERIFY(!calendar.canShowPreviousMonth());
+    QVERIFY(calendar.dateCellRect(QDate(2016, 1, 10)).isValid());
+
+    showCalendar(calendar, QDate(2016, 1, 5), QDate());
+    QCOMPARE(calendar.rightMonth(), QDate(2016, 2, 1));
+    QVERIFY(!calendar.canShowPreviousMonth());
 }
 
 void SageSalesPeriodBarTest::calendarDrawsEdgesBetweenAndToday()
