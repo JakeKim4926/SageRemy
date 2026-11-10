@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-10] fix/t21-chart-legend-compact
+- **목적**: 최소 창(1229 × 709)에서 차트 카드 범례가 길면 제목과 겹치고 잘리던 문제를 Claude Design 답(2026-11-10, 사용자 전달)대로 고침 (T21 PR3 리뷰 S2, PR8 스크린샷으로 확인)
+- **변경 내용**: 제목 + 24 + 전체 범례(간격 포함) + 좌우 여백(indent 16 + 오른쪽 16)이 카드 contentsRect 폭보다 크면 4개 항목 모두 상태 글자를 뺀 범례(모양 · 이름만, 「갱신 중」 포함)로 바꿈 — `SageTitledCard::titleSpareWidth` · `SageSalesTrendCard::updateLegendMode`(resize · setData · setPeriodRange) · `SageSalesChartLegend` 두 모양. 제목과 범례 사이 최소 24(`SAGE_CHART_LEGEND_TITLE_GAP`). 사용자 결정(2026-11-10): 줄인 모양에서 상태가 빠진 항목에만 툴팁(「스마트스토어 · 불러오는 중」, Qt 기본 QToolTip), 전체 모양은 툴팁 없음, 화면 낭독기 라벨은 범례 하나에 「몰 이름 · 상태」를 「, 」로 이음. 테스트 7건(QEvent::ToolTip 경로 포함). 최소 창 범례 스크린샷 다시 찍음(범례 346 = sizeHint, 제목과 간격 108). 스킬(screens · widgets · design-values) · T21 답 절 · DEBT 해결됨
+- **PR 링크**: 없음
+- **규칙 점검**: 리뷰 2회 — 1회차 반려 Major 1(디자인 답 밖 결정 미확인 → 사용자 결정) · Minor 3, 2회차 통과 Minor 1(문서 경로 탭 문자) — 모두 고침. CI 없이 로컬 검증(Windows Debug 경고 0, ctest 45/45, check_rules 0 — DEBT_LOG [2026-10-08])
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
 ## [2026-11-10] docs/t21-dashboard-close
 - **목적**: T21 PR8 마지막 브랜치 — 스킬 동기화, 마감 스크린샷 · 디자인 대조, T20 재점검 (T21 완료는 macOS CI 확인 뒤)
 - **변경 내용**: widgets.md(T21 · T22 위젯 14 · 공용 조각 5, 남긴 위젯 6개 · 상태 카드 문구 「재사용 후보」), design-values.md(T21 디자인 상수 122개와 근거), screens.md(대시보드 절, 연결 확인 창은 답 대기), sageremy-ui 폰트 표(Kpi · CaptionStrong), style-scope(콤보 스크롤바 답), coding-design 구조도 · cmake-targets 타깃 표를 코드에 맞춤, git-workflow 브랜치 전략에 `test/*` · `chore/*`(사용자 결정), T20 위반 목록의 삭제된 파일 표시 · 재착수 전 다시 세기 · 멈춘 `refactor/t20-declarations`는 다시 쓰지 않음, DEBT renewRangeToNow는 T21 범위 밖으로 남김(사용자 결정). 스크린샷 `docs/screenshots/T21/` 16장 — 1a · 1j · 1k 긴 테두리선 0px 일치, 상태 조합 요소 일치, 3b 팝업 들어감, **최소 창 범례가 제목과 겹침**(Claude Design 요청, 사용자 결정 → 범위 밖 · DEBT_LOG). 책임 재측정: `SageMainWindow` · `SageDashboardPanel` · `SageDashboardController` · `SageSalesTrendChart` 각 3 · `SageSalesPeriodBar` 2 — 분할 후보로 T20 재착수 때 정함

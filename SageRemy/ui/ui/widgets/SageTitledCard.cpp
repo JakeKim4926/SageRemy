@@ -3,7 +3,9 @@
 #include "ui/style/SageDesignDefine.h"
 #include "ui/widgets/SageLabel.h"
 
+#include <QFontMetrics>
 #include <QHBoxLayout>
+#include <QMargins>
 #include <QPalette>
 #include <QVBoxLayout>
 #include <QWidget>
@@ -27,6 +29,13 @@ QString SageTitledCard::title() const
 void SageTitledCard::setTitle(const QString& title)
 {
     m_titleLabel->setText(title);
+}
+
+int SageTitledCard::titleSpareWidth() const
+{
+    m_titleLabel->ensurePolished();
+    const int titleTextWidth = QFontMetrics(m_titleLabel->font()).horizontalAdvance(m_titleLabel->text());
+    return contentsRect().width() - m_titleLabel->indent() - titleTextWidth - m_titleLayout->contentsMargins().right();
 }
 
 QString SageTitledCard::note() const

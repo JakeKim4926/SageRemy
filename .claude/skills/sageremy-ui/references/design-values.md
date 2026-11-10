@@ -389,7 +389,7 @@ T21(매출 대시보드)에서 Claude Design 디자인을 옮긴 값이다. 위 
 | `SAGE_DASH_TABLE_HEADER_GAP` | `12` | 고정 | 표 제목과 안내 사이 — PR2 :295 `gap:12px` |
 | `SAGE_DASH_MESSAGE_GAP` | `8` | 고정 | 오류 · 미연동 안내 칸 안의 항목 사이 — PR2 :316 `gap:8px` |
 
-### 추이 차트 · 범례 · 툴팁 (41개)
+### 추이 차트 · 범례 · 툴팁 (42개)
 
 | 이름 | 값 | 쓰는 방식 | 근거 |
 |---|---|---|---|
@@ -416,7 +416,8 @@ T21(매출 대시보드)에서 Claude Design 디자인을 옮긴 값이다. 위 
 | `SAGE_CHART_LEGEND_LINE_WIDTH` · `SAGE_CHART_LEGEND_LINE_HEIGHT` | `24` · `12` | 고정 | 범례 선 칸 — PR3 10-08c :203 `svg width="24" height="12"` |
 | `SAGE_CHART_LEGEND_LINE_INSET` | `1` | 고정 | 범례 선 칸 안쪽 — PR3 10-08c :203 `M1 6h22` |
 | `SAGE_CHART_LEGEND_TEXT_GAP` | `6` | 고정 | 범례 선과 글자 사이 — PR3 10-08c :202 `gap:6px` |
-| `SAGE_CHART_LEGEND_GAP` | `16` | 고정 | 범례 항목 사이 · 제목과 사이 — PR3 10-08c :199 `gap:16px` |
+| `SAGE_CHART_LEGEND_GAP` | `16` | 고정 | 범례 항목 사이 — PR3 10-08c :199 `gap:16px`. 제목 글자와 범례 사이는 아래 `SAGE_CHART_LEGEND_TITLE_GAP` |
+| `SAGE_CHART_LEGEND_TITLE_GAP` | `24` | 최소값 | 차트 카드 제목 글자 끝과 범례 사이 최소 간격. 제목 줄 왼쪽 여백(제목 indent `SAGE_CARD_PADDING`) + 제목 글자 + 24 + 전체 범례(항목 사이 16 포함 — `SageSalesChartLegend::fullWidth`) + 오른쪽 여백(제목 줄 레이아웃 `SAGE_CARD_PADDING`)이 제목 줄 폭(카드 테두리 안쪽)보다 크면 상태 글자를 뺀 범례로 바꾼다 — Claude Design 답 2026-11-10 b · c (T21 *Claude Design 답 (2026-11-10 범례)*) |
 | `SAGE_CHART_EMPTY_GAP` | `8` | 고정 | 빈 차트 줄 사이 — PR3 10-08c :237 `gap:8px` |
 | `SAGE_CHART_EMPTY_PROGRESS_TOP` | `4` | 고정 | 빈 차트 진행 막대 위 — PR3 10-08c :241 `margin-top:4px` |
 | `SAGE_CHART_EMPTY_PROGRESS_WIDTH` | `160` | 고정 | 빈 차트 진행 막대 (높이 `SAGE_STATUS_CARD_PROGRESS_HEIGHT` 6) — 규격표 3 |

@@ -265,6 +265,7 @@ inline constexpr int SAGE_CHART_LEGEND_LINE_HEIGHT = 12;
 inline constexpr int SAGE_CHART_LEGEND_LINE_INSET = 1;
 inline constexpr int SAGE_CHART_LEGEND_TEXT_GAP = 6;
 inline constexpr int SAGE_CHART_LEGEND_GAP = 16;
+inline constexpr int SAGE_CHART_LEGEND_TITLE_GAP = 24;
 inline constexpr int SAGE_CHART_EMPTY_GAP = 8;
 inline constexpr int SAGE_CHART_EMPTY_PROGRESS_TOP = 4;
 inline constexpr int SAGE_CHART_EMPTY_PROGRESS_WIDTH = 160;

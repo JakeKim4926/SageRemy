@@ -124,6 +124,7 @@ inline constexpr int SAGE_SALES_CHART_SINGLE_POINT_COUNT = 1;
 inline constexpr std::array<int, 5> SAGE_SALES_CHART_X_TICK_POINT_LIMITS = {7, 15, 24, 45, 120};
 inline constexpr std::array<int, 5> SAGE_SALES_CHART_X_TICK_INTERVALS = {1, 2, 3, 7, 14};
 inline constexpr int SAGE_SALES_CHART_X_TICK_WIDEST_INTERVAL = 30;
+inline const QString SAGE_SALES_LEGEND_ACCESSIBLE_SEPARATOR = QStringLiteral(", ");
 
 inline const QString SAGE_MALL_SECTION_NAVER = QStringLiteral("naver");
 inline const QString SAGE_MALL_SECTION_COUPANG = QStringLiteral("coupang");

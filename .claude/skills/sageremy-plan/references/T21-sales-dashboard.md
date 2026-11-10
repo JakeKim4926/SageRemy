@@ -148,6 +148,20 @@ PR4에서 물은 6건(10-08d 기준)의 답이 v3 규격 19 「「오늘」 시�
 ### 데모 배포 사용자 결정 (2026-10-09)
 - `sageremy.ini`가 없으면 처음 실행 때 예시 내용으로 자동 생성한다 — PR1 「ini 없음 = 미연동」을 대체한다. 고객 맥 데모 배포용. 반영: `sageremy.ini.example`을 실행 파일 리소스 `:/settings/sageremy.ini.example`로 등록, `SageMallSettingsRepository::writeExampleFileIfMissing`(파일이 없을 때만 폴더를 만들고 바이트 그대로 씀)을 `main.cpp`가 저장소 조립 직후 부른다. 만들지 못하면 `sage.app` 경고만 남기고 미연동으로 계속. 저장소 자체의 「파일 없음 = 미연동」 판정은 그대로다. 테스트 `SageMallSettingsRepositoryTest::missingFileIsCreatedFromExample` · `existingFileIsKeptUnchanged` · `uncreatableFileKeepsMallsUnlinked` (`feature/t21-demo-ini-first-run`)
 
+### Claude Design 답 (2026-11-10 범례)
+최소 창 차트 카드 범례가 제목과 겹치는 문제(PR3 리뷰 S2, *확인한 사실* 2026-11-10 스크린샷)에 대한 답 — 사용자 전달(2026-11-10) 원문 요약.
+- 측정(Pretendard): 제목 「시간대별 상품결제단가」 133px. 범례 전체 폭 — 4곳 「· 연동 오류」 516(카드 622에서 약 123px 겹침, 다 들어가려면 카드 746), 4곳 「· 불러오는 중」 558(약 165px 겹침, 787), 모양 · 이름만 302(83px 여유, 499). 「· 범위 없음」은 「· 연동 오류」와 길이 같음. 가장 긴 경우는 「· 불러오는 중」. (간격 16 기준)
+- a. 줄이는 방식: **상태 글자를 빼고 모양 · 이름만 남긴다.** 상태는 범례의 회색 선 · 모양 · 글자, 몰 카드 배지, 툴팁, 상태 표시줄에 이미 있다. 두 줄 · 아래로 내림은 제목 줄 높이(38 고정) · 차트 높이 계산이 바뀌어 안 함. 말줄임은 몰 이름까지 잘라 안 함. **빠진 상태는 마우스를 올렸을 때 풍선 글(툴팁)과 화면 낭독기용 라벨(accessible name)에 「스마트스토어 · 불러오는 중」처럼 그대로 넣는다.** **4개 항목을 한꺼번에 바꾼다**(섞어 보이지 않게). **「· 갱신 중」도 같이 뺀다**(선 색이 이미 연한 갱신 중 색)
+- b. 제목과 범례 사이 최소 간격 **24px**. 범례 항목끼리는 지금처럼 16
+- c. 바꾸는 기준: 고정 px보다 「전체 범례가 안 들어갈 때」 — **제목 + 24 + 전체 범례 + 48(범례 사이 간격 3개) + 32(좌우 여백)가 카드 폭보다 크면 줄인 범례**. 자리가 남으면 상태 글자가 그대로 보인다. (고정 값이 꼭 필요하면 카드 폭 796 미만 ≈ 창 1403 미만 — 쓰지 않는다, 규칙 방식)
+- 코드 값으로 읽은 규칙 (`fix/t21-chart-legend-compact`): 「전체 범례 + 48」 = `SageSalesChartLegend::fullWidth`(항목 폭의 합 + 항목 사이 `SAGE_CHART_LEGEND_GAP` × 3 — 상태 글자를 넣은 `sizeHint` 폭과 같다). 「32(좌우 여백)」 = 제목 라벨 indent `SAGE_CARD_PADDING` 16 + 제목 줄 레이아웃 오른쪽 여백 `SAGE_CARD_PADDING` 16. 「카드 폭」 = 제목 줄 폭 = 카드 `contentsRect().width()`(카드 테두리 1 × 2를 뺀 폭 — 테두리를 넣은 바깥 폭과 비교하면 경계에서 간격이 22가 되어 b의 24를 지키지 못한다). 「제목」 = 제목 라벨 폰트(`Section`)의 `horizontalAdvance`. 반영: `SageTitledCard::titleSpareWidth`(= 제목 줄 폭 − indent − 제목 글자 − 오른쪽 여백), `SageSalesTrendCard::updateLegendMode`(`SAGE_CHART_LEGEND_TITLE_GAP` + `fullWidth` > `titleSpareWidth`이면 줄인 범례 — 같으면 전체 모양, 간격이 정확히 24), 카드 `resizeEvent` · `setData` · `setPeriodRange`에서 부른다
+- 툴팁 · accessible name 방식 (사용자 결정 2026-11-10, 답에 없는 부분 — 1회차 리뷰 지적 뒤 정함): 범례는 위젯 하나가 항목을 직접 그리므로 항목별 툴팁은 `event`에서 `QEvent::ToolTip`을 받아 `QToolTip::showText`(항목 칸을 범위로)로 띄운다
+  1. **줄인 모양에서 상태 글자가 빠진 항목에만 툴팁** — 불러오는 중 · 연동 오류 · 갱신 중 · 범위 없음 · 미연동 · 미제공처럼 이름 뒤에 상태 글자가 붙던 항목에 「몰 이름 · 상태」. 정상 항목은 빠진 글자가 없어 툴팁 없음(`SageSalesChartLegend::toolTipAt` — 항목 전체 글 `m_text`가 이름 `m_name`과 같으면 빈 글, 항목 사이도 빈 글). 툴팁이 없으면 이벤트를 받지 않는다(`ignore`) — `SageElidedLabel` 「잘렸을 때만 툴팁」과 같은 방식
+  2. **화면 낭독기 라벨(accessible name)은 범례 하나에** 모든 항목의 「몰 이름 · 상태」(정상은 이름)를 「, 」(`SAGE_SALES_LEGEND_ACCESSIBLE_SEPARATOR`)로 이어 넣는다 — 항목마다 둘 수 없다(자식 위젯이 아님). 두 모양 모두
+  3. **전체 모양은 툴팁 없음** — 글자가 다 보인다(디자인 답 a와 기존 동작에서 따라 나옴)
+  - 툴팁 모양은 Qt 기본 `QToolTip`이다 — 차트 툴팁 `SageSalesChartTooltip`과 모양이 다르다
+  - 규칙 c의 「카드 폭」은 카드 `contentsRect` 폭(바깥 폭에서 테두리 1 × 2 = 2px를 뺀 폭)으로 읽었다 — 바깥 폭으로 비교하면 경계에서 제목과 범례 사이가 22가 되어 b의 최소 24를 지키지 못한다 (위 *코드 값으로 읽은 규칙*)
+
 ## 디자인에서 옮길 것
 
 ### 화면 구성 (1440 × 860 기준)
@@ -333,6 +347,7 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
     - 2026-11-10 `docs/t21-dashboard-close` — `widgets.md` *T21 · T22에서 만든 위젯 · 공용 조각*에 넣음, `SageTableView` 행에 놓기 넘김(`mouseReleaseEvent`)
   - [x] 스크린샷: 최소 창 차트 카드 범례 4곳 모두 긴 상태 글자 조합 확인 — 긴 상태 범례가 제목과 겹칠 수 있다 (PR3 리뷰 S2)
     - 2026-11-10 확인 — **겹친다**(*확인한 사실* 2026-11-10 스크린샷). Claude Design에 규격을 요청하기로 함(사용자 결정 2026-11-10) → *범위 밖*, DEBT_LOG [2026-11-10] 디자인 답 대기
+    - 2026-11-10 `fix/t21-chart-legend-compact` — Claude Design 답(*Claude Design 답 (2026-11-10 범례)*)대로 고침: 전체 범례가 안 들어가면 4개 항목 모두 상태 글자(「갱신 중」 포함)를 뺀 범례, 제목과 사이 최소 24(`SAGE_CHART_LEGEND_TITLE_GAP`), 줄인 모양에서 상태 글자가 빠진 항목의 툴팁(정상 항목은 툴팁 없음 — 사용자 결정 2026-11-10) · 범례 accessible name. 테스트 `SageSalesTrendCardTest::legendKeepsStateTextWhenFullLegendFits` · `legendDropsStateTextWhenFullLegendDoesNotFit` · `compactLegendShowsStateInToolTipAndAccessibleName` · `compactLegendDropsRefreshingText` · `legendTurnsCompactOnlyWhenRuleWidthExceedsCard` · `legendModeFollowsStateChange` · `legendToolTipEventShowsOnlyCompactStateItems`(`QEvent::ToolTip` 경로). 같은 조합 재캡처 완료(c89639d — `docs/screenshots/T21/legend_1229x709_today_aov_loading.png` · `legend_1229x709_today_aov_error.png` · `legend_card_only_hour_aov_loading.png`, 값은 *확인한 사실* 2026-11-10 스크린샷 · 디자인 대조의 PR3 리뷰 S2 범례)
   - 스킬 동기화에 PR3 새 공용 조각 포함: `SageSalesChartLegend`, `SageTitledCard::setTitle` · `addTitleWidget`, `SageSeriesMarker::seriesPen` · 마커 테두리(`paint`의 테두리 펜 인자)
     - 2026-11-10 `docs/t21-dashboard-close` — 같은 절에 넣음 (`SageSalesChartLegend` · `SageSalesTrendCard` · `SageSalesTrendChart` · `SageSalesChartTooltip`, `SageTitledCard` · `SageSeriesMarker` 행)
   - 스킬 동기화에 PR4 새 위젯 · 조각 포함: `SagePeriodField` · `SageSalesPeriodBar` · `SageDateRangePopup` · `SageHourRangePopup` · `SageDateRangeCalendar` · `SageComboItemDelegate` · `SageComboArrowPainter` (PR4 리뷰 R4)
@@ -355,7 +370,7 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
 - 각 PR의 규칙 점검 Blocker · Major 0 (PR_LOG)
 
 ## 범위 밖
-- 최소 창(1229 × 709)에서 차트 카드 범례가 길면(4곳 모두 「불러오는 중」 · 「연동 오류」 등) 제목과 겹치고 끝이 잘린다 — Claude Design에 규격 요청(사용자 결정 2026-11-10), 답을 받으면 새 브랜치로 고친다. DEBT_LOG [2026-11-10] 디자인 답 대기
+- (해결 2026-11-10 `fix/t21-chart-legend-compact`) 최소 창(1229 × 709)에서 차트 카드 범례가 길면(4곳 모두 「불러오는 중」 · 「연동 오류」 등) 제목과 겹치고 끝이 잘린다 — Claude Design 답(*Claude Design 답 (2026-11-10 범례)*)대로 전체 범례가 안 들어가면 상태 글자를 뺀 범례로 바꿈. DEBT_LOG [2026-11-10] 해결됨
 - 실제 쇼핑몰 API 연결 · 몰별 `.ini` 연동 정보 항목 이름 · 실제 API 사양(마켓컬리 방문고객수 제공 여부, 조회 기간 한도) — API 연결 주제로 (아직 없음, 사용자가 정한 뒤 추가)
 - 최대 기간 365일 재검토 — API 조회 한도를 확인한 뒤
 - 연동 설정 화면 — 사용자 결정으로 만들지 않음. 필요해지면 새 주제
@@ -416,4 +431,6 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - 완료 기준 「1440 × 860 · 1280 × 800 · 1229 × 709 배치 = 1a · 1j · 1k」: 긴 테두리선(#DCD6CD 90px 이상) 24개가 세 크기 모두 0px 일치(사이드바 구분선 x 220, 헤더선 y 56, 요약 · 차트 · 비교 · 표 카드 네 변, 상태 표시줄 위선). 세부 차이: 요약 칸 셋째 줄 +2px, 요약 칸 구분선 일부 +1(5칸 나머지 픽셀 분배로 추정), 사이드바 선택 막대 · 글자 −1 ~ −2, 글자 폭(Windows Qt vs Chrome — 알약 누적 −6, 캡션 −5 / −13, 상태 표시줄 문장 +10 ~ +21), 3b 날짜 칸 102(디자인 100), 1229 비교 카드 한 줄 배치 막대 끝 +4 · +2. 의도한 차이: 금액 전체 자리(2026-10-07), 헤더 오른쪽 · 「기타」(PR6), 미연동 안내 가운데 말줄임(10-09a 규격 12). 원인 미확인: 셋째 줄 +2 · 구분선 +1 · 사이드바 −1 · 날짜 칸 102 · 막대 끝
   - 완료 기준 「상태 조합 1e · 3e · 3f · 2i 요소」: 영역별 요소 묶음 수가 디자인과 같고 긴 테두리선 23 ~ 26개 일치 — 맞음
   - PR3 리뷰 S2 범례: 최소 창 차트 카드(622 폭)에서 간격(범례 왼쪽 − 제목 글자 끝)이 불러오는 중 −59 ~ −124(범례 폭 578 < sizeHint 594라 16px 잘림), 연동 오류 · 범위 없음 −35 ~ −100, 미연동 · 미제공 +17 ~ −48, 갱신 중 +5 ~ −67, 정상 +59 ~ +173. 1440에서는 겹치지 않음. 계산상 창 폭 1369 이상이면 최악 조합도 겹치지 않음
+    - Claude Design 답(2026-11-10) 정정: 가장 긴 경우는 「불러오는 중」(디자인 측정 약 165px 겹침)이고, 124px 겹침은 「연동 오류」 경우(디자인 측정 약 123px)다. 위 앱 측정의 「불러오는 중」 −124는 범례가 16px 잘린 폭(578)으로 잰 값이다
+    - 고친 뒤 재캡처(`fix/t21-chart-legend-compact` c89639d — `docs/screenshots/T21/legend_1229x709_today_aov_loading.png` · `legend_1229x709_today_aov_error.png` · `legend_card_only_hour_aov_loading.png`): 1229 × 709 「불러오는 중」 · 「연동 오류」 모두 범례 폭 346 = sizeHint(줄인 범례), 제목 글자 끝과 범례 사이 108, 오른쪽 여백 17. 측정 로그 `D:\ClaudeWork\SageRemy\logs\t21-pr8\capture-run.log`의 범례 측정 15줄 모두 범례 폭 = sizeHint
   - PR4 리뷰 S3 3b: 팝업 560 × 380 같음, 위치 x −6(알약 글자 폭 누적), 「취소」 · 「확인」 0px 일치, 안내 문구 303 ≤ 314

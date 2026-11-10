@@ -5,6 +5,7 @@
 #include "ui/style/SageSeriesMarker.h"
 #include "ui/widgets/SageSalesTrendChart.h"
 
+#include <QResizeEvent>
 #include <QSizePolicy>
 #include <QString>
 
@@ -33,6 +34,7 @@ void SageSalesTrendCard::setPeriodRange(const SageSalesPeriodRange& range)
     m_binUnit = range.binUnit();
     m_chart->setPeriodRange(range);
     updateTitle();
+    updateLegendMode();
 }
 
 void SageSalesTrendCard::setData(const SageSalesSummary& summary, const QList<SageMallSalesStatusDto>& statuses)
@@ -46,6 +48,13 @@ void SageSalesTrendCard::setData(const SageSalesSummary& summary, const QList<Sa
     m_legend->setItems(items);
     m_chart->setData(summary, statuses);
     updateTitle();
+    updateLegendMode();
+}
+
+void SageSalesTrendCard::resizeEvent(QResizeEvent* event)
+{
+    SageTitledCard::resizeEvent(event);
+    updateLegendMode();
 }
 
 void SageSalesTrendCard::createWidgets()
@@ -67,6 +76,12 @@ void SageSalesTrendCard::updateTitle()
     setTitle(titleFormat.arg(SageSalesFormatter::metricLabel(m_metric)));
 }
 
+void SageSalesTrendCard::updateLegendMode()
+{
+    const int fullLegendSpan = SAGE_CHART_LEGEND_TITLE_GAP + m_legend->fullWidth();
+    m_legend->setCompact(fullLegendSpan > titleSpareWidth());
+}
+
 SageSalesLegendItem SageSalesTrendCard::legendItem(const SageMallSalesBoardRow& row)
 {
     const SageMall mall = row.m_status.m_mall;
@@ -74,6 +89,7 @@ SageSalesLegendItem SageSalesTrendCard::legendItem(const SageMallSalesBoardRow& 
     const QString shortName = SageSalesFormatter::mallShortName(mall);
     SageSalesLegendItem item;
     item.m_mall = mall;
+    item.m_name = shortName;
     if (state == SageMallSalesState::Normal) {
         item.m_text = shortName;
         item.m_lineColor = SageSeriesMarker::seriesColor(mall);
