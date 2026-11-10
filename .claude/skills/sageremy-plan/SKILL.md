@@ -32,7 +32,7 @@ description: >
 | ID | 단계 | 주제 | 선행 | 결정 대기 | 상태 |
 |---|---|---|---|---|---|
 | [T22](references/T22-mall-connection-check.md) | 기능 | 쇼핑몰 API 연결 확인 창 (네이버 · 쿠팡 · CAFE24) | — | 연결 확인 창 폭 · 배치 (Claude Design 답), 고객 실기 확인 | 진행 중 |
-| [T20](references/T20-rule-violations.md) | 품질 | 규칙 위반 정리 (PR2까지 완료, T21 뒤 재점검 — 재착수 전 위반 목록 다시 세기) | — | 위반 목록 다시 센 범위 · 화면 클래스 분할 후보 · 멈춘 PR3 브랜치 처리 (착수 때) | 대기 |
+| [T20](references/T20-rule-violations.md) | 품질 | 규칙 위반 정리 (PR2까지 완료, T21 뒤 재점검 — 재착수 전 위반 목록 다시 세기) | — | 위반 목록 다시 센 범위 · 화면 클래스 분할 후보 (착수 때) | 대기 |
 | [T19](references/T19-signing.md) | 배포 | 서명 · 공증 | — | — | 대기 |
 
 외부 준비물: Mac mini — macOS 실기 확인용 (T08 · T09는 CI 실제 화면 스크린샷 · 자동 끌기로 대신했다) / Apple Developer Program — T19 전 / Windows 코드서명 인증서 — T19 전

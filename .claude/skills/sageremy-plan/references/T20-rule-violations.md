@@ -12,7 +12,7 @@
 3. 결정 — 모두 확정됨 (`MIGRATION_PLAN.md` 결정 기록 2026-10-03). 새로 판단이 필요한 것이 나오면 멈추고 묻는다
 4. 재확인할 사실 — PR마다 착수 시 아래 *위반 목록*의 줄 번호를 다시 grep으로 확인한다 (앞 PR이 줄을 옮긴다)
 5. **재착수 전에 위반 목록을 다시 센다** (T21 PR8 재점검, 2026-11-10) — T21이 워크플로 코드(PR7)와 로그인 화면 · 기능(PR6)을 지우고 대시보드 · 몰 연결 확인 코드를 새로 넣어, 2026-10-03 목록은 대상 파일이 사라졌거나(「삭제됨」 · 「대상 삭제」 표시) 새 코드가 빠져 있다. 코드에 없는 기호(`SAGE_RESULT_STATUS_*` · `SAGE_UI_ROW_NUM_SEPARATOR` · `makeChangePassword`)도 남아 있다. PR3 ~ PR7 범위를 지금 코드로 다시 세어 사용자 확인을 받은 뒤 시작한다. T21 책임 재측정에서 나온 화면 클래스 분할 후보(`SageMainWindow` · `SageDashboardPanel` · `SageDashboardController` · `SageSalesPeriodBar` · `SageSalesTrendChart` — T21 *확인한 사실* · PR_LOG `docs/t21-dashboard-close`)를 T20에 넣을지도 함께 정한다
-6. **멈춘 PR3 브랜치 `refactor/t20-declarations`(로컬 · 원격, 커밋 5개, 2026-10-03)는 다시 쓰지 않는다** — 프로젝트 이름을 SageRemy로 바꾸기 전 경로(`SageQt/…`)를 기준으로 하고, 고친 파일 28개 중 지금 같은 경로에 있는 것은 4개뿐이다(T21 PR8 재점검에서 확인). 지울지는 사용자에게 묻는다
+6. **멈춘 PR3 브랜치 `refactor/t20-declarations`(로컬 · 원격, 커밋 5개, 2026-10-03)는 다시 쓰지 않는다** — 프로젝트 이름을 SageRemy로 바꾸기 전 경로(`SageQt/…`)를 기준으로 하고, 고친 파일 28개 중 지금 같은 경로에 있는 것은 4개뿐이다(T21 PR8 재점검에서 확인). 2026-11-10 로컬 · 원격 모두 삭제(사용자 결정) — 마지막 커밋 b0c527d
 
 ## 위반 목록 (2026-10-03 점검, 직접 확인한 것)
 
