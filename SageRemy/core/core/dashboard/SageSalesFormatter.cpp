@@ -390,7 +390,8 @@ QString SageSalesFormatter::customRangeHint(const QDate& firstDate, const QDate&
     const QDate lastLimit = SageSalesPeriodRange::customLastDateLimit(firstDate);
     const qint64 limitDayCount = firstDate.daysTo(lastLimit) + SAGE_SALES_ONE_DAY;
     return SAGE_UI_PERIOD_HINT_PICK_END_FORMAT.arg(limitDayCount)
-        .arg(formatPeriodDate(SageSalesPeriodRange::customFirstDateLimit(firstDate)),
+        .arg(formatPeriodDate(std::max(SageSalesPeriodRange::customFirstDateLimit(firstDate),
+                                       SageSalesPeriodRange::customEarliestDate(referenceDate))),
              formatPeriodDate(std::min(lastLimit, referenceDate)));
 }
 

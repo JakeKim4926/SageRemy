@@ -62,13 +62,19 @@ QDate SageSalesPeriodRange::customFirstDateLimit(const QDate& firstDate)
     return monthStart.addDays(firstDate.day());
 }
 
+QDate SageSalesPeriodRange::customEarliestDate(const QDate& referenceDate)
+{
+    return QDate(referenceDate.year() - SAGE_CUSTOM_PERIOD_HISTORY_YEARS, SAGE_SALES_YEAR_FIRST_MONTH,
+                 SAGE_SALES_MONTH_FIRST_DAY);
+}
+
 bool SageSalesPeriodRange::isCustomRangeAllowed(const QDate& firstDate, const QDate& lastDate,
                                                 const QDate& referenceDate)
 {
     if (!firstDate.isValid() || !lastDate.isValid()) {
         return false;
     }
-    if (lastDate < firstDate || lastDate > referenceDate) {
+    if (lastDate < firstDate || lastDate > referenceDate || firstDate < customEarliestDate(referenceDate)) {
         return false;
     }
     return lastDate <= customLastDateLimit(firstDate);

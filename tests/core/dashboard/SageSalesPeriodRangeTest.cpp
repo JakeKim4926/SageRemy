@@ -22,8 +22,10 @@ private slots:
     void customLimitIncludesLeapDay();
     void customLimitFromLeapDay();
     void customFirstDateLimitIsOneYearBack();
+    void customEarliestDateIsJanuaryFirstTenYearsBack();
     void customRangeRejectsFutureAndReversedDates();
     void customRangeAllowsUpToLimit();
+    void customRangeRejectsStartBeforeEarliestDate();
 };
 
 void SageSalesPeriodRangeTest::recentWeekEndsYesterday()
@@ -123,6 +125,13 @@ void SageSalesPeriodRangeTest::customFirstDateLimitIsOneYearBack()
     QCOMPARE(SageSalesPeriodRange::customFirstDateLimit(QDate(2026, 3, 31)), QDate(2025, 4, 1));
 }
 
+void SageSalesPeriodRangeTest::customEarliestDateIsJanuaryFirstTenYearsBack()
+{
+    QCOMPARE(SageSalesPeriodRange::customEarliestDate(QDate(2026, 11, 10)), QDate(2016, 1, 1));
+    QCOMPARE(SageSalesPeriodRange::customEarliestDate(QDate(2026, 1, 1)), QDate(2016, 1, 1));
+    QCOMPARE(SageSalesPeriodRange::customEarliestDate(QDate(2027, 12, 31)), QDate(2017, 1, 1));
+}
+
 void SageSalesPeriodRangeTest::customRangeRejectsFutureAndReversedDates()
 {
     const QDate referenceDate(2026, 10, 7);
@@ -139,6 +148,14 @@ void SageSalesPeriodRangeTest::customRangeAllowsUpToLimit()
     QCOMPARE(SageSalesPeriodRange::isCustomRangeAllowed(QDate(2025, 10, 8), QDate(2026, 10, 7), referenceDate), true);
     QCOMPARE(SageSalesPeriodRange::isCustomRangeAllowed(QDate(2026, 10, 7), QDate(2026, 10, 7), referenceDate), true);
     QCOMPARE(SageSalesPeriodRange::isCustomRangeAllowed(QDate(2023, 12, 5), QDate(2024, 12, 4), referenceDate), true);
+}
+
+void SageSalesPeriodRangeTest::customRangeRejectsStartBeforeEarliestDate()
+{
+    const QDate referenceDate(2026, 10, 7);
+
+    QCOMPARE(SageSalesPeriodRange::isCustomRangeAllowed(QDate(2015, 12, 31), QDate(2016, 6, 30), referenceDate), false);
+    QCOMPARE(SageSalesPeriodRange::isCustomRangeAllowed(QDate(2016, 1, 1), QDate(2016, 12, 31), referenceDate), true);
 }
 
 QTEST_GUILESS_MAIN(SageSalesPeriodRangeTest)

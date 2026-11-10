@@ -524,6 +524,8 @@ void SageSalesFormatterTest::customRangeHintWithStartOnlyShowsLimit()
              QStringLiteral("종료일을 고르세요 — 최대 366일 (2022.12.06 ~ 2024.12.04)"));
     QCOMPARE(SageSalesFormatter::customRangeHint(QDate(2026, 3, 10), QDate(), QDate(2026, 10, 7)),
              QStringLiteral("종료일을 고르세요 — 최대 365일 (2025.03.11 ~ 2026.10.07)"));
+    QCOMPARE(SageSalesFormatter::customRangeHint(QDate(2016, 6, 1), QDate(), QDate(2026, 10, 7)),
+             QStringLiteral("종료일을 고르세요 — 최대 365일 (2016.01.01 ~ 2017.05.31)"));
 }
 
 void SageSalesFormatterTest::customRangeHintWithBothDatesShowsDayCount()

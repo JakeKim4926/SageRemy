@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-10] fix/custom-period-ten-year-floor
+- **목적**: 「직접 지정」 기간 달력에서 고를 수 있는 날짜를 오늘 기준 10년 전 해의 1월 1일부터 오늘까지로 고정(사용자 결정 2026-11-10). 선택 기간 최대 1년은 그대로
+- **변경 내용**: core `SageSalesPeriodRange::customEarliestDate` · `isCustomRangeAllowed` 하한 검사, 상수 `SAGE_CUSTOM_PERIOD_HISTORY_YEARS` · `SAGE_SALES_YEAR_FIRST_MONTH`, 안내 문구 시작 한도에 하한 반영. 달력은 하한 앞 날짜를 막고 이전 달 꺾쇠를 하한의 달에서 멈춤(`SAGE_COLOR_BORDER`, 사용자 결정). 팝업 확인 버튼은 `isCustomRangeAllowed`로 판정. 테스트 6건 추가, sageremy-ui screens.md 갱신
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 3 (확인 버튼 하한 검사 · 꺾쇠 막힘 사용자 확인은 반영, 화면 기록 없음은 DEBT_LOG [2026-11-10])
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
 ## [2026-11-10] docs/t20-branch-removed
 - **목적**: 쓰지 않는 브랜치 삭제를 기록 — `refactor/t20-declarations`(로컬 · 원격, SageQt 이름 시절 T20 PR3, 마지막 커밋 b0c527d)와 원격 진단 브랜치 `fix/t21-macos-pixel-tests`(내용은 develop 02710f2에 반영됨)를 사용자 결정으로 삭제(2026-11-10)
 - **변경 내용**: T20 주제 파일 *시작 전에* 6, 진행 목록 T20 결정 대기에서 브랜치 처리 항목 삭제, DEBT_LOG CI 없이 반영한 브랜치 위치

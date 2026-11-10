@@ -52,11 +52,14 @@ private slots:
     void futureDatesAreBlocked();
     void startOnlyBlocksDatesOutsideOneYear();
     void leapYearAllowsThreeHundredSixtySixDays();
+    void datesBeforeTenYearsAreBlocked();
     void blockedDateClickIsIgnored();
     void nextMonthStopsAtCurrentMonth();
+    void previousMonthStopsAtEarliestMonth();
     void calendarDrawsEdgesBetweenAndToday();
     void hintFollowsDraftState();
     void confirmDisabledUntilEndPicked();
+    void confirmDisabledForRangeBeforeEarliestDate();
     void escapeCancelsPopup();
     void enterConfirmsPopup();
     void outsideClickCancelsPopup();
@@ -260,6 +263,19 @@ void SageSalesPeriodBarTest::leapYearAllowsThreeHundredSixtySixDays()
     QCOMPARE(QDate(2023, 12, 5).daysTo(QDate(2024, 12, 4)) + 1, 366);
 }
 
+void SageSalesPeriodBarTest::datesBeforeTenYearsAreBlocked()
+{
+    SageDateRangeCalendar calendar;
+    showCalendar(calendar, QDate(2016, 1, 10), QDate(2016, 2, 5));
+
+    QVERIFY(!calendar.isDateBlocked(QDate(2016, 1, 1)));
+    QVERIFY(calendar.isDateBlocked(QDate(2015, 12, 31)));
+
+    showCalendar(calendar, QDate(2016, 3, 10), QDate());
+    QVERIFY(!calendar.isDateBlocked(QDate(2016, 1, 1)));
+    QVERIFY(calendar.isDateBlocked(QDate(2015, 12, 31)));
+}
+
 void SageSalesPeriodBarTest::blockedDateClickIsIgnored()
 {
     SageDateRangeCalendar calendar;
@@ -289,6 +305,21 @@ void SageSalesPeriodBarTest::nextMonthStopsAtCurrentMonth()
 
     QTest::mouseClick(&calendar, Qt::LeftButton, Qt::NoModifier, calendar.previousMonthButtonRect().center());
     QCOMPARE(calendar.rightMonth(), QDate(2026, 9, 1));
+}
+
+void SageSalesPeriodBarTest::previousMonthStopsAtEarliestMonth()
+{
+    SageDateRangeCalendar calendar;
+    showCalendar(calendar, QDate(2016, 2, 3), QDate(2016, 3, 4));
+    QCOMPARE(calendar.rightMonth(), QDate(2016, 3, 1));
+    QVERIFY(calendar.canShowPreviousMonth());
+
+    QTest::mouseClick(&calendar, Qt::LeftButton, Qt::NoModifier, calendar.previousMonthButtonRect().center());
+    QCOMPARE(calendar.rightMonth(), QDate(2016, 2, 1));
+    QVERIFY(!calendar.canShowPreviousMonth());
+
+    QTest::mouseClick(&calendar, Qt::LeftButton, Qt::NoModifier, calendar.previousMonthButtonRect().center());
+    QCOMPARE(calendar.rightMonth(), QDate(2016, 2, 1));
 }
 
 void SageSalesPeriodBarTest::calendarDrawsEdgesBetweenAndToday()
@@ -328,6 +359,17 @@ void SageSalesPeriodBarTest::confirmDisabledUntilEndPicked()
     QVERIFY(!popup.canConfirm());
 
     popup.openRange(QDate(2026, 9, 23), QDate(2026, 10, 6), QDate(2026, 10, 7));
+    QVERIFY(popup.canConfirm());
+}
+
+void SageSalesPeriodBarTest::confirmDisabledForRangeBeforeEarliestDate()
+{
+    QWidget host;
+    SageDateRangePopup popup(&host);
+    popup.openRange(QDate(2015, 12, 20), QDate(2016, 1, 10), QDate(2026, 10, 7));
+    QVERIFY(!popup.canConfirm());
+
+    popup.openRange(QDate(2016, 1, 1), QDate(2016, 1, 10), QDate(2026, 10, 7));
     QVERIFY(popup.canConfirm());
 }
 

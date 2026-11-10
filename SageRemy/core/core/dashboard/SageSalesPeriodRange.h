@@ -16,6 +16,7 @@ public:
 
     static QDate customLastDateLimit(const QDate& firstDate);
     static QDate customFirstDateLimit(const QDate& firstDate);
+    static QDate customEarliestDate(const QDate& referenceDate);
     static bool isCustomRangeAllowed(const QDate& firstDate, const QDate& lastDate, const QDate& referenceDate);
 
     SageSalesBinUnit binUnit() const;

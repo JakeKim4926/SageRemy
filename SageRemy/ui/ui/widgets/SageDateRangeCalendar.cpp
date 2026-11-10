@@ -53,6 +53,11 @@ QDate SageDateRangeCalendar::rightMonth() const
     return m_rightMonth;
 }
 
+bool SageDateRangeCalendar::canShowPreviousMonth() const
+{
+    return displayedMonth(SageCalendarMonth::Left) > SageSalesPeriodRange::customEarliestDate(m_today);
+}
+
 bool SageDateRangeCalendar::canShowNextMonth() const
 {
     return m_rightMonth < QDate(m_today.year(), m_today.month(), SAGE_SALES_MONTH_FIRST_DAY);
@@ -60,7 +65,7 @@ bool SageDateRangeCalendar::canShowNextMonth() const
 
 bool SageDateRangeCalendar::isDateBlocked(const QDate& date) const
 {
-    if (date > m_today) {
+    if (date > m_today || date < SageSalesPeriodRange::customEarliestDate(m_today)) {
         return true;
     }
     if (!m_firstDate.isValid() || m_lastDate.isValid()) {
@@ -119,7 +124,8 @@ void SageDateRangeCalendar::paintEvent(QPaintEvent* event)
     painter.fillRect(rect(), SAGE_COLOR_PANEL);
     paintMonth(painter, SageCalendarMonth::Left);
     paintMonth(painter, SageCalendarMonth::Right);
-    paintChevron(painter, previousMonthButtonRect(), true, SAGE_COLOR_TEXT_MUTED);
+    paintChevron(painter, previousMonthButtonRect(), true,
+                 canShowPreviousMonth() ? SAGE_COLOR_TEXT_MUTED : SAGE_COLOR_BORDER);
     paintChevron(painter, nextMonthButtonRect(), false, canShowNextMonth() ? SAGE_COLOR_TEXT_MUTED : SAGE_COLOR_BORDER);
 }
 
@@ -130,7 +136,9 @@ void SageDateRangeCalendar::mousePressEvent(QMouseEvent* event)
     }
     const QPoint position = event->position().toPoint();
     if (previousMonthButtonRect().contains(position)) {
-        showMonth(m_rightMonth.addMonths(-SAGE_SALES_ONE_MONTH));
+        if (canShowPreviousMonth()) {
+            showMonth(m_rightMonth.addMonths(-SAGE_SALES_ONE_MONTH));
+        }
         return;
     }
     if (nextMonthButtonRect().contains(position)) {
