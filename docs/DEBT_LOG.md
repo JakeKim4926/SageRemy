@@ -11,11 +11,17 @@
 - 위험도: 낮음 — 화면 동작에는 영향이 없다. 다만 남긴 코드가 계속 빌드 · 테스트 시간과 규칙 점검(T20) 대상에 들고, 다시 붙일 때 그사이 바뀐 화면 구조(헤더 · 사이드바)와 맞춰야 한다
 - 후속: 로그인을 다시 넣기로 하면 위 「다시 붙일 때 확인할 것」대로 연결과 흐름 테스트를 되살리고, 넣지 않기로 확정하면 위 코드 · 테스트 · 상수 · `Qt::Sql` · `Qt::Network`(`QPasswordDigestor`) 링크와 스킬 문서를 함께 지운다
 
-### [2026-11-09] 검증누락 — 화면 캡처 도구에서 로그인 단계를 뺀 뒤 돌려 보지 않았다 (도구 앞 단계도 지금 앱과 맞지 않음)
-- 위치: tools/dialog-capture/capture.py `main` (1 ~ 3단계 시작 알림 창 · 6 ~ 7단계 탭), .github/workflows/screenshots.yml
-- 설명: T21 PR6에서 로그인 버튼 클릭 · 로그인 창 캡처 · Esc 닫기와 그 상수(`LOGIN_BUTTON_HALF_WIDTH` · `HEADER_ROW_HEIGHT` · `HEADER_TOTAL_HEIGHT` · `CONTENT_PAD_X`)를 뺐다. 이 도구는 CI(screenshots.yml)에서만 돌고 GitHub Actions 사용량이 없어 돌려 보지 않았다. 또 1 ~ 3단계는 앱 시작 때 뜨던 처음 관리자 비밀번호 알림 창(캡션 면 `CAPTION_COLOR` #F2EEE7)을 끌고 Enter로 닫는 순서인데 PR6에서 그 창이 없어졌다 — 대신 무엇이 잡힐지(같은 색인 대시보드 표 헤더 면 `SAGE_COLOR_LIST_HEADER` 등)는 확인하지 않았다(추정). 6 ~ 7단계는 PR7에서 지운 작업 영역 탭을 누른다. 지금 앱에서 의미 있는 캡처가 나온다고 볼 수 없다. 남은 파일 번호도 3 다음이 6이다
-- 위험도: 낮음 — 앱 코드에는 영향이 없다. 스크린샷 job이 지금 앱에서 어떤 결과를 내는지는 확인하지 않았다
-- 후속: T21 PR8 스크린샷 작업 때 도구를 지금 화면(대시보드 · 몰 연결 확인 창)에 맞게 다시 짜거나, 로컬 캡처로 대신하기로 정한다
+### [2026-11-10] 중복로직 — 화면 캡처 도구가 앱의 색 · 레이아웃 · 사이드바 순서 · 데모 값을 다시 적어 둔다
+- 위치: tools/dialog-capture/capture.py:12-29 (`SIDEBAR_COLOR` · `CAPTION_COLOR` · `SIDEBAR_WIDTH` · `HEADER_HEIGHT` · `SIDEBAR_TREE_TOP_PAD` · `SIDEBAR_ITEM_HEIGHT` · `SIDEBAR_GROUP_HEADER_ROWS` · `SALES_METRIC_COUNT` · `MALL_CONNECTION_CHECK_MALLS` · `CAPTION_HEIGHT` · `CAPTION_BOTTOM_LINE` · `DEMO_MALL_COUNT` · `DEMO_RESPONSE_DELAY_MS` · `DEMO_RESPONSE_STEP_MS`) ↔ SageRemy/ui/ui/style/SageDesignDefine.h, SageRemy/core/core/dashboard/SageDashboardDefine.h(`SAGE_SALES_METRICS` · `SAGE_MALL_CONNECTION_CHECK_MALLS` · `SAGE_MALLS`), SageRemy/infra/infra/mall/SageMallDefine.h(데모 지연), sageremy.ini.example
+- 설명: Python 도구가 C++ 상수를 읽을 길이 없어 값을 옮겨 적었다(`chore/t21-capture-tool-dashboard` 리뷰 R1). 이전 도구도 캡션 색 · 높이를 같은 방식으로 적어 두었다. 헤더를 구문 분석하는 방식은 지나치다고 보고 쓰지 않았다
+- 위험도: 낮음 — 앱 값이 바뀌어도 앱은 그대로이고, 도구가 엉뚱한 자리를 누르거나 창을 못 찾아 CI 스크린샷 결과만 틀어진다
+- 후속: 사이드바(폭 · 제목 높이 · 위 여백 · 행 높이 · 지표 수 · 「기타」 항목 순서) · 대화상자 캡션(색 · 높이) · 데모 설정(몰 수 · 지연)을 바꾸는 브랜치에서 capture.py도 함께 고친다
+
+### [2026-11-09] 검증누락 — 화면 캡처 도구를 지금 앱에 맞게 다시 짰지만 돌려 보지 않았다 (2026-11-10 다시 짬)
+- 위치: tools/dialog-capture/capture.py, .github/workflows/screenshots.yml
+- 설명: T21 PR6 · PR7에서 시작 때 뜨던 처음 관리자 비밀번호 알림 창과 작업 영역 탭이 없어져 도구 단계가 앱과 맞지 않았다. 2026-11-10 `chore/t21-capture-tool-dashboard`에서 지금 앱 순서로 다시 짰다 — 1 대시보드(사이드바 색 띠 `SAGE_COLOR_SIDEBAR`로 메인 창 확인, 데모 응답을 모두 차례로 받을 때의 합 4.5초를 기다린 뒤 화면이 1초 동안 그대로일 때까지), 2 사이드바 「기타」의 쿠팡 연결 확인(위치는 사이드바 레이아웃 상수와 항목 순서로 계산)을 눌러 연결 확인 창, 3 캡션 끌어 이동(`moved`), 4 Esc 닫기(`closedByEscape`). 캡션 면 색 #F2EEE7은 대시보드 표 헤더 · 카드 제목 · 합계 줄 면(`SAGE_COLOR_LIST_HEADER`)과 같고 합계 줄은 색 면 높이도 캡션과 같아(39줄), 창을 열기 전 대시보드 화면에 이미 있던 띠(열 · 위 · 길이)를 빼고 찾는다. 이 도구는 CI에서만 돌고 GitHub Actions 사용량이 없어 세 OS 어디서도 돌려 보지 않았다 — 로컬은 실제 마우스 · 키를 움직이므로 문법 확인(`py_compile`)만 했다. 확인하지 못한 가정: Qt 논리 픽셀 × scale = 화면 픽셀, macOS에서 앞에 있지 않은 창의 첫 클릭이 항목 선택까지 전달됨, 연결 확인 창 캡션이 대시보드의 같은 색 띠와 정확히 같은 줄 · 열에 겹치지 않음, macOS 캡처에서 어두운 사이드바 색(#241F1A)이 ±3 안으로 맞음(T09에서 확인한 것은 밝은 캡션 색뿐). 도구에 다시 적어 둔 앱 값은 아래 [2026-11-10] 중복로직 항목
+- 위험도: 낮음 — 앱 코드에는 영향이 없다. 스크린샷 job이 지금 앱에서 어떤 결과를 내는지는 아직 모른다
+- 후속: T21 PR8 마감 CI(screenshots.yml)에서 세 OS의 `<prefix>-result.json`과 PNG를 확인한다. 실패하면 그 단계 PNG와 결과 JSON의 좌표로 원인을 본다
 
 ### [2026-11-06] 검증누락 — 연결 확인 창(SageMallConnectionDlg)을 화면 없이(offscreen) 시험하지 않았다
 - 위치: SageRemy/ui/ui/dialogs/SageMallConnectionDlg.cpp (`onAuthorizeButtonClicked` · `onCheckButtonClicked` · `onCheckWatcherFinished`), tests/ui/dialogs/ (테스트 없음)
@@ -66,7 +72,7 @@
 - 후속: 실제 API 연결 주제에서 컨트롤러가 소유한 `QThreadPool`을 두고 `QtConcurrent::run(&m_threadPool, …)`으로 돌린다. 종료 대기(`main.cpp`의 `QThreadPool::globalInstance()->waitForDone()`)도 그 풀로 바꾼다. 연결 확인도 그 풀로 옮기고, 창을 닫거나 앱을 끌 때 진행 중인 요청을 끊을 수 있게(`QNetworkReply::abort` 등) 한다
 
 ### [2026-10-08] 검증누락 — GitHub Actions 사용량 소진으로 3-OS CI(macOS · Linux 빌드 · ctest, CI clang-tidy compile db · clazy, 스크린샷) 미실행
-- 위치: develop ff44626 · 58f1c31 · 0a06b80, 그리고 T21 PR3 이후 브랜치 — `feature/t21-dashboard-chart` · `test/t21-chart-design-answers` · `feature/t21-period-picker` · `fix/t21-today-range-design` · `fix/t21-empty-range-text` · `feature/t21-dashboard-screen` · `fix/t21-screen-design-answers` · `fix/t21-window-fit-top` · `fix/t21-chart-hover-cache` · `feature/t21-demo-ini-first-run` · `feature/t22-mall-connection-check` · `refactor/t21-remove-workflow` · `refactor/t21-remove-login` · `refactor/t21-unregister-pretendard-bold` · `refactor/t21-period-caption-elided-label` · `refactor/t21-rename-open-folder-text`
+- 위치: develop ff44626 · 58f1c31 · 0a06b80, 그리고 T21 PR3 이후 브랜치 — `feature/t21-dashboard-chart` · `test/t21-chart-design-answers` · `feature/t21-period-picker` · `fix/t21-today-range-design` · `fix/t21-empty-range-text` · `feature/t21-dashboard-screen` · `fix/t21-screen-design-answers` · `fix/t21-window-fit-top` · `fix/t21-chart-hover-cache` · `feature/t21-demo-ini-first-run` · `feature/t22-mall-connection-check` · `refactor/t21-remove-workflow` · `refactor/t21-remove-login` · `refactor/t21-unregister-pretendard-bold` · `refactor/t21-period-caption-elided-label` · `refactor/t21-rename-open-folder-text` · `chore/t21-capture-tool-dashboard`
 - 설명: GitHub Actions 사용량이 소진되어 위 커밋 · 브랜치를 CI 없이 로컬 검증(Windows MSVC 빌드 · ctest, VS 번들 clang-format · clang-tidy 22.1.3 수동 플래그, `check_rules.py`)만으로 develop에 반영한다 (사용자 결정 2026-10-08). macOS · Linux 빌드와 ctest, CI의 compile_commands.json 기반 clang-tidy · clazy, CI 스크린샷은 돌지 않았다. 이후 CI 없이 반영하는 브랜치는 새 항목을 만들지 않고 이 항목의 위치에 브랜치 이름만 덧붙인다
 - 위험도: 중 — Windows 밖 컴파일러 경고(CI에서는 에러) · 플랫폼 차이 · clazy 검사 위반이 develop에 쌓여 있을 수 있다
 - 후속: 사용량이 복구되면 develop HEAD로 CI를 다시 돌리고, 실패하면 위치의 커밋 · 브랜치 중 원인 커밋을 추적해 고친다

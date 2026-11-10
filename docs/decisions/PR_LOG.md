@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-10] chore/t21-capture-tool-dashboard
+- **목적**: CI 화면 캡처 도구가 PR6 · PR7로 사라진 화면(처음 관리자 알림 창, 작업 영역 탭)을 전제해 지금 앱과 맞지 않던 것을 다시 짬 (T21 PR8 네 번째 브랜치, 사용자 결정 2026-11-10 「지금 앱에 맞게 다시 짜기」)
+- **변경 내용**: `tools/dialog-capture/capture.py` — 1 대시보드(사이드바 색 띠로 메인 창 확인, 데모 응답 · 화면 안정 대기) → 2 사이드바 「기타」 쿠팡 연결 확인을 눌러 프레임리스 창 → 3 캡션 끌어 이동(`moved`) → 4 Esc 닫기(`closedByEscape`), 결과 JSON. 캡션 색이 대시보드 합계 줄(같은 39줄) · 표 헤더와 같아 창을 열기 전 화면의 같은 색 띠를 빼고 찾음. 끌기 뒤 캡션을 못 찾으면 멈춤. 탭 찾기 등 쓰지 않게 된 함수 · 상수 삭제. 호출 방식 · 폴더 이름 · screenshots.yml 그대로. DEBT_LOG 캡처 도구 항목 갱신, 앱 값 복제는 [2026-11-10] 중복로직으로 분리
+- **PR 링크**: 없음
+- **규칙 점검**: 리뷰 1회 통과 Blocker 0 · Major 0 · Minor 2(DEBT 분류 · 3단계 클릭의 숨은 마우스 위치 의존) — 고침. 도구는 실제 마우스를 움직여 로컬에서 실행하지 않음(`py_compile`만), 첫 실행은 마감 CI — DEBT_LOG [2026-11-09] 검증누락
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
 ## [2026-11-10] refactor/t21-rename-open-folder-text
 - **목적**: 「폴더 열기」 문구 상수 이름을 쓰는 곳에 맞추기 — 상태 카드와 몰별 상세 표가 함께 쓴다 (T21 PR8 세 번째 브랜치, PR7 리뷰 S3)
 - **변경 내용**: `SAGE_UI_STATUS_CARD_OPEN_FOLDER` → `SAGE_UI_OPEN_FOLDER` (SageDefine.h · SageStatusCard · SageMallSalesTableDelegate · SageStatusCardTest). 보이는 글 그대로. SageSDI 분류 기록(`docs/decisions/sageremy-ui/`)과 끝난 주제 파일은 원문이라 그대로

@@ -334,7 +334,8 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - [x] 후보: `SAGE_UI_STATUS_CARD_OPEN_FOLDER`를 몰별 상세 표 delegate(`SageMallSalesTableDelegate`)도 쓰게 되어 이름의 `STATUS_CARD`가 쓰임과 어긋난다 — 이름을 바꿀지 착수 때 정한다 (PR7 리뷰 S3)
     - 2026-11-10 `refactor/t21-rename-open-folder-text` develop 로컬 반영 — `SAGE_UI_OPEN_FOLDER`로 바꿈(사용자 승인 2026-11-10, 보이는 글 그대로, Windows Debug 경고 0 · ctest 45/45, 리뷰 1회 통과 지적 0). 리뷰 참고: `SAGE_UI_STATUS_CARD_IDLE` · `SAGE_UI_STATUS_CARD_RUNNING`(워크플로 문구)은 앱 코드에서 쓰는 곳 0, 남긴 위젯 `SageStatusCard`의 테스트만 쓴다 — 5번 마무리의 T20 재점검 · 스킬 동기화 때 함께 본다
   - DEBT_LOG · T20 주제 파일에서 지운 파일(워크플로 · `SageLoginFlowTest`) 참조 정리 — 남긴 인증 코드 참조(DEBT_LOG [2026-11-09] 쓰는 곳 없음 항목)는 남긴다 (PR7 리뷰 S3)
-  - 화면 캡처 도구(`tools/dialog-capture/capture.py`)를 지금 앱(대시보드 · 몰 연결 확인)에 맞게 다시 짤지, 로컬 캡처로 대신할지 정한다 — DEBT_LOG [2026-11-09] 캡처 도구 검증누락
+  - [x] 화면 캡처 도구(`tools/dialog-capture/capture.py`)를 지금 앱(대시보드 · 몰 연결 확인)에 맞게 다시 짤지, 로컬 캡처로 대신할지 정한다 — DEBT_LOG [2026-11-09] 캡처 도구 검증누락
+    - 2026-11-10 `chore/t21-capture-tool-dashboard` develop 로컬 반영 (push 안 함, 리뷰 1회 통과 Minor 2 고침 — 앱 값 복제는 DEBT_LOG [2026-11-10] 중복로직으로 분리, 3단계 클릭은 찾은 좌표로) — 다시 짜기로 정함(사용자 승인 2026-11-10 「지금 앱에 맞게 다시 짜기」). 단계: 1 대시보드 · 2 사이드바 쿠팡 연결 확인 창 · 3 캡션 끌어 이동 · 4 Esc 닫기, 결과 JSON에 단계별 판정과 좌표. 캡션은 대시보드에 이미 있던 같은 색 띠(합계 줄 등)를 빼고 찾는다. 로컬에서 돌리지 않음(문법 확인만), 확인은 마감 CI — DEBT_LOG [2026-11-09] 캡처 도구
 
 ## 완료 기준
 - 3-OS CI 통과, `tools/rule-check/check_rules.py` 0건
