@@ -76,7 +76,7 @@ SageRemy/                                 ← 저장소 루트
     ├── define/                         ← sage_define (헤더 전용)
     │   └── SageDefine.h
     │
-    ├── common/                         ← sage_common 타깃 폴더
+    ├── common/                         ← sage_common 타깃 폴더 — 아직 없음 (2026-11-10 코드 확인)
     │   └── common/                     ← include 접두사
     │
     ├── core/                           ← sage_core 타깃 폴더
@@ -87,7 +87,7 @@ SageRemy/                                 ← 저장소 루트
     ├── infra/                          ← sage_infra 타깃 폴더
     │   └── infra/
     │       ├── db/                     ← QtSql 연결 스코프 · 스키마 초기화 · Sage*Repository — 앱 시작 때 열지 않음, 쓰는 곳 없이 남김 (T21 PR6)
-    │       ├── file/
+    │       ├── file/                   ← (아직 없음 — 도입 시 생성)
     │       ├── auth/                   ← 비밀번호 해시 구현 (ISagePasswordHasher, T05) — 쓰는 곳 없음, 남김 (T21 PR6)
     │       ├── mall/                   ← 쇼핑몰 설정 sageremy.ini (QSettings) · 데모 매출 데이터 소스 (T21), 몰별 API 연결 확인 checker · 동기 HTTP(SageMallHttp) · bcrypt(네이버 서명) (T22)
     │       ├── office/                 ← (문서 처리 도입 시 생성)
@@ -101,7 +101,7 @@ SageRemy/                                 ← 저장소 루트
     │       ├── dialogs/                ← Sage*Dlg
     │       ├── widgets/                ← 커스텀 위젯 · delegate
     │       ├── models/                 ← item model · model과 위젯이 함께 쓰는 표시 타입 (SageResultTotalCell.h — 표 합계 줄, T21 PR7)
-    │       ├── style/                  ← SageStyle · 팔레트 · SageDesignDefine.h
+    │       ├── style/                  ← SageStyle · 팔레트 · SageDesignDefine.h · 여러 위젯이 함께 쓰는 그리기 조각 (SageTableRowPainter 등, T21 — sageremy-ui widgets.md)
     │       └── dashboard/              ← SageDashboardController — 매출 대시보드 몰별 받기 · 취소 · 상태 문구 (T21)
     │
     ├── resources/                      ← 폰트 · 아이콘 · 폰트 라이선스 (실행 파일 타깃에 등록)

@@ -22,20 +22,20 @@
 | `SageHeaderCtrl` | 기본 위젯 + SageStyle | `QHeaderView` | — | T15 · T16 |
 | `SageFilterComboBox` | 기본 위젯 + SageStyle | `QComboBox` | 필드 색 차이를 변형으로 둘지 T15에서 | T15 |
 | `SageMessageBody` | 기본 위젯 + SageStyle | `QLabel` ×2 (아이콘 · 본문) + `SageStyle::standardIcon` | — | T09 |
-| `SageSelectionBar` | 기본 위젯 + SageStyle | `SageSelectionBar` — `QCheckBox` + `QLabel` + `QPushButton` 조합 패널. **쓰는 곳 없음 — 재사용 후보로 남김 (2026-11-09)** | — | T15 |
+| `SageSelectionBar` | 기본 위젯 + SageStyle | `SageSelectionBar` — `QCheckBox` + `QLabel` + `QPushButton` 조합 패널. **쓰는 곳 없음 — 재사용 후보로 남김(사용자 결정 2026-11-09 · 2026-11-10)** | — | T15 |
 | `SageBadge` | 커스텀 위젯 | `SageBadge` | `SageBadgeVariant { Neutral, Loading, Error, Unlinked, NotProvided, EmptyRange }` — 값은 쓰는 주제에서 추가 (T12: `Neutral`, T21: 몰 상태 — `Unlinked` · `NotProvided` · `EmptyRange`(「범위 없음」, 디자인 10-08e :431 `BADGES.empty`)는 면 #FFFFFF · 테두리 #DCD6CD · 글자 #6E655B로 같은 색). 몰 상태 → 변형은 `SageMallStateStyle::badgeVariant` | T12 · T15 · T21 |
 | `SageDialogCaptionBar` | 커스텀 위젯 | `SageDialogCaptionBar` | — | T09 |
 | `SageInlineError` | 커스텀 위젯 | `SageInlineMessage` | `SageInlineMessageVariant { Error }` (경고는 사용처 0) | T10 |
-| `SageStatusCard` | 커스텀 위젯 | `SageStatusCard` (진행 막대는 `QProgressBar`). **쓰는 곳 없음 — 재사용 후보로 남김 (2026-11-09)** | `SageStatusCardVariant { Idle, Running, Completed, Failed }` | T14 |
-| `SageSummaryBar` | 커스텀 위젯 | `SageSummaryBar` — 항목 `SageResultSummaryItem`은 `SageSummaryBar.h`. **쓰는 곳 없음 — 재사용 후보로 남김 (2026-11-09)** | — (항목 단위 강조 · 배지) | T15 |
+| `SageStatusCard` | 커스텀 위젯 | `SageStatusCard` (진행 막대는 `QProgressBar`). **쓰는 곳 없음 — 재사용 후보로 남김(사용자 결정 2026-11-09 · 2026-11-10)** — 상태 카드 문구 `SAGE_UI_STATUS_CARD_IDLE` · `SAGE_UI_STATUS_CARD_RUNNING`(`SageDefine.h`, 워크플로 때의 문구)도 같다. 앱 코드에서 쓰는 곳 0, 이 카드의 테스트 `SageStatusCardTest`만 쓴다 | `SageStatusCardVariant { Idle, Running, Completed, Failed }` | T14 |
+| `SageSummaryBar` | 커스텀 위젯 | `SageSummaryBar` — 항목 `SageResultSummaryItem`은 `SageSummaryBar.h`. **쓰는 곳 없음 — 재사용 후보로 남김(사용자 결정 2026-11-09 · 2026-11-10)** | — (항목 단위 강조 · 배지) | T15 |
 | `SageTableTotalBar` | 커스텀 위젯 | `SageTableTotalBar` — model이 주는 칸 `SageResultTotalCell` · 역할 `SageResultTotalRole` · 정렬 `SageColumnAlign`은 `ui/models/SageResultTotalCell.h` (T21 PR7에서 `core/workflow`에서 옮김) | — | T15 |
-| `SageSearchBox` | 커스텀 위젯 | `SageSearchBox` (`QComboBox` + `QLineEdit` 조합) — 검색 기준 `SageSearchCriteria`는 `SageSearchBox.h`. **쓰는 곳 없음 — 재사용 후보로 남김 (2026-11-09)** | — | T15 |
+| `SageSearchBox` | 커스텀 위젯 | `SageSearchBox` (`QComboBox` + `QLineEdit` 조합) — 검색 기준 `SageSearchCriteria`는 `SageSearchBox.h`. **쓰는 곳 없음 — 재사용 후보로 남김(사용자 결정 2026-11-09 · 2026-11-10)** | — | T15 |
 | `SageFilterPillBar` | 커스텀 위젯 | `SageFilterPillBar` | — (선택은 상태) | T16 |
-| `SageEmptyState` | 커스텀 위젯 | `SageEmptyState`. **쓰는 곳 없음 — 재사용 후보로 남김 (2026-11-09)** | — | T16 |
+| `SageEmptyState` | 커스텀 위젯 | `SageEmptyState`. **쓰는 곳 없음 — 재사용 후보로 남김(사용자 결정 2026-11-09 · 2026-11-10)** | — | T16 |
 | `SageListCtrl` | delegate | `SageTableView` + model/proxy + `QHeaderView` + 표마다 delegate (지금은 `SageMallSalesTableDelegate`). 결과 · 기록 표 delegate `SageResultTableDelegate`는 삭제됨 (T21 PR7) | — (model role) | T15 · T16 |
-| (SageSDI 선택 막대의 「N건 중 N건 선택됨」 글자 그리기) | 커스텀 위젯 | `SageSelectionCountLabel`. **쓰는 곳 없음 — 재사용 후보로 남김 (2026-11-09)** | — (글자 조각마다 색이 다르다) | T15 |
+| (SageSDI 선택 막대의 「N건 중 N건 선택됨」 글자 그리기) | 커스텀 위젯 | `SageSelectionCountLabel`. **쓰는 곳 없음 — 재사용 후보로 남김(사용자 결정 2026-11-09 · 2026-11-10)** | — (글자 조각마다 색이 다르다) | T15 |
 | (상태 표시줄 · 캡션의 한 줄 문장 말줄임) | 기본 위젯 + SageStyle | `SageElidedLabel : SageLabel` — `setText`로 전체 문장을 받아 폭에 맞춰 오른쪽 말줄임(`Qt::ElideRight`, `indent`를 뺀 폭), `resizeEvent`에서 다시 말줄임, 잘렸을 때만 전체 문장 툴팁. 가로 크기 정책 `Ignored`(글 길이가 창 최소 폭을 늘리지 않게). `text()`는 보이는 글, 전체 문장은 `fullText()`. 쓰는 곳: 상태 표시줄(`SageMainWindow` `Hint`, T21 규격 20) · 기간 줄 캡션(`SageSalesPeriodBar` `SecondaryCaption`, T21 PR8 — 그 전에는 기간 줄이 `eventFilter`로 직접 말줄임하고 툴팁이 없었다, 사용자 승인 2026-11-10) | 위 `SageLabel` enum 그대로 | T21 |
-| (표의 공통 설정) | 기본 위젯 + SageStyle | `SageTableView : QTableView` — 테두리 · 행 높이 · 헤더 · 선택 · 행 hover · 열 폭 규칙 (`model-view.md` 예외) · 합계 줄 위 선과 마지막 행 아래선 겹침(`setFooterLineOverlap` — 마지막 행 높이 −1 · 아래선 생략, 헤더 + 행 수의 높이는 `rowAreaHeight`, T21). delegate는 표마다 설치한다 — 결과 표 delegate를 기본으로 넣던 것은 T21 PR7에서 뺐다 | — | T15 · T16 |
+| (표의 공통 설정) | 기본 위젯 + SageStyle | `SageTableView : QTableView` — 테두리 · 행 높이 · 헤더 · 선택 · 행 hover · 열 폭 규칙 (`model-view.md` 예외) · 합계 줄 위 선과 마지막 행 아래선 겹침(`setFooterLineOverlap` — 마지막 행 높이 −1 · 아래선 생략, 헤더 + 행 수의 높이는 `rowAreaHeight`, T21). 누른 칸과 다른 칸에서 마우스를 놓으면 누른 칸 delegate의 `editorEvent`에 놓기를 넘긴다 — delegate가 눌림 상태를 풀 수 있게(몰별 상세 표 「폴더 열기」, T21 PR2 리뷰 S1, `mouseReleaseEvent`). delegate는 표마다 설치한다 — 결과 표 delegate를 기본으로 넣던 것은 T21 PR7에서 뺐다 | — | T15 · T16 |
 | `SageSidebarTree` | delegate | `QTreeView` + `SageSidebarDelegate` | — | T11 |
 | (SageSDI의 패널 `OnEraseBkgnd` 면 칠하기) | 기본 위젯 + SageStyle | `SageSurface : QWidget` | `SageSurfaceVariant { Sidebar, Panel }` — `Panel`은 흰 면(헤더 · 탭 줄) | T11 · T12 · T13 |
 | `SageUiResources` | 공용 자원 | 앱 폰트 · 역할 폰트 · `QPalette` · `SageDesignDefine.h` | — | T08 |
@@ -45,6 +45,41 @@
 | `SageOptionCheck` | 옮기지 않음 | — | — | 사용처 0 (`SageResultTablePanel.h`가 include만) |
 
 행 수 29 (SageSDI 25종 + 패널 면 `SageSurface` + SageRemy에서 나눈 `SageSelectionCountLabel` · `SageTableView` · `SageElidedLabel`). 이름(`SageButton` · `SageLineEdit` 등)은 후보다 — 착수 주제에서 `coding-rules/references/naming.md`로 확정한다.
+
+## T21 · T22에서 만든 위젯 · 공용 조각
+
+SageSDI 25종에 대응하지 않고 매출 대시보드(T21)에서 새로 만든 것이다. 규격은 `screens.md` *대시보드*, 값은 `design-values.md` *T21 매출 대시보드 값*. 다이얼로그(`SageFramelessDlg` 기반 — 메시지 상자 · 로그인 · 비밀번호 변경 · 몰 연결 확인 `SageMallConnectionDlg`(T22))는 위젯이 아니므로 이 목록에 두지 않고 `screens.md`에서 다룬다.
+
+### 위젯 · delegate (`ui/widgets/`)
+
+| 이름 | 분류 | 하는 일 | 쓰는 곳 |
+|---|---|---|---|
+| `SageTitledCard : QFrame` | 기본 위젯 조합 | 제목 줄 카드 — 제목 `SageLabel` `Section`(높이 `SAGE_CARD_HEADER_HEIGHT` − 테두리) · 안내 `SageLabel` `SecondaryCaption` · 제목 아래선 `QFrame` + 본문. `setTitle` · `setNote` · `addTitleWidget`(제목 줄 오른쪽에 위젯 — 범례, PR3) · `addBodyWidget` · `bodyRect` (PR2) | `SageSalesTrendCard` · `SageMallCompareCard` · `SageMallSalesTablePanel` |
+| `SageSalesKpiStrip` | 커스텀 위젯 | 요약 줄 5칸(합계 + 몰 4) — 라벨 · 숫자(넘치면 요약 수치 17px) · 증감을 그리고, 칸마다 상태 `SageBadge`를 자식으로 둔다 (PR2) | `SageDashboardPanel` |
+| `SageMallCompareCard : SageTitledCard` | 커스텀 위젯 | 「쇼핑몰 비교」 막대 · 기준선 · 상태 글자. 일반 · 한 줄 배치 판정과 항목 위치(`isCompactLayout` · `itemRects` · `compactNameWidth` · `compactValueWidth` · `compactBarWidth` · `canShowCompactBars` · `hasReferenceLegend`) (PR2, 디자인 4차) | `SageDashboardPanel` |
+| `SageSalesTrendCard : SageTitledCard` | 기본 위젯 조합 | 추이 차트 카드 — 제목(`setTitle`) · 범례(`addTitleWidget`) · 차트 (PR3) | `SageDashboardPanel` |
+| `SageSalesTrendChart` | 커스텀 위젯 | 몰 4곳 추이 차트를 `QPainter`로 그린다(Qt Charts 안 씀) — 축 눈금 · 선 · 마커 · 선 끝 라벨 · 빈 상태 · 마우스 올린 칸. 눈금 · 선은 보관 그림(`rebuildPaintCache`)에 그려 두고 붙인다 (PR3, PR5 후속 3) | `SageSalesTrendCard` |
+| `SageSalesChartLegend` | 커스텀 위젯 | 범례 — 항목 `SageSalesLegendItem`(몰 · 글 · 선 색 · 마커 색 · 글자색, 같은 헤더) (PR3) | `SageSalesTrendCard` |
+| `SageSalesChartTooltip` | 커스텀 위젯 | 차트 툴팁 — 최상위 창(`window()`)의 자식으로 차트 위에 겹쳐 그린다(`Qt::ToolTip` 창 아님, `coding-design/references/ui-composition.md` 소유 규칙 예외) (PR3) | `SageSalesTrendChart` |
+| `SageMallSalesTableDelegate : QStyledItemDelegate` | delegate | 몰별 상세 표 칸 — 몰 마커 · 값 · 증감 색 · 상태 배지, 오류 · 미연동 안내 칸(값 ~ 증감 네 열 합침), 「폴더 열기」 버튼(`editorEvent` → signal `openFolderRequested`) (PR2) | `SageMallSalesTablePanel` |
+| `SageSalesPeriodBar` | 기본 위젯 조합 | 기간 줄 — 알약 `SageFilterPillBar` + 기간 입력칸 `SagePeriodField` + 캡션 `SageElidedLabel`, 두 팝업을 부모로 소유하고 위치만 정한다. 밖으로는 signal `periodChanged`만 낸다 — `pillBar` · `periodField` · `dateRangePopup` · `hourRangePopup` 접근자는 테스트용 (PR4) | `SageDashboardPanel` |
+| `SagePeriodField` | 커스텀 위젯 | 기간 입력칸 — 글 · 화살표(`SageComboArrowPainter`), 팝업이 열리면 테두리 `SAGE_COLOR_PRIMARY`(`setPopupOpen`), signal `clicked` (PR4) | `SageSalesPeriodBar` |
+| `SageDateRangePopup` | 기본 위젯 조합 (`Qt::Popup` 창) | 「직접 지정」 날짜 팝업 — 달력 · 시작 · 종료 날짜 칸(`SageLineEdit`, 종료일 전 `Active`) · 안내 · 확인 · 취소. signal `draftRangeChanged` · `rangeAccepted` · `canceled` (PR4) | `SageSalesPeriodBar` |
+| `SageDateRangeCalendar` | 커스텀 위젯 | 두 달 달력 — 날짜 칸 · 막힌 날짜 · 월 이동 꺾쇠 그리기, 첫 · 두 번째 · 세 번째 클릭 고르기 (PR4) | `SageDateRangePopup` |
+| `SageHourRangePopup` | 기본 위젯 조합 (`Qt::Popup` 창) | 「오늘」 시각 팝업 — 시작 · 종료 `QComboBox`(같은 폭 `syncComboWidths`), signal `rangeAccepted(시작, 종료, 종료가 현재인지)` · `canceled` (PR4) | `SageSalesPeriodBar` |
+| `SageComboItemDelegate : QAbstractItemDelegate` | delegate | 콤보 목록 항목을 `SageStyle` `CE_MenuItem`으로 그린다 — `SageStyle::polish`가 모든 `QComboBox`에 넣는다(`SH_ComboBox_Popup`을 끄면 Qt가 메뉴형 delegate 대신 `QComboBoxDelegate`를 쓰므로 — `style-scope.md`의 `QComboBox` 행) (PR4) | 앱 전체 콤보 |
+
+### 공용 그리기 조각 (`ui/style/`)
+
+위젯이 아니다 — 정적 함수만 가진 클래스로, 여러 위젯 · delegate가 같은 모양을 그리게 한다 (`coding-design/references/style.md` *스타일 규칙* — 공유 그리기 조각은 `ui/style/`, 호출은 위젯과 `SageStyle`만).
+
+| 이름 | 하는 일 | 쓰는 곳 |
+|---|---|---|
+| `SageTableRowPainter` | 표 행 면(줄무늬 · 마우스 올림, `rowColor` · `isHoveredRow`) · 행 아래 가로선(`paintGridLine`) · 마지막 행 아래선을 그릴지(`hasBottomLine` — `SageTableView::setFooterLineOverlap`) (PR2) | `SageMallSalesTableDelegate` |
+| `SageBadgePainter` | 배지 폭(`badgeWidth`) · 그리기(`paint` — 면 · 테두리 · 글자 `SageBadgeColors`) (PR2) | `SageBadge` · `SageMallSalesTableDelegate` |
+| `SageMallStateStyle` | 몰 상태 → `SageBadge` 변형(`badgeVariant`) (PR2) | `SageSalesKpiStrip` · `SageMallSalesTableDelegate` |
+| `SageSeriesMarker` | 몰 시리즈 색(`seriesColor`) · 선 펜(`seriesPen` — 실선 · CAFE24 파선 6/4 · 마켓컬리 점선 1/4, PR3) · 마커 ● ■ ▲ ◆(`paint` — 테두리 펜 인자로 마우스 올린 점의 흰 테두리, PR3) · 마커가 닿는 거리(`reach`) (PR2) | `SageSalesKpiStrip` · `SageMallCompareCard` · `SageSalesTrendCard` · `SageSalesTrendChart` · `SageSalesChartLegend` · `SageSalesChartTooltip` · `SageMallSalesTableDelegate` |
+| `SageComboArrowPainter` | 콤보 · 기간 입력칸의 아래 화살표(`SAGE_COMBO_ARROW_BOX_WIDTH` × `SAGE_COMBO_ARROW_BOX_HEIGHT`) (PR4) | `SageStyle`(콤보) · `SagePeriodField` |
 
 ### 옮기지 않는 경로 (SageSDI 사용처 0)
 

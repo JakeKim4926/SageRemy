@@ -86,6 +86,8 @@ description: >
 | 표 셀 · 목록 | `Pretendard` | Regular (선택 · 강조는 SemiBold) | 13px | `SAGE_LIST_FONT_POINT_SIZE` (98) |
 | 캡션 · 인라인 메시지 · 배지 | `Pretendard` | Regular | 12px | `SAGE_CAPTION_FONT_POINT_SIZE` (90) |
 | 요약 수치 | `Pretendard` | SemiBold | 17px | `SAGE_SUMMARY_FONT_POINT_SIZE` (128) |
+| 요약 줄 숫자 (T21) | `Pretendard` | SemiBold | 22px | SageSDI에 없음 — `SAGE_KPI_FONT_POINT_SIZE` (165, T21 디자인 규격표 3, 역할 `Kpi`) |
+| 캡션 강조 — 요약 줄 증감 · 표 안내 칸 원인 (T21) | `Pretendard` | SemiBold | 12px | `SAGE_CAPTION_FONT_POINT_SIZE` (90) + SemiBold — T21 디자인 `DashboardScreenB3.dc.html` :164 · :181 · :317 `font-weight:600` (역할 `CaptionStrong`) |
 | 로고 | `Gmarket Sans TTF` | Bold | 19px | `SAGE_TITLE_FONT_POINT_SIZE` (143) + `SAGE_LOGO_FONT_FACE` |
 
 - 굵기를 쓰는 곳: 표 헤더 · 합계 밴드 SemiBold (T21, 디자인 `DashboardScreenB3.dc.html` :299 · :341 `font-weight:600`, 사용자 결정 2026-10-08), 목록 선택 SemiBold, *본문 강조* 행의 곳 SemiBold. 버튼은 변형과 무관하게 Regular다 (*값 출처 원칙* 표)
@@ -126,10 +128,10 @@ description: >
 
 | 파일 | 읽을 때 | 담긴 것 |
 |---|---|---|
-| `references/design-values.md` | 값이 필요할 때, `SageDesignDefine.h`를 만들거나 고칠 때 | 색 41 · 폰트 10 · 여백 · 크기 160 — 이름 · 원문 값 · px |
+| `references/design-values.md` | 값이 필요할 때, `SageDesignDefine.h`를 만들거나 고칠 때 | 색 41 · 폰트 10 · 여백 · 크기 160 — 이름 · 원문 값 · px. SageRemy에서 정한 값, T21 매출 대시보드 값 122 — 이름 · 값 · 디자인 근거 |
 | `references/style-scope.md` | `SageStyle` · 팔레트 · 앱 폰트를 만들거나 고칠 때 | 재정의할 위젯 · 요소, 팔레트 역할 대응, 폰트 적용, 미정 항목 |
 | `references/widgets.md` | 위젯 · delegate를 만들 때 | SageSDI 컨트롤 25종의 SageRemy 대응, 변형 enum 목록, 커스텀 위젯 · delegate, 이관 시 바뀌는 동작 |
-| `references/screens.md` | 화면 · 다이얼로그를 만들 때 | 창 · 사이드바 · 헤더 · 탭 · 입력 · 상태 카드 · 표 · 다이얼로그 규격 |
+| `references/screens.md` | 화면 · 다이얼로그를 만들 때 | 창 · 사이드바 · 헤더 · 대시보드(T21) · 탭 · 입력 · 상태 카드 · 표 · 다이얼로그 규격 |
 
 ## 하지 말 것
 

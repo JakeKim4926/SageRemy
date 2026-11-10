@@ -42,6 +42,40 @@ SageSDI `SageHeaderPanel.cpp` · `SageBadge.cpp` · `SageSDIView.cpp`에서 옮�
 | 분류 | 캡션 폰트 · `SAGE_COLOR_SECONDARY_TEXT`, 글은 `SAGE_UI_SALES_ANALYSIS`. 폭 `SAGE_HEADER_CATEGORY_WIDTH`는 **최소값** |
 | 인증 표시 | **뺐음 (T21 PR6, 사용자 결정 2026-11-09)** — 사용자 라벨 · 역할 배지 · 로그인/로그아웃 버튼과 그 전용 값(`SAGE_HEADER_GAP` · `SAGE_USER_LABEL_WIDTH` · `SAGE_LOGIN_BTN_WIDTH` · `SAGE_UI_LOGIN_BTN` · `SAGE_UI_LOGOUT_BTN` · `SAGE_UI_ROLE_*`)을 지우고 헤더 오른쪽을 비웠다. 로그인 창 · 인증 코드는 쓰는 곳 없이 남아 있다(*로그인 · 비밀번호 변경*). 다시 붙일 때 이전 규격은 `docs/plans/done/T12-header.md`와 이 절의 git 이력에 있다 |
 
+## 대시보드 (T21)
+
+`SageDashboardPanel` — 헤더 아래 콘텐츠 영역 전체. 디자인 기준은 Claude Design `SageRemy Dashboard B v3.dc.html` · `DashboardScreenB3.dc.html`(B안)이고, 사본 · 줄 번호와 결정 이력은 `sageremy-plan` T21 주제 파일(*결정 기록* · *Claude Design 답* · *디자인에서 옮길 것*)에 있다. 값의 근거는 `design-values.md` *T21 매출 대시보드 값*. 위젯 목록은 `widgets.md` *T21 · T22에서 만든 위젯 · 공용 조각*.
+
+| 항목 | 규격 |
+|---|---|
+| 배치 (1440 × 860) | 여백 `SAGE_CONTENT_PAD_Y` · `SAGE_CONTENT_PAD_X`, 위에서부터 도구 줄 → 요약 줄 → 차트 줄(추이 차트 카드 + 비교 카드) → 몰별 상세 표, 줄 사이 `SAGE_CARD_GAP`. 차트 줄 칸 사이도 `SAGE_CARD_GAP`. 남는 높이는 차트 줄이 받는다. 탭 줄은 없다. 최소 창(1229 × 709)에서 차트 · 비교 카드 높이 161(그림 영역 121, 답 규격 18 4) |
+| 헤더 | *헤더* 절 — 제목은 고른 지표 이름 |
+| 도구 줄 | 높이 `SAGE_EDIT_HEIGHT`, 칸 사이 `SAGE_DASH_TOOL_ROW_GAP`. 왼쪽부터 기간 줄(남는 폭) · 동기화 문구 · 새로고침 버튼 |
+| 기간 줄 | `SageSalesPeriodBar` — 알약 `SageFilterPillBar`(오늘 · 최근 7일 · 최근 30일 · 직접 지정, 알약 폭 = 글자 + `SAGE_PILL_PAD_X` × 2 + 테두리 × 2) → 기간 입력칸 → 캡션, 사이 `SAGE_PERIOD_FIELD_GAP`. 기간 입력칸 `SagePeriodField`는 「오늘」 · 「직접 지정」에서만 보인다 — 「00:00 ~ 현재 14:32」 · 「2026.09.23 ~ 2026.10.06」, 좌우 여백 `SAGE_PERIOD_FIELD_PAD_X`, 글자와 화살표 사이 `SAGE_PERIOD_FIELD_ARROW_GAP`, 팝업이 열리면 테두리 `SAGE_COLOR_PRIMARY`. 캡션은 `SageElidedLabel` `SecondaryCaption` — 넘치면 오른쪽 말줄임, 잘렸을 때만 전체 문장 툴팁(사용자 승인 2026-11-10) |
+| 「직접 지정」 날짜 팝업 | `SageDateRangePopup` — 입력칸 아래 `SAGE_POPUP_OFFSET`, 폭 `SAGE_DATE_POPUP_WIDTH`(테두리 포함, 높이는 내용대로), 테두리 `SAGE_COLOR_BUTTON_BORDER`, 여백 `SAGE_POPUP_PADDING`, 창 오른쪽을 넘으면 입력칸 오른쪽 끝에 맞춘다. 두 달 나란히(오른쪽 = 종료일의 달, 사이 `SAGE_CAL_MONTH_GAP`, 달 폭 = (안쪽 폭 − 사이) ÷ 2), 월 제목 줄 `SAGE_CAL_HEADER_HEIGHT` · 요일 줄 `SAGE_CAL_WEEKDAY_HEIGHT` · 날짜 칸 `SAGE_CAL_CELL_WIDTH` × `SAGE_CAL_CELL_HEIGHT`. 아래로 시작 · 종료 날짜 칸(읽기 전용, 종료일 전에는 종료 칸 `SageLineEdit` `Active`) · 안내 · 확인 · 취소. 고르기: 첫 클릭 시작일 · 두 번째 종료일(앞이면 서로 바꿈) · 세 번째 새로 시작, 시작일만 고르면 「시작일 + 1년 − 1일」 뒤와 「시작일 − 1년 + 1일」 앞 · 미래를 막는다(`SAGE_COLOR_TEXT_PLACEHOLDER`). 종료일 전에는 확인 비활성. Esc · 바깥 클릭 = 취소(직전 알약 · 직전 기간, 다시 받지 않음), Enter = 확인. 「직접 지정」 알약을 누르면 저절로 열리고 직전 기간이 미리 선택된다 |
+| 「오늘」 시각 팝업 | `SageHourRangePopup` — 폭 `SAGE_TIME_POPUP_WIDTH`(최소값), 줄 사이 `SAGE_TIME_POPUP_ROW_GAP`, 라벨 `SAGE_POPUP_LABEL_WIDTH`, 시작 · 종료 콤보 같은 폭(`SAGE_HOUR_COMBO_WIDTH` 이상), 「~」 `SAGE_TIME_POPUP_RANGE_MARK_WIDTH`. 시작 목록 00:00 ~ 23:00, 종료 목록 01:00 ~ 23:00 + 「현재 hh:mm」(현재 시 바로 뒤, 0시대면 맨 앞, 정각이면 「hh:00」과 둘 다), 현재 시 뒤 · 시작 이하 시각은 막힘. 시작을 종료 이후로 바꾸면 종료 = 시작 + 1시간(현재보다 늦으면 「현재」). 콤보 목록은 *QComboBox*(`style-scope.md`) — 항목 `SAGE_COMBO_ITEM_HEIGHT`, 최대 `SAGE_COMBO_MAX_VISIBLE_ITEMS`, 스크롤 위치 · 스크롤바는 Qt 기본 (답 규격 19) |
+| 팝업 공통 | 팝업이 열린 채 다른 알약을 누르면 팝업만 닫고 취소한다(기간은 그대로) — 바깥 클릭과 같다 (답 규격 19 5) |
+| 동기화 문구 | `SageLabel` `SecondaryCaption`. 받는 중 「처음 데이터를 받는 중…」 · 「기간 변경 — 다시 받는 중…」 · 「동기화 중…」, 끝나면 「마지막 동기화 yyyy.MM.dd hh:mm」, 받은 적 없으면 「마지막 동기화 없음」, 연동된 몰 0곳이면 「연동된 쇼핑몰 없음」 (답 규격 20 2) |
+| 새로고침 버튼 | `SageButton` `Secondary` + 초기화 아이콘(`SAGE_ICON_RESET_*`), 최소 폭 `SAGE_LOGIN_DLG_BTN_WIDTH`, 폭 식은 `style-scope.md` *버튼 변형*. 받는 중에는 비활성 「새로고침 중」(글자 · 아이콘 `SAGE_COLOR_TEXT_PLACEHOLDER`), 연동 0곳이어도 켜 둔다. 새로고침 때 「오늘」의 「현재」 끝은 지금 시각으로 옮긴다(정각 종료는 그대로). 날짜가 바뀌었으면 「오늘」은 00:00 ~ 현재로, 최근 7 · 30일은 새 날 기준으로 다시 잡고 기간 변경처럼 값을 비우고 다시 받는다. 직접 지정은 범위가 그대로라 같은 날 새로고침과 같다 (사용자 결정 2026-10-08 · 2026-10-09, 답 규격 20) |
+| 요약 줄 | `SageSalesKpiStrip` — 높이 `SAGE_KPI_STRIP_HEIGHT`, 합계 + 몰 4 = 5칸 균등, 칸 구분선 `SAGE_COLOR_LIST_GRID`, 칸 여백 `SAGE_KPI_CELL_PAD_Y` · `SAGE_KPI_CELL_PAD_X`. 칸 = 라벨 줄 · 숫자 줄(`SAGE_KPI_LINE_HEIGHT`, *요약 줄 숫자* 22px — 넘치면 *요약 수치* 17px, 그래도 잘리면 사용자에게 묻는다) · 증감 줄(*캡션 강조*, ▲ `SAGE_COLOR_TEXT` · ▼ `SAGE_COLOR_ERROR`), 몰 칸은 상태 배지(`SageMallStateStyle::badgeVariant`). 금액 · 인원은 전체 자리. 갱신 중 값 `SAGE_COLOR_SECONDARY_TEXT` + 「갱신 중」, 처음 받기는 배지만, 정상 0곳은 「—」 + 「정상 쇼핑몰 없음」, 합계에서 빠진 몰 이름을 합계 칸에 적는다 |
+| 추이 차트 카드 | `SageSalesTrendCard`(제목 줄 `SAGE_CARD_HEADER_HEIGHT`, 제목 줄 오른쪽에 범례) + `SageSalesTrendChart` — 최소 높이 `SAGE_CHART_MIN_HEIGHT`. 그림 영역 = 왼쪽 Y축 칸(`SAGE_CHART_AXIS_WIDTH` 이상) · 위 `SAGE_CHART_TOP_PAD` · 아래 X축 `SAGE_CHART_X_AXIS_HEIGHT` · 오른쪽 선 끝 라벨 칸(`SAGE_CHART_LABEL_WIDTH` 이상, 라벨이 겹치면 `SAGE_CHART_LABEL_MIN_GAP`만큼 벌리고 끌어낸 선). 몰 4곳을 같은 축에, 시리즈 색 · 선 · 마커는 아래 *시리즈*. X축: 「오늘」은 시간대별, 그 밖은 일별. 마커는 7칸 이하면 모든 점, 아니면 끝점만. Y축 눈금은 금액만 억/만 단위, 전환율 %. 정상 아닌 몰: 마커 `SAGE_COLOR_SERIES_INACTIVE` · 범례 선 `SAGE_COLOR_LEGEND_LINE_INACTIVE`. 갱신 중 선 `SAGE_COLOR_SERIES_REFRESHING`. 빈 상태(처음 받기 · 정상 0곳 · 빈 범위)는 축 없이 가운데 안내만 — 처음 받기는 「데이터를 받는 중입니다 · n / m곳 완료」 + 진행 막대 `SAGE_CHART_EMPTY_PROGRESS_WIDTH` × `SAGE_STATUS_CARD_PROGRESS_HEIGHT`. 모든 값 0이면 눈금 「0」 하나 (답 규격 18) |
+| 차트 툴팁 | `SageSalesChartTooltip` — 마우스에서 가장 가까운 점에 세로 안내선 1px `SAGE_COLOR_TEXT_MUTED` · 마커 `SAGE_CHART_HOVER_MARKER_SIZE` + 흰 테두리 `SAGE_ICON_STROKE`. 툴팁은 안내선 오른쪽 `SAGE_CHART_TOOLTIP_OFFSET`(넘치면 왼쪽), 폭 `SAGE_CHART_TOOLTIP_WIDTH` 이상, 높이 141(테두리 포함), 테두리 `SAGE_COLOR_CHART_TOOLTIP_BORDER`. 몰은 값 큰 순서, 정상 아닌 몰은 맨 아래에 상태 글자. 카드 밖 · 창 안으로 넘쳐도 된다 — 최상위 창의 자식 위젯(`coding-design/references/ui-composition.md` 소유 규칙 예외) |
+| 비교 카드 | `SageMallCompareCard` — 안쪽 폭 `SAGE_COMPARE_CARD_WIDTH`(바깥 322), 제목 줄 「쇼핑몰 비교」 + 「{기간} · {합계 \| 기간 평균} · 단위 {원 \| 명 \| %}」. 몰 4곳을 순위대로 막대 + 기준선(전체 값, 위아래 `SAGE_COMPARE_REF_OVERHANG` 넘침) + 기준선 안내 줄. 행 값은 전체 자리 · 단위 없음. **일반 배치**: 행 = 제목 줄 · 막대, 행 사이 `SAGE_COMPARE_ROW_GAP` 고정, 묶음은 세로 가운데(남는 1px는 위). **한 줄 배치**: 일반 배치 안쪽 높이가 160(기준선 있으면 184)보다 낮을 때 — 행 `SAGE_COMPARE_COMPACT_ROW_HEIGHT`, 행 사이 `SAGE_COMPARE_COMPACT_ROW_GAP`, 위아래 여백 `SAGE_COMPARE_COMPACT_PAD_V`, 이름 칸 · 값 칸은 네 줄 공통 폭(`SAGE_COMPARE_NAME_WIDTH` · `SAGE_COMPARE_VALUE_WIDTH` 이상), 막대 칸이 `SAGE_COMPARE_BAR_MIN_WIDTH`보다 좁으면 네 줄 모두 막대와 기준선 안내 줄을 숨긴다. 갱신 중 막대 `SAGE_COLOR_COMPARE_BAR_REFRESHING`, 처음 받기 「—」 (답 규격 17) |
+| 몰별 상세 표 | `SageMallSalesTablePanel` — `SageTitledCard`(제목 「쇼핑몰별 상세」 + 안내, 사이 `SAGE_DASH_TABLE_HEADER_GAP`) 안에 `SageTableView` + 합계 줄 `SageTableTotalBar`. 높이 251 = 테두리 2 + 제목 줄 38 + 헤더 36 + 행 34 × 4 + 합계 줄 40 − 1 — 합계 줄 위 선이 마지막 행 아래선과 겹친다(`setFooterLineOverlap`). 열: 순위 `SAGE_DASH_RANK_WIDTH` · 쇼핑몰 `SAGE_DASH_MALL_WIDTH`(남는 폭) · 값 `SAGE_DASH_VALUE_WIDTH` · 비중(더할 수 있는 지표 — `SageSalesSummary::isAdditiveMetric`) / 전체 대비(그 밖) `SAGE_DASH_SHARE_WIDTH` · 이전 기간 `SAGE_DASH_VALUE_WIDTH` · 증감 · 상태 `SAGE_DASH_DELTA_WIDTH`. 헤더 · 합계 줄 SemiBold. 연동 오류 · 미연동 행은 값 ~ 증감 네 열을 합친 안내 칸(원인 + 마지막 성공 / `.ini` 실제 경로 가운데 말줄임 + 「폴더 열기」 `Ghost` → 그 폴더를 연다). 행 선택 없음, 마우스 올림 색만. 합계 줄은 정상 0곳이면 「합계 · 0곳」 |
+| 상태 표시줄 문구 | 모양은 *메인 창*의 상태 표시줄. 분모 = 연동된 몰 수(미연동만 뺌), 분자 = 마지막 요청이 성공한 몰. 받는 중 「{처음 데이터를 받는 중 \| 기간을 바꿔 다시 받는 중 \| 동기화 중} — n / m곳 완료」, 끝나면 「동기화 완료 n / m곳 · 날짜 시각」 + 연동 오류 몰마다 「 · {몰} 연동 오류 — {원인}」 + 미연동 몰마다 「 · {몰} 미연동 — sageremy.ini에 연동 정보 필요」. 연동 0곳이면 「연동된 쇼핑몰 없음 — sageremy.ini에 연동 정보 필요」, 「오늘」 빈 범위면 「오늘 hh:00 ~ hh:00 · 범위가 비어 있어 요청하지 않음」 — 우선순위 연동 0곳 → 빈 범위 → 몰별 상태 (답 규격 20) |
+| 몰 상태 | 미연동(`.ini`에 연동 정보 없음, 요청 안 함) → 범위 없음(「오늘」 빈 범위) → 미제공(그 몰 API에 지표 없음 — 한 번 응답을 받은 뒤에만 안다) → 연동 오류 · 불러오는 중 · 갱신 중 · 정상 순서로 판정한다 (`SageDashboardController::displayState`, 답 규격 20). 배지 변형은 `widgets.md`의 `SageBadge` 행 |
+
+### 시리즈
+
+| 몰 | 색 | 선 · 마커 |
+|---|---|---|
+| 스마트스토어 | `SAGE_COLOR_SERIES_NAVER` | 실선 `SAGE_CHART_LINE_WIDTH` · ● |
+| 쿠팡 윙 | `SAGE_COLOR_SERIES_COUPANG` | 실선 · ■ |
+| CAFE24 | `SAGE_COLOR_SERIES_CAFE24` | 파선 `SAGE_CHART_CAFE24_DASH_LENGTH` / `SAGE_CHART_CAFE24_DASH_GAP` · ▲ |
+| 마켓컬리 | `SAGE_COLOR_SERIES_KURLY` | 점선 `SAGE_CHART_KURLY_DASH_LENGTH` / `SAGE_CHART_KURLY_DASH_GAP` · ◆ |
+
+색 · 선 · 마커는 `SageSeriesMarker` 한 곳이 정한다 — 요약 줄 · 비교 카드 · 범례 · 툴팁 · 표가 같은 모양을 쓴다.
+
 ## 탭 (T13)
 
 워크플로 작업 영역(`SageWorkspacePanel` — 탭 줄 · 입력 · 결과 · 실행 기록 패널)은 **삭제됨 (T21 PR7)**. 탭 모양은 `SageStyle`이 그리므로 규격만 남긴다 — 지금 `QTabBar`를 쓰는 화면은 없다.
@@ -114,3 +148,6 @@ SageSDI `SageLoginDlg.cpp` · `SagePasswordChangeDlg.cpp` · `SageInlineError.cp
 | 안내 (비밀번호 변경) | `SAGE_UI_CHANGE_PW_HINT`, `SageLabel` `SecondaryCaption`, 높이 `SAGE_INLINE_MSG_HEIGHT` |
 | 버튼 | 「로그인」 · 「변경」 `Primary`, 「취소」 `Secondary`. 오른쪽 정렬, 사이 `SAGE_ROW_GAP`, 폭 `SAGE_LOGIN_DLG_BTN_WIDTH`는 최소값. Enter = 기본 버튼, Esc · 닫기 = 취소 |
 
+## 몰 연결 확인 창 (T22)
+
+**답 대기** — 사이드바 「기타」에서 여는 `SageMallConnectionDlg`(`SageFramelessDlg` 기반)의 창 폭 · 배치는 Claude Design 답을 받은 뒤 적는다 (`sageremy-plan` T22 주제 파일 *시작 전에*, 사용자 결정 2026-11-06). 그때까지 코드의 값과 배치는 그대로 두고, 이 절과 `design-values.md`에 값을 적지 않는다.

@@ -74,13 +74,17 @@ description: >
 | `fix/*` | 버그 수정 | `fix/enable-clipboard-shortcuts` |
 | `refactor/*` | 구조 개선 | `refactor/view-panel-split` |
 | `docs/*` | 문서 작업 | `docs/release-notes-v1.1` |
+| `test/*` | 테스트 추가 / 수정 (커밋 타입 `test`) | `test/t21-chart-design-answers` |
+| `chore/*` | 빌드 · 설정 · 기타 유지보수 (커밋 타입 `chore`) | `chore/ci-macos-only` |
+
+브랜치 접두사는 아래 *커밋 타입*과 짝을 이룬다 — `feature/*` = `feat`, 나머지는 같은 이름이고 `style`만 짝 접두사가 없다 (`test/*` · `chore/*` 추가는 사용자 결정 2026-11-10).
 
 ---
 
 ## 브랜치 흐름
 
 ```text
-feature/* │ fix/* │ refactor/* │ docs/*
+feature/* │ fix/* │ refactor/* │ docs/* │ test/* │ chore/*
           ↓
        develop
           ↓

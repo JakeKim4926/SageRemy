@@ -318,22 +318,31 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - `coding-design/references/ui-composition.md`의 「사이드바 트리는 등록부의 핸들러 목록으로 만든다」와 완료 기준 D(워크플로 1종 추가 = 4곳)는 워크플로 삭제와 함께 다시 쓴다 — 사이드바는 이미 지표 목록이다 (PR5 리뷰 R2)
   - `SageFileDropFilter`(`ui/ui/window/SageFileDropFilter.cpp` · `.h`)는 쓰는 곳이 없다 — 파일 · `SageRemy/ui/CMakeLists.txt` 등록 두 줄 · `coding-design/SKILL.md` 폴더 구조도 `window/` 줄의 언급을 함께 지운다. 이름에 workflow가 없어 위 확인 명령(`git ls-files SageRemy tests | grep -i workflow`)에 잡히지 않는다 (PR5 리뷰 R6)
 - [ ] PR8 `docs/t21-dashboard-close` — 스킬 동기화(`design-values.md` · 위젯 목록 · 타깃 표), 스크린샷 `docs/screenshots/T21/`(1440 × 860 · 1280 × 800 · 1229 × 709 · 상태 조합), T21 → done/, T20 재점검
+  - 스킬 동기화 나머지와 책임 재측정 (`sageremy-plan` *주제를 끝낼 때* 1)
+    - 2026-11-10 `docs/t21-dashboard-close` (문서만, develop 반영은 메인 세션) — `design-values.md`에 *T21 매출 대시보드 값* 122개(근거 = 이 파일의 규격표 · *확인한 사실* · *Claude Design 답*, 근거 미기록 0, 기하 공통 상수 · `SAGE_MALL_CONNECT_DLG_WIDTH`(T22 답 대기)는 넣지 않음), `screens.md` *대시보드* 절과 *몰 연결 확인 창 (T22)* 「답 대기」, sageremy-ui SKILL.md 폰트 표에 `Kpi` · `CaptionStrong`, `style-scope.md` 콤보 스크롤바를 답(Qt 기본)으로, coding-design 폴더 구조도 · `cmake-targets.md` 타깃 표를 코드에 맞춤(`sage_common` · `infra/file`은 아직 없음, `sage_ui`의 `Qt::Concurrent` PRIVATE). 책임 재측정(완료 기준 A)은 보고만 — 둘 이상: `SageMainWindow` · `SageDashboardPanel` · `SageDashboardController` · `SageSalesPeriodBar` · `SageSalesTrendChart`, 나눌 주제는 사용자에게 제안 (코드 안 고침)
   - [x] 쓰는 곳이 없어진 `PretendardBold.ttf` 등록 해제와 sageremy-ui SKILL.md 폰트 문장 정정 — DEBT_LOG [2026-11-09] 패턴불일치 (PR7 3회차 리뷰 R1). 등록을 빼면 화면 대조로 확인한다
     - 2026-11-10 `refactor/t21-unregister-pretendard-bold` develop 로컬 반영 (push 안 함, Windows Debug 경고 0 · ctest 45/45, 리뷰 1회 통과 Minor 2 고침). 화면 대조 대신 확인 테스트로 확인(사용자 승인 2026-11-10) — `SAGE_FONT_RESOURCES` · `SAGE_FONT_FILES`에서 등록 해제(ttf는 남김), 확인 테스트 `SageFontRegistryTest::catalogRolesResolveToRegisteredFontFiles`(역할별 패밀리 + 실제 잡힌 파일의 OS/2 `usWeightClass` = 역할 굵기), sageremy-ui SKILL.md 폰트 표 · 등록 파일 문장 정정, DEBT_LOG 해결됨
   - [x] 기간 줄 캡션 말줄임을 새 위젯으로 통일 — `SageSalesPeriodBar`의 `eventFilter` · `elideCaption`을 `SageElidedLabel`로 바꾼다 (`fix/t21-screen-design-answers` 리뷰 R1) — 바꾸면 캡션에 「잘렸을 때만 툴팁」이 새로 생기므로 착수 때 넣을지 먼저 묻는다 (리뷰 2회차 S2)
     - 2026-11-10 `refactor/t21-period-caption-elided-label` develop 로컬 반영 (push 안 함, Windows Debug 경고 0 · ctest 45/45 · SageSalesPeriodBarTest 38/38, 리뷰 1회 통과 Minor 1 고침 — 「오늘」 단계도 캡션 폭 80을 먼저 확인). 툴팁은 넣는다(사용자 승인 2026-11-10 「바꾼다 (툴팁 생김)」). 캡션 라벨을 `SageElidedLabel` `SecondaryCaption`으로 바꾸고 `eventFilter` · `elideCaption` · `m_captionText`를 지움, `caption()`은 `fullText()`. 잘리는 폭은 그대로 — 캡션 라벨은 테두리 없음(`QFrame::NoFrame`) · `margin` 0 · `indent` -1이고 `SageStyle::polishLabel`의 `SecondaryCaption`은 폰트 · 글자색만 정해 `contentsRect().width() - max(indent(), 0)` = `width()`. 테스트 `SageSalesPeriodBarTest::captionElidesWithFullTextToolTipOnlyWhenNarrow`
   - git-workflow 브랜치 전략 표에 `test/*` · `chore/*` 접두사를 넣을지 정한다 (선례: `test/t21-chart-design-answers`, PR_LOG의 `chore/` 11건 — PR3 후속 리뷰 S1)
+    - 2026-11-10 `docs/t21-dashboard-close` — 넣음(사용자 결정 2026-11-10 「넣는다」). 브랜치 전략 표 · 흐름 그림에 `test/*` · `chore/*`, 커밋 타입과 짝(`feature/*` = `feat`, `style`만 짝 없음)
   - [x] 비교 카드 최소 창 넘침 — 4차로 해결(한 줄 배치, 2026-10-08 `fix/t21-kpi-table-design-match`). 4차 확인 답 반영(2026-10-08 `fix/t21-compare-card-design-answers`)
   - [x] 표 헤더 · 합계 줄 굵기 — 열별 정렬 · SemiBold 600, 합계 줄 600, 헤더 아래선으로 처리 (2026-10-08 `fix/t21-kpi-table-design-match`, *화면 대조 뒤 사용자 결정*)
   - [x] *Claude Design 답*의 *남은 것* — 행 간격 · 기준선 위 간격과 그림(space-evenly)의 차이, 막대를 숨긴 한 줄 배치의 안내 줄. 10-08c 규격 17 추가 답으로 해결 — 고정 간격 + 세로 가운데, 막대를 숨기면 안내 줄도 숨김 (2026-10-08 `fix/t21-compare-card-row-spacing`, *Claude Design 답 (2026-10-08 규격 17 추가)*)
   - 스킬 동기화에 PR2 관례 포함: `widgets.md`의 `SageTableView` 행에 「다른 칸에서 놓으면 누른 칸 delegate에 놓기를 넘김」(PR2 리뷰 S1), 새 공용 조각 `SageTitledCard` · `SageTableRowPainter` · `SageMallStateStyle` · `SageSeriesMarker` · `SageBadgePainter`
-  - 스크린샷: 최소 창 차트 카드 범례 4곳 모두 긴 상태 글자 조합 확인 — 긴 상태 범례가 제목과 겹칠 수 있다 (PR3 리뷰 S2)
+    - 2026-11-10 `docs/t21-dashboard-close` — `widgets.md` *T21 · T22에서 만든 위젯 · 공용 조각*에 넣음, `SageTableView` 행에 놓기 넘김(`mouseReleaseEvent`)
+  - [x] 스크린샷: 최소 창 차트 카드 범례 4곳 모두 긴 상태 글자 조합 확인 — 긴 상태 범례가 제목과 겹칠 수 있다 (PR3 리뷰 S2)
+    - 2026-11-10 확인 — **겹친다**(*확인한 사실* 2026-11-10 스크린샷). Claude Design에 규격을 요청하기로 함(사용자 결정 2026-11-10) → *범위 밖*, DEBT_LOG [2026-11-10] 디자인 답 대기
   - 스킬 동기화에 PR3 새 공용 조각 포함: `SageSalesChartLegend`, `SageTitledCard::setTitle` · `addTitleWidget`, `SageSeriesMarker::seriesPen` · 마커 테두리(`paint`의 테두리 펜 인자)
+    - 2026-11-10 `docs/t21-dashboard-close` — 같은 절에 넣음 (`SageSalesChartLegend` · `SageSalesTrendCard` · `SageSalesTrendChart` · `SageSalesChartTooltip`, `SageTitledCard` · `SageSeriesMarker` 행)
   - 스킬 동기화에 PR4 새 위젯 · 조각 포함: `SagePeriodField` · `SageSalesPeriodBar` · `SageDateRangePopup` · `SageHourRangePopup` · `SageDateRangeCalendar` · `SageComboItemDelegate` · `SageComboArrowPainter` (PR4 리뷰 R4)
-  - 스크린샷: 날짜 팝업 3b의 안내 문구 · 버튼이 macOS 스크린샷(CI) + Windows 로컬 화면의 글자 폭에서 들어가는지 확인 (PR4 리뷰 S3). Linux는 범위 밖 — CI는 macOS만(사용자 결정 2026-11-10)
+    - 2026-11-10 `docs/t21-dashboard-close` — 같은 절에 넣음. 남긴 위젯 6개 · `SAGE_UI_STATUS_CARD_IDLE` · `RUNNING`은 「쓰는 곳 없음 — 재사용 후보로 남김(사용자 결정 2026-11-09 · 2026-11-10)」
+  - [x] 스크린샷: 날짜 팝업 3b의 안내 문구 · 버튼이 macOS 스크린샷(CI) + Windows 로컬 화면의 글자 폭에서 들어가는지 확인 (PR4 리뷰 S3). Linux는 범위 밖 — CI는 macOS만(사용자 결정 2026-11-10)
+    - 2026-11-10 Windows 확인 — 들어간다: 안내 글자 303 ≤ 라벨 314(여유 11), 버튼 96 안. macOS는 마감 CI 스크린샷 몫
   - [x] 후보: `SAGE_UI_STATUS_CARD_OPEN_FOLDER`를 몰별 상세 표 delegate(`SageMallSalesTableDelegate`)도 쓰게 되어 이름의 `STATUS_CARD`가 쓰임과 어긋난다 — 이름을 바꿀지 착수 때 정한다 (PR7 리뷰 S3)
     - 2026-11-10 `refactor/t21-rename-open-folder-text` develop 로컬 반영 — `SAGE_UI_OPEN_FOLDER`로 바꿈(사용자 승인 2026-11-10, 보이는 글 그대로, Windows Debug 경고 0 · ctest 45/45, 리뷰 1회 통과 지적 0). 리뷰 참고: `SAGE_UI_STATUS_CARD_IDLE` · `SAGE_UI_STATUS_CARD_RUNNING`(워크플로 문구)은 앱 코드에서 쓰는 곳 0, 남긴 위젯 `SageStatusCard`의 테스트만 쓴다 — 5번 마무리의 T20 재점검 · 스킬 동기화 때 함께 본다
   - DEBT_LOG · T20 주제 파일에서 지운 파일(워크플로 · `SageLoginFlowTest`) 참조 정리 — 남긴 인증 코드 참조(DEBT_LOG [2026-11-09] 쓰는 곳 없음 항목)는 남긴다 (PR7 리뷰 S3)
+    - 2026-11-10 `docs/t21-dashboard-close` — T20 *위반 목록*에 「삭제됨」 · 「대상 삭제」 표시(남은 위반은 다시 세지 않음). DEBT_LOG 열린 항목에는 지운 파일 참조가 남긴 `SageLoginFlowTest` 언급([2026-11-09] 쓰는 곳 없음 항목) 하나뿐이라 고칠 것 없음
   - [x] 화면 캡처 도구(`tools/dialog-capture/capture.py`)를 지금 앱(대시보드 · 몰 연결 확인)에 맞게 다시 짤지, 로컬 캡처로 대신할지 정한다 — DEBT_LOG [2026-11-09] 캡처 도구 검증누락
     - 2026-11-10 `chore/t21-capture-tool-dashboard` develop 로컬 반영 (push 안 함, 리뷰 1회 통과 Minor 2 고침 — 앱 값 복제는 DEBT_LOG [2026-11-10] 중복로직으로 분리, 3단계 클릭은 찾은 좌표로) — 다시 짜기로 정함(사용자 승인 2026-11-10 「지금 앱에 맞게 다시 짜기」). 단계: 1 대시보드 · 2 사이드바 쿠팡 연결 확인 창 · 3 캡션 끌어 이동 · 4 Esc 닫기, 결과 JSON에 단계별 판정과 좌표. 캡션은 대시보드에 이미 있던 같은 색 띠(합계 줄 등)를 빼고 찾는다. 로컬에서 돌리지 않음(문법 확인만), 확인은 마감 CI — DEBT_LOG [2026-11-09] 캡처 도구
 
@@ -346,10 +355,12 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
 - 각 PR의 규칙 점검 Blocker · Major 0 (PR_LOG)
 
 ## 범위 밖
+- 최소 창(1229 × 709)에서 차트 카드 범례가 길면(4곳 모두 「불러오는 중」 · 「연동 오류」 등) 제목과 겹치고 끝이 잘린다 — Claude Design에 규격 요청(사용자 결정 2026-11-10), 답을 받으면 새 브랜치로 고친다. DEBT_LOG [2026-11-10] 디자인 답 대기
 - 실제 쇼핑몰 API 연결 · 몰별 `.ini` 연동 정보 항목 이름 · 실제 API 사양(마켓컬리 방문고객수 제공 여부, 조회 기간 한도) — API 연결 주제로 (아직 없음, 사용자가 정한 뒤 추가)
 - 최대 기간 365일 재검토 — API 조회 한도를 확인한 뒤
 - 연동 설정 화면 — 사용자 결정으로 만들지 않음. 필요해지면 새 주제
 - A안 카드를 쓰는 「쇼핑몰 상세」 화면 — 아직 계획 없음
+- 기간 줄 `SageSalesPeriodBar::renewRangeToNow`의 `bool` 반환(상태를 바꾸면서 「마지막 날이 바뀌었는지」를 돌려줌)을 `void`로 정리하는 일 — T21 범위 밖으로 남김(사용자 결정 2026-11-10). 다음에 기간 줄을 고치는 브랜치에서 한다 (DEBT_LOG [2026-10-09] 구조불일치)
 
 ## 확인한 사실
 - 2026-10-07: `.ini` 경로 — `SageDbConfig.cpp:8`이 `QStandardPaths::AppDataLocation`을 쓰고, 조직 · 앱 이름은 `CMakeLists.txt:5-6`의 `Sage` · `SageRemy` → macOS `~/Library/Application Support/Sage/SageRemy/`, Windows `%APPDATA%\Sage\SageRemy\`, Linux `~/.local/share/Sage/SageRemy/` (디자인 규격 12와 같음)
@@ -401,3 +412,8 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - 진단 커밋 8110562(rebase 전 해시, 원격 `origin/fix/t21-macos-pixel-tests`에 있음)의 build run 42739191548 실측 — 잉크 양(ink · regular 400 · semiBold 600 · bold 700): 헤더 「쇼핑몰」 23159 · 17718 · 23159 · 23159, 합계 줄 27703 · 20988 · 27703 · 27703. 비활성 Primary 버튼 글자의 가장 밝은 점 #fffffe
   - 원인: `PretendardBold.ttf`를 등록하지 않아(T21 PR8 `refactor/t21-unregister-pretendard-bold`) 700 요청이 SemiBold 파일로 잡히고, CoreText는 그 위에 합성 굵기를 얹지 않아 600과 700이 같은 그림이 된다 — 기존 판정(600과의 차이 `<` 700과의 차이)이 같음에서 실패. 흰 글자는 CoreText 글자 합성으로 가장 밝은 점이 #fffffe(채널 1 차이)
   - 고침: SemiBold 판정을 `<=`로(700 기준과 같아도 SemiBold), 흰 글자는 채널마다 1까지 허용. 1306a6d(rebase 전 해시) build run 42741684299에서 macOS debug · release 빌드 · ctest 45/45, verify-macos-arm64-release 통과(`sageremy.ini` 생성 확인) — static-analysis만 clazy로 실패(`fix/clazy-errors`)
+- 2026-11-10 스크린샷 · 디자인 대조 (T21 PR8, `docs/t21-dashboard-close`) — Windows 10 · Qt 6.11.2 Release · offscreen · HighDPI 끔 · 등록 폰트 · 데모 시각 2026-10-07 14:32, 앱 = develop 8970ea9, 디자인 캡처는 10-08 판(`D:\ClaudeWork\SageRemy\shots\T21-pr5\design`, 3b는 `T21-pr4\design` — 10-09a · b는 새로 찍지 못함). 캡처 `docs/screenshots/T21/`(16장), 비교 · 측정 `D:\ClaudeWork\SageRemy\shots\T21-pr8\`(report.md · compare · measure), 캡처 프로그램 `D:\ClaudeWork\SageRemy\scratch\pr5-capture\`
+  - 완료 기준 「1440 × 860 · 1280 × 800 · 1229 × 709 배치 = 1a · 1j · 1k」: 긴 테두리선(#DCD6CD 90px 이상) 24개가 세 크기 모두 0px 일치(사이드바 구분선 x 220, 헤더선 y 56, 요약 · 차트 · 비교 · 표 카드 네 변, 상태 표시줄 위선). 세부 차이: 요약 칸 셋째 줄 +2px, 요약 칸 구분선 일부 +1(5칸 나머지 픽셀 분배로 추정), 사이드바 선택 막대 · 글자 −1 ~ −2, 글자 폭(Windows Qt vs Chrome — 알약 누적 −6, 캡션 −5 / −13, 상태 표시줄 문장 +10 ~ +21), 3b 날짜 칸 102(디자인 100), 1229 비교 카드 한 줄 배치 막대 끝 +4 · +2. 의도한 차이: 금액 전체 자리(2026-10-07), 헤더 오른쪽 · 「기타」(PR6), 미연동 안내 가운데 말줄임(10-09a 규격 12). 원인 미확인: 셋째 줄 +2 · 구분선 +1 · 사이드바 −1 · 날짜 칸 102 · 막대 끝
+  - 완료 기준 「상태 조합 1e · 3e · 3f · 2i 요소」: 영역별 요소 묶음 수가 디자인과 같고 긴 테두리선 23 ~ 26개 일치 — 맞음
+  - PR3 리뷰 S2 범례: 최소 창 차트 카드(622 폭)에서 간격(범례 왼쪽 − 제목 글자 끝)이 불러오는 중 −59 ~ −124(범례 폭 578 < sizeHint 594라 16px 잘림), 연동 오류 · 범위 없음 −35 ~ −100, 미연동 · 미제공 +17 ~ −48, 갱신 중 +5 ~ −67, 정상 +59 ~ +173. 1440에서는 겹치지 않음. 계산상 창 폭 1369 이상이면 최악 조합도 겹치지 않음
+  - PR4 리뷰 S3 3b: 팝업 560 × 380 같음, 위치 x −6(알약 글자 폭 누적), 「취소」 · 「확인」 0px 일치, 안내 문구 303 ≤ 314

@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-10] docs/t21-dashboard-close
+- **목적**: T21 PR8 마지막 브랜치 — 스킬 동기화, 마감 스크린샷 · 디자인 대조, T20 재점검 (T21 완료는 macOS CI 확인 뒤)
+- **변경 내용**: widgets.md(T21 · T22 위젯 14 · 공용 조각 5, 남긴 위젯 6개 · 상태 카드 문구 「재사용 후보」), design-values.md(T21 디자인 상수 122개와 근거), screens.md(대시보드 절, 연결 확인 창은 답 대기), sageremy-ui 폰트 표(Kpi · CaptionStrong), style-scope(콤보 스크롤바 답), coding-design 구조도 · cmake-targets 타깃 표를 코드에 맞춤, git-workflow 브랜치 전략에 `test/*` · `chore/*`(사용자 결정), T20 위반 목록의 삭제된 파일 표시 · 재착수 전 다시 세기 · 멈춘 `refactor/t20-declarations`는 다시 쓰지 않음, DEBT renewRangeToNow는 T21 범위 밖으로 남김(사용자 결정). 스크린샷 `docs/screenshots/T21/` 16장 — 1a · 1j · 1k 긴 테두리선 0px 일치, 상태 조합 요소 일치, 3b 팝업 들어감, **최소 창 범례가 제목과 겹침**(Claude Design 요청, 사용자 결정 → 범위 밖 · DEBT_LOG). 책임 재측정: `SageMainWindow` · `SageDashboardPanel` · `SageDashboardController` · `SageSalesTrendChart` 각 3 · `SageSalesPeriodBar` 2 — 분할 후보로 T20 재착수 때 정함
+- **PR 링크**: 없음
+- **규칙 점검**: 코드 변경 없음(문서 · 스크린샷만) — 리뷰 생략(pr-and-release 절차 1). 문서 작업 에이전트 보고: 코드와 대조한 이름 · 값만 옮김, 근거 미기록 상수 0
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
 ## [2026-11-10] fix/clazy-errors
 - **목적**: 9f3a679 CI 정적 분석(clazy)이 낸 오류 38건을 모두 고침 (사용자 결정 「모두 고치기」) — CI가 멈춘 10-08 이후 만든 코드(T21 대시보드 테스트, T22)가 이 검사를 한 번도 거치지 않았음
 - **변경 내용**: detaching-temporary 22(테스트, `constLast/constFirst`), range-loop-detach 13(테스트 12 · `SageMallConnectionDlg` 1, const 지역 변수에 담아 순회), use-static-qregularexpression 3(T22 `SageBcrypt` · `SageCafe24ConnectionChecker` · `SageMallHttp` — 함수 안 `static thread_local const QRegularExpression`, Qt 문서는 reentrant만 보장하고 세 함수가 작업 스레드에서 불려 스레드마다 하나). 규칙 예외: threads-and-db.md 전역 상태(사용자 결정 2026-11-10, Qt 문서 근거), naming.md(함수 안 static const는 camelCase), MIGRATION_PLAN 결정 행. 정적 분석의 다음 단계(Check comments)에 걸릴 `SageMainWindow.cpp` 설명 주석 1줄 삭제

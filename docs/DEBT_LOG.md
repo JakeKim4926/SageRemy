@@ -5,6 +5,12 @@
 
 ## 열린 항목
 
+### [2026-11-10] 검증누락 — 최소 창에서 차트 카드 범례가 길면 제목과 겹치고 끝이 잘린다 (디자인 답 대기)
+- 위치: SageRemy/ui/ui/widgets/SageSalesTrendCard.cpp · SageSalesChartLegend.cpp (차트 카드 제목 줄의 범례), 캡처 `docs/screenshots/T21/legend_1229x709_today_aov_loading.png` · `legend_1229x709_today_aov_error.png`
+- 설명: 1229 × 709에서 차트 카드 폭 622일 때, 4곳 모두 「불러오는 중」이면 범례가 제목 글자 위로 59 ~ 124px 겹치고(범례 폭 578 < sizeHint 594) 「마켓컬리 · 불러오는」에서 잘린다. 「연동 오류」 · 「범위 없음」도 모든 지표에서 겹친다. 1440에서는 겹치지 않고, 계산상 창 폭 1369 이상이면 최악 조합도 겹치지 않는다. 디자인에는 최소 창 · 긴 상태 범례 그림이 없다 (T21 PR3 리뷰 S2, PR8 스크린샷으로 확인)
+- 위험도: 중 — 최소 창에서 몰 요청이 늦거나 실패하면 차트 제목을 읽을 수 없다
+- 후속: Claude Design에 규격 요청(사용자 결정 2026-11-10) — 답을 받으면 새 브랜치로 고치고 같은 조합을 다시 캡처한다
+
 ### [2026-11-10] 검증누락 — Linux에서 테스트 3건이 실패한 채 Linux를 검증 대상에서 뺐다
 - 위치: tests/ui/style/SageStyleTest.cpp:124 (`disabledPrimaryButtonDrawsWhiteText`) · :159 (`disabledSecondaryButtonDrawsPlaceholderTextAndIcon`), tests/ui/widgets/SageSalesTrendChartTest.cpp:547 (`noNormalMallShowsEmptyMessage`) — 줄 번호는 develop 9f3a679 기준
 - 설명: develop 9f3a679의 build run 42734849636에서 linux-x64-debug · linux-x64-release 모두 같은 3건이 실패했다 (로그 `D:/ClaudeWork/SageRemy/logs/ci-9f3a679/build-failed.log`). ① 비활성 Primary 버튼 글자의 가장 밝은 점이 #f4f6f8(기대 #ffffff) ② 비활성 Secondary 버튼 글자 · 아이콘의 가장 어두운 점이 #bebcba(기대 #b4aba0) ③ 정상 몰이 없을 때 차트 영역에 색 (237, 232, 224)이 남는다. 원인은 조사하지 않았다. 같은 날 Linux는 검증 대상에서 빠졌다(사용자 결정 2026-11-10 — CI는 macOS만, Linux는 정적 분석 job에서 컴파일만)
@@ -60,10 +66,11 @@
 - 후속: macOS 실제 PC(Mac mini)에서 1440 × 860보다 작은 화면으로 띄워 제목줄까지 가용 영역 안에 드는지 확인한다. Linux(X11 · Wayland)는 (Linux는 2026-11-10부터 검증 대상이 아니다 — 다시 대상에 넣을 때 한다)
 
 ### [2026-10-09] 구조불일치 — SageSalesPeriodBar::renewRangeToNow가 상태를 바꾸면서 「마지막 날이 바뀌었는지」를 bool로 돌려준다
-- 위치: SageRemy/ui/ui/widgets/SageSalesPeriodBar.h:35 · SageSalesPeriodBar.cpp:73, 호출부 SageRemy/ui/ui/panels/SageDashboardPanel.cpp:41-49
+- 위치: SageRemy/ui/ui/widgets/SageSalesPeriodBar.h:34 · SageSalesPeriodBar.cpp:72, 호출부 SageRemy/ui/ui/panels/SageDashboardPanel.cpp:41-49 (줄 번호 develop 8970ea9 기준)
 - 설명: `feature/t21-dashboard-screen` 리뷰 3회차(상한)에서 남긴 Minor. coding-rules api-shape.md *반환 규약*은 상태 변경 함수를 void로, bool을 실패 가능 함수의 성공 여부로 쓴다. 이 함수의 true는 실패가 아니라 「날짜가 바뀜」이라 호출부 `!renewRangeToNow()`가 실패 검사처럼 읽힌다
 - 위험도: 낮음 — 동작은 맞고 테스트가 있다(refreshOnNextDayClearsValuesAndRefetches)
 - 후속: 다음에 기간 줄을 고칠 때 void로 되돌리고, 패널이 호출 전후 `periodRange().lastDate()`를 비교해 changePeriod/refresh를 고른다. 테스트의 반환값 확인도 lastDate 비교로 바꾼다
+- 결정: [2026-11-10] T21 범위 밖으로 남김(사용자 결정 2026-11-10) — T21 PR8에서 고치지 않고 위 후속대로 다음에 기간 줄을 고칠 때 한다. 지금 호출부는 `!renewRangeToNow()`가 아니라 `const bool isDateChanged = m_periodBar->renewRangeToNow();`로 받아 `if (isDateChanged)`로 쓴다 — 반환값이 「실패」가 아니라 「날짜가 바뀜」이라는 점은 같다
 
 ### [2026-10-08] 임시구현 — 대시보드 몰 요청이 전역 스레드 풀을 임시로 쓰고, 데모 「불러오는 중」 몰은 취소될 때까지 스레드를 잡는다
 - 위치: SageRemy/ui/ui/dashboard/SageDashboardController.cpp `requestMall`(`QtConcurrent::run` — `QThreadPool::globalInstance()`), SageRemy/infra/infra/mall/SageDemoMallSalesSource.cpp `fetchMallSales` · `waitForCancel`, tests/ui/dashboard/SageDashboardControllerTest.cpp `initTestCase`, (T22) SageRemy/ui/ui/dialogs/SageMallConnectionDlg.cpp `onCheckButtonClicked` · SageRemy/infra/infra/mall/SageMallHttp.cpp `sendAndWait` · SageRemy/main.cpp `QThreadPool::globalInstance()->waitForDone()`
@@ -72,7 +79,7 @@
 - 후속: 실제 API 연결 주제에서 컨트롤러가 소유한 `QThreadPool`을 두고 `QtConcurrent::run(&m_threadPool, …)`으로 돌린다. 종료 대기(`main.cpp`의 `QThreadPool::globalInstance()->waitForDone()`)도 그 풀로 바꾼다. 연결 확인도 그 풀로 옮기고, 창을 닫거나 앱을 끌 때 진행 중인 요청을 끊을 수 있게(`QNetworkReply::abort` 등) 한다
 
 ### [2026-10-08] 검증누락 — GitHub Actions 사용량 소진으로 3-OS CI(macOS · Linux 빌드 · ctest, CI clang-tidy compile db · clazy, 스크린샷) 미실행 — 2026-11-10 범위 축소(macOS · 정적 분석)
-- 위치: develop ff44626 · 58f1c31 · 0a06b80, 그리고 T21 PR3 이후 브랜치 — `feature/t21-dashboard-chart` · `test/t21-chart-design-answers` · `feature/t21-period-picker` · `fix/t21-today-range-design` · `fix/t21-empty-range-text` · `feature/t21-dashboard-screen` · `fix/t21-screen-design-answers` · `fix/t21-window-fit-top` · `fix/t21-chart-hover-cache` · `feature/t21-demo-ini-first-run` · `feature/t22-mall-connection-check` · `refactor/t21-remove-workflow` · `refactor/t21-remove-login` · `refactor/t21-unregister-pretendard-bold` · `refactor/t21-period-caption-elided-label` · `refactor/t21-rename-open-folder-text` · `chore/t21-capture-tool-dashboard` · `chore/ci-macos-only` · `fix/clazy-errors`
+- 위치: develop ff44626 · 58f1c31 · 0a06b80, 그리고 T21 PR3 이후 브랜치 — `feature/t21-dashboard-chart` · `test/t21-chart-design-answers` · `feature/t21-period-picker` · `fix/t21-today-range-design` · `fix/t21-empty-range-text` · `feature/t21-dashboard-screen` · `fix/t21-screen-design-answers` · `fix/t21-window-fit-top` · `fix/t21-chart-hover-cache` · `feature/t21-demo-ini-first-run` · `feature/t22-mall-connection-check` · `refactor/t21-remove-workflow` · `refactor/t21-remove-login` · `refactor/t21-unregister-pretendard-bold` · `refactor/t21-period-caption-elided-label` · `refactor/t21-rename-open-folder-text` · `chore/t21-capture-tool-dashboard` · `chore/ci-macos-only` · `fix/clazy-errors` · `docs/t21-dashboard-close`
 - 설명: GitHub Actions 사용량이 소진되어 위 커밋 · 브랜치를 CI 없이 로컬 검증(Windows MSVC 빌드 · ctest, VS 번들 clang-format · clang-tidy 22.1.3 수동 플래그, `check_rules.py`)만으로 develop에 반영한다 (사용자 결정 2026-10-08). macOS · Linux 빌드와 ctest, CI의 compile_commands.json 기반 clang-tidy · clazy, CI 스크린샷은 돌지 않았다. 이후 CI 없이 반영하는 브랜치는 새 항목을 만들지 않고 이 항목의 위치에 브랜치 이름만 덧붙인다
 - 위험도: 중 — Windows 밖 컴파일러 경고(CI에서는 에러) · 플랫폼 차이 · clazy 검사 위반이 develop에 쌓여 있을 수 있다
 - 경과: [2026-11-10] develop 9f3a679에서 CI를 다시 돌렸다 — build run 42734849636(Windows 통과, macOS 테스트 2종 실패, Linux 테스트 실패 3건, clazy 38건), screenshots run 42734849534(세 OS 성공). macOS 실패는 `fix/t21-macos-pixel-tests`, clazy는 `fix/clazy-errors`에서 고친다. Linux는 검증 대상에서 빠졌다(사용자 결정 2026-11-10 — CI는 macOS만, Linux는 정적 분석 job에서 컴파일만) — 실패 3건은 [2026-11-10] Linux 테스트 실패 항목으로 옮겼다. 이 항목의 범위는 macOS 빌드 · ctest · 스크린샷과 정적 분석으로 줄었다

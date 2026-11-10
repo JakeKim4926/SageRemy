@@ -16,11 +16,11 @@
 | 타깃 | 폴더 | 링크 |
 |---|---|---|
 | `sage_define` | `SageRemy/define` | `Qt::Core` |
-| `sage_common` | `SageRemy/common` | `sage_define`, `Qt::Core` |
-| `sage_core` | `SageRemy/core` | `sage_common`, `sage_define`, `Qt::Core` |
-| `sage_infra` | `SageRemy/infra` | `sage_core`, `sage_common`, `sage_define`, `Qt::Core`, `Qt::Sql`(PRIVATE — `infra/db`, T21 PR6부터 앱이 쓰지 않고 남긴 코드만 씀), `Qt::Network`(PRIVATE — `QPasswordDigestor`(쓰는 곳 없이 남긴 `infra/auth`), 결정 기록 2026-09-27 · 몰 API 연결 확인의 `QNetworkAccessManager`(HTTPS), T22) |
-| `sage_ui` | `SageRemy/ui` | `sage_core`, `sage_common`, `sage_define`, `Qt::Widgets`, `Qt::Concurrent` |
-| `SageRemy` | `SageRemy/` (`main.cpp`) | 위 전부 |
+| `sage_common` | `SageRemy/common` | `sage_define`, `Qt::Core` — **아직 없음** (2026-11-10 코드 확인 — 폴더 · 타깃이 없고 다른 타깃도 링크하지 않는다) |
+| `sage_core` | `SageRemy/core` | `sage_define`, `Qt::Core` |
+| `sage_infra` | `SageRemy/infra` | `sage_core`, `sage_define`, `Qt::Core`, `Qt::Sql`(PRIVATE — `infra/db`, T21 PR6부터 앱이 쓰지 않고 남긴 코드만 씀), `Qt::Network`(PRIVATE — `QPasswordDigestor`(쓰는 곳 없이 남긴 `infra/auth`), 결정 기록 2026-09-27 · 몰 API 연결 확인의 `QNetworkAccessManager`(HTTPS), T22) |
+| `sage_ui` | `SageRemy/ui` | `sage_core`, `sage_define`, `Qt::Widgets`, `Qt::Concurrent`(PRIVATE — `QtConcurrent::run`: 대시보드 컨트롤러(T21) · 몰 연결 확인 창(T22) · 쓰는 곳 없이 남긴 로그인 · 비밀번호 변경 창) |
+| `SageRemy` | `SageRemy/` (`main.cpp`) | `sage_core`, `sage_define`, `sage_infra`, `sage_ui`, `Qt::Widgets` (모두 PRIVATE) |
 | 테스트 | `tests/` | 대상 타깃 + `Qt::Test`. 저장된 행을 직접 읽어야 검증되는 infra 테스트만 `Qt::Sql` · `Qt::Concurrent`를 더 링크할 수 있다 (사용자 결정 2026-10-03) |
 | 개발 도구 | `tools/<도구>/` | 필요한 Qt 모듈만. 앱 계층 타깃은 링크하지 않는다 |
 
