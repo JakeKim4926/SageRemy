@@ -9,12 +9,11 @@
 #include <QTime>
 #include <QWidget>
 
-class QEvent;
 class QSpacerItem;
 class SageDateRangePopup;
+class SageElidedLabel;
 class SageFilterPillBar;
 class SageHourRangePopup;
-class SageLabel;
 class SagePeriodField;
 
 class SageSalesPeriodBar : public QWidget
@@ -33,8 +32,6 @@ public:
     SageDateRangePopup& dateRangePopup();
     SageHourRangePopup& hourRangePopup();
     bool renewRangeToNow();
-
-    bool eventFilter(QObject* watched, QEvent* event) override;
 
 signals:
     void periodChanged(SageSalesPeriod period, const SageSalesPeriodRange& range);
@@ -62,17 +59,15 @@ private:
     void setFieldShown(bool isShown);
     void syncField();
     void syncCaption();
-    void elideCaption();
 
 private:
     SageFilterPillBar* m_pillBar = nullptr;
     SagePeriodField* m_periodField = nullptr;
-    SageLabel* m_captionLabel = nullptr;
+    SageElidedLabel* m_captionLabel = nullptr;
     SageDateRangePopup* m_dateRangePopup = nullptr;
     SageHourRangePopup* m_hourRangePopup = nullptr;
     QSpacerItem* m_fieldGap = nullptr;
     QDateTime m_fixedNow{};
     SageSalesPeriod m_period = SageSalesPeriod::RecentMonth;
     SageSalesPeriodRange m_range{};
-    QString m_captionText{};
 };

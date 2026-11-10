@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-10] refactor/t21-period-caption-elided-label
+- **목적**: 기간 줄 캡션의 말줄임을 공용 위젯 `SageElidedLabel`로 통일 (T21 PR8 두 번째 브랜치, `fix/t21-screen-design-answers` 리뷰 R1)
+- **변경 내용**: `SageSalesPeriodBar` 캡션 라벨을 `SageElidedLabel`(`SecondaryCaption`)로 바꾸고 `eventFilter` · `elideCaption` · `m_captionText`를 지움, `caption()`은 `fullText()`. 화면 변화는 캡션이 잘렸을 때만 전체 글 툴팁(사용자 승인 2026-11-10). 잘리는 폭은 그대로(라벨 테두리 · 여백 · indent 없음, `polishLabel`은 폰트 · 색만). 테스트 `SageSalesPeriodBarTest::captionElidesWithFullTextToolTipOnlyWhenNarrow`. widgets.md 사용처
+- **PR 링크**: 없음
+- **규칙 점검**: 리뷰 1회 통과 Blocker 0 · Major 0 · Minor 1(새 테스트 「오늘」 단계가 캡션 폭을 확인하지 않음) — 고침. 제안: DEBT_LOG [2026-10-09] `renewRangeToNow` 반환 형식 항목은 별도 refactor 브랜치 후보(이번에 섞지 않음). CI 없이 로컬 검증(Windows Debug 경고 0, ctest 45/45, check_rules 0, clang-format 통과, macOS · Linux 미검증 — DEBT_LOG [2026-10-08] 검증누락)
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
 ## [2026-11-10] refactor/t21-unregister-pretendard-bold
 - **목적**: T21 PR7에서 `ListBold`를 지워 쓰는 곳이 0이 된 `PretendardBold.ttf`의 등록 해제 (T21 PR8 첫 브랜치, DEBT_LOG [2026-11-09] 패턴불일치)
 - **변경 내용**: `SAGE_FONT_RESOURCES`(SageRemy/CMakeLists.txt) · `SAGE_FONT_FILES`(SageStyleDefine.h)에서 `PretendardBold.ttf` 제거(ttf 파일은 저장소에 남김). 확인 테스트 `SageFontRegistryTest::catalogRolesResolveToRegisteredFontFiles` — 모든 역할 폰트가 의도한 패밀리이고 실제 잡힌 파일의 OS/2 `usWeightClass`가 역할 굵기(400 · 600 · 700)와 같다(원래 계획의 화면 픽셀 대조 대신, 사용자 승인 2026-11-10). sageremy-ui SKILL.md 폰트 표 · 등록 파일 문장, DEBT_LOG 해결됨

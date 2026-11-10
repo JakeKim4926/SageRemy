@@ -7,6 +7,7 @@
 #include "ui/style/SageStyle.h"
 #include "ui/widgets/SageDateRangeCalendar.h"
 #include "ui/widgets/SageDateRangePopup.h"
+#include "ui/widgets/SageElidedLabel.h"
 #include "ui/widgets/SageFilterPillBar.h"
 #include "ui/widgets/SageHourRangePopup.h"
 #include "ui/widgets/SageLabel.h"
@@ -14,6 +15,7 @@
 
 #include <QAbstractItemModel>
 #include <QApplication>
+#include <QChar>
 #include <QColor>
 #include <QComboBox>
 #include <QDate>
@@ -72,6 +74,7 @@ private slots:
     void hourPopupConfirmEmitsToday();
     void hourPopupConfirmKeepsCurrentEnd();
     void todayAtMidnightShowsEmptyRangeCaption();
+    void captionElidesWithFullTextToolTipOnlyWhenNarrow();
     void renewRangeToNowMovesOnlyCurrentEnd();
     void renewRangeToNowResetsTodayOnNextDay();
     void renewRangeToNowMovesRecentDaysButKeepsCustomOnNextDay();
@@ -802,6 +805,42 @@ void SageSalesPeriodBarTest::todayAtMidnightShowsEmptyRangeCaption()
     QVERIFY(host.m_changes.at(0).m_range.isEmpty());
     QCOMPARE(bar.periodField().text(), QStringLiteral("00:00 ~ 현재 00:00"));
     QCOMPARE(bar.caption(), QStringLiteral("선택한 범위가 비어 있습니다"));
+}
+
+void SageSalesPeriodBarTest::captionElidesWithFullTextToolTipOnlyWhenNarrow()
+{
+    SagePeriodBarHost host(1440);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    SageSalesPeriodBar& bar = host.m_bar;
+    const SageElidedLabel* captionLabel = bar.findChild<SageElidedLabel*>();
+    QVERIFY(captionLabel != nullptr);
+    const QString monthCaption = QStringLiteral("09.07 ~ 10.06 (30일) · 비교: 08.08 ~ 09.06");
+    QCOMPARE(captionLabel->text(), monthCaption);
+    QVERIFY(captionLabel->toolTip().isEmpty());
+
+    bar.resize(bar.pillBar().width() + 12 + 80, 32);
+
+    QCOMPARE(captionLabel->width(), 80);
+    QVERIFY(captionLabel->text().endsWith(QChar(0x2026)));
+    QVERIFY(monthCaption.startsWith(captionLabel->text().chopped(1)));
+    QVERIFY(QFontMetrics(captionLabel->font()).horizontalAdvance(captionLabel->text()) <= captionLabel->width());
+    QCOMPARE(captionLabel->toolTip(), monthCaption);
+    QCOMPARE(bar.caption(), monthCaption);
+
+    QTest::mouseClick(&bar.pillBar(), Qt::LeftButton, Qt::NoModifier, pillCenter(bar, SageSalesPeriod::Today));
+    bar.resize(bar.pillBar().width() + 12 + bar.periodField().sizeHint().width() + 12 + 80, 32);
+
+    const QString todayCaption = QStringLiteral("비교: 어제 00:00 ~ 14:32");
+    QCOMPARE(captionLabel->width(), 80);
+    QVERIFY(captionLabel->text().endsWith(QChar(0x2026)));
+    QCOMPARE(captionLabel->toolTip(), todayCaption);
+    QCOMPARE(bar.caption(), todayCaption);
+
+    bar.resize(1440 - 48, 32);
+
+    QCOMPARE(captionLabel->text(), todayCaption);
+    QVERIFY(captionLabel->toolTip().isEmpty());
 }
 
 void SageSalesPeriodBarTest::popupOpensBelowFieldLeft()
