@@ -103,7 +103,16 @@ bool isSemiBoldInk(int ink, const QString& text, const QColor& color, const QCol
 {
     const int semiBoldGap = qAbs(ink - referenceInk(text, 600, color, background));
     return semiBoldGap < qAbs(ink - referenceInk(text, 400, color, background)) &&
-           semiBoldGap < qAbs(ink - referenceInk(text, 700, color, background));
+           semiBoldGap <= qAbs(ink - referenceInk(text, 700, color, background));
+}
+
+QString semiBoldInkReport(int ink, const QString& text, const QColor& color, const QColor& background)
+{
+    return QStringLiteral("ink %1, regular %2, semiBold %3, bold %4")
+        .arg(ink)
+        .arg(referenceInk(text, 400, color, background))
+        .arg(referenceInk(text, 600, color, background))
+        .arg(referenceInk(text, 700, color, background));
 }
 
 }
@@ -354,8 +363,12 @@ void SageMallSalesTablePanelTest::headerLabelsFollowColumnAlignmentInSemiBold()
     const int valueRightGap = valueSection.right() - inkBounds(image, valueSection, face).right();
     QVERIFY2(isPaddingInk(valueRightGap), qPrintable(QString::number(valueRightGap)));
 
-    QVERIFY(isSemiBoldInk(inkAmount(image, mallSection, face), QStringLiteral("쇼핑몰"), text, face));
-    QVERIFY(isSemiBoldInk(inkAmount(image, valueSection, face), QStringLiteral("총매출 (원)"), text, face));
+    const int mallInk = inkAmount(image, mallSection, face);
+    QVERIFY2(isSemiBoldInk(mallInk, QStringLiteral("쇼핑몰"), text, face),
+             qPrintable(semiBoldInkReport(mallInk, QStringLiteral("쇼핑몰"), text, face)));
+    const int valueInk = inkAmount(image, valueSection, face);
+    QVERIFY2(isSemiBoldInk(valueInk, QStringLiteral("총매출 (원)"), text, face),
+             qPrintable(semiBoldInkReport(valueInk, QStringLiteral("총매출 (원)"), text, face)));
 }
 
 void SageMallSalesTablePanelTest::totalBarTextIsSemiBold()
@@ -371,7 +384,9 @@ void SageMallSalesTablePanelTest::totalBarTextIsSemiBold()
     const QRect labelArea(labelCell.m_left, 1, labelCell.m_width, totalBar->height() - 1);
 
     QCOMPARE(labelCell.m_text, QStringLiteral("합계 · 4곳"));
-    QVERIFY(isSemiBoldInk(inkAmount(image, labelArea, face), labelCell.m_text, QColor(110, 101, 91), face));
+    const int labelInk = inkAmount(image, labelArea, face);
+    QVERIFY2(isSemiBoldInk(labelInk, labelCell.m_text, QColor(110, 101, 91), face),
+             qPrintable(semiBoldInkReport(labelInk, labelCell.m_text, QColor(110, 101, 91), face)));
 }
 
 QTEST_MAIN(SageMallSalesTablePanelTest)

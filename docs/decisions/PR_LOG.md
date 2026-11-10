@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-10] fix/t21-macos-pixel-tests
+- **목적**: 9f3a679 CI에서 macOS 테스트 2종이 실패한 원인을 찾아 고침 (사용자 지시 「mac만 테스트해 … 수정하고 원인 찾아봐」)
+- **변경 내용**: 진단 출력(`semiBoldInkReport`)을 넣어 macOS CI(build run 42739191548)로 실측 — 헤더 ink 23159 = SemiBold 기준 23159 = Bold 기준 23159, 합계 27703 = 27703 = 27703(PretendardBold 미등록 + CoreText가 700 요청을 SemiBold 파일 그대로 그림), 비활성 Primary 가장 밝은 점 #fffffe(CoreText 합성). 앱은 맞게 그리고 있었고 테스트 기준을 고침: `isSemiBoldInk`의 Bold 비교 `<` → `<=`, 흰 글자 채널마다 1 허용(`SAGE_TEST_TEXT_BLEND_TOLERANCE`, 실측 1). T21 확인한 사실 · DEBT PretendardBold 해결 항목에 기록(Bold 회귀는 Windows에서만 잡힘)
+- **PR 링크**: 없음
+- **규칙 점검**: 리뷰 2회 — 1회차 통과 Minor 1(실측 기록 누락) 고침, 2회차 통과 0. macOS CI 통과 — build run 42741684299(1306a6d, rebase 전 해시, 원격 `origin/fix/t21-macos-pixel-tests`): macOS debug · release 빌드 · ctest 45/45, verify-macos-arm64-release 통과. 로컬 Windows 경고 0 · ctest 45/45
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
 ## [2026-11-10] chore/ci-macos-only
 - **목적**: CI 검증을 macOS만으로 — 사용자 결정 「mac만 테스트해. 다른 os는 테스트할 필요없어」 (2026-11-10). develop 9f3a679을 처음 다시 돌린 CI(build run 42734849636 · screenshots run 42734849534)에서 macOS · Linux 테스트 실패와 clazy 38건이 드러난 뒤
 - **변경 내용**: build(build · verify-package) · screenshots · font-metrics 워크플로 매트릭스에서 Windows · Linux 항목 제거(OS 조건 step은 다시 켤 때를 위해 남김, 정적 분석 job은 남김 — Linux는 `linux-x64-debug` 컴파일만). 결정 기록(MIGRATION_PLAN 2026-11-10, 2026-09-27 행 변경 표시, 리스크 6), git-workflow SKILL · pr-and-release(push · CI는 빌드 확인 지시 때만, 지시가 없을 때의 로컬 반영 절차), sageremy-ui · style-scope · T19 · T20 · T21 · T22의 세 OS 확인 요구를 「macOS 스크린샷(CI) + Windows 로컬」로, DEBT_LOG(CI 미실행 범위 축소, Windows CI Qt 설치 · 캡처 도구 해결됨, 배포 결과물 macOS 기준, Linux 테스트 실패 3건 새 항목, Linux 후속에 검증 제외 표시)

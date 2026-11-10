@@ -18,6 +18,13 @@
 #include <QStyleOptionButton>
 #include <QStyleOptionTab>
 #include <QTest>
+#include <QtGlobal>
+
+namespace {
+
+constexpr int SAGE_TEST_TEXT_BLEND_TOLERANCE = 1;
+
+}
 
 class SageStyleTest : public QObject
 {
@@ -121,7 +128,11 @@ void SageStyleTest::disabledPrimaryButtonDrawsWhiteText()
         }
     }
     QCOMPARE(image.pixelColor(2, 2), QColor(220, 214, 205));
-    QCOMPARE(lightest, QColor(255, 255, 255));
+    const QColor white(255, 255, 255);
+    QVERIFY2(qAbs(lightest.red() - white.red()) <= SAGE_TEST_TEXT_BLEND_TOLERANCE &&
+                 qAbs(lightest.green() - white.green()) <= SAGE_TEST_TEXT_BLEND_TOLERANCE &&
+                 qAbs(lightest.blue() - white.blue()) <= SAGE_TEST_TEXT_BLEND_TOLERANCE,
+             qPrintable(lightest.name()));
     QCOMPARE(darkestColor(image), QColor(220, 214, 205));
 }
 
