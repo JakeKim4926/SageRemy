@@ -331,7 +331,7 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - `SageTableTotalBar`가 쓰는 `SageResultTotalCell` · `SageResultTotalRole` · `SageColumnAlign`(`core/workflow/SageWorkflowResultTable.h`)과 `SAGE_UI_AMOUNT_EMPTY_MARK` · `SAGE_UI_STATUS_CARD_OPEN_FOLDER`는 지우지 말고 알맞은 위치로 옮긴다 (PR2 리뷰 R4) — 결론(2026-11-09): 세 타입은 `ui/models/SageResultTotalCell.h`로 옮겼다. 두 상수는 `SageDefine.h`에 그대로 둔다 — `SAGE_UI_AMOUNT_EMPTY_MARK`는 `SageMallSalesTableModel` · `SageMallCompareCard` · `SageSalesKpiStrip`, `SAGE_UI_STATUS_CARD_OPEN_FOLDER`는 `SageStatusCard` · `SageMallSalesTableDelegate`가 쓰는 ui 여러 곳의 화면 문자열이라 한 모듈 옆 `Sage*Define.h`로 옮길 자리가 없다
   - `coding-design/references/ui-composition.md`의 「사이드바 트리는 등록부의 핸들러 목록으로 만든다」와 완료 기준 D(워크플로 1종 추가 = 4곳)는 워크플로 삭제와 함께 다시 쓴다 — 사이드바는 이미 지표 목록이다 (PR5 리뷰 R2)
   - `SageFileDropFilter`(`ui/ui/window/SageFileDropFilter.cpp` · `.h`)는 쓰는 곳이 없다 — 파일 · `SageRemy/ui/CMakeLists.txt` 등록 두 줄 · `coding-design/SKILL.md` 폴더 구조도 `window/` 줄의 언급을 함께 지운다. 이름에 workflow가 없어 위 확인 명령(`git ls-files SageRemy tests | grep -i workflow`)에 잡히지 않는다 (PR5 리뷰 R6)
-- [ ] PR8 `docs/t21-dashboard-close` — 스킬 동기화(`design-values.md` · 위젯 목록 · 타깃 표), 스크린샷 `docs/screenshots/T21/`(1440 × 860 · 1280 × 800 · 1229 × 709 · 상태 조합), T21 → done/, T20 재점검
+- [x] PR8 `docs/t21-dashboard-close` — 스킬 동기화(`design-values.md` · 위젯 목록 · 타깃 표), 스크린샷 `docs/screenshots/T21/`(1440 × 860 · 1280 × 800 · 1229 × 709 · 상태 조합), T21 → done/, T20 재점검
   - 스킬 동기화 나머지와 책임 재측정 (`sageremy-plan` *주제를 끝낼 때* 1)
     - 2026-11-10 `docs/t21-dashboard-close` (문서만, develop 반영은 메인 세션) — `design-values.md`에 *T21 매출 대시보드 값* 122개(근거 = 이 파일의 규격표 · *확인한 사실* · *Claude Design 답*, 근거 미기록 0, 기하 공통 상수 · `SAGE_MALL_CONNECT_DLG_WIDTH`(T22 답 대기)는 넣지 않음), `screens.md` *대시보드* 절과 *몰 연결 확인 창 (T22)* 「답 대기」, sageremy-ui SKILL.md 폰트 표에 `Kpi` · `CaptionStrong`, `style-scope.md` 콤보 스크롤바를 답(Qt 기본)으로, coding-design 폴더 구조도 · `cmake-targets.md` 타깃 표를 코드에 맞춤(`sage_common` · `infra/file`은 아직 없음, `sage_ui`의 `Qt::Concurrent` PRIVATE). 책임 재측정(완료 기준 A)은 보고만 — 둘 이상: `SageMainWindow` · `SageDashboardPanel` · `SageDashboardController` · `SageSalesPeriodBar` · `SageSalesTrendChart`, 나눌 주제는 사용자에게 제안 (코드 안 고침)
   - [x] 쓰는 곳이 없어진 `PretendardBold.ttf` 등록 해제와 sageremy-ui SKILL.md 폰트 문장 정정 — DEBT_LOG [2026-11-09] 패턴불일치 (PR7 3회차 리뷰 R1). 등록을 빼면 화면 대조로 확인한다
@@ -434,3 +434,18 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
     - Claude Design 답(2026-11-10) 정정: 가장 긴 경우는 「불러오는 중」(디자인 측정 약 165px 겹침)이고, 124px 겹침은 「연동 오류」 경우(디자인 측정 약 123px)다. 위 앱 측정의 「불러오는 중」 −124는 범례가 16px 잘린 폭(578)으로 잰 값이다
     - 고친 뒤 재캡처(`fix/t21-chart-legend-compact` c89639d — `docs/screenshots/T21/legend_1229x709_today_aov_loading.png` · `legend_1229x709_today_aov_error.png` · `legend_card_only_hour_aov_loading.png`): 1229 × 709 「불러오는 중」 · 「연동 오류」 모두 범례 폭 346 = sizeHint(줄인 범례), 제목 글자 끝과 범례 사이 108, 오른쪽 여백 17. 측정 로그 `D:\ClaudeWork\SageRemy\logs\t21-pr8\capture-run.log`의 범례 측정 15줄 모두 범례 폭 = sizeHint
   - PR4 리뷰 S3 3b: 팝업 560 × 380 같음, 위치 x −6(알약 글자 폭 누적), 「취소」 · 「확인」 0px 일치, 안내 문구 303 ≤ 314
+
+## 결과
+- 2026-10-07 ~ 2026-11-10, PR 없이 `develop`에 squash merge (PR1 ~ PR8 · 후속, 브랜치와 develop 커밋은 *작업* 절과 PR_LOG). 앱은 로그인 없이 시작해 바로 B안 매출 대시보드(데모 데이터)를 연다 — 지표 4종 · 기간(오늘 시각 · 최근 7 · 30일 · 직접 지정) · 요약 줄 · 추이 차트 · 몰 비교 카드 · 몰별 상세 표 · 상태 표시줄. 워크플로 코드 전체 삭제(PR7), 로그인은 화면 · 기능만 빼고 코드는 남김(PR6), 처음 실행 때 데모 설정 파일 생성
+- 완료 기준 확인 (2026-11-10)
+  - macOS CI 통과 — develop 93c10b8: build run 42771427917(macOS debug · release 빌드 · ctest 45/45, verify-macos-arm64-release로 Qt 없는 러너에서 실행 + `sageremy.ini` 생성, static-analysis clang-tidy · clazy · 규칙 grep), screenshots run 42771427852, font-metrics run 42771428354. `check_rules.py` 0건
+  - 표기 · 집계 — `tests/core/dashboard/`(SageSalesFormatterTest · SageSalesSummaryTest · SageSalesPeriodRangeTest 등)가 디자인 예시 값과 사용자 표기 결정(전체 자리) 문자열을 대조하고 위 CI에서 통과
+  - 세 크기 · 상태 조합 스크린샷 — *확인한 사실* 2026-11-10 스크린샷 (긴 테두리선 0px 일치, 요소 일치, 1 ~ 2px 세부 차이 기록), `docs/screenshots/T21/`
+  - 워크플로 파일 0 (`git ls-files SageRemy tests | grep -i workflow` 0건)
+  - 각 PR 규칙 점검 Blocker · Major 0 — PR_LOG(반려 회차는 고친 뒤 통과)
+- 범위 밖으로 남긴 것: 실제 쇼핑몰 API 연결(T22 연결 확인 창까지만 있음), renewRangeToNow 반환형, 화면 클래스 분할 후보(T20 재착수 때), T22 연결 확인 창 규격(Claude Design 답 대기)
+- 교훈
+  - CI가 멈춘 한 달(10-08 ~ 11-10) 동안 로컬 Windows 검증만으로 반영한 코드에서 macOS 픽셀 테스트 실패 2종 · Linux 실패 3건 · clazy 38건 · 숨은 주석 위반이 한꺼번에 드러났다 — 로컬 검증이 대신하지 못하는 것(다른 OS 글자 렌더링, CI 전용 정적 분석)은 몰아서 늦게 터진다
+  - 픽셀 테스트는 「가장 밝은/어두운 점이 정확한 값」 같은 한 OS 기준을 쓰면 다른 OS에서 깨진다. 같은 환경에서 그린 기준과 비교하거나 근거 있는 허용값을 둔다
+  - 디자인 답에 없는 화면 결정(툴팁 대상, 낭독기 문구)은 작아도 사용자에게 묻는다 — 리뷰가 Major로 잡았다
+  - 리뷰 회차 상한(3회)에 닿을 때까지 Minor가 계속 나왔다 — 문서 정합(결정 기록 · DEBT · 스킬)이 코드보다 손이 더 갔다

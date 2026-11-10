@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-10] docs/t21-close
+- **목적**: T21(매출 대시보드) 완료 — 사용자 빌드 확인 지시로 develop 93c10b8 macOS CI가 모두 통과한 뒤 주제를 닫음
+- **변경 내용**: T21 주제 파일에 *결과* 절(완료 기준 확인 · 범위 밖 · 교훈), PR8 체크, `docs/plans/done/`으로 이동. 진행 목록에서 T21 행 삭제, T20 선행 해제 · 상태 대기 · 결정 대기(위반 목록 다시 세기 · 분할 후보 · 멈춘 PR3 브랜치), T22 결정 대기(창 규격 · 실기 확인). DEBT_LOG [2026-10-08] CI 미실행 항목을 해결됨으로(run 42771427917 · 42771427852 · 42771428354), 앞으로 CI 없이 반영하는 브랜치용 새 열린 항목 「CI(macOS) 없이 반영한 브랜치」, pr-and-release · MIGRATION_PLAN의 가리키는 이름 갱신
+- **PR 링크**: 없음
+- **규칙 점검**: 코드 변경 없음
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
 ## [2026-11-10] fix/t21-chart-legend-compact
 - **목적**: 최소 창(1229 × 709)에서 차트 카드 범례가 길면 제목과 겹치고 잘리던 문제를 Claude Design 답(2026-11-10, 사용자 전달)대로 고침 (T21 PR3 리뷰 S2, PR8 스크린샷으로 확인)
 - **변경 내용**: 제목 + 24 + 전체 범례(간격 포함) + 좌우 여백(indent 16 + 오른쪽 16)이 카드 contentsRect 폭보다 크면 4개 항목 모두 상태 글자를 뺀 범례(모양 · 이름만, 「갱신 중」 포함)로 바꿈 — `SageTitledCard::titleSpareWidth` · `SageSalesTrendCard::updateLegendMode`(resize · setData · setPeriodRange) · `SageSalesChartLegend` 두 모양. 제목과 범례 사이 최소 24(`SAGE_CHART_LEGEND_TITLE_GAP`). 사용자 결정(2026-11-10): 줄인 모양에서 상태가 빠진 항목에만 툴팁(「스마트스토어 · 불러오는 중」, Qt 기본 QToolTip), 전체 모양은 툴팁 없음, 화면 낭독기 라벨은 범례 하나에 「몰 이름 · 상태」를 「, 」로 이음. 테스트 7건(QEvent::ToolTip 경로 포함). 최소 창 범례 스크린샷 다시 찍음(범례 346 = sizeHint, 제목과 간격 108). 스킬(screens · widgets · design-values) · T21 답 절 · DEBT 해결됨

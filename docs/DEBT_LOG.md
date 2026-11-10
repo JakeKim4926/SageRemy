@@ -5,6 +5,12 @@
 
 ## 열린 항목
 
+### [2026-11-10] 검증누락 — CI(macOS) 없이 반영한 브랜치
+- 위치: `docs/t21-close`
+- 설명: push와 CI는 사용자가 빌드 확인을 지시할 때만 한다(사용자 결정 2026-11-10). 지시 없이 로컬 검증(Windows 빌드 · ctest · `check_rules.py`)만으로 develop에 반영한 브랜치를 위치에 덧붙인다. 이전 목록은 해결됨 [2026-10-08] 항목(93c10b8에서 macOS CI로 확인)
+- 위험도: 낮음 ~ 중 — 브랜치마다 다르다. macOS 컴파일러 경고 · 픽셀 차이 · clazy 위반이 다음 빌드 확인 때 드러날 수 있다
+- 후속: 다음 빌드 확인 지시 때 develop HEAD의 macOS CI가 모두 통과하면 위치를 비우고 그 run 번호를 경과로 적는다
+
 ### [2026-11-10] 검증누락 — Linux에서 테스트 3건이 실패한 채 Linux를 검증 대상에서 뺐다
 - 위치: tests/ui/style/SageStyleTest.cpp:124 (`disabledPrimaryButtonDrawsWhiteText`) · :159 (`disabledSecondaryButtonDrawsPlaceholderTextAndIcon`), tests/ui/widgets/SageSalesTrendChartTest.cpp:547 (`noNormalMallShowsEmptyMessage`) — 줄 번호는 develop 9f3a679 기준
 - 설명: develop 9f3a679의 build run 42734849636에서 linux-x64-debug · linux-x64-release 모두 같은 3건이 실패했다 (로그 `D:/ClaudeWork/SageRemy/logs/ci-9f3a679/build-failed.log`). ① 비활성 Primary 버튼 글자의 가장 밝은 점이 #f4f6f8(기대 #ffffff) ② 비활성 Secondary 버튼 글자 · 아이콘의 가장 어두운 점이 #bebcba(기대 #b4aba0) ③ 정상 몰이 없을 때 차트 영역에 색 (237, 232, 224)이 남는다. 원인은 조사하지 않았다. 같은 날 Linux는 검증 대상에서 빠졌다(사용자 결정 2026-11-10 — CI는 macOS만, Linux는 정적 분석 job에서 컴파일만)
@@ -72,13 +78,6 @@
 - 위험도: 중 — 지금은 데모뿐이지만, 실제 API에서 응답이 늦는 몰이 있으면 같은 막힘이 생긴다
 - 후속: 실제 API 연결 주제에서 컨트롤러가 소유한 `QThreadPool`을 두고 `QtConcurrent::run(&m_threadPool, …)`으로 돌린다. 종료 대기(`main.cpp`의 `QThreadPool::globalInstance()->waitForDone()`)도 그 풀로 바꾼다. 연결 확인도 그 풀로 옮기고, 창을 닫거나 앱을 끌 때 진행 중인 요청을 끊을 수 있게(`QNetworkReply::abort` 등) 한다
 
-### [2026-10-08] 검증누락 — GitHub Actions 사용량 소진으로 3-OS CI(macOS · Linux 빌드 · ctest, CI clang-tidy compile db · clazy, 스크린샷) 미실행 — 2026-11-10 범위 축소(macOS · 정적 분석)
-- 위치: develop ff44626 · 58f1c31 · 0a06b80, 그리고 T21 PR3 이후 브랜치 — `feature/t21-dashboard-chart` · `test/t21-chart-design-answers` · `feature/t21-period-picker` · `fix/t21-today-range-design` · `fix/t21-empty-range-text` · `feature/t21-dashboard-screen` · `fix/t21-screen-design-answers` · `fix/t21-window-fit-top` · `fix/t21-chart-hover-cache` · `feature/t21-demo-ini-first-run` · `feature/t22-mall-connection-check` · `refactor/t21-remove-workflow` · `refactor/t21-remove-login` · `refactor/t21-unregister-pretendard-bold` · `refactor/t21-period-caption-elided-label` · `refactor/t21-rename-open-folder-text` · `chore/t21-capture-tool-dashboard` · `chore/ci-macos-only` · `fix/clazy-errors` · `docs/t21-dashboard-close` · `fix/t21-chart-legend-compact`
-- 설명: GitHub Actions 사용량이 소진되어 위 커밋 · 브랜치를 CI 없이 로컬 검증(Windows MSVC 빌드 · ctest, VS 번들 clang-format · clang-tidy 22.1.3 수동 플래그, `check_rules.py`)만으로 develop에 반영한다 (사용자 결정 2026-10-08). macOS · Linux 빌드와 ctest, CI의 compile_commands.json 기반 clang-tidy · clazy, CI 스크린샷은 돌지 않았다. 이후 CI 없이 반영하는 브랜치는 새 항목을 만들지 않고 이 항목의 위치에 브랜치 이름만 덧붙인다
-- 위험도: 중 — Windows 밖 컴파일러 경고(CI에서는 에러) · 플랫폼 차이 · clazy 검사 위반이 develop에 쌓여 있을 수 있다
-- 경과: [2026-11-10] develop 9f3a679에서 CI를 다시 돌렸다 — build run 42734849636(Windows 통과, macOS 테스트 2종 실패, Linux 테스트 실패 3건, clazy 38건), screenshots run 42734849534(세 OS 성공). macOS 실패는 `fix/t21-macos-pixel-tests`, clazy는 `fix/clazy-errors`에서 고친다. Linux는 검증 대상에서 빠졌다(사용자 결정 2026-11-10 — CI는 macOS만, Linux는 정적 분석 job에서 컴파일만) — 실패 3건은 [2026-11-10] Linux 테스트 실패 항목으로 옮겼다. 이 항목의 범위는 macOS 빌드 · ctest · 스크린샷과 정적 분석으로 줄었다
-- 후속: 위 두 브랜치가 develop에 반영된 뒤 사용자가 빌드 확인을 지시하면 develop HEAD로 macOS CI(build · screenshots)와 static-analysis를 돌리고, 모든 job이 통과하면 해결로 옮긴다. 그 전까지 CI 없이 반영하는 브랜치는 위 *설명*대로 이 항목의 위치에 이름을 덧붙인다
-
 ### [2026-10-08] 중복로직 — 디자인 데모 생성식이 테스트 헤더와 infra 두 곳
 - 위치: tests/ui/SageTestDashboardSales.h:35-141 · SageRemy/infra/infra/mall/SageDemoMallSalesSource.cpp
 - 설명: 디자인 `rng(seed)` 난수 · 요일 효과 · 시간대 가중치로 데모 매출을 만드는 식이 ui 테스트 헤더와 `SageDemoMallSalesSource`에 따로 있다. ui 테스트는 `sage_infra`를 링크하지 않고(ui는 infra를 모른다), 디자인 고정일(2026-10-07) 숫자와 대조하는 용도라 그대로 두었다 (T21 PR3 리뷰 R6)
@@ -140,6 +139,14 @@
 - 후속: aqtinstall 3.4.0 이상이 릴리스되면 aqtsource를 지우고 aqtversion으로 되돌린다
 
 ## 해결됨
+
+### [2026-10-08] 검증누락 — GitHub Actions 사용량 소진으로 3-OS CI(macOS · Linux 빌드 · ctest, CI clang-tidy compile db · clazy, 스크린샷) 미실행 — 2026-11-10 범위 축소(macOS · 정적 분석)
+- 위치: develop ff44626 · 58f1c31 · 0a06b80, 그리고 T21 PR3 이후 브랜치 — `feature/t21-dashboard-chart` · `test/t21-chart-design-answers` · `feature/t21-period-picker` · `fix/t21-today-range-design` · `fix/t21-empty-range-text` · `feature/t21-dashboard-screen` · `fix/t21-screen-design-answers` · `fix/t21-window-fit-top` · `fix/t21-chart-hover-cache` · `feature/t21-demo-ini-first-run` · `feature/t22-mall-connection-check` · `refactor/t21-remove-workflow` · `refactor/t21-remove-login` · `refactor/t21-unregister-pretendard-bold` · `refactor/t21-period-caption-elided-label` · `refactor/t21-rename-open-folder-text` · `chore/t21-capture-tool-dashboard` · `chore/ci-macos-only` · `fix/clazy-errors` · `docs/t21-dashboard-close` · `fix/t21-chart-legend-compact`
+- 설명: GitHub Actions 사용량이 소진되어 위 커밋 · 브랜치를 CI 없이 로컬 검증(Windows MSVC 빌드 · ctest, VS 번들 clang-format · clang-tidy 22.1.3 수동 플래그, `check_rules.py`)만으로 develop에 반영한다 (사용자 결정 2026-10-08). macOS · Linux 빌드와 ctest, CI의 compile_commands.json 기반 clang-tidy · clazy, CI 스크린샷은 돌지 않았다. 이후 CI 없이 반영하는 브랜치는 새 항목을 만들지 않고 이 항목의 위치에 브랜치 이름만 덧붙인다
+- 위험도: 중 — Windows 밖 컴파일러 경고(CI에서는 에러) · 플랫폼 차이 · clazy 검사 위반이 develop에 쌓여 있을 수 있다
+- 경과: [2026-11-10] develop 9f3a679에서 CI를 다시 돌렸다 — build run 42734849636(Windows 통과, macOS 테스트 2종 실패, Linux 테스트 실패 3건, clazy 38건), screenshots run 42734849534(세 OS 성공). macOS 실패는 `fix/t21-macos-pixel-tests`, clazy는 `fix/clazy-errors`에서 고친다. Linux는 검증 대상에서 빠졌다(사용자 결정 2026-11-10 — CI는 macOS만, Linux는 정적 분석 job에서 컴파일만) — 실패 3건은 [2026-11-10] Linux 테스트 실패 항목으로 옮겼다. 이 항목의 범위는 macOS 빌드 · ctest · 스크린샷과 정적 분석으로 줄었다
+- 후속: 위 두 브랜치가 develop에 반영된 뒤 사용자가 빌드 확인을 지시하면 develop HEAD로 macOS CI(build · screenshots)와 static-analysis를 돌리고, 모든 job이 통과하면 해결로 옮긴다. 그 전까지 CI 없이 반영하는 브랜치는 위 *설명*대로 이 항목의 위치에 이름을 덧붙인다
+- 해결: [2026-11-10] 사용자 빌드 확인 지시로 develop 93c10b8를 push — build run 42771427917(macOS debug · release 빌드 · ctest 45/45, verify-macos-arm64-release, static-analysis clang-tidy · clazy · 규칙 grep 모두 통과), screenshots run 42771427852(macOS — 대시보드 · 연결 확인 창 · 끌어 이동 · Esc 모두 통과), font-metrics run 42771428354 통과. 위 위치의 커밋 · 브랜치는 모두 이 develop에 들어 있어 macOS로 확인됨. Windows는 각 브랜치 로컬 검증, Linux는 검증 대상 아님(사용자 결정 2026-11-10). 앞으로 CI 없이 반영하는 브랜치는 [2026-11-10] 「CI 없이 반영한 브랜치」 항목에 적는다
 
 ### [2026-11-10] 검증누락 — 최소 창에서 차트 카드 범례가 길면 제목과 겹치고 끝이 잘린다
 - 위치: SageRemy/ui/ui/widgets/SageSalesTrendCard.cpp · SageSalesChartLegend.cpp (차트 카드 제목 줄의 범례), 캡처 `docs/screenshots/T21/legend_1229x709_today_aov_loading.png` · `legend_1229x709_today_aov_error.png`

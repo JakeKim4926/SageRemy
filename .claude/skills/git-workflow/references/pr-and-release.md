@@ -13,7 +13,7 @@ PR 없이 반영한다. CI가 작업 브랜치 push에서도 돌기 때문에 �
 2. **로컬 검증** — 지시와 상관없이 한다. Windows 로컬 빌드 경고 0, ctest 전부 통과, `tools/rule-check/check_rules.py` 위반 0
 3. **CI 확인**
    - 빌드 확인 지시가 **있을 때** — 작업 브랜치를 push하고(`git push -u origin <브랜치명>`), **그 커밋 해시로** CI 실행(build와, 경로가 걸리면 screenshots · font-metrics)을 찾아 모든 job이 `success`인지 확인한다 (`sageremy-plan` 공통 함정: 최근 실행이 아니라 해시로)
-   - 지시가 **없을 때** — push하지 않는다. `docs/DEBT_LOG.md` [2026-10-08] CI 미실행 항목의 *위치*에 브랜치 이름을 덧붙인다 (6번 로그 커밋과 함께 작업 브랜치에)
+   - 지시가 **없을 때** — push하지 않는다. `docs/DEBT_LOG.md` 열린 항목 「CI(macOS) 없이 반영한 브랜치」의 *위치*에 브랜치 이름을 덧붙인다(없으면 그 항목을 새로 만든다) (6번 로그 커밋과 함께 작업 브랜치에)
 4. 로컬에서 `develop`에 squash merge한다
    ```bash
    git checkout develop
@@ -70,7 +70,7 @@ PR 본문에는 아래 항목을 반드시 기재한다.
 - [ ] 코드 변경이 있으면 규칙 점검을 했고 Blocker · Major가 0개인가 (*develop 반영 절차* 1)
 - [ ] 새 폴더 · 링크 · 디자인 상수 · 위젯 · 예외가 생겼으면 해당 스킬 문서를 같은 브랜치에서 갱신했는가
 - [ ] Windows 로컬 빌드 경고 0 · ctest 전부 통과 · `check_rules.py` 위반 0인가 (*develop 반영 절차* 2)
-- [ ] 빌드 확인 지시가 있었으면 작업 브랜치 CI의 모든 job이 통과했는가 (커밋 해시로 확인). 지시가 없었으면 `DEBT_LOG.md` [2026-10-08] CI 미실행 항목의 위치에 브랜치 이름을 덧붙였는가
+- [ ] 빌드 확인 지시가 있었으면 작업 브랜치 CI의 모든 job이 통과했는가 (커밋 해시로 확인). 지시가 없었으면 `DEBT_LOG.md` 「CI(macOS) 없이 반영한 브랜치」 항목의 위치에 브랜치 이름을 덧붙였는가
 - [ ] PR_LOG에 목적과 변경 범위가 기재되어 있는가
 - [ ] UI 변경이 있다면 스크린샷이 `docs/screenshots/<주제 ID>/`에 있는가
 - [ ] 커밋 메시지가 컨벤션을 따르는가
