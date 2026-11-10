@@ -110,7 +110,8 @@ QString SageCafe24ConnectionChecker::authorizationCode(const QString& pastedText
 
 bool SageCafe24ConnectionChecker::apiUrl(const QString& mallId, const QString& path, QUrl& outUrl, QString& outError)
 {
-    if (!QRegularExpression(SAGE_CAFE24_MALL_ID_PATTERN).match(mallId).hasMatch()) {
+    static thread_local const QRegularExpression mallIdPattern(SAGE_CAFE24_MALL_ID_PATTERN);
+    if (!mallIdPattern.match(mallId).hasMatch()) {
         outError = SAGE_UI_MALL_CONNECT_BAD_MALL_ID;
         return false;
     }

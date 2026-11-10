@@ -38,7 +38,8 @@ SageSalesPeriodRange weekRange()
 QList<SageMallSalesState> statesOf(const SageDashboardController& controller)
 {
     QList<SageMallSalesState> states;
-    for (const SageMallSalesStatusDto& status : controller.statuses()) {
+    const QList<SageMallSalesStatusDto> statuses = controller.statuses();
+    for (const SageMallSalesStatusDto& status : statuses) {
         states.append(status.m_state);
     }
     return states;
@@ -114,7 +115,8 @@ void SageDashboardControllerTest::firstLoadRequestsLinkedMallsOnly()
     QCOMPARE(controller.statusText(), QStringLiteral("처음 데이터를 받는 중 — 0 / 3곳 완료"));
     QCOMPARE(controller.syncText(), QStringLiteral("처음 데이터를 받는 중…"));
     QTRY_COMPARE(source.requests().size(), 3);
-    for (const SageSalesRequest& request : source.requests()) {
+    const QList<SageSalesRequest> requests = source.requests();
+    for (const SageSalesRequest& request : requests) {
         QVERIFY(request.m_mall != SageMall::Coupang);
         QCOMPARE(request.m_range.firstDate(), QDate(2026, 9, 7));
     }

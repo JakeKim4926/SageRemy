@@ -107,7 +107,8 @@ public:
             outError = QStringLiteral("인증 만료 (HTTP 401)");
             return false;
         }
-        for (const SageMallSalesDto& sales : SageTestDashboardSales::designMonthSales()) {
+        const QList<SageMallSalesDto> monthSales = SageTestDashboardSales::designMonthSales();
+        for (const SageMallSalesDto& sales : monthSales) {
             if (sales.m_mall == request.m_mall) {
                 outSales = sales;
             }

@@ -49,7 +49,6 @@ QRect SageMainWindow::fittedClientGeometry(const QRect& clientGeometry, const QM
                                  .boundedTo(availableGeometry.size().shrunkBy(frameMargins))
                                  .expandedTo(QSize(SAGE_MAIN_WINDOW_MIN_WIDTH, SAGE_MAIN_WINDOW_MIN_HEIGHT));
     const QSize frameSize = clientSize.grownBy(frameMargins);
-    // 남는 공간이 없으면 위 · 왼쪽 끝에 맞춰 제목줄을 화면 안에 둔다 — 넘치는 쪽은 아래 · 오른쪽뿐
     const QPoint frameTopLeft(
         availableGeometry.left() +
             std::max((availableGeometry.width() - frameSize.width()) / SAGE_CENTER_DIVISOR, SAGE_NO_MARGIN),

@@ -168,8 +168,9 @@ QByteArray digestBytes(const std::array<std::uint32_t, SAGE_BCRYPT_CIPHER_WORDS>
 
 bool SageBcrypt::hash(const QByteArray& password, const QString& setting, QString& outHash, QString& outError)
 {
+    static thread_local const QRegularExpression settingPrefixPattern(SAGE_BCRYPT_SETTING_PREFIX_PATTERN);
     if (setting.size() < SAGE_BCRYPT_PREFIX_CHARS + SAGE_BCRYPT_SALT_CHARS ||
-        !QRegularExpression(SAGE_BCRYPT_SETTING_PREFIX_PATTERN).match(setting).hasMatch()) {
+        !settingPrefixPattern.match(setting).hasMatch()) {
         outError = SAGE_BCRYPT_ERROR_BAD_SETTING;
         return false;
     }

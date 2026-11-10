@@ -509,8 +509,8 @@ void SageMallCompareCardTest::normalLayoutHasNoSpareAtThreshold()
                         allStatuses(SageMallSalesState::Normal));
     render(revenueCard, 1 + 38 + 12 + 4 * 34 + 3 * 8 + 12 + 1);
     QCOMPARE(revenueCard.isCompactLayout(), false);
-    QCOMPARE(revenueCard.itemRects().first().top(), revenueCard.bodyRect().top() + 12);
-    QCOMPARE(revenueCard.itemRects().last().bottom(), revenueCard.bodyRect().bottom() - 12);
+    QCOMPARE(revenueCard.itemRects().constFirst().top(), revenueCard.bodyRect().top() + 12);
+    QCOMPARE(revenueCard.itemRects().constLast().bottom(), revenueCard.bodyRect().bottom() - 12);
 
     SageMallCompareCard conversionCard;
     conversionCard.setData(SageSalesSummary(SageSalesMetric::ConversionRate, designMonthSales()),
@@ -518,8 +518,8 @@ void SageMallCompareCardTest::normalLayoutHasNoSpareAtThreshold()
                                       SageMallSalesState::Normal, SageMallSalesState::NotProvided));
     render(conversionCard, 1 + 38 + 12 + 4 * 34 + 3 * 8 + 8 + 16 + 12 + 1);
     QCOMPARE(conversionCard.isCompactLayout(), false);
-    QCOMPARE(conversionCard.itemRects().first().top(), conversionCard.bodyRect().top() + 12);
-    QCOMPARE(conversionCard.itemRects().last().bottom(), conversionCard.bodyRect().bottom() - 12);
+    QCOMPARE(conversionCard.itemRects().constFirst().top(), conversionCard.bodyRect().top() + 12);
+    QCOMPARE(conversionCard.itemRects().constLast().bottom(), conversionCard.bodyRect().bottom() - 12);
 }
 
 void SageMallCompareCardTest::compactLayoutKeepsFourGapAndFourPadding()
@@ -533,8 +533,8 @@ void SageMallCompareCardTest::compactLayoutKeepsFourGapAndFourPadding()
     QCOMPARE(card.isCompactLayout(), true);
     QCOMPARE(card.hasReferenceLegend(), true);
     verifyItemsFitInBody(card, 5);
-    QCOMPARE(card.itemRects().first().top(), card.bodyRect().top() + 4);
-    QCOMPARE(card.itemRects().last().bottom(), card.bodyRect().bottom() - 4);
+    QCOMPARE(card.itemRects().constFirst().top(), card.bodyRect().top() + 4);
+    QCOMPARE(card.itemRects().constLast().bottom(), card.bodyRect().bottom() - 4);
 
     card.resize(card.width(), 161);
     QTRY_COMPARE(card.bodyRect().height(), 121);
@@ -551,7 +551,7 @@ void SageMallCompareCardTest::compactLayoutCentersRowsWithoutReference()
     render(card, 160);
     QCOMPARE(card.isCompactLayout(), true);
     verifyItemsFitInBody(card, 4);
-    QCOMPARE(card.itemRects().last().bottom() - card.itemRects().first().top() + 1, 92);
+    QCOMPARE(card.itemRects().constLast().bottom() - card.itemRects().constFirst().top() + 1, 92);
     verifyCentered(card);
 }
 
@@ -588,8 +588,8 @@ void SageMallCompareCardTest::oddSpareHeightGoesToTop()
     render(revenueCard, 161);
     QCOMPARE(revenueCard.bodyRect().height(), 121);
     QCOMPARE(revenueCard.isCompactLayout(), true);
-    QCOMPARE(revenueCard.itemRects().first().top(), revenueCard.bodyRect().top() + 4 + 11);
-    QCOMPARE(revenueCard.itemRects().last().bottom(), revenueCard.bodyRect().bottom() - 4 - 10);
+    QCOMPARE(revenueCard.itemRects().constFirst().top(), revenueCard.bodyRect().top() + 4 + 11);
+    QCOMPARE(revenueCard.itemRects().constLast().bottom(), revenueCard.bodyRect().bottom() - 4 - 10);
 
     SageMallCompareCard conversionCard;
     conversionCard.setData(SageSalesSummary(SageSalesMetric::ConversionRate, designMonthSales()),
@@ -598,8 +598,8 @@ void SageMallCompareCardTest::oddSpareHeightGoesToTop()
     render(conversionCard, 161);
     QCOMPARE(conversionCard.bodyRect().height(), 121);
     QCOMPARE(conversionCard.isCompactLayout(), true);
-    QCOMPARE(conversionCard.itemRects().first().top(), conversionCard.bodyRect().top() + 4 + 1);
-    QCOMPARE(conversionCard.itemRects().last().bottom(), conversionCard.bodyRect().bottom() - 4);
+    QCOMPARE(conversionCard.itemRects().constFirst().top(), conversionCard.bodyRect().top() + 4 + 1);
+    QCOMPARE(conversionCard.itemRects().constLast().bottom(), conversionCard.bodyRect().bottom() - 4);
 }
 
 QTEST_MAIN(SageMallCompareCardTest)

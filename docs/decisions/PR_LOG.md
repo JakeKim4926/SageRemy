@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-10] fix/clazy-errors
+- **목적**: 9f3a679 CI 정적 분석(clazy)이 낸 오류 38건을 모두 고침 (사용자 결정 「모두 고치기」) — CI가 멈춘 10-08 이후 만든 코드(T21 대시보드 테스트, T22)가 이 검사를 한 번도 거치지 않았음
+- **변경 내용**: detaching-temporary 22(테스트, `constLast/constFirst`), range-loop-detach 13(테스트 12 · `SageMallConnectionDlg` 1, const 지역 변수에 담아 순회), use-static-qregularexpression 3(T22 `SageBcrypt` · `SageCafe24ConnectionChecker` · `SageMallHttp` — 함수 안 `static thread_local const QRegularExpression`, Qt 문서는 reentrant만 보장하고 세 함수가 작업 스레드에서 불려 스레드마다 하나). 규칙 예외: threads-and-db.md 전역 상태(사용자 결정 2026-11-10, Qt 문서 근거), naming.md(함수 안 static const는 camelCase), MIGRATION_PLAN 결정 행. 정적 분석의 다음 단계(Check comments)에 걸릴 `SageMainWindow.cpp` 설명 주석 1줄 삭제
+- **PR 링크**: 없음
+- **규칙 점검**: 리뷰 2회 — 1회차 통과 Minor 2(이름 규칙 · 주석) 고침 + 정규식 스레드 안전 근거를 Qt 문서로 확인해 `thread_local`로 바꿈, 2회차 통과 0. **clazy를 CI로 확인하지 않음**(사용자: CI는 아직 하지 말 것) — 38건 위치와 수정을 리뷰어가 로그와 대조, `static thread_local`을 clazy가 받아들이는지는 다음 빌드 확인 때 확인(DEBT_LOG [2026-10-08]). 로컬 Windows 경고 0 · ctest 45/45 · check_rules 0, build.yml 정적 분석 grep(주석 · auto · 플랫폼 분기) 0
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
 ## [2026-11-10] fix/t21-macos-pixel-tests
 - **목적**: 9f3a679 CI에서 macOS 테스트 2종이 실패한 원인을 찾아 고침 (사용자 지시 「mac만 테스트해 … 수정하고 원인 찾아봐」)
 - **변경 내용**: 진단 출력(`semiBoldInkReport`)을 넣어 macOS CI(build run 42739191548)로 실측 — 헤더 ink 23159 = SemiBold 기준 23159 = Bold 기준 23159, 합계 27703 = 27703 = 27703(PretendardBold 미등록 + CoreText가 700 요청을 SemiBold 파일 그대로 그림), 비활성 Primary 가장 밝은 점 #fffffe(CoreText 합성). 앱은 맞게 그리고 있었고 테스트 기준을 고침: `isSemiBoldInk`의 Bold 비교 `<` → `<=`, 흰 글자 채널마다 1 허용(`SAGE_TEST_TEXT_BLEND_TOLERANCE`, 실측 1). T21 확인한 사실 · DEBT PretendardBold 해결 항목에 기록(Bold 회귀는 Windows에서만 잡힘)

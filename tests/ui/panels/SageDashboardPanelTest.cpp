@@ -219,7 +219,7 @@ void SageDashboardPanelTest::periodChangeShowsRefetchCaptionAndClearsValues()
         QCOMPARE(row.m_value, QStringLiteral("—"));
     }
     QTRY_COMPARE(source.requests().size(), 8);
-    QCOMPARE(source.requests().last().m_range.dayCount(), 7);
+    QCOMPARE(source.requests().constLast().m_range.dayCount(), 7);
 
     controller.cancelRequests();
 }
@@ -272,9 +272,9 @@ void SageDashboardPanelTest::refreshRenewsCurrentTimeRange()
     QCOMPARE(periodBar->periodField().text(), QStringLiteral("00:00 ~ 현재 14:40"));
     QCOMPARE(periodBar->caption(), QStringLiteral("비교: 어제 00:00 ~ 14:40"));
     QTRY_COMPARE(source.requests().size(), 12);
-    QCOMPARE(source.requests().last().m_range.startTime(), QTime(0, 0));
-    QCOMPARE(source.requests().last().m_range.endTime(), QTime(14, 40));
-    QVERIFY(source.requests().last().m_range.isEndCurrentTime());
+    QCOMPARE(source.requests().constLast().m_range.startTime(), QTime(0, 0));
+    QCOMPARE(source.requests().constLast().m_range.endTime(), QTime(14, 40));
+    QVERIFY(source.requests().constLast().m_range.isEndCurrentTime());
     QTRY_VERIFY(!controller.isBusy());
 }
 
@@ -305,9 +305,9 @@ void SageDashboardPanelTest::refreshOnNextDayClearsValuesAndRefetches()
     QVERIFY(cells.at(3).m_hasBadge);
     QCOMPARE(cells.at(3).m_badgeState, SageMallSalesState::Loading);
     QTRY_COMPARE(source.requests().size(), 12);
-    QCOMPARE(source.requests().last().m_range.firstDate(), QDate(2026, 10, 8));
-    QCOMPARE(source.requests().last().m_range.startTime(), QTime(0, 0));
-    QCOMPARE(source.requests().last().m_range.endTime(), QTime(0, 5));
+    QCOMPARE(source.requests().constLast().m_range.firstDate(), QDate(2026, 10, 8));
+    QCOMPARE(source.requests().constLast().m_range.startTime(), QTime(0, 0));
+    QCOMPARE(source.requests().constLast().m_range.endTime(), QTime(0, 5));
 
     controller.cancelRequests();
 }
@@ -332,8 +332,8 @@ void SageDashboardPanelTest::refreshAfterEmptyRangeRequestsNextMinute()
     QCOMPARE(periodBar->periodField().text(), QStringLiteral("00:00 ~ 현재 00:01"));
     QCOMPARE(panel.findChild<SageMallCompareCard*>()->rows().at(0).m_value, QStringLiteral("—"));
     QTRY_COMPARE(source.requests().size(), 8);
-    QCOMPARE(source.requests().last().m_range.endTime(), QTime(0, 1));
-    QVERIFY(!source.requests().last().m_range.isEmpty());
+    QCOMPARE(source.requests().constLast().m_range.endTime(), QTime(0, 1));
+    QVERIFY(!source.requests().constLast().m_range.isEmpty());
     QTRY_VERIFY(!controller.isBusy());
     QCOMPARE(controller.statuses().at(0).m_state, SageMallSalesState::Normal);
 }
@@ -355,8 +355,8 @@ void SageDashboardPanelTest::refreshKeepsWholeHourRange()
 
     QCOMPARE(periodBar->periodField().text(), QStringLiteral("09:00 ~ 13:00"));
     QTRY_COMPARE(source.requests().size(), 12);
-    QCOMPARE(source.requests().last().m_range.endTime(), QTime(13, 0));
-    QVERIFY(!source.requests().last().m_range.isEndCurrentTime());
+    QCOMPARE(source.requests().constLast().m_range.endTime(), QTime(13, 0));
+    QVERIFY(!source.requests().constLast().m_range.isEndCurrentTime());
     QTRY_VERIFY(!controller.isBusy());
 }
 

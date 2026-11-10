@@ -64,7 +64,8 @@ QString SageMallHttp::failureMessage(const SageMallHttpReply& reply)
     if (reply.m_status == SAGE_HTTP_UNAUTHORIZED || reply.m_status == SAGE_HTTP_BAD_REQUEST) {
         reason = SAGE_UI_MALL_CONNECT_BAD_KEY;
     } else if (reply.m_status == SAGE_HTTP_FORBIDDEN) {
-        const bool isIpRejected = body.contains(QRegularExpression(SAGE_HTTP_IP_WORD_PATTERN));
+        static thread_local const QRegularExpression ipWordPattern(SAGE_HTTP_IP_WORD_PATTERN);
+        const bool isIpRejected = body.contains(ipWordPattern);
         reason = isIpRejected ? SAGE_UI_MALL_CONNECT_BAD_IP : SAGE_UI_MALL_CONNECT_FORBIDDEN;
     }
     return SAGE_UI_MALL_CONNECT_DETAIL.arg(reason, body.left(SAGE_MALL_CONNECTION_BODY_PREVIEW));

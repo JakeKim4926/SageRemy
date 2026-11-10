@@ -25,7 +25,7 @@
 | `bool` 멤버 변수 | `m_` + `is` / `has` / `can` + 상태 | `m_isRunning` |
 | 매개변수 / 지역 변수 | camelCase | `inputPath`, `isValid` |
 | 출력 매개변수 | `out` + PascalCase | `outRows`, `outError` |
-| 상수 | `SAGE_` + UPPER_SNAKE | `SAGE_DLG_CAPTION_HEIGHT` |
+| 상수 | `SAGE_` + UPPER_SNAKE. 단 함수 안 `static (thread_local) const`(`coding-design/references/threads-and-db.md` *전역 상태* 예외)는 지역 변수처럼 camelCase (clang-tidy `LocalVariableCase`) | `SAGE_DLG_CAPTION_HEIGHT`, 함수 안 `mallIdPattern` |
 | enum 타입 | `Sage` + PascalCase, `enum class` | `SageButtonVariant` |
 | enum 값 | PascalCase | `SageButtonVariant::Primary` |
 | signal | 과거형 또는 상태 변화 | `metricSelected`, `loginSucceeded` |

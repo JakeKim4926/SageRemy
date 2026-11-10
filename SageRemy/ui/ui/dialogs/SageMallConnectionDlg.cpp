@@ -86,7 +86,8 @@ void SageMallConnectionDlg::onCheckWatcherFinished()
 
 void SageMallConnectionDlg::createWidgets()
 {
-    for (const SageMallConnectionField& field : m_connectionChecker.fields()) {
+    const QList<SageMallConnectionField> fields = m_connectionChecker.fields();
+    for (const SageMallConnectionField& field : fields) {
         SageLabel* label = new SageLabel(SageLabel::SageLabelVariant::FormLabel, field.m_label, contentWidget());
         label->setMinimumWidth(SAGE_PASSWORD_DLG_LABEL_WIDTH);
         m_fieldLabels.append(label);

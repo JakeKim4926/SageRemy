@@ -51,6 +51,8 @@ UI 스레드 — SageDashboardController
 ### 전역 상태
 
 **전역 인스턴스와 싱글턴을 두지 않는다** (함수 안 `static` 인스턴스 포함).
+- 예외: 바뀌지 않는 값을 미리 만들어 두는 **함수 안 `static thread_local const`**(예: 상수 패턴으로 만든 `QRegularExpression` — clazy `use-static-qregularexpression`)는 허용한다. `thread_local`로 스레드마다 하나씩 둔다 — Qt 문서는 `QRegularExpression`에 「All functions in this class are reentrant.」라고만 적어(https://doc.qt.io/qt-6/qregularexpression.html), 스레드마다 다른 객체를 쓰는 것은 안전하지만 같은 객체를 여러 스레드가 함께 쓰는 것은 보장하지 않는다. 몰 연결 확인처럼 `QtConcurrent` 작업 스레드에서 불리는 함수도 그대로 쓸 수 있다. 이름은 지역 변수처럼 camelCase다 (`coding-rules/references/naming.md`). 서비스 · 세션 · 설정처럼 상태나 의존성을 가진 객체는 이 예외가 아니다 (사용자 결정 2026-11-10)
+
 DB 연결 설정(경로 · 옵션), 서비스, 인증 세션 같은 앱 공통 객체는 **`main.cpp`가 소유하고 생성자 인자로 주입한다.**
 DB **연결** 자체는 스레드에 묶이므로 주입하지 않는다 — 연결 설정을 주입받은 Repository가 작업 안에서 연다.
 필요한 객체를 전역에서 꺼내 쓰지 않는다 — 생성자 목록이 그 클래스의 의존성 목록이다.
