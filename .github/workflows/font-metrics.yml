@@ -34,16 +34,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: windows-2025
-            qt-host: windows
-            qt-arch: win64_msvc2022_64
-            preset: windows-x64-release
-            qpa-platform: offscreen
-          - os: windows-2025
-            qt-host: windows
-            qt-arch: win64_msvc2022_64
-            preset: windows-x64-release
-            qpa-platform: windows
           - os: macos-15
             qt-host: mac
             qt-arch: clang_64
@@ -54,16 +44,6 @@ jobs:
             qt-arch: clang_64
             preset: macos-arm64-release
             qpa-platform: cocoa
-          - os: ubuntu-24.04
-            qt-host: linux
-            qt-arch: linux_gcc_64
-            preset: linux-x64-release
-            qpa-platform: offscreen
-          - os: ubuntu-24.04
-            qt-host: linux
-            qt-arch: linux_gcc_64
-            preset: linux-x64-release
-            qpa-platform: xcb
 
     steps:
       - name: Checkout (actions/checkout v7.0.1)

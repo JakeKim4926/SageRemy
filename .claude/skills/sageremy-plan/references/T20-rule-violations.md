@@ -55,7 +55,7 @@
 ## 함정
 - 이름 · 시그니처를 바꾸면 모든 호출부와 테스트를 함께 고친다. 문자열로 이름을 찾는 곳(`findChild` 객체 이름, `QDesktopServices::setUrlHandler`의 slot 이름 `openUrl`)은 컴파일러가 잡지 못한다
 - `SageStatusCard`의 경로 말줄임은 T14 테스트(`SageStatusCardTest`)가 잡는다. 표시 문자열은 지금과 같아야 한다 (Windows에서는 `\`로 보인다)
-- 고정 폭 → 최소 폭은 화면이 바뀔 수 있다. 바꾼 뒤 세 OS 스크린샷(`screenshots.yml`)을 이전과 비교한다
+- 고정 폭 → 최소 폭은 화면이 바뀔 수 있다. 바꾼 뒤 macOS 스크린샷(`screenshots.yml`)과 Windows 로컬 화면을 이전과 비교한다
 - 숫자 상수화는 수백 곳이라 같은 뜻에 다른 상수를 쓰기 쉽다. 공통 상수 목록을 `values-and-platform.md`에 먼저 확정한 뒤 바꾼다
 
 ## 작업
@@ -69,10 +69,10 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
 - [ ] PR7 숫자 리터럴 — 공통 상수 확정 후 전체
 
 ## 완료 기준
-- 3-OS CI 통과, `check_rules.py`의 검사가 모두 0건
+- macOS CI 통과(사용자 결정 2026-11-10 — CI는 macOS만, Windows는 로컬 빌드 · ctest), `check_rules.py`의 검사가 모두 0건
 - 위 *위반 목록*의 항목마다 PR 번호(또는 커밋)가 *결과*에 적혀 있다
 - 각 PR의 규칙 점검 Blocker · Major 0 (PR_LOG)
-- 세 OS 스크린샷이 PR4 전후로 의도한 차이(최소 폭)만 있다
+- macOS 스크린샷(CI)과 Windows 로컬 화면이 PR4 전후로 의도한 차이(최소 폭)만 있다
 
 ## 범위 밖
 - `SageWorkspacePanel` 책임 분리 · 손자 패널 signal 연결 · 상태 표시줄 패널화 — 구조 변경이라 별도 주제로 제안한다 (사용자가 아직 추가하지 않음)

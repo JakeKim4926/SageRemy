@@ -25,14 +25,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: windows-2025
-            qt-host: windows
-            qt-arch: win64_msvc2022_64
-            preset: windows-x64-debug
-          - os: windows-2025
-            qt-host: windows
-            qt-arch: win64_msvc2022_64
-            preset: windows-x64-release
           - os: macos-15
             qt-host: mac
             qt-arch: clang_64
@@ -41,14 +33,6 @@ jobs:
             qt-host: mac
             qt-arch: clang_64
             preset: macos-arm64-release
-          - os: ubuntu-24.04
-            qt-host: linux
-            qt-arch: linux_gcc_64
-            preset: linux-x64-debug
-          - os: ubuntu-24.04
-            qt-host: linux
-            qt-arch: linux_gcc_64
-            preset: linux-x64-release
 
     steps:
       - name: Checkout (actions/checkout v7.0.1)
@@ -140,12 +124,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: windows-2025
-            preset: windows-x64-release
           - os: macos-15
             preset: macos-arm64-release
-          - os: ubuntu-24.04
-            preset: linux-x64-release
 
     steps:
       - name: Download package (actions/download-artifact v8.0.1)

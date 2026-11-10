@@ -58,7 +58,7 @@
 ## 범위 밖
 - 실제 매출 데이터 받기 · 몰별 `.ini` 연동 항목 · 키 저장 · 전용 스레드 풀 — 「실제 API 연결 주제」로 (아직 없음, 사용자가 정한 뒤 추가). DEBT_LOG [2026-10-09] 임시구현 · 스레드 풀 항목이 그 주제를 가리킨다
 - 마켓컬리 연결 확인 — 공개 Open API 확인 전. 필요해지면 새 주제
-- macOS · Linux 확인 — CI를 쓰지 않으므로 미검증 (DEBT_LOG)
+- Linux 확인 — 검증 대상이 아니다(사용자 결정 2026-11-10 — CI는 macOS만), 미검증. macOS는 CI 빌드 · ctest 통과(build run 42741684299, `fix/t21-macos-pixel-tests` 1306a6d) — 실기 연결 확인은 위 *완료 기준*
 
 ## 확인한 사실
 - 쿠팡: `https://api-gateway.coupang.com` + `/v2/providers/openapi/apis/api/v5/vendors/{업체코드}/ordersheets`, 질의 `createdAtFrom=어제&createdAtTo=어제&status=ACCEPT&maxPerPage=1`, 헤더 `CEA algorithm=HmacSHA256, access-key=…, signed-date=…, signature=…` (`SageMallDefine.h`)

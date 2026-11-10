@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-10] chore/ci-macos-only
+- **목적**: CI 검증을 macOS만으로 — 사용자 결정 「mac만 테스트해. 다른 os는 테스트할 필요없어」 (2026-11-10). develop 9f3a679을 처음 다시 돌린 CI(build run 42734849636 · screenshots run 42734849534)에서 macOS · Linux 테스트 실패와 clazy 38건이 드러난 뒤
+- **변경 내용**: build(build · verify-package) · screenshots · font-metrics 워크플로 매트릭스에서 Windows · Linux 항목 제거(OS 조건 step은 다시 켤 때를 위해 남김, 정적 분석 job은 남김 — Linux는 `linux-x64-debug` 컴파일만). 결정 기록(MIGRATION_PLAN 2026-11-10, 2026-09-27 행 변경 표시, 리스크 6), git-workflow SKILL · pr-and-release(push · CI는 빌드 확인 지시 때만, 지시가 없을 때의 로컬 반영 절차), sageremy-ui · style-scope · T19 · T20 · T21 · T22의 세 OS 확인 요구를 「macOS 스크린샷(CI) + Windows 로컬」로, DEBT_LOG(CI 미실행 범위 축소, Windows CI Qt 설치 · 캡처 도구 해결됨, 배포 결과물 macOS 기준, Linux 테스트 실패 3건 새 항목, Linux 후속에 검증 제외 표시)
+- **PR 링크**: 없음
+- **규칙 점검**: 리뷰 2회 — 1회차 반려 Major 1(세 OS 확인 요구가 남은 규칙 문서) · Minor 3, 2회차 통과 Minor 2(결정 기록 · DEBT 후속 정합) — 모두 고침(2회차 문서 수정은 재리뷰 안 함). CI 설정 변경은 이 브랜치로 CI를 돌리지 않음(뒤 브랜치 fix/t21-macos-pixel-tests 1306a6d · rebase 전 해시에서 macOS 매트릭스 동작 확인 — run 42741684299). 로컬 검증만, DEBT_LOG [2026-10-08]
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
 ## [2026-11-10] chore/t21-capture-tool-dashboard
 - **목적**: CI 화면 캡처 도구가 PR6 · PR7로 사라진 화면(처음 관리자 알림 창, 작업 영역 탭)을 전제해 지금 앱과 맞지 않던 것을 다시 짬 (T21 PR8 네 번째 브랜치, 사용자 결정 2026-11-10 「지금 앱에 맞게 다시 짜기」)
 - **변경 내용**: `tools/dialog-capture/capture.py` — 1 대시보드(사이드바 색 띠로 메인 창 확인, 데모 응답 · 화면 안정 대기) → 2 사이드바 「기타」 쿠팡 연결 확인을 눌러 프레임리스 창 → 3 캡션 끌어 이동(`moved`) → 4 Esc 닫기(`closedByEscape`), 결과 JSON. 캡션 색이 대시보드 합계 줄(같은 39줄) · 표 헤더와 같아 창을 열기 전 화면의 같은 색 띠를 빼고 찾음. 끌기 뒤 캡션을 못 찾으면 멈춤. 탭 찾기 등 쓰지 않게 된 함수 · 상수 삭제. 호출 방식 · 폴더 이름 · screenshots.yml 그대로. DEBT_LOG 캡처 도구 항목 갱신, 앱 값 복제는 [2026-11-10] 중복로직으로 분리

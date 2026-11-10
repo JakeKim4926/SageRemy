@@ -25,7 +25,7 @@ description: >
 
 - `main`과 `develop`에는 작업 커밋을 직접 하지 않는다
 - 모든 작업은 작업 브랜치에서 수행한다
-- **작업 브랜치 → `develop` 반영은 PR 없이 한다** — 작업 브랜치를 push하면 CI가 돌고, 모든 job이 통과하면 로컬에서 `develop`으로 squash merge해 push한다 (사용자 결정 2026-09-27). PR은 사용자가 요청할 때만 만든다
+- **작업 브랜치 → `develop` 반영은 PR 없이 한다** — 로컬 검증(Windows 빌드 · ctest · check_rules)과 리뷰를 거쳐 로컬에서 `develop`으로 squash merge한다 (사용자 결정 2026-09-27). push와 CI(macOS만)는 사용자가 빌드 확인을 지시할 때만 하고, 그때는 커밋 해시로 CI 통과를 확인한다 (사용자 결정 2026-11-10). PR은 사용자가 요청할 때만 만든다
 - 버전 릴리스 시점에만 `develop → main` PR을 생성한다
 - 머지 후에는 작업 브랜치를 로컬 · 원격 모두 삭제한다
 - 머지 이력은 `docs/decisions/PR_LOG.md`에 기록한다 (PR이 없으면 PR 링크 칸에 "없음")
@@ -88,7 +88,7 @@ feature/* │ fix/* │ refactor/* │ docs/*
 ```
 
 ### 원칙
-- 일반 작업 브랜치는 CI 통과 후 `develop`으로 squash merge한다 (절차는 `references/pr-and-release.md`)
+- 일반 작업 브랜치는 로컬 검증 · 리뷰 후 `develop`으로 squash merge한다 — 빌드 확인 지시가 있으면 CI 통과도 확인한다 (절차는 `references/pr-and-release.md`)
 - `main`은 직접 수정하지 않는다
 - `develop → main`은 버전 릴리스 시점에만 수행한다
 - 현재 `release` 브랜치는 운영하지 않는다

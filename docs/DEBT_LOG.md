@@ -5,6 +5,12 @@
 
 ## 열린 항목
 
+### [2026-11-10] 검증누락 — Linux에서 테스트 3건이 실패한 채 Linux를 검증 대상에서 뺐다
+- 위치: tests/ui/style/SageStyleTest.cpp:124 (`disabledPrimaryButtonDrawsWhiteText`) · :159 (`disabledSecondaryButtonDrawsPlaceholderTextAndIcon`), tests/ui/widgets/SageSalesTrendChartTest.cpp:547 (`noNormalMallShowsEmptyMessage`) — 줄 번호는 develop 9f3a679 기준
+- 설명: develop 9f3a679의 build run 42734849636에서 linux-x64-debug · linux-x64-release 모두 같은 3건이 실패했다 (로그 `D:/ClaudeWork/SageRemy/logs/ci-9f3a679/build-failed.log`). ① 비활성 Primary 버튼 글자의 가장 밝은 점이 #f4f6f8(기대 #ffffff) ② 비활성 Secondary 버튼 글자 · 아이콘의 가장 어두운 점이 #bebcba(기대 #b4aba0) ③ 정상 몰이 없을 때 차트 영역에 색 (237, 232, 224)이 남는다. 원인은 조사하지 않았다. 같은 날 Linux는 검증 대상에서 빠졌다(사용자 결정 2026-11-10 — CI는 macOS만, Linux는 정적 분석 job에서 컴파일만)
+- 위험도: 낮음 — 2026-11-10부터 Linux는 검증 대상에서 빠졌다(코드는 세 OS 공통 규칙 그대로). Linux를 다시 대상에 넣으면 이 3건이 바로 실패한다
+- 후속: Linux를 다시 검증하기로 하면 이 3건에서 시작한다 — 글자 합성(Linux 글자 엔진의 안티에일리어싱)인지 그리기 차이인지 실패 이미지로 가른다 (`docs/decisions/MIGRATION_PLAN.md` 전역 리스크 6)
+
 ### [2026-11-09] 구조불일치 — 쓰는 곳 없음 — 사용자 결정으로 남김(2026-11-09): 인증 · DB 코드와 로그인 · 비밀번호 변경 창
 - 위치: SageRemy/core/core/auth/ (전체), SageRemy/infra/infra/auth/ (전체), SageRemy/infra/infra/db/ (전체 — `SageSchemaInitializer`의 SageUser 스키마 포함), SageRemy/ui/ui/dialogs/SageLoginDlg.* · SagePasswordChangeDlg.*, SageDefine.h의 `SAGE_UI_LOGIN_*` · `SAGE_UI_CHANGE_PW_*` · `SAGE_USER_PW_*` · `SAGE_DEFAULT_ADMIN_ID` · `SAGE_INITIAL_PW_*` · `SAGE_UI_INITIAL_ADMIN_PW_FORMAT`, SageDesignDefine.h의 `SAGE_LOGIN_DLG_*` · `SAGE_PASSWORD_DLG_*`, 테스트 tests/core/auth · tests/infra/auth · tests/infra/db · tests/ui/dialogs/SageLoginDlgTest · SagePasswordChangeDlgTest · tests/ui/SageTestAuth.h
 - 설명: T21 PR6에서 로그인 화면과 기능만 뺐다 — 헤더 인증 표시 · 사이드바 「비밀번호 변경」 · 메인 창 인증 slot · `main.cpp`의 DB 준비와 인증 조립을 연결에서 끊었다. 위 코드는 「나중에 다시 넣을 수도 있으니」 지우지 않고 남겨(사용자 결정 2026-11-09), 빌드 · 단위 테스트만 되고 앱에서 쓰는 곳은 0곳이다. 쓰는 곳 0곳인 코드는 지운다는 규칙(`coding-rules` *코드를 삭제할 때*)의 예외다. 다시 붙일 때 확인할 것: 헤더(`SageHeaderPanel` 오른쪽 — 지운 `SAGE_HEADER_GAP` · `SAGE_USER_LABEL_WIDTH` · `SAGE_LOGIN_BTN_WIDTH` · `SAGE_UI_LOGIN_BTN` · `SAGE_UI_LOGOUT_BTN` · `SAGE_UI_ROLE_*`는 다시 만들어야 함, 이전 규격은 `docs/plans/done/T12-header.md`) · 사이드바(「기타」 비밀번호 변경 · `SageSidebarRole::LoginRequired` · 로그아웃 경고 `SAGE_UI_LOGIN_REQUIRED`) · `main.cpp` 조립(DB 준비 · 기본 관리자 · 처음 비밀번호 알림 · 세션 → 메인 창 인자), 조립 수준 흐름 테스트(지운 `tests/app/SageLoginFlowTest`), 캡처 도구(`tools/dialog-capture/capture.py`의 로그인 단계), 배포 결과물 확인(`.github/workflows/build.yml` `verify-package` — PR6에서 `sageremy.db` 대신 `sageremy.ini`를 보게 바꿨다. 예전 DB 확인은 결과물의 `qsqlite` 플러그인 동작도 함께 보았으므로 DB를 다시 쓰면 DB 확인을 되살린다). 앱은 이제 시작 때 DB를 열지 않으며, 이미 사용자 PC에 있는 `sageremy.db`는 그대로 남는다
@@ -16,12 +22,6 @@
 - 설명: Python 도구가 C++ 상수를 읽을 길이 없어 값을 옮겨 적었다(`chore/t21-capture-tool-dashboard` 리뷰 R1). 이전 도구도 캡션 색 · 높이를 같은 방식으로 적어 두었다. 헤더를 구문 분석하는 방식은 지나치다고 보고 쓰지 않았다
 - 위험도: 낮음 — 앱 값이 바뀌어도 앱은 그대로이고, 도구가 엉뚱한 자리를 누르거나 창을 못 찾아 CI 스크린샷 결과만 틀어진다
 - 후속: 사이드바(폭 · 제목 높이 · 위 여백 · 행 높이 · 지표 수 · 「기타」 항목 순서) · 대화상자 캡션(색 · 높이) · 데모 설정(몰 수 · 지연)을 바꾸는 브랜치에서 capture.py도 함께 고친다
-
-### [2026-11-09] 검증누락 — 화면 캡처 도구를 지금 앱에 맞게 다시 짰지만 돌려 보지 않았다 (2026-11-10 다시 짬)
-- 위치: tools/dialog-capture/capture.py, .github/workflows/screenshots.yml
-- 설명: T21 PR6 · PR7에서 시작 때 뜨던 처음 관리자 비밀번호 알림 창과 작업 영역 탭이 없어져 도구 단계가 앱과 맞지 않았다. 2026-11-10 `chore/t21-capture-tool-dashboard`에서 지금 앱 순서로 다시 짰다 — 1 대시보드(사이드바 색 띠 `SAGE_COLOR_SIDEBAR`로 메인 창 확인, 데모 응답을 모두 차례로 받을 때의 합 4.5초를 기다린 뒤 화면이 1초 동안 그대로일 때까지), 2 사이드바 「기타」의 쿠팡 연결 확인(위치는 사이드바 레이아웃 상수와 항목 순서로 계산)을 눌러 연결 확인 창, 3 캡션 끌어 이동(`moved`), 4 Esc 닫기(`closedByEscape`). 캡션 면 색 #F2EEE7은 대시보드 표 헤더 · 카드 제목 · 합계 줄 면(`SAGE_COLOR_LIST_HEADER`)과 같고 합계 줄은 색 면 높이도 캡션과 같아(39줄), 창을 열기 전 대시보드 화면에 이미 있던 띠(열 · 위 · 길이)를 빼고 찾는다. 이 도구는 CI에서만 돌고 GitHub Actions 사용량이 없어 세 OS 어디서도 돌려 보지 않았다 — 로컬은 실제 마우스 · 키를 움직이므로 문법 확인(`py_compile`)만 했다. 확인하지 못한 가정: Qt 논리 픽셀 × scale = 화면 픽셀, macOS에서 앞에 있지 않은 창의 첫 클릭이 항목 선택까지 전달됨, 연결 확인 창 캡션이 대시보드의 같은 색 띠와 정확히 같은 줄 · 열에 겹치지 않음, macOS 캡처에서 어두운 사이드바 색(#241F1A)이 ±3 안으로 맞음(T09에서 확인한 것은 밝은 캡션 색뿐). 도구에 다시 적어 둔 앱 값은 아래 [2026-11-10] 중복로직 항목
-- 위험도: 낮음 — 앱 코드에는 영향이 없다. 스크린샷 job이 지금 앱에서 어떤 결과를 내는지는 아직 모른다
-- 후속: T21 PR8 마감 CI(screenshots.yml)에서 세 OS의 `<prefix>-result.json`과 PNG를 확인한다. 실패하면 그 단계 PNG와 결과 JSON의 좌표로 원인을 본다
 
 ### [2026-11-06] 검증누락 — 연결 확인 창(SageMallConnectionDlg)을 화면 없이(offscreen) 시험하지 않았다
 - 위치: SageRemy/ui/ui/dialogs/SageMallConnectionDlg.cpp (`onAuthorizeButtonClicked` · `onCheckButtonClicked` · `onCheckWatcherFinished`), tests/ui/dialogs/ (테스트 없음)
@@ -39,7 +39,7 @@
 - 위치: SageRemy/packaging/CMakeLists.txt (`qt_generate_deploy_app_script`), SageRemy/infra/infra/mall/SageMallHttp.cpp (`QNetworkAccessManager`)
 - 설명: T22 몰 연결 확인은 세 몰 API에 HTTPS로 요청한다. Qt 6의 HTTPS는 `tls` 플러그인(Windows `qschannelbackend` · `qopensslbackend`, macOS `qsecuretransportbackend` 등)이 실행 파일 옆에 있어야 된다. 로컬 빌드 폴더에서 테스트를 돌렸지만, 네트워크 테스트는 없고(실제 요청은 하지 않음) 설치 · 패키징 결과물(`cmake --install`, .dmg · .zip · tar.gz)에 `tls` 플러그인이 들어가는지 보지 않았다. 빠지면 연결 확인이 「네트워크 오류: TLS initialization failed」 같은 문구로 실패한다
 - 위험도: 중 — 고객 실기 확인(T22 완료 기준)에서 바로 드러나지만, 원인이 판매자 설정 문제로 오해될 수 있다
-- 후속: 세 OS 설치 결과물의 `plugins/tls`(macOS는 번들 `PlugIns/tls`)를 확인하고, 결과물로 연결 확인 창에서 실제 요청 한 번(키가 틀려도 HTTP 401이 오면 TLS는 된 것)을 해 본다
+- 후속: macOS 결과물(CI)의 번들 `PlugIns/tls`와 Windows 로컬 결과물의 `plugins/tls`를 확인하고, 결과물로 연결 확인 창에서 실제 요청 한 번(키가 틀려도 HTTP 401이 오면 TLS는 된 것)을 해 본다
 
 ### [2026-10-09] 임시구현 — ini 자동 생성 내용이 데모(demo_state=normal)라 실제 API 연동 때 다시 정해야 한다
 - 위치: SageRemy/infra/infra/mall/SageMallSettingsRepository.cpp `writeExampleFileIfMissing` · SageRemy/main.cpp (저장소 조립 직후 호출) · sageremy.ini.example
@@ -57,7 +57,7 @@
 - 위치: SageRemy/ui/ui/window/SageMainWindow.cpp `fitToAvailableScreen` · SageRemy/main.cpp (`show()` 직후 호출)
 - 설명: `show()` 직후 `frameGeometry()`가 실제 창 틀을 반영한다는 가정으로 틀 두께를 `frameGeometry()`와 `geometry()`의 차이로 잰다. Windows에서만 확인했다. X11은 창 관리자가 틀을 늦게 붙여 `show()` 직후에는 틀 두께가 0으로 잡힐 수 있고, Wayland는 앱이 정한 창 위치를 무시할 수 있어 가운데 배치가 듣지 않을 수 있다
 - 위험도: 중
-- 후속: 세 OS 실제 PC(macOS · Linux X11 · Wayland)에서 1440 × 860보다 작은 화면으로 띄워 제목줄까지 가용 영역 안에 드는지 확인한다
+- 후속: macOS 실제 PC(Mac mini)에서 1440 × 860보다 작은 화면으로 띄워 제목줄까지 가용 영역 안에 드는지 확인한다. Linux(X11 · Wayland)는 (Linux는 2026-11-10부터 검증 대상이 아니다 — 다시 대상에 넣을 때 한다)
 
 ### [2026-10-09] 구조불일치 — SageSalesPeriodBar::renewRangeToNow가 상태를 바꾸면서 「마지막 날이 바뀌었는지」를 bool로 돌려준다
 - 위치: SageRemy/ui/ui/widgets/SageSalesPeriodBar.h:35 · SageSalesPeriodBar.cpp:73, 호출부 SageRemy/ui/ui/panels/SageDashboardPanel.cpp:41-49
@@ -71,11 +71,12 @@
 - 위험도: 중 — 지금은 데모뿐이지만, 실제 API에서 응답이 늦는 몰이 있으면 같은 막힘이 생긴다
 - 후속: 실제 API 연결 주제에서 컨트롤러가 소유한 `QThreadPool`을 두고 `QtConcurrent::run(&m_threadPool, …)`으로 돌린다. 종료 대기(`main.cpp`의 `QThreadPool::globalInstance()->waitForDone()`)도 그 풀로 바꾼다. 연결 확인도 그 풀로 옮기고, 창을 닫거나 앱을 끌 때 진행 중인 요청을 끊을 수 있게(`QNetworkReply::abort` 등) 한다
 
-### [2026-10-08] 검증누락 — GitHub Actions 사용량 소진으로 3-OS CI(macOS · Linux 빌드 · ctest, CI clang-tidy compile db · clazy, 스크린샷) 미실행
-- 위치: develop ff44626 · 58f1c31 · 0a06b80, 그리고 T21 PR3 이후 브랜치 — `feature/t21-dashboard-chart` · `test/t21-chart-design-answers` · `feature/t21-period-picker` · `fix/t21-today-range-design` · `fix/t21-empty-range-text` · `feature/t21-dashboard-screen` · `fix/t21-screen-design-answers` · `fix/t21-window-fit-top` · `fix/t21-chart-hover-cache` · `feature/t21-demo-ini-first-run` · `feature/t22-mall-connection-check` · `refactor/t21-remove-workflow` · `refactor/t21-remove-login` · `refactor/t21-unregister-pretendard-bold` · `refactor/t21-period-caption-elided-label` · `refactor/t21-rename-open-folder-text` · `chore/t21-capture-tool-dashboard`
+### [2026-10-08] 검증누락 — GitHub Actions 사용량 소진으로 3-OS CI(macOS · Linux 빌드 · ctest, CI clang-tidy compile db · clazy, 스크린샷) 미실행 — 2026-11-10 범위 축소(macOS · 정적 분석)
+- 위치: develop ff44626 · 58f1c31 · 0a06b80, 그리고 T21 PR3 이후 브랜치 — `feature/t21-dashboard-chart` · `test/t21-chart-design-answers` · `feature/t21-period-picker` · `fix/t21-today-range-design` · `fix/t21-empty-range-text` · `feature/t21-dashboard-screen` · `fix/t21-screen-design-answers` · `fix/t21-window-fit-top` · `fix/t21-chart-hover-cache` · `feature/t21-demo-ini-first-run` · `feature/t22-mall-connection-check` · `refactor/t21-remove-workflow` · `refactor/t21-remove-login` · `refactor/t21-unregister-pretendard-bold` · `refactor/t21-period-caption-elided-label` · `refactor/t21-rename-open-folder-text` · `chore/t21-capture-tool-dashboard` · `chore/ci-macos-only`
 - 설명: GitHub Actions 사용량이 소진되어 위 커밋 · 브랜치를 CI 없이 로컬 검증(Windows MSVC 빌드 · ctest, VS 번들 clang-format · clang-tidy 22.1.3 수동 플래그, `check_rules.py`)만으로 develop에 반영한다 (사용자 결정 2026-10-08). macOS · Linux 빌드와 ctest, CI의 compile_commands.json 기반 clang-tidy · clazy, CI 스크린샷은 돌지 않았다. 이후 CI 없이 반영하는 브랜치는 새 항목을 만들지 않고 이 항목의 위치에 브랜치 이름만 덧붙인다
 - 위험도: 중 — Windows 밖 컴파일러 경고(CI에서는 에러) · 플랫폼 차이 · clazy 검사 위반이 develop에 쌓여 있을 수 있다
-- 후속: 사용량이 복구되면 develop HEAD로 CI를 다시 돌리고, 실패하면 위치의 커밋 · 브랜치 중 원인 커밋을 추적해 고친다
+- 경과: [2026-11-10] develop 9f3a679에서 CI를 다시 돌렸다 — build run 42734849636(Windows 통과, macOS 테스트 2종 실패, Linux 테스트 실패 3건, clazy 38건), screenshots run 42734849534(세 OS 성공). macOS 실패는 `fix/t21-macos-pixel-tests`, clazy는 `fix/clazy-errors`에서 고친다. Linux는 검증 대상에서 빠졌다(사용자 결정 2026-11-10 — CI는 macOS만, Linux는 정적 분석 job에서 컴파일만) — 실패 3건은 [2026-11-10] Linux 테스트 실패 항목으로 옮겼다. 이 항목의 범위는 macOS 빌드 · ctest · 스크린샷과 정적 분석으로 줄었다
+- 후속: 위 두 브랜치가 develop에 반영된 뒤 사용자가 빌드 확인을 지시하면 develop HEAD로 macOS CI(build · screenshots)와 static-analysis를 돌리고, 모든 job이 통과하면 해결로 옮긴다. 그 전까지 CI 없이 반영하는 브랜치는 위 *설명*대로 이 항목의 위치에 이름을 덧붙인다
 
 ### [2026-10-08] 중복로직 — 디자인 데모 생성식이 테스트 헤더와 infra 두 곳
 - 위치: tests/ui/SageTestDashboardSales.h:35-141 · SageRemy/infra/infra/mall/SageDemoMallSalesSource.cpp
@@ -97,15 +98,15 @@
 
 ### [2026-10-02] 검증누락 — 배포 결과물로 대시보드 · 몰 연결 확인을 해 보지 않았다
 - 위치: .github/workflows/build.yml (`verify-package`), SageRemy/packaging/CMakeLists.txt
-- 설명: Qt가 없는 새 러너에서 세 결과물이 실행되고 설정 파일(`sageremy.ini`)이 만들어지는 것까지만 CI로 확인한다. T21 PR6(`refactor/t21-remove-login`)부터 앱이 시작 때 DB를 열지 않아 확인 대상을 `sageremy.db`에서 `sageremy.ini`(`SageMallSettingsRepository::writeExampleFileIfMissing`, 같은 `AppDataLocation`)로 바꿨다 — 바꾼 확인은 GitHub Actions 사용량이 없어 한 번도 돌리지 않았다 ([2026-10-08] CI 미실행 항목). 대시보드(데모 매출 받기) · 몰 연결 확인 창은 결과물로 해 보지 않았다 (로그인 창은 T21 PR6에서 앱에서 빠짐, 샘플 업무 · 파일 선택 창은 T21 PR7에서 삭제됨). Linux tar.gz는 시스템 라이브러리(`libopengl0 libegl1 libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0`)가 있어야 실행된다 — 배포 안내에 아직 적지 않았다
+- 설명: Qt가 없는 새 러너에서 macOS 결과물이 실행되고 설정 파일(`sageremy.ini`)이 만들어지는 것까지만 CI로 확인한다 (2026-11-10부터 CI는 macOS만 — Windows · Linux 결과물은 CI가 만들지 않는다, 사용자 결정). T21 PR6(`refactor/t21-remove-login`)부터 앱이 시작 때 DB를 열지 않아 확인 대상을 `sageremy.db`에서 `sageremy.ini`(`SageMallSettingsRepository::writeExampleFileIfMissing`, 같은 `AppDataLocation`)로 바꿨다 — 바꾼 확인은 `verify-macos-arm64-release`로 통과했다(build run 42741684299, `fix/t21-macos-pixel-tests` 1306a6d — `sageremy.ini` 생성 확인). 대시보드(데모 매출 받기) · 몰 연결 확인 창은 결과물로 해 보지 않았다 (로그인 창은 T21 PR6에서 앱에서 빠짐, 샘플 업무 · 파일 선택 창은 T21 PR7에서 삭제됨). Linux tar.gz는 시스템 라이브러리(`libopengl0 libegl1 libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0`)가 있어야 실행된다 — 배포 안내에 아직 적지 않았다
 - 위험도: 중 — 배포 직전 확인이다
-- 후속: 사용량이 복구되면 `verify-package`가 `sageremy.ini` 확인으로 통과하는지 본다. 세 OS 실제 PC(Mac mini 포함)에 결과물을 풀어 대시보드 · 몰 연결 확인까지 해 본다. Linux 시스템 라이브러리 목록을 배포 안내(릴리스 노트 · README)에 적는다
+- 후속: macOS 실제 PC(Mac mini)에 CI 결과물을, Windows에는 로컬에서 만든 결과물을 풀어 대시보드 · 몰 연결 확인까지 해 본다. Linux 시스템 라이브러리 목록을 배포 안내에 적는 일은 (Linux는 2026-11-10부터 검증 대상이 아니다 — 다시 대상에 넣을 때 한다)
 
 ### [2026-10-01] 검증누락 — 남긴 위젯 5개에 쓰는 곳 · 직접 테스트가 없다
 - 위치: SageRemy/ui/ui/widgets/SageSearchBox.cpp · SageSummaryBar.cpp · SageSelectionBar.cpp · SageSelectionCountLabel.cpp · SageEmptyState.cpp
 - 설명: 남긴 위젯 5개(SageSearchBox · SageSummaryBar · SageSelectionBar · SageSelectionCountLabel · SageEmptyState) — 쓰는 곳 · 직접 테스트 없음(사용자 결정 2026-11-09로 남김). 이 위젯들을 쓰던 결과 표 · 작업 영역 패널과 그 오프스크린 테스트가 T21 PR7(`refactor/t21-remove-workflow`)에서 삭제되어 지금은 빌드만 된다. 처음 기록(입력 표 · 검색 · 선택 막대 · 요약 · 합계를 실제 업무로 확인하지 않음)을 T21 PR7에서 바꿔 썼다 — 합계 줄(`SageTableTotalBar`)은 몰별 상세 표가 쓰고 `SageMallSalesTablePanelTest`가 본다
 - 위험도: 중 — 다시 쓸 때 모양 · 동작 차이가 한꺼번에 드러날 수 있다
-- 후속: 재사용 주제에서 테스트와 3-OS 화면 확인
+- 후속: 재사용 주제에서 테스트와 화면 확인(macOS 스크린샷(CI) + Windows 로컬)
 
 ### [2026-10-01] 검증누락 — 표에서 마우스가 나갈 때 hover 행이 풀리는지 확인하지 않았다
 - 위치: SageRemy/ui/ui/widgets/SageTableView.cpp (`viewportEvent`의 `QEvent::Leave`)
@@ -123,16 +124,7 @@
 - 위치: SageRemy/ui/ui/widgets/SageDialogCaptionBar.cpp (`startSystemMove`), tools/dialog-capture/capture.py
 - 설명: CI(Xvfb + openbox + pyautogui)에서 (150, 100)을 끌면 창이 (600, 340) 움직여 화면 끝으로 밀려난다 (실행 36372865888 · 36373636749, 두 번 같음). Windows · macOS는 같은 스크립트로 정확히 (150, 100) 움직였다. 앱 문제인지 가짜 창 관리자 · 가짜 입력 문제인지 가르지 못했다. Wayland는 CI 환경이 없어 재지 않았다
 - 위험도: 중 — Linux 사용자가 다이얼로그를 옮길 때 창이 튈 수 있다
-- 후속: 실제 Linux 데스크톱(X11 · Wayland 각각)에서 메시지 상자를 끌어 본다. 튀면 `startSystemMove`의 X11 경로를 조사한다
-
-### [2026-09-27] 검증누락 — Windows CI의 Qt 새 설치가 간헐적으로 실패한다
-- 위치: .github/workflows/build.yml (Install Qt, aqtinstall 076e165 + py7zr 1.1.3)
-- 설명: 캐시가 없을 때 aqtinstall이 py7zr Bad7zFile로 실패한 적이 있다 (실행 36318817652 windows-x64-debug). 같은 조건의 release job은 성공했다. 캐시는 브랜치 범위라 새 브랜치의 첫 실행은 항상 새로 설치한다.
-- 위험도: 중 — 코드와 무관한 실패가 머지 전 검증을 막을 수 있다
-- 재발: [2026-09-28] screenshots 워크플로 windows job에서 같은 오류 (실행 36329540896, 재실행으로 통과)
-- 재발: [2026-09-28] screenshots windows job 세 번째 (실행 36402551588, 재실행으로 통과) — 모두 캐시 없는 새 브랜치 첫 실행
-- 재발: [2026-10-02] build windows-x64-debug, 새 브랜치 첫 실행 (실행 36985807635, 오류 `Specified path is bad: lib/cmake/Qt6BuildInternals/...` exit 254, 재실행으로 통과)
-- 후속: 두 번 나왔다 — py7zr 버전 고정이나 재시도를 검토한다. aqtinstall 정식 릴리스 전환(기존 DEBT)과 함께 본다
+- 후속: 실제 Linux 데스크톱(X11 · Wayland 각각)에서 메시지 상자를 끌어 본다. 튀면 `startSystemMove`의 X11 경로를 조사한다 (Linux는 2026-11-10부터 검증 대상이 아니다 — 다시 대상에 넣을 때 한다)
 
 ### [2026-09-27] 임시구현 — CI가 매 실행마다 clazy를 소스에서 빌드한다
 - 위치: .github/workflows/build.yml (Build clazy 단계)
@@ -147,6 +139,23 @@
 - 후속: aqtinstall 3.4.0 이상이 릴리스되면 aqtsource를 지우고 aqtversion으로 되돌린다
 
 ## 해결됨
+
+### [2026-11-09] 검증누락 — 화면 캡처 도구를 지금 앱에 맞게 다시 짰지만 돌려 보지 않았다 (2026-11-10 다시 짬)
+- 위치: tools/dialog-capture/capture.py, .github/workflows/screenshots.yml
+- 설명: T21 PR6 · PR7에서 시작 때 뜨던 처음 관리자 비밀번호 알림 창과 작업 영역 탭이 없어져 도구 단계가 앱과 맞지 않았다. 2026-11-10 `chore/t21-capture-tool-dashboard`에서 지금 앱 순서로 다시 짰다 — 1 대시보드(사이드바 색 띠 `SAGE_COLOR_SIDEBAR`로 메인 창 확인, 데모 응답을 모두 차례로 받을 때의 합 4.5초를 기다린 뒤 화면이 1초 동안 그대로일 때까지), 2 사이드바 「기타」의 쿠팡 연결 확인(위치는 사이드바 레이아웃 상수와 항목 순서로 계산)을 눌러 연결 확인 창, 3 캡션 끌어 이동(`moved`), 4 Esc 닫기(`closedByEscape`). 캡션 면 색 #F2EEE7은 대시보드 표 헤더 · 카드 제목 · 합계 줄 면(`SAGE_COLOR_LIST_HEADER`)과 같고 합계 줄은 색 면 높이도 캡션과 같아(39줄), 창을 열기 전 대시보드 화면에 이미 있던 띠(열 · 위 · 길이)를 빼고 찾는다. 이 도구는 CI에서만 돌고 GitHub Actions 사용량이 없어 세 OS 어디서도 돌려 보지 않았다 — 로컬은 실제 마우스 · 키를 움직이므로 문법 확인(`py_compile`)만 했다. 확인하지 못한 가정: Qt 논리 픽셀 × scale = 화면 픽셀, macOS에서 앞에 있지 않은 창의 첫 클릭이 항목 선택까지 전달됨, 연결 확인 창 캡션이 대시보드의 같은 색 띠와 정확히 같은 줄 · 열에 겹치지 않음, macOS 캡처에서 어두운 사이드바 색(#241F1A)이 ±3 안으로 맞음(T09에서 확인한 것은 밝은 캡션 색뿐). 도구에 다시 적어 둔 앱 값은 아래 [2026-11-10] 중복로직 항목
+- 위험도: 낮음 — 앱 코드에는 영향이 없다. 스크린샷 job이 지금 앱에서 어떤 결과를 내는지는 아직 모른다
+- 후속: T21 PR8 마감 CI(screenshots.yml)에서 세 OS의 `<prefix>-result.json`과 PNG를 확인한다. 실패하면 그 단계 PNG와 결과 JSON의 좌표로 원인을 본다
+- 해결: [2026-11-10] develop 9f3a679의 screenshots run 42734849534가 세 OS 모두 성공했다 — 캡처 도구의 네 단계(대시보드 · 연결 확인 창 · 캡션 끌어 이동 · Esc 닫기)가 모두 통과해, 위 확인하지 못한 가정에 걸려 실패한 단계가 없었다. 이후 screenshots 워크플로는 macOS에서만 돈다(사용자 결정 2026-11-10). 도구에 다시 적어 둔 앱 값은 [2026-11-10] 중복로직 항목이 계속 맡는다
+
+### [2026-09-27] 검증누락 — Windows CI의 Qt 새 설치가 간헐적으로 실패한다
+- 위치: .github/workflows/build.yml (Install Qt, aqtinstall 076e165 + py7zr 1.1.3)
+- 설명: 캐시가 없을 때 aqtinstall이 py7zr Bad7zFile로 실패한 적이 있다 (실행 36318817652 windows-x64-debug). 같은 조건의 release job은 성공했다. 캐시는 브랜치 범위라 새 브랜치의 첫 실행은 항상 새로 설치한다.
+- 위험도: 중 — 코드와 무관한 실패가 머지 전 검증을 막을 수 있다
+- 재발: [2026-09-28] screenshots 워크플로 windows job에서 같은 오류 (실행 36329540896, 재실행으로 통과)
+- 재발: [2026-09-28] screenshots windows job 세 번째 (실행 36402551588, 재실행으로 통과) — 모두 캐시 없는 새 브랜치 첫 실행
+- 재발: [2026-10-02] build windows-x64-debug, 새 브랜치 첫 실행 (실행 36985807635, 오류 `Specified path is bad: lib/cmake/Qt6BuildInternals/...` exit 254, 재실행으로 통과)
+- 후속: 두 번 나왔다 — py7zr 버전 고정이나 재시도를 검토한다. aqtinstall 정식 릴리스 전환(기존 DEBT)과 함께 본다
+- 해결: [2026-11-10] 대상 삭제 — CI에서 Windows job을 뺐다(`chore/ci-macos-only`, 사용자 결정 2026-11-10 — CI는 macOS만). Windows는 로컬 빌드 · ctest로 확인한다. Windows job을 다시 두면 이 항목을 다시 연다
 
 ### [2026-11-09] 패턴불일치 — 쓰는 곳이 없어진 PretendardBold 폰트 파일이 아직 등록되어 있다
 - 위치: SageRemy/CMakeLists.txt:27 (`SAGE_FONT_RESOURCES`), SageRemy/ui/ui/style/SageStyleDefine.h:27 (`SAGE_FONT_FILES`), .claude/skills/sageremy-ui/SKILL.md 폰트 표 「표 셀 · 목록」 행의 「(선택 · 강조는 SemiBold · Bold)」와 「등록하는 폰트 파일은 쓰이는 4개다」
