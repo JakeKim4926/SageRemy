@@ -83,14 +83,14 @@ description: >
 | 본문 강조 — 다이얼로그 캡션 제목 · 선택 탭 · 사이드바 선택 · 선택 바 개수 | `Pretendard` | SemiBold | 14px | `SAGE_CONTENT_FONT_POINT_SIZE` (105) + `SAGE_FONT_CONTENT_SEMIBOLD` |
 | 화면 제목 | `Pretendard` | SemiBold (`QFont::DemiBold`) | 19px | `SAGE_TITLE_FONT_POINT_SIZE` (143) |
 | 섹션 제목 · 헤더 | `Pretendard` | SemiBold | 15px | `SAGE_HEADER_FONT_POINT_SIZE` (113) |
-| 표 셀 · 목록 | `Pretendard` | Regular (선택 · 강조는 SemiBold · Bold) | 13px | `SAGE_LIST_FONT_POINT_SIZE` (98) |
+| 표 셀 · 목록 | `Pretendard` | Regular (선택 · 강조는 SemiBold) | 13px | `SAGE_LIST_FONT_POINT_SIZE` (98) |
 | 캡션 · 인라인 메시지 · 배지 | `Pretendard` | Regular | 12px | `SAGE_CAPTION_FONT_POINT_SIZE` (90) |
 | 요약 수치 | `Pretendard` | SemiBold | 17px | `SAGE_SUMMARY_FONT_POINT_SIZE` (128) |
 | 로고 | `Gmarket Sans TTF` | Bold | 19px | `SAGE_TITLE_FONT_POINT_SIZE` (143) + `SAGE_LOGO_FONT_FACE` |
 
 - 굵기를 쓰는 곳: 표 헤더 · 합계 밴드 SemiBold (T21, 디자인 `DashboardScreenB3.dc.html` :299 · :341 `font-weight:600`, 사용자 결정 2026-10-08), 목록 선택 SemiBold, *본문 강조* 행의 곳 SemiBold. 버튼은 변형과 무관하게 Regular다 (*값 출처 원칙* 표)
 - **숫자는 고정폭이다** — `SageFontCatalog`가 만드는 모든 역할 폰트에 OpenType `tnum` 기능을 켠다 (`QFont::setFeature`, `SAGE_FONT_FEATURE_TABULAR_NUMBERS` · `SAGE_FONT_FEATURE_ENABLED`). 앱 기본 폰트도 이 함수에서 나오므로 앱 전체가 같다. 근거: T21 디자인 `DashboardScreenB3.dc.html` :20 `font-variant-numeric:tabular-nums` (사용자 결정 2026-10-08 — 앱 전체). 확인 테스트 `SageFontRegistryTest::catalogFontsUseTabularNumbers`(「1」과 「0」의 폭이 같다)
-- **등록하는 폰트 파일은 쓰이는 4개다** — `PretendardRegular` · `PretendardSemiBold` · `PretendardBold` · `GmarketSansTTFBold`. `GmarketSansTTFLight` · `Medium`은 저장소에 있지만(T02) 쓰는 곳이 0곳이라 등록하지 않는다
+- **등록하는 폰트 파일은 쓰이는 3개다** — `PretendardRegular` · `PretendardSemiBold` · `GmarketSansTTFBold`. `GmarketSansTTFLight` · `Medium`(T02)과 `PretendardBold`(T21 PR7에서 `ListBold`를 지워 쓰는 곳 0곳)는 저장소에 있지만 등록하지 않는다. 모든 역할 폰트가 의도한 패밀리의 역할 굵기 파일로 잡히는지(다른 굵기 파일이나 다른 글꼴로 잡히지 않는지)는 `SageFontRegistryTest::catalogRolesResolveToRegisteredFontFiles`가 확인한다 — 실제 잡힌 파일의 OS/2 `usWeightClass`가 역할 굵기와 같다. 그 위에 엔진이 합성 굵기를 얹는지는 이 테스트로 알 수 없다
 - 앱 기본 폰트는 본문(14px Regular)이다. 역할 폰트를 누가 적용하는지는 `style-scope.md` *폰트 적용*
 - **Windows 글자 엔진은 GDI다** — Qt 기본(DirectWrite)은 SageSDI(GDI)보다 획이 굵고 진하게 그려진다. Windows 프리셋의 `SAGE_QPA_PLATFORM_ARGUMENTS`(`windows:fontengine=gdi`)를 `main.cpp`가 `QT_QPA_PLATFORM`이 비어 있을 때만 넣는다 — 코드에 OS 분기 없음. SageSDI 화면과 픽셀 대조: 평균 밝기 차이 제목 1.52 → 0.16 · 탭 8.30 → 0.22 (사용자 결정 2026-10-03). `QFont::PreferFullHinting`은 DirectWrite에서 효과가 없었다. macOS(CoreText 회색 안티에일리어싱) · Linux(시스템 fontconfig)는 OS 기본 그대로 — 비교할 SageSDI가 없다. GDI는 Qt의 예전 엔진이라 컬러 이모지 글꼴을 그리지 못하고, 앞으로 Qt에서 빠질 수 있다 (`DEBT_LOG.md`)
 - **라벨 글자색은 `WindowText`와 `Text` 둘 다에 넣는다** — 배경 역할이 `Base`인 부모(카드) 안에서는 `QLabel`의 글자 역할이 `Text`가 된다. `WindowText`에만 넣어 폼 라벨이 본문 색으로 그려졌었다 (세 OS 모두, 2026-10-03 수정)

@@ -24,7 +24,6 @@ qt_add_executable(SageRemy
 set(SAGE_FONT_RESOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/resources)
 set(SAGE_FONT_RESOURCES
     ${SAGE_FONT_RESOURCE_DIR}/GmarketSansTTFBold.ttf
-    ${SAGE_FONT_RESOURCE_DIR}/PretendardBold.ttf
     ${SAGE_FONT_RESOURCE_DIR}/PretendardRegular.ttf
     ${SAGE_FONT_RESOURCE_DIR}/PretendardSemiBold.ttf
 )

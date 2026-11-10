@@ -24,7 +24,6 @@ inline constexpr int SAGE_QT_STATUS_BAR_ITEM_RIGHT_OFFSET = 0;
 inline const QList<SageFontFile> SAGE_FONT_FILES = {
     {QStringLiteral(":/fonts/PretendardRegular.ttf"), SAGE_FONT_FAMILY_PRETENDARD.toString()},
     {QStringLiteral(":/fonts/PretendardSemiBold.ttf"), SAGE_FONT_FAMILY_PRETENDARD.toString()},
-    {QStringLiteral(":/fonts/PretendardBold.ttf"), SAGE_FONT_FAMILY_PRETENDARD.toString()},
     {QStringLiteral(":/fonts/GmarketSansTTFBold.ttf"), SAGE_FONT_FAMILY_GMARKET.toString()},
 };
 

@@ -17,12 +17,6 @@
 - 위험도: 낮음 — 앱 코드에는 영향이 없다. 스크린샷 job이 지금 앱에서 어떤 결과를 내는지는 확인하지 않았다
 - 후속: T21 PR8 스크린샷 작업 때 도구를 지금 화면(대시보드 · 몰 연결 확인 창)에 맞게 다시 짜거나, 로컬 캡처로 대신하기로 정한다
 
-### [2026-11-09] 패턴불일치 — 쓰는 곳이 없어진 PretendardBold 폰트 파일이 아직 등록되어 있다
-- 위치: SageRemy/CMakeLists.txt:27 (`SAGE_FONT_RESOURCES`), SageRemy/ui/ui/style/SageStyleDefine.h:27 (`SAGE_FONT_FILES`), .claude/skills/sageremy-ui/SKILL.md 폰트 표 「표 셀 · 목록」 행의 「(선택 · 강조는 SemiBold · Bold)」와 「등록하는 폰트 파일은 쓰이는 4개다」
-- 설명: T21 PR7에서 워크플로 결과 표 delegate와 함께 `SageFontRole::ListBold`를 지워, 제품 코드에서 Pretendard를 `QFont::Bold`로 쓰는 곳이 0곳이 됐다 (`git grep -nE "QFont::Bold|setBold"` — Gmarket 로고 하나뿐). 그런데 `PretendardBold.ttf`는 계속 리소스에 넣고 등록하며, 스킬 문서도 Bold를 쓰는 것처럼 적혀 있다. 쓰는 곳 0곳인 폰트는 등록하지 않는다는 선례(GmarketSansTTFLight · Medium)와 어긋난다 (`refactor/t21-remove-workflow` 3회차 리뷰 R1, 리뷰 회차 상한으로 기록)
-- 위험도: 낮음 — 실행 파일 크기와 등록 시간만 조금 늘고 화면은 같다. 다만 등록을 빼면 Bold를 요청하는 곳(테스트 `SageStyleTest.cpp:211`의 `setBold(true)` 등)이 Qt 합성 굵기로 그려질 수 있어 화면 확인이 필요하다
-- 후속: T21 PR8 스킬 동기화 때 등록 해제(ttf 파일은 저장소에 남김) · 문서 두 줄 정정을 하고, 빌드 · ctest · 화면 대조로 확인한다
-
 ### [2026-11-06] 검증누락 — 연결 확인 창(SageMallConnectionDlg)을 화면 없이(offscreen) 시험하지 않았다
 - 위치: SageRemy/ui/ui/dialogs/SageMallConnectionDlg.cpp (`onAuthorizeButtonClicked` · `onCheckButtonClicked` · `onCheckWatcherFinished`), tests/ui/dialogs/ (테스트 없음)
 - 설명: 빈 칸 · 인증 코드 칸 제외 검사, 인라인 오류(쇼핑몰 ID · 브라우저 열기 실패), 확인 중 버튼 끄기, true면 「연결되었습니다.」 · false면 오류 문구를 띄우는 흐름을 테스트하지 않았다. checker 쪽(infra)과 사이드바 · 메인 창에서 창이 열리는 것까지만 시험했다 (재리뷰 S5)
@@ -72,7 +66,7 @@
 - 후속: 실제 API 연결 주제에서 컨트롤러가 소유한 `QThreadPool`을 두고 `QtConcurrent::run(&m_threadPool, …)`으로 돌린다. 종료 대기(`main.cpp`의 `QThreadPool::globalInstance()->waitForDone()`)도 그 풀로 바꾼다. 연결 확인도 그 풀로 옮기고, 창을 닫거나 앱을 끌 때 진행 중인 요청을 끊을 수 있게(`QNetworkReply::abort` 등) 한다
 
 ### [2026-10-08] 검증누락 — GitHub Actions 사용량 소진으로 3-OS CI(macOS · Linux 빌드 · ctest, CI clang-tidy compile db · clazy, 스크린샷) 미실행
-- 위치: develop ff44626 · 58f1c31 · 0a06b80, 그리고 T21 PR3 이후 브랜치 — `feature/t21-dashboard-chart` · `test/t21-chart-design-answers` · `feature/t21-period-picker` · `fix/t21-today-range-design` · `fix/t21-empty-range-text` · `feature/t21-dashboard-screen` · `fix/t21-screen-design-answers` · `fix/t21-window-fit-top` · `fix/t21-chart-hover-cache` · `feature/t21-demo-ini-first-run` · `feature/t22-mall-connection-check` · `refactor/t21-remove-workflow` · `refactor/t21-remove-login`
+- 위치: develop ff44626 · 58f1c31 · 0a06b80, 그리고 T21 PR3 이후 브랜치 — `feature/t21-dashboard-chart` · `test/t21-chart-design-answers` · `feature/t21-period-picker` · `fix/t21-today-range-design` · `fix/t21-empty-range-text` · `feature/t21-dashboard-screen` · `fix/t21-screen-design-answers` · `fix/t21-window-fit-top` · `fix/t21-chart-hover-cache` · `feature/t21-demo-ini-first-run` · `feature/t22-mall-connection-check` · `refactor/t21-remove-workflow` · `refactor/t21-remove-login` · `refactor/t21-unregister-pretendard-bold`
 - 설명: GitHub Actions 사용량이 소진되어 위 커밋 · 브랜치를 CI 없이 로컬 검증(Windows MSVC 빌드 · ctest, VS 번들 clang-format · clang-tidy 22.1.3 수동 플래그, `check_rules.py`)만으로 develop에 반영한다 (사용자 결정 2026-10-08). macOS · Linux 빌드와 ctest, CI의 compile_commands.json 기반 clang-tidy · clazy, CI 스크린샷은 돌지 않았다. 이후 CI 없이 반영하는 브랜치는 새 항목을 만들지 않고 이 항목의 위치에 브랜치 이름만 덧붙인다
 - 위험도: 중 — Windows 밖 컴파일러 경고(CI에서는 에러) · 플랫폼 차이 · clazy 검사 위반이 develop에 쌓여 있을 수 있다
 - 후속: 사용량이 복구되면 develop HEAD로 CI를 다시 돌리고, 실패하면 위치의 커밋 · 브랜치 중 원인 커밋을 추적해 고친다
@@ -147,6 +141,13 @@
 - 후속: aqtinstall 3.4.0 이상이 릴리스되면 aqtsource를 지우고 aqtversion으로 되돌린다
 
 ## 해결됨
+
+### [2026-11-09] 패턴불일치 — 쓰는 곳이 없어진 PretendardBold 폰트 파일이 아직 등록되어 있다
+- 위치: SageRemy/CMakeLists.txt:27 (`SAGE_FONT_RESOURCES`), SageRemy/ui/ui/style/SageStyleDefine.h:27 (`SAGE_FONT_FILES`), .claude/skills/sageremy-ui/SKILL.md 폰트 표 「표 셀 · 목록」 행의 「(선택 · 강조는 SemiBold · Bold)」와 「등록하는 폰트 파일은 쓰이는 4개다」
+- 설명: T21 PR7에서 워크플로 결과 표 delegate와 함께 `SageFontRole::ListBold`를 지워, 제품 코드에서 Pretendard를 `QFont::Bold`로 쓰는 곳이 0곳이 됐다 (`git grep -nE "QFont::Bold|setBold"` — Gmarket 로고 하나뿐). 그런데 `PretendardBold.ttf`는 계속 리소스에 넣고 등록하며, 스킬 문서도 Bold를 쓰는 것처럼 적혀 있다. 쓰는 곳 0곳인 폰트는 등록하지 않는다는 선례(GmarketSansTTFLight · Medium)와 어긋난다 (`refactor/t21-remove-workflow` 3회차 리뷰 R1, 리뷰 회차 상한으로 기록)
+- 위험도: 낮음 — 실행 파일 크기와 등록 시간만 조금 늘고 화면은 같다. 다만 등록을 빼면 Bold를 요청하는 곳(테스트 `SageStyleTest.cpp:211`의 `setBold(true)` 등)이 Qt 합성 굵기로 그려질 수 있어 화면 확인이 필요하다
+- 후속: T21 PR8 스킬 동기화 때 등록 해제(ttf 파일은 저장소에 남김) · 문서 두 줄 정정을 하고, 빌드 · ctest · 화면 대조로 확인한다
+- 해결: [2026-11-10] 등록 해제(T21 PR8, `refactor/t21-unregister-pretendard-bold`) — `SAGE_FONT_RESOURCES` · `SAGE_FONT_FILES`에서 `PretendardBold.ttf`를 뺐고 ttf 파일은 저장소에 남겼다. sageremy-ui SKILL.md 폰트 표 · 등록 파일 문장을 3개로 고쳤다. 확인 방법: `SageFontRegistryTest::catalogRolesResolveToRegisteredFontFiles` — 모든 역할 폰트(Logo 포함)가 의도한 패밀리로 잡히고, 실제 잡힌 파일의 OS/2 `usWeightClass`가 역할 굵기(400 · 600 · 700)와 같다(다른 굵기 파일 · 다른 글꼴로 잡히지 않음 — 엔진 합성 굵기 여부는 이 값으로 알 수 없다). 검증: Windows Debug 경고 0 · ctest 45/45 · SageFontRegistryTest 14/14 · SageMallSalesTablePanelTest 12/12. `SageMallSalesTablePanelTest`의 `isSemiBoldInk` 700 기준(:87-106)은 이제 진짜 Bold 파일이 아니라 「SemiBold 파일 + 엔진 합성 굵기」로 그려진다(추정 — Windows에서는 600 · 700 차이가 남아 통과). 앱이 Pretendard 700을 요청하면 그려질 모양과 같으므로 「헤더 · 합계를 다시 Bold로」 회귀는 계속 잡는다. macOS · Linux는 확인하지 않았다(합성하지 않는 엔진이면 600 = 700이 되어 이 테스트가 실패한다 — CI 다시 돌 때 확인, [2026-10-08] CI 미실행 항목). `SageStyleTest.cpp:211`의 `setBold(true)`는 앱 폰트를 등록하지 않는 테스트의 기본 폰트를 굵게 해 글자색 픽셀을 얻는 것이라 이 등록과 무관하다
 
 ### [2026-10-02] 검증누락 — 샘플 업무 전 구간(입력 → 실행 → 결과 → 기록)을 사람이 세 OS에서 실행해 보지 않았다
 - 위치: SageRemy/ui/ui/panels/SageWorkspacePanel.cpp, SageWorkflowHistoryPanel.cpp, SageRemy/ui/ui/window/SageMainWindow.cpp

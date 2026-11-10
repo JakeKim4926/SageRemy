@@ -318,7 +318,8 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - `coding-design/references/ui-composition.md`의 「사이드바 트리는 등록부의 핸들러 목록으로 만든다」와 완료 기준 D(워크플로 1종 추가 = 4곳)는 워크플로 삭제와 함께 다시 쓴다 — 사이드바는 이미 지표 목록이다 (PR5 리뷰 R2)
   - `SageFileDropFilter`(`ui/ui/window/SageFileDropFilter.cpp` · `.h`)는 쓰는 곳이 없다 — 파일 · `SageRemy/ui/CMakeLists.txt` 등록 두 줄 · `coding-design/SKILL.md` 폴더 구조도 `window/` 줄의 언급을 함께 지운다. 이름에 workflow가 없어 위 확인 명령(`git ls-files SageRemy tests | grep -i workflow`)에 잡히지 않는다 (PR5 리뷰 R6)
 - [ ] PR8 `docs/t21-dashboard-close` — 스킬 동기화(`design-values.md` · 위젯 목록 · 타깃 표), 스크린샷 `docs/screenshots/T21/`(1440 × 860 · 1280 × 800 · 1229 × 709 · 상태 조합), T21 → done/, T20 재점검
-  - 쓰는 곳이 없어진 `PretendardBold.ttf` 등록 해제와 sageremy-ui SKILL.md 폰트 문장 정정 — DEBT_LOG [2026-11-09] 패턴불일치 (PR7 3회차 리뷰 R1). 등록을 빼면 화면 대조로 확인한다
+  - [x] 쓰는 곳이 없어진 `PretendardBold.ttf` 등록 해제와 sageremy-ui SKILL.md 폰트 문장 정정 — DEBT_LOG [2026-11-09] 패턴불일치 (PR7 3회차 리뷰 R1). 등록을 빼면 화면 대조로 확인한다
+    - 2026-11-10 `refactor/t21-unregister-pretendard-bold` develop 로컬 반영 (push 안 함, Windows Debug 경고 0 · ctest 45/45, 리뷰 1회 통과 Minor 2 고침). 화면 대조 대신 확인 테스트로 확인(사용자 승인 2026-11-10) — `SAGE_FONT_RESOURCES` · `SAGE_FONT_FILES`에서 등록 해제(ttf는 남김), 확인 테스트 `SageFontRegistryTest::catalogRolesResolveToRegisteredFontFiles`(역할별 패밀리 + 실제 잡힌 파일의 OS/2 `usWeightClass` = 역할 굵기), sageremy-ui SKILL.md 폰트 표 · 등록 파일 문장 정정, DEBT_LOG 해결됨
   - 기간 줄 캡션 말줄임을 새 위젯으로 통일 — `SageSalesPeriodBar`의 `eventFilter` · `elideCaption`을 `SageElidedLabel`로 바꾼다 (`fix/t21-screen-design-answers` 리뷰 R1) — 바꾸면 캡션에 「잘렸을 때만 툴팁」이 새로 생기므로 착수 때 넣을지 먼저 묻는다 (리뷰 2회차 S2)
   - git-workflow 브랜치 전략 표에 `test/*` · `chore/*` 접두사를 넣을지 정한다 (선례: `test/t21-chart-design-answers`, PR_LOG의 `chore/` 11건 — PR3 후속 리뷰 S1)
   - [x] 비교 카드 최소 창 넘침 — 4차로 해결(한 줄 배치, 2026-10-08 `fix/t21-kpi-table-design-match`). 4차 확인 답 반영(2026-10-08 `fix/t21-compare-card-design-answers`)

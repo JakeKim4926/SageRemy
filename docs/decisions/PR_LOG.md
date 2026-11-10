@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-10] refactor/t21-unregister-pretendard-bold
+- **목적**: T21 PR7에서 `ListBold`를 지워 쓰는 곳이 0이 된 `PretendardBold.ttf`의 등록 해제 (T21 PR8 첫 브랜치, DEBT_LOG [2026-11-09] 패턴불일치)
+- **변경 내용**: `SAGE_FONT_RESOURCES`(SageRemy/CMakeLists.txt) · `SAGE_FONT_FILES`(SageStyleDefine.h)에서 `PretendardBold.ttf` 제거(ttf 파일은 저장소에 남김). 확인 테스트 `SageFontRegistryTest::catalogRolesResolveToRegisteredFontFiles` — 모든 역할 폰트가 의도한 패밀리이고 실제 잡힌 파일의 OS/2 `usWeightClass`가 역할 굵기(400 · 600 · 700)와 같다(원래 계획의 화면 픽셀 대조 대신, 사용자 승인 2026-11-10). sageremy-ui SKILL.md 폰트 표 · 등록 파일 문장, DEBT_LOG 해결됨
+- **PR 링크**: 없음
+- **규칙 점검**: 리뷰 1회 통과 Blocker 0 · Major 0 · Minor 2(문서 문구가 테스트 범위보다 넓음, 검증 사실 누락) — 고침. `SageMallSalesTablePanelTest`의 700 기준 잉크가 합성 굵기로 그려지는 점과 macOS · Linux 미검증은 DEBT_LOG 해결 줄에 기록. CI 없이 로컬 검증(Windows Debug 경고 0, ctest 45/45, check_rules 0, clang-format 통과 — DEBT_LOG [2026-10-08] 검증누락)
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
 ## [2026-11-10] refactor/t21-remove-login
 - **목적**: 로그인을 화면과 기능에서만 빼기 — 「나중에 다시 넣을 수도 있으니」 코드는 남김 (T21 PR6, 사용자 결정 2026-11-09 두 번째. 같은 날 앞선 「로그인 기능 전체 삭제」와 이전 PR6 「시작 시 로그인 창」을 대체)
 - **변경 내용**: 헤더의 사용자 라벨 · 역할 배지 · 로그인/로그아웃 버튼과 `SageAuthSession` 의존 제거(헤더 오른쪽은 비움), 사이드바 「비밀번호 변경」 · `SageSidebarRole::LoginRequired` · 로그아웃 경고 제거(「기타」는 몰 연결 확인 3개), 메인 창 인증 인자 · 로그인/비밀번호 변경 창 slot 제거, `main.cpp`의 DB 준비 · 사용자 서비스 조립 · 기본 관리자 · 처음 비밀번호 알림 · 세션 제거(시작 때 DB를 열지 않음, 기존 `sageremy.db`는 건드리지 않음), `tests/app/SageLoginFlowTest` 삭제(사용자 결정), 캡처 도구의 로그인 단계 제거, 쓰는 곳 0이 된 화면 상수 9개 삭제. 남긴 것(쓰는 곳 없음): core/auth · PBKDF2 · infra/db(SageUser 스키마) · `SageUserRepository` · 로그인 · 비밀번호 변경 창 클래스와 단위 테스트 · 상수. CI `verify-package`의 확인 대상을 `sageremy.db` → `sageremy.ini`로(사용자 승인 2026-11-10, 실행 안 함). 문서: T21 · MIGRATION_PLAN 결정 기록(앞선 결정은 취소선), screens.md 헤더 · 로그인 절, design-values.md 삭제 표시, coding-design 구조도 · 타깃 표, values-and-platform 예시, T22 결정 기록. diff 32 files +107 / −784 (코드 · 테스트 · 도구 · CI 20 files +58 / −748)
