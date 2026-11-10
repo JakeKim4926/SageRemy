@@ -105,7 +105,7 @@ void SageStatusCard::createWidgets()
     m_progressBar->setRange(0, SAGE_PROGRESS_COMPLETE);
     m_progressBar->setTextVisible(false);
     m_progressBar->setFixedHeight(SAGE_STATUS_CARD_PROGRESS_HEIGHT);
-    m_openFolderButton = new SageButton(SAGE_UI_STATUS_CARD_OPEN_FOLDER, this);
+    m_openFolderButton = new SageButton(SAGE_UI_OPEN_FOLDER, this);
     m_openFolderButton->setMinimumWidth(SAGE_STATUS_CARD_ACTION_WIDTH);
 }
 

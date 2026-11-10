@@ -165,7 +165,7 @@ bool SageMallSalesTableDelegate::hasFolderButton(const QModelIndex& index)
 QStyleOptionButton SageMallSalesTableDelegate::folderButtonOption()
 {
     QStyleOptionButton buttonOption;
-    buttonOption.text = SAGE_UI_STATUS_CARD_OPEN_FOLDER;
+    buttonOption.text = SAGE_UI_OPEN_FOLDER;
     buttonOption.fontMetrics = QFontMetrics(SageFontCatalog::font(SageFontRole::Body));
     buttonOption.features = QStyleOptionButton::Flat;
     buttonOption.state = QStyle::State_Enabled;

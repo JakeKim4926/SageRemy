@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-10] refactor/t21-rename-open-folder-text
+- **목적**: 「폴더 열기」 문구 상수 이름을 쓰는 곳에 맞추기 — 상태 카드와 몰별 상세 표가 함께 쓴다 (T21 PR8 세 번째 브랜치, PR7 리뷰 S3)
+- **변경 내용**: `SAGE_UI_STATUS_CARD_OPEN_FOLDER` → `SAGE_UI_OPEN_FOLDER` (SageDefine.h · SageStatusCard · SageMallSalesTableDelegate · SageStatusCardTest). 보이는 글 그대로. SageSDI 분류 기록(`docs/decisions/sageremy-ui/`)과 끝난 주제 파일은 원문이라 그대로
+- **PR 링크**: 없음
+- **규칙 점검**: 리뷰 1회 통과 Blocker 0 · Major 0 · Minor 0. CI 없이 로컬 검증(Windows Debug 경고 0, ctest 45/45, check_rules 0, clang-format 통과, macOS · Linux 미검증 — DEBT_LOG [2026-10-08] 검증누락)
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
 ## [2026-11-10] refactor/t21-period-caption-elided-label
 - **목적**: 기간 줄 캡션의 말줄임을 공용 위젯 `SageElidedLabel`로 통일 (T21 PR8 두 번째 브랜치, `fix/t21-screen-design-answers` 리뷰 R1)
 - **변경 내용**: `SageSalesPeriodBar` 캡션 라벨을 `SageElidedLabel`(`SecondaryCaption`)로 바꾸고 `eventFilter` · `elideCaption` · `m_captionText`를 지움, `caption()`은 `fullText()`. 화면 변화는 캡션이 잘렸을 때만 전체 글 툴팁(사용자 승인 2026-11-10). 잘리는 폭은 그대로(라벨 테두리 · 여백 · indent 없음, `polishLabel`은 폰트 · 색만). 테스트 `SageSalesPeriodBarTest::captionElidesWithFullTextToolTipOnlyWhenNarrow`. widgets.md 사용처

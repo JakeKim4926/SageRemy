@@ -331,7 +331,8 @@ PR마다 develop 반영 전 규칙 점검(`git-workflow` *develop 반영 절차*
   - 스킬 동기화에 PR3 새 공용 조각 포함: `SageSalesChartLegend`, `SageTitledCard::setTitle` · `addTitleWidget`, `SageSeriesMarker::seriesPen` · 마커 테두리(`paint`의 테두리 펜 인자)
   - 스킬 동기화에 PR4 새 위젯 · 조각 포함: `SagePeriodField` · `SageSalesPeriodBar` · `SageDateRangePopup` · `SageHourRangePopup` · `SageDateRangeCalendar` · `SageComboItemDelegate` · `SageComboArrowPainter` (PR4 리뷰 R4)
   - 스크린샷: 날짜 팝업 3b의 안내 문구 · 버튼이 macOS · Linux 글자 폭에서 들어가는지 확인 (PR4 리뷰 S3)
-  - 후보: `SAGE_UI_STATUS_CARD_OPEN_FOLDER`를 몰별 상세 표 delegate(`SageMallSalesTableDelegate`)도 쓰게 되어 이름의 `STATUS_CARD`가 쓰임과 어긋난다 — 이름을 바꿀지 착수 때 정한다 (PR7 리뷰 S3)
+  - [x] 후보: `SAGE_UI_STATUS_CARD_OPEN_FOLDER`를 몰별 상세 표 delegate(`SageMallSalesTableDelegate`)도 쓰게 되어 이름의 `STATUS_CARD`가 쓰임과 어긋난다 — 이름을 바꿀지 착수 때 정한다 (PR7 리뷰 S3)
+    - 2026-11-10 `refactor/t21-rename-open-folder-text` develop 로컬 반영 — `SAGE_UI_OPEN_FOLDER`로 바꿈(사용자 승인 2026-11-10, 보이는 글 그대로, Windows Debug 경고 0 · ctest 45/45, 리뷰 1회 통과 지적 0). 리뷰 참고: `SAGE_UI_STATUS_CARD_IDLE` · `SAGE_UI_STATUS_CARD_RUNNING`(워크플로 문구)은 앱 코드에서 쓰는 곳 0, 남긴 위젯 `SageStatusCard`의 테스트만 쓴다 — 5번 마무리의 T20 재점검 · 스킬 동기화 때 함께 본다
   - DEBT_LOG · T20 주제 파일에서 지운 파일(워크플로 · `SageLoginFlowTest`) 참조 정리 — 남긴 인증 코드 참조(DEBT_LOG [2026-11-09] 쓰는 곳 없음 항목)는 남긴다 (PR7 리뷰 S3)
   - 화면 캡처 도구(`tools/dialog-capture/capture.py`)를 지금 앱(대시보드 · 몰 연결 확인)에 맞게 다시 짤지, 로컬 캡처로 대신할지 정한다 — DEBT_LOG [2026-11-09] 캡처 도구 검증누락
 

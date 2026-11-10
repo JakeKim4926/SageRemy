@@ -103,7 +103,7 @@ inline constexpr int SAGE_RESULT_FILTER_MAX_LENGTH = 20;
 inline const QString SAGE_UI_PROGRESS_FORMAT = QStringLiteral("%1%");
 inline const QString SAGE_UI_STATUS_CARD_IDLE = QStringLiteral("대기 중 — 입력 파일을 선택한 뒤 생성하세요");
 inline const QString SAGE_UI_STATUS_CARD_RUNNING = QStringLiteral("처리 중 — 엑셀 데이터를 읽는 중입니다");
-inline const QString SAGE_UI_STATUS_CARD_OPEN_FOLDER = QStringLiteral("폴더 열기");
+inline const QString SAGE_UI_OPEN_FOLDER = QStringLiteral("폴더 열기");
 
 inline constexpr int SAGE_PROGRESS_COMPLETE = 100;
 
