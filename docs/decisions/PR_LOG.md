@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-11] docs/t23-real-sales-data-plan
+- **목적**: 데모 대시보드를 네이버 · 쿠팡 · CAFE24 실제 주문 데이터로 바꾸는 주제(T23)를 계획에 추가 — 세 몰 API 조사와 사용자 결정(2026-11-10), Claude Design 답(총매출 기준 전환 UI)을 근거로
+- **변경 내용**: 조사 문서 `docs/research/MALL_SALES_API_RESEARCH.md`(몰별 API 사실 · 출처, 결정 8개, Claude Design 답 4-1 · 4-2, 실기 확인 목록)와 문의 · 회신 원문 `MALL_API_INQUIRY_DRAFTS.md` 추가. 주제 파일 `T23-real-sales-data.md`(PR1 ~ PR8) 추가, 진행 목록에 T23 행. T22 *범위 밖*과 DEBT_LOG 세 항목(TLS · 전역 스레드 풀 · ini 자동 생성)이 T23 PR을 가리키게 고침
+- **PR 링크**: 없음
+- **규칙 점검**: 코드 변경 없음
+- **결과**: merged (develop, 2026-11-11, push 안 함)
+
 ## [2026-11-10] fix/custom-period-floor-month
 - **목적**: 「직접 지정」 팝업을 다시 열 때 종료일이 하한의 달(2016년 1월)이면 왼쪽 달이 2015년 12월(전부 막힌 달)로 열리던 것을 막음 — Claude Design 답 B안을 사용자가 승인(2026-11-10)
 - **변경 내용**: `SageDateRangeCalendar::showMonth`가 오른쪽 달을 「하한의 달 + 1달」 이상으로 맞춤(왼쪽 = 하한의 달, 이전 달 꺾쇠 막힘). 테스트 `openingInEarliestMonthKeepsItOnLeft`, sageremy-ui screens.md 갱신

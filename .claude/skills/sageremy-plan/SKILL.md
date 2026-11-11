@@ -32,6 +32,7 @@ description: >
 | ID | 단계 | 주제 | 선행 | 결정 대기 | 상태 |
 |---|---|---|---|---|---|
 | [T22](references/T22-mall-connection-check.md) | 기능 | 쇼핑몰 API 연결 확인 창 (네이버 · 쿠팡 · CAFE24) | — | 연결 확인 창 폭 · 배치 (Claude Design 답), 고객 실기 확인 | 진행 중 |
+| [T23](references/T23-real-sales-data.md) | 기능 | 실제 매출 데이터 연동 (네이버 · 쿠팡 · CAFE24) — PR1(실기 측정)은 T22 실기 확인 방문 전에 | — | PR별 결정 대기(측정 형태 · 다시 받을 일수 · 연동 정보 입력 경로 · 데모 소스 · 로켓그로스), CAFE24 문의 답 | 대기 |
 | [T20](references/T20-rule-violations.md) | 품질 | 규칙 위반 정리 (PR2까지 완료, T21 뒤 재점검 — 재착수 전 위반 목록 다시 세기) | — | 위반 목록 다시 센 범위 · 화면 클래스 분할 후보 (착수 때) | 대기 |
 | [T19](references/T19-signing.md) | 배포 | 서명 · 공증 | — | — | 대기 |
 
