@@ -6,7 +6,9 @@
 
 #include <QList>
 #include <QString>
+#include <QStringList>
 
+class SageMallSalesBoard;
 class SageSalesPeriodRange;
 class QDate;
 class QTime;
@@ -45,6 +47,7 @@ public:
     static QString periodLabel(SageSalesPeriod period);
     static QString previousPeriodLabel(const SageSalesPeriodRange& range);
     static QString totalLabel(SageSalesMetric metric, int mallCount);
+    static QStringList totalLabelForms(SageSalesMetric metric, const SageMallSalesBoard& board);
     static QString joinedMallShortNames(const QList<SageMall>& malls);
     static QString salesBasisLabel(SageSalesMetric metric, const SageSalesBasis& basis);
     static QString shippingFeeBasisNote(SageSalesMetric metric);
@@ -66,4 +69,5 @@ private:
     static QString formatRateAxisValue(double tickValue, int stepDecimals);
     static QString formatGroupedInteger(double value);
     static QString emptyRangeCause(const SageSalesPeriodRange& range);
+    static QString excludedStateCounts(const SageMallSalesBoard& board);
 };

@@ -56,7 +56,7 @@ SageSDI 25종에 대응하지 않고 매출 대시보드(T21 · T23)에서 새�
 | 이름 | 분류 | 하는 일 | 쓰는 곳 |
 |---|---|---|---|
 | `SageTitledCard : QFrame` | 기본 위젯 조합 | 제목 줄 카드 — 제목 `SageLabel` `Section`(높이 `SAGE_CARD_HEADER_HEIGHT` − 테두리) · 안내 `SageLabel` `SecondaryCaption` · 제목 아래선 `QFrame` + 본문. `setTitle` · `titleSpareWidth`(제목 줄 폭 − 제목 indent − 제목 글자 − 오른쪽 여백, 범례 모양 판정용 — 2026-11-10) · `setNote` · `addTitleWidget`(제목 줄 오른쪽에 위젯 — 범례, PR3) · `addBodyWidget` · `bodyRect` (PR2) | `SageSalesTrendCard` · `SageMallCompareCard` · `SageMallSalesTablePanel` |
-| `SageSalesKpiStrip` | 커스텀 위젯 | 요약 줄 5칸(합계 + 몰 4) — 라벨 · 숫자(넘치면 요약 수치 17px) · 증감을 그리고, 칸마다 상태 `SageBadge`를 자식으로 둔다 (PR2) | `SageDashboardPanel` |
+| `SageSalesKpiStrip` | 커스텀 위젯 | 요약 줄 5칸(합계 + 몰 4) — 라벨(합계 칸은 칸 폭에 들어가는 첫 줄인 모양, T23 — `screens.md` *요약 줄*) · 숫자(넘치면 요약 수치 17px) · 증감을 그리고, 칸마다 상태 `SageBadge`를 자식으로 둔다 (PR2) | `SageDashboardPanel` |
 | `SageMallCompareCard : SageTitledCard` | 커스텀 위젯 | 「쇼핑몰 비교」 막대 · 기준선 · 상태 글자. 일반 · 한 줄 배치 판정과 항목 위치(`isCompactLayout` · `itemRects` · `compactNameWidth` · `compactValueWidth` · `compactBarWidth` · `canShowCompactBars` · `hasReferenceLegend`) (PR2, 디자인 4차) | `SageDashboardPanel` |
 | `SageSalesTrendCard : SageTitledCard` | 기본 위젯 조합 | 추이 차트 카드 — 제목(`setTitle`) · 범례(`addTitleWidget`) · 차트 (PR3). 카드 폭 · 상태 · 제목이 바뀌면 범례 전체 / 줄인 모양을 고른다(`updateLegendMode`, 2026-11-10) | `SageDashboardPanel` |
 | `SageSalesTrendChart` | 커스텀 위젯 | 몰 4곳 추이 차트를 `QPainter`로 그린다(Qt Charts 안 씀) — 축 눈금 · 선 · 마커 · 선 끝 라벨 · 빈 상태 · 마우스 올린 칸. 눈금 · 선은 보관 그림(`rebuildPaintCache`)에 그려 두고 붙인다 (PR3, PR5 후속 3) | `SageSalesTrendCard` |

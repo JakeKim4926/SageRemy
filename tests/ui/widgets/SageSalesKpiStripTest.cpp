@@ -6,6 +6,7 @@
 #include "core/dashboard/SageSalesBasis.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesSummary.h"
+#include "ui/style/SageFontCatalog.h"
 #include "ui/style/SageFontRegistry.h"
 #include "ui/style/SageStyle.h"
 #include "ui/widgets/SageBadge.h"
@@ -14,10 +15,13 @@
 #include <QColor>
 #include <QDate>
 #include <QDebug>
+#include <QFontMetrics>
 #include <QImage>
 #include <QList>
 #include <QObject>
+#include <QSet>
 #include <QString>
+#include <QStringList>
 #include <QTest>
 #include <QTime>
 
@@ -44,9 +48,14 @@ private slots:
     void drawsTotalSurfaceBorderAndDivider();
     void valueFallsBackTo17pxWhenNarrow();
     void reportsValueWidthAtMinimumWindow();
+    void totalLabelMatchesDesignAtWindowWidths();
+    void totalLabelShortensInDesignOrderAsCellNarrows();
 
 private:
     static void showStrip(SageSalesKpiStrip& strip, int width);
+    static void setVisitorsNotProvidedData(SageSalesKpiStrip& strip);
+    static QStringList visitorsNotProvidedForms();
+    static qsizetype firstFittingFormIndex(const QStringList& forms, const QFontMetrics& metrics, int labelWidth);
 };
 
 void SageSalesKpiStripTest::initTestCase()
@@ -62,6 +71,31 @@ void SageSalesKpiStripTest::showStrip(SageSalesKpiStrip& strip, int width)
     strip.resize(width, strip.height());
     strip.show();
     QVERIFY(QTest::qWaitForWindowExposed(&strip));
+}
+
+void SageSalesKpiStripTest::setVisitorsNotProvidedData(SageSalesKpiStrip& strip)
+{
+    strip.setPeriodRange(SageSalesPeriodRange::fromRecentDays(30, QDate(2026, 10, 7)));
+    strip.setData(SageSalesSummary(SageSalesMetric::Visitors, SageSalesBasis{}, designMonthSalesOf({SageMall::Cafe24})),
+                  statusesOf(SageMallSalesState::NotProvided, SageMallSalesState::NotProvided,
+                             SageMallSalesState::Normal, SageMallSalesState::Unlinked));
+}
+
+QStringList SageSalesKpiStripTest::visitorsNotProvidedForms()
+{
+    return {QStringLiteral("합계 · 1곳 (스마트스토어 · 쿠팡 윙 · 마켓컬리 제외)"),
+            QStringLiteral("합계 · 1곳 (1곳 미연동 · 2곳 미제공)"), QStringLiteral("합계 · 1곳 (3곳 제외)"),
+            QStringLiteral("합계 · 1곳")};
+}
+
+qsizetype SageSalesKpiStripTest::firstFittingFormIndex(const QStringList& forms, const QFontMetrics& metrics,
+                                                       int labelWidth)
+{
+    qsizetype fitIndex = 0;
+    while (fitIndex < forms.size() && metrics.horizontalAdvance(forms.at(fitIndex)) > labelWidth) {
+        ++fitIndex;
+    }
+    return fitIndex;
 }
 
 void SageSalesKpiStripTest::designMonthRevenueMatchesDesign()
@@ -298,6 +332,76 @@ void SageSalesKpiStripTest::reportsValueWidthAtMinimumWindow()
     for (int cellIndex = 0; cellIndex < strip.cells().size(); ++cellIndex) {
         qInfo() << "KPI cell" << cellIndex << strip.cells().at(cellIndex).m_value << "px"
                 << strip.valuePixelSize(cellIndex);
+    }
+}
+
+void SageSalesKpiStripTest::totalLabelMatchesDesignAtWindowWidths()
+{
+    const QStringList forms = visitorsNotProvidedForms();
+    const QFontMetrics metrics(SageFontCatalog::font(SageFontRole::Caption));
+    for (const QString& form : forms) {
+        qInfo() << "KPI total label form width" << metrics.horizontalAdvance(form) << form;
+    }
+    SageSalesKpiStrip strip;
+    setVisitorsNotProvidedData(strip);
+    QCOMPARE(strip.cells().at(0).m_label, forms.at(0));
+
+    showStrip(strip, 1171);
+    qInfo() << "KPI total label width at 1440 window" << strip.labelWidth(0);
+    QCOMPARE(strip.labelWidth(0), 202);
+    QCOMPARE(strip.displayedLabel(0), QStringLiteral("합계 · 1곳 (1곳 미연동 · 2곳 미제공)"));
+
+    strip.resize(960, strip.height());
+    QTest::qWait(0);
+    const int minimumWindowLabelWidth = strip.labelWidth(0);
+    qInfo() << "KPI total label width at minimum window" << minimumWindowLabelWidth;
+    QCOMPARE(minimumWindowLabelWidth, 160);
+    const qsizetype fitIndex = firstFittingFormIndex(forms, metrics, minimumWindowLabelWidth);
+    QVERIFY(fitIndex < forms.size());
+    QCOMPARE(strip.displayedLabel(0), forms.at(fitIndex));
+    if (metrics.horizontalAdvance(forms.at(1)) > minimumWindowLabelWidth) {
+        QCOMPARE(strip.displayedLabel(0), QStringLiteral("합계 · 1곳 (3곳 제외)"));
+    }
+}
+
+void SageSalesKpiStripTest::totalLabelShortensInDesignOrderAsCellNarrows()
+{
+    const QStringList forms = visitorsNotProvidedForms();
+    const QFontMetrics metrics(SageFontCatalog::font(SageFontRole::Caption));
+    SageSalesKpiStrip strip;
+    setVisitorsNotProvidedData(strip);
+    showStrip(strip, 1600);
+    const int cellCount = static_cast<int>(strip.cells().size());
+    const int fineStepLabelWidth = metrics.horizontalAdvance(forms.last()) + cellCount;
+    QSet<int> visitedLabelWidths;
+    QStringList shownForms;
+    bool isElided = false;
+    int width = 1600;
+    while (width >= 200 && !isElided) {
+        strip.resize(width, strip.height());
+        QTest::qWait(0);
+        const int labelWidth = strip.labelWidth(0);
+        visitedLabelWidths.insert(labelWidth);
+        const QString shown = strip.displayedLabel(0);
+        const qsizetype fitIndex = firstFittingFormIndex(forms, metrics, labelWidth);
+        if (fitIndex == forms.size()) {
+            QVERIFY(shown != forms.last());
+            QCOMPARE(shown, metrics.elidedText(forms.last(), Qt::ElideRight, labelWidth));
+            isElided = true;
+        } else {
+            QCOMPARE(shown, forms.at(fitIndex));
+            if (shownForms.isEmpty() || shownForms.constLast() != shown) {
+                shownForms.append(shown);
+            }
+        }
+        width -= labelWidth > fineStepLabelWidth ? cellCount : 1;
+    }
+    QVERIFY(isElided);
+    QCOMPARE(shownForms, forms);
+    for (const QString& form : forms) {
+        const int formWidth = metrics.horizontalAdvance(form);
+        QVERIFY2(visitedLabelWidths.contains(formWidth), qPrintable(form));
+        QVERIFY2(visitedLabelWidths.contains(formWidth - 1), qPrintable(form));
     }
 }
 

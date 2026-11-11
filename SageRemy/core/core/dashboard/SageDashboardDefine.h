@@ -68,6 +68,9 @@ inline const QList<SageSalesMetric> SAGE_SALES_METRICS = {SageSalesMetric::Reven
                                                           SageSalesMetric::ConversionRate};
 inline const QList<SageSalesPeriod> SAGE_SALES_PERIODS = {SageSalesPeriod::Today, SageSalesPeriod::RecentWeek,
                                                           SageSalesPeriod::RecentMonth, SageSalesPeriod::Custom};
+inline const QList<SageMallSalesState> SAGE_SALES_EXCLUDED_STATE_ORDER = {
+    SageMallSalesState::Unlinked, SageMallSalesState::NotProvided, SageMallSalesState::Loading,
+    SageMallSalesState::Error, SageMallSalesState::EmptyRange};
 
 inline constexpr int SAGE_RECENT_WEEK_DAYS = 7;
 inline constexpr int SAGE_RECENT_MONTH_DAYS = 30;
@@ -218,6 +221,9 @@ inline const QString SAGE_UI_SALES_NAME_SEPARATOR = QStringLiteral(" · ");
 inline const QString SAGE_UI_SALES_PREVIOUS_DAYS_FORMAT = QStringLiteral("이전 %1일");
 inline const QString SAGE_UI_SALES_PREVIOUS_SAME_HOURS = QStringLiteral("어제 같은 시간");
 inline const QString SAGE_UI_SALES_EXCLUDED_LABEL_FORMAT = QStringLiteral("%1 (%2 제외)");
+inline const QString SAGE_UI_SALES_PARENTHESIZED_LABEL_FORMAT = QStringLiteral("%1 (%2)");
+inline const QString SAGE_UI_SALES_MALL_COUNT_FORMAT = QStringLiteral("%1곳");
+inline const QString SAGE_UI_SALES_STATE_MALL_COUNT_FORMAT = QStringLiteral("%1곳 %2");
 inline const QString SAGE_UI_SALES_COMPARED_FORMAT = QStringLiteral("%1 대비");
 inline const QString SAGE_UI_SALES_REFRESHING = QStringLiteral("갱신 중");
 inline const QString SAGE_UI_SALES_LOADING_COUNT_FORMAT = QStringLiteral("%1곳 받는 중");

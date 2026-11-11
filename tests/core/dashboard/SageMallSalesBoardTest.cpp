@@ -55,6 +55,7 @@ private slots:
     void rankedRowsPutDataRowsByRankThenOthersInMallOrder();
     void noDataMallsKeepMallOrder();
     void countsLoadingAndDataMalls();
+    void countsNoDataMallsByState();
     void refreshingRowMarksBoardRefreshing();
     void missingStatusIsNormal();
     void dataStateWithoutSummaryEntryIsLoading();
@@ -127,6 +128,24 @@ void SageMallSalesBoardTest::countsLoadingAndDataMalls()
     QCOMPARE(board.dataMallCount(), 1);
     QCOMPARE(board.loadingMallCount(), 2);
     QCOMPARE(board.isRefreshing(), false);
+}
+
+void SageMallSalesBoardTest::countsNoDataMallsByState()
+{
+    const SageMallSalesBoard board(revenueSummary({makeSales(SageMall::Cafe24, 100.0)}),
+                                   {makeStatus(SageMall::Naver, SageMallSalesState::NotProvided),
+                                    makeStatus(SageMall::Coupang, SageMallSalesState::NotProvided),
+                                    makeStatus(SageMall::Cafe24, SageMallSalesState::Normal),
+                                    makeStatus(SageMall::Kurly, SageMallSalesState::Unlinked)});
+
+    QCOMPARE(board.noDataMallCount(SageMallSalesState::NotProvided), 2);
+    QCOMPARE(board.noDataMallCount(SageMallSalesState::Unlinked), 1);
+    QCOMPARE(board.noDataMallCount(SageMallSalesState::Normal), 0);
+    QCOMPARE(board.noDataMallCount(SageMallSalesState::Loading), 0);
+
+    const SageMallSalesBoard loadingBoard(revenueSummary({}), {});
+    QCOMPARE(loadingBoard.noDataMallCount(SageMallSalesState::Loading), 4);
+    QCOMPARE(loadingBoard.noDataMallCount(SageMallSalesState::Normal), 0);
 }
 
 void SageMallSalesBoardTest::refreshingRowMarksBoardRefreshing()

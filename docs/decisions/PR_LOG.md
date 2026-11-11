@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-11] feature/t23-total-cell-title
+- **목적**: T23 PR3 두 번째 브랜치 — 요약 줄 합계 칸 제목이 칸에 안 들어가면 ① 이름 → ② 상태별 개수 → ③ 개수만 → ④ 괄호 생략 → 말줄임 순으로 줄임 (Claude Design 5차 규격 22, 그림 5d · 5e)
+- **변경 내용**: core `SageMallSalesBoard::noDataMallCount` · `SageSalesFormatter::totalLabelForms`(상태 순서 `SAGE_SALES_EXCLUDED_STATE_ORDER` — 미연동 → 미제공 → 불러오는 중 → 연동 오류 → 범위 없음), ui `SageSalesKpiStrip`이 그릴 때 `QFontMetrics`로 들어가는 첫 모양을 고름. 테스트 — 후보 문구 · 상태 순서, 1440 창 → ② · 라벨 폭 202, 최소 창은 「들어가는 첫 후보」 규칙 검사 · 라벨 폭 160(사용자 결정 2026-11-11), 폭을 줄이며 모든 경계 통과 확인. screens.md 규칙 · 디자인과 앱의 칸 폭 계산식, 스크린샷 5d · 5e(visitorsNa)
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 3회차 — 1회차 반려 Major 1 · Minor 1, 2회차 Minor 2, 모두 반영. 3회차 제안 S1은 screens.md 문장으로 반영)
+- **결과**: merged (develop, 2026-11-11, push 안 함)
+
 ## [2026-11-11] feature/t23-basis-toggle
 - **목적**: T23 PR3 첫 브랜치 — 헤더 제목 줄의 총매출 기준 전환 버튼 · 펼친 창으로 「취소 · 반품 차감」 · 「배송비 포함」을 바꾸면 대시보드를 바로 다시 계산하고, 값을 `sageremy.ini`에 기억 (Claude Design 5차 규격 21, 사용자 결정 2026-11-11: 체크박스 16 · 막힌 칸은 해제 상자 그대로)
 - **변경 내용**: 지표별 적용 판정 `SageSalesSummary::isRefundDeductibleMetric` · `isShippingFeeIncludableMetric`, 버튼 글 `SageSalesFormatter::salesBasisLabel`, `ISageMallSettingsRepository` 전환 값 읽기 · 쓰기(`[sales_basis]`), `SageCheckBox`(16 상자 변형) · `SageSalesBasisPopup`(폭 300 펼친 창), `SageHeaderPanel`에 `SagePeriodField` 재사용 버튼(방문고객수 숨김), `SageDashboardController`가 전환 값을 들고 다시 계산 · 백그라운드 저장(`QFuture::then`으로 이어 붙임), 헤더 → 컨트롤러 연결. 헤더 테스트를 새 규격(제목 · 분류 · 계산 기준 버튼)으로 고침. 스킬 문서(sageremy-ui · coding-design threads-and-db · ui-composition), 스크린샷 `docs/screenshots/T23/` 5a ~ 5d

@@ -68,6 +68,14 @@ int SageMallSalesBoard::loadingMallCount() const
     }));
 }
 
+int SageMallSalesBoard::noDataMallCount(SageMallSalesState state) const
+{
+    return static_cast<int>(
+        std::count_if(m_mallRows.cbegin(), m_mallRows.cend(), [state](const SageMallSalesBoardRow& row) {
+            return !row.m_hasData && row.m_status.m_state == state;
+        }));
+}
+
 bool SageMallSalesBoard::isRefreshing() const
 {
     return std::any_of(m_mallRows.cbegin(), m_mallRows.cend(), [](const SageMallSalesBoardRow& row) {

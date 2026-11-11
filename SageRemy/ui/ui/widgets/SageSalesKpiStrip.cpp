@@ -38,6 +38,24 @@ int SageSalesKpiStrip::valuePixelSize(int cellIndex) const
     return valueFont(cellIndex).pixelSize();
 }
 
+int SageSalesKpiStrip::labelWidth(int cellIndex) const
+{
+    if (!hasDrawnCell(cellIndex)) {
+        return SAGE_NO_MARGIN;
+    }
+    return labelTextWidth(m_cells.at(cellIndex), QFontMetrics(SageFontCatalog::font(SageFontRole::Caption)),
+                          contentRect(cellIndex).width());
+}
+
+QString SageSalesKpiStrip::displayedLabel(int cellIndex) const
+{
+    if (!hasDrawnCell(cellIndex)) {
+        return QString();
+    }
+    return fittedLabel(m_cells.at(cellIndex), QFontMetrics(SageFontCatalog::font(SageFontRole::Caption)),
+                       labelWidth(cellIndex));
+}
+
 void SageSalesKpiStrip::setPeriodRange(const SageSalesPeriodRange& range)
 {
     m_range = range;
@@ -126,9 +144,9 @@ SageSalesKpiCell SageSalesKpiStrip::totalCell(const SageSalesSummary& summary, c
 {
     const SageSalesMetric metric = summary.metric();
     const int dataMallCount = board.dataMallCount();
-    const QList<SageMall> noDataMalls = board.noDataMalls();
     SageSalesKpiCell cell;
-    cell.m_label = SageSalesFormatter::totalLabel(metric, dataMallCount);
+    cell.m_labelForms = SageSalesFormatter::totalLabelForms(metric, board);
+    cell.m_label = cell.m_labelForms.constFirst();
     if (dataMallCount == SAGE_SALES_MALL_COUNT_NONE) {
         cell.m_value = SAGE_UI_AMOUNT_EMPTY_MARK;
         cell.m_valueColor = SAGE_COLOR_TEXT_PLACEHOLDER;
@@ -137,10 +155,6 @@ SageSalesKpiCell SageSalesKpiStrip::totalCell(const SageSalesSummary& summary, c
                          ? SAGE_UI_SALES_LOADING_COUNT_FORMAT.arg(loadingMallCount)
                          : SAGE_UI_SALES_NO_NORMAL_MALL;
         return cell;
-    }
-    if (!noDataMalls.isEmpty()) {
-        cell.m_label = SAGE_UI_SALES_EXCLUDED_LABEL_FORMAT.arg(cell.m_label,
-                                                               SageSalesFormatter::joinedMallShortNames(noDataMalls));
     }
     const bool isRefreshing = board.isRefreshing();
     cell.m_value = SageSalesFormatter::formatNumber(metric, summary.total());
@@ -194,6 +208,11 @@ int SageSalesKpiStrip::dividerWidth(int cellIndex)
     return cellIndex == SAGE_FIRST_INDEX ? SAGE_NO_MARGIN : SAGE_BORDER_THICKNESS;
 }
 
+bool SageSalesKpiStrip::hasDrawnCell(int cellIndex) const
+{
+    return cellIndex >= SAGE_FIRST_INDEX && cellIndex < m_cells.size() && cellIndex < m_cellLayouts.size();
+}
+
 QRect SageSalesKpiStrip::contentRect(int cellIndex) const
 {
     const QRect cellRect = m_cellLayouts.at(cellIndex)->geometry();
@@ -204,7 +223,7 @@ QRect SageSalesKpiStrip::contentRect(int cellIndex) const
 QFont SageSalesKpiStrip::valueFont(int cellIndex) const
 {
     const QFont kpiFont = SageFontCatalog::font(SageFontRole::Kpi);
-    if (cellIndex < SAGE_FIRST_INDEX || cellIndex >= m_cells.size() || cellIndex >= m_cellLayouts.size()) {
+    if (!hasDrawnCell(cellIndex)) {
         return kpiFont;
     }
     const SageSalesKpiCell& cell = m_cells.at(cellIndex);
@@ -246,6 +265,26 @@ void SageSalesKpiStrip::drawCell(QPainter& painter, int cellIndex) const
     drawDeltaRow(painter, deltaRow, cell);
 }
 
+int SageSalesKpiStrip::labelTextWidth(const SageSalesKpiCell& cell, const QFontMetrics& metrics, int rowWidth)
+{
+    const int markerWidth = cell.m_hasMarker ? SAGE_MALL_MARKER_BOX_SIZE + SAGE_KPI_ITEM_GAP : SAGE_NO_MARGIN;
+    const int tagWidth =
+        cell.m_tag.isEmpty() ? SAGE_NO_MARGIN : metrics.horizontalAdvance(cell.m_tag) + SAGE_KPI_ITEM_GAP;
+    return rowWidth - markerWidth - tagWidth;
+}
+
+QString SageSalesKpiStrip::fittedLabel(const SageSalesKpiCell& cell, const QFontMetrics& metrics, int width)
+{
+    QString label = cell.m_label;
+    for (const QString& form : cell.m_labelForms) {
+        label = form;
+        if (metrics.horizontalAdvance(form) <= width) {
+            break;
+        }
+    }
+    return metrics.elidedText(label, Qt::ElideRight, width);
+}
+
 void SageSalesKpiStrip::drawLabelRow(QPainter& painter, const QRect& row, const SageSalesKpiCell& cell)
 {
     const QFont font = SageFontCatalog::font(SageFontRole::Caption);
@@ -257,13 +296,11 @@ void SageSalesKpiStrip::drawLabelRow(QPainter& painter, const QRect& row, const 
         SageSeriesMarker::paint(painter, cell.m_mall, center, SAGE_CHART_MARKER_SIZE, cell.m_markerColor);
         textLeft += SAGE_MALL_MARKER_BOX_SIZE + SAGE_KPI_ITEM_GAP;
     }
-    const int tagWidth =
-        cell.m_tag.isEmpty() ? SAGE_NO_MARGIN : metrics.horizontalAdvance(cell.m_tag) + SAGE_KPI_ITEM_GAP;
-    const int labelWidth = row.left() + row.width() - textLeft - tagWidth;
-    const QString label = metrics.elidedText(cell.m_label, Qt::ElideRight, labelWidth);
+    const int textWidth = labelTextWidth(cell, metrics, row.width());
+    const QString label = fittedLabel(cell, metrics, textWidth);
     painter.setFont(font);
     painter.setPen(SAGE_COLOR_TEXT_MUTED);
-    painter.drawText(QRect(textLeft, row.top(), labelWidth, row.height()), Qt::AlignLeft | Qt::AlignVCenter, label);
+    painter.drawText(QRect(textLeft, row.top(), textWidth, row.height()), Qt::AlignLeft | Qt::AlignVCenter, label);
     if (cell.m_tag.isEmpty()) {
         return;
     }

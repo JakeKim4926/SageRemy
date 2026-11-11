@@ -1,15 +1,63 @@
 #include "core/dashboard/SageSalesFormatter.h"
 
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageMallSalesBoard.h"
+#include "core/dashboard/SageMallSalesDto.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
 #include "core/dashboard/SageSalesBasis.h"
+#include "core/dashboard/SageSalesBinDto.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
+#include "core/dashboard/SageSalesSummary.h"
 
 #include <QDate>
+#include <QList>
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QTest>
 #include <QTime>
+
+namespace {
+
+SageMallSalesDto makeSales(SageMall mall)
+{
+    SageSalesBinDto bin;
+    bin.m_visitors = 1000.0;
+    bin.m_productOrders = 10.0;
+    bin.m_paidProductAmount = 100000.0;
+    SageMallSalesDto sales;
+    sales.m_mall = mall;
+    sales.m_currentBins = {bin};
+    sales.m_previousBins = {bin};
+    return sales;
+}
+
+QList<SageMallSalesStatusDto> makeStatuses(SageMallSalesState naver, SageMallSalesState coupang,
+                                           SageMallSalesState cafe24, SageMallSalesState kurly)
+{
+    QList<SageMallSalesStatusDto> statuses;
+    const QList<SageMallSalesState> states = {naver, coupang, cafe24, kurly};
+    for (int mallIndex = 0; mallIndex < SAGE_MALLS.size(); ++mallIndex) {
+        SageMallSalesStatusDto status;
+        status.m_mall = SAGE_MALLS.at(mallIndex);
+        status.m_state = states.at(mallIndex);
+        statuses.append(status);
+    }
+    return statuses;
+}
+
+QStringList totalLabelFormsOf(SageSalesMetric metric, const QList<SageMall>& dataMalls,
+                              const QList<SageMallSalesStatusDto>& statuses)
+{
+    QList<SageMallSalesDto> salesList;
+    for (const SageMall mall : dataMalls) {
+        salesList.append(makeSales(mall));
+    }
+    const SageMallSalesBoard board(SageSalesSummary(metric, SageSalesBasis{}, salesList), statuses);
+    return SageSalesFormatter::totalLabelForms(metric, board);
+}
+
+}
 
 class SageSalesFormatterTest : public QObject
 {
@@ -38,6 +86,9 @@ private slots:
     void previousPeriodLabelFollowsBinUnit();
     void totalLabelNamesSumOrOverall();
     void joinedMallShortNamesKeepsOrder();
+    void totalLabelFormsShortenInDesignOrder();
+    void totalLabelFormsCountStatesInDesignOrder();
+    void totalLabelFormsKeepHeadOnlyWithoutExclusion();
     void mallStateCauseMatchesDesign();
     void emptyRangeCauseWritesRangeTime();
     void dayBinLabelsMatchDesign();
@@ -353,6 +404,52 @@ void SageSalesFormatterTest::joinedMallShortNamesKeepsOrder()
              QStringLiteral("CAFE24 · 마켓컬리"));
     QCOMPARE(SageSalesFormatter::joinedMallShortNames({SageMall::Naver}), QStringLiteral("스마트스토어"));
     QCOMPARE(SageSalesFormatter::joinedMallShortNames({}), QString());
+}
+
+void SageSalesFormatterTest::totalLabelFormsShortenInDesignOrder()
+{
+    const QStringList forms =
+        totalLabelFormsOf(SageSalesMetric::Visitors, {SageMall::Cafe24},
+                          makeStatuses(SageMallSalesState::NotProvided, SageMallSalesState::NotProvided,
+                                       SageMallSalesState::Normal, SageMallSalesState::Unlinked));
+
+    QCOMPARE(forms, QStringList({QStringLiteral("합계 · 1곳 (스마트스토어 · 쿠팡 윙 · 마켓컬리 제외)"),
+                                 QStringLiteral("합계 · 1곳 (1곳 미연동 · 2곳 미제공)"),
+                                 QStringLiteral("합계 · 1곳 (3곳 제외)"), QStringLiteral("합계 · 1곳")}));
+}
+
+void SageSalesFormatterTest::totalLabelFormsCountStatesInDesignOrder()
+{
+    const QStringList everyStateForms =
+        totalLabelFormsOf(SageSalesMetric::ConversionRate, {SageMall::Naver},
+                          makeStatuses(SageMallSalesState::Normal, SageMallSalesState::EmptyRange,
+                                       SageMallSalesState::Error, SageMallSalesState::Loading));
+    QCOMPARE(everyStateForms.at(1), QStringLiteral("전체 · 1곳 (1곳 불러오는 중 · 1곳 연동 오류 · 1곳 범위 없음)"));
+    QCOMPARE(everyStateForms.at(2), QStringLiteral("전체 · 1곳 (3곳 제외)"));
+
+    const QStringList singleStateForms =
+        totalLabelFormsOf(SageSalesMetric::Visitors, {SageMall::Cafe24, SageMall::Kurly},
+                          makeStatuses(SageMallSalesState::NotProvided, SageMallSalesState::NotProvided,
+                                       SageMallSalesState::Normal, SageMallSalesState::Normal));
+    QCOMPARE(singleStateForms.at(1), QStringLiteral("합계 · 2곳 (2곳 미제공)"));
+
+    const QStringList unlinkedFirstForms =
+        totalLabelFormsOf(SageSalesMetric::Revenue, {SageMall::Naver},
+                          makeStatuses(SageMallSalesState::Normal, SageMallSalesState::Error,
+                                       SageMallSalesState::Unlinked, SageMallSalesState::Normal));
+    QCOMPARE(unlinkedFirstForms.at(1), QStringLiteral("합계 · 1곳 (1곳 미연동 · 1곳 불러오는 중 · 1곳 연동 오류)"));
+}
+
+void SageSalesFormatterTest::totalLabelFormsKeepHeadOnlyWithoutExclusion()
+{
+    QCOMPARE(totalLabelFormsOf(SageSalesMetric::Revenue, SAGE_MALLS,
+                               makeStatuses(SageMallSalesState::Normal, SageMallSalesState::Normal,
+                                            SageMallSalesState::Normal, SageMallSalesState::Normal)),
+             QStringList({QStringLiteral("합계 · 4곳")}));
+    QCOMPARE(totalLabelFormsOf(SageSalesMetric::AverageOrderValue, {},
+                               makeStatuses(SageMallSalesState::Error, SageMallSalesState::Unlinked,
+                                            SageMallSalesState::Loading, SageMallSalesState::Error)),
+             QStringList({QStringLiteral("전체 · 0곳")}));
 }
 
 void SageSalesFormatterTest::mallStateCauseMatchesDesign()

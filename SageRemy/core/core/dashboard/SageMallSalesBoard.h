@@ -24,6 +24,7 @@ public:
     QList<SageMall> noDataMalls() const;
     int dataMallCount() const;
     int loadingMallCount() const;
+    int noDataMallCount(SageMallSalesState state) const;
     bool isRefreshing() const;
 
 private:

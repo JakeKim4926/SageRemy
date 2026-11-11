@@ -1,5 +1,6 @@
 #include "core/dashboard/SageSalesFormatter.h"
 
+#include "core/dashboard/SageMallSalesBoard.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesSummary.h"
 
@@ -331,6 +332,20 @@ QString SageSalesFormatter::totalLabel(SageSalesMetric metric, int mallCount)
     return SAGE_UI_SALES_TOTAL_LABEL_FORMAT.arg(totalName).arg(mallCount);
 }
 
+QStringList SageSalesFormatter::totalLabelForms(SageSalesMetric metric, const SageMallSalesBoard& board)
+{
+    const int dataMallCount = board.dataMallCount();
+    const QString totalHead = totalLabel(metric, dataMallCount);
+    const QList<SageMall> noDataMalls = board.noDataMalls();
+    if (dataMallCount == SAGE_SALES_MALL_COUNT_NONE || noDataMalls.isEmpty()) {
+        return {totalHead};
+    }
+    return {SAGE_UI_SALES_EXCLUDED_LABEL_FORMAT.arg(totalHead, joinedMallShortNames(noDataMalls)),
+            SAGE_UI_SALES_PARENTHESIZED_LABEL_FORMAT.arg(totalHead, excludedStateCounts(board)),
+            SAGE_UI_SALES_EXCLUDED_LABEL_FORMAT.arg(totalHead, SAGE_UI_SALES_MALL_COUNT_FORMAT.arg(noDataMalls.size())),
+            totalHead};
+}
+
 QString SageSalesFormatter::joinedMallShortNames(const QList<SageMall>& malls)
 {
     QStringList names;
@@ -458,4 +473,16 @@ QString SageSalesFormatter::formatGroupedInteger(double value)
 QString SageSalesFormatter::emptyRangeCause(const SageSalesPeriodRange& range)
 {
     return SAGE_UI_SALES_CAUSE_EMPTY_RANGE_FORMAT.arg(hourLabel(range.startTime()), hourLabel(range.endTime()));
+}
+
+QString SageSalesFormatter::excludedStateCounts(const SageMallSalesBoard& board)
+{
+    QStringList stateCounts;
+    for (const SageMallSalesState state : SAGE_SALES_EXCLUDED_STATE_ORDER) {
+        const int mallCount = board.noDataMallCount(state);
+        if (mallCount > SAGE_SALES_MALL_COUNT_NONE) {
+            stateCounts.append(SAGE_UI_SALES_STATE_MALL_COUNT_FORMAT.arg(mallCount).arg(mallStateLabel(state)));
+        }
+    }
+    return stateCounts.join(SAGE_UI_SALES_NAME_SEPARATOR);
 }
