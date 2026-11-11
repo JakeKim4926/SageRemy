@@ -25,10 +25,11 @@
 
 #include <algorithm>
 
-SageMainWindow::SageMainWindow(SageDashboardController& dashboardController,
+SageMainWindow::SageMainWindow(SageDashboardController& dashboardController, QThreadPool& mallRequestPool,
                                const QList<const ISageMallConnectionChecker*>& mallConnectionCheckers, QWidget* parent)
     : QMainWindow(parent)
     , m_dashboardController(dashboardController)
+    , m_mallRequestPool(mallRequestPool)
     , m_mallConnectionCheckers(mallConnectionCheckers)
 {
     setWindowTitle(SAGE_UI_MAIN_WINDOW_TITLE);
@@ -72,7 +73,7 @@ void SageMainWindow::onSidebarPanelMallConnectionRequested(SageMall mall)
     if (connectionChecker == nullptr) {
         return;
     }
-    SageMallConnectionDlg connectionDialog(*connectionChecker, this);
+    SageMallConnectionDlg connectionDialog(*connectionChecker, m_mallRequestPool, this);
     connectionDialog.exec();
 }
 

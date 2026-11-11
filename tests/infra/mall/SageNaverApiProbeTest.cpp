@@ -1,12 +1,30 @@
 #include "infra/mall/SageNaverApiProbe.h"
 
+#include "core/dashboard/SageDashboardDefine.h"
+#include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallProbeReport.h"
 
 #include <QByteArray>
 #include <QDate>
+#include <QDateTime>
+#include <QDeadlineTimer>
+#include <QElapsedTimer>
 #include <QString>
 #include <QStringList>
 #include <QTest>
+#include <QTime>
+
+namespace {
+
+constexpr int SAGE_TEST_CANCEL_AFTER_MS = SAGE_MALL_CANCEL_POLL_MS * 2;
+constexpr qint64 SAGE_TEST_CANCELED_PROBE_LIMIT_MS = SAGE_MALL_CANCEL_POLL_MS * 4;
+
+SageMallProbeReport makeReport(SageMall mall)
+{
+    return SageMallProbeReport(mall, QDateTime(QDate(2026, 11, 11), QTime(9, 0)), QStringLiteral("0.1.0"));
+}
+
+}
 
 class SageNaverApiProbeTest : public QObject
 {
@@ -17,6 +35,8 @@ private slots:
     void readPageCountsContentsAndReadsHasNext();
     void readPageListsProductOrderFieldNamesOnly();
     void readPageOfErrorBodyIsEmpty();
+    void runSkipsRemainingStepsWhenCanceled();
+    void runEndsSoonWhenCanceledDuringRequestInterval();
 
 private:
     static QByteArray conditionalProductOrdersShapedLikeCommerceApiDocs();
@@ -93,6 +113,42 @@ void SageNaverApiProbeTest::readPageOfErrorBodyIsEmpty()
     QCOMPARE(page.m_count, 0);
     QVERIFY(!page.m_hasNext);
     QVERIFY(!page.m_firstProductOrder.isObject());
+}
+
+void SageNaverApiProbeTest::runSkipsRemainingStepsWhenCanceled()
+{
+    SageMallProbeReport report = makeReport(SageMall::Naver);
+    const qsizetype headerLineCount = report.lines().size();
+    QElapsedTimer elapsed;
+    elapsed.start();
+
+    const bool isCompleted = SageNaverApiProbe::run(
+        QStringLiteral("token-1"), QByteArray(R"({"expires_in":10800})"), QDate(2026, 11, 11), []() { return true; },
+        report);
+
+    QVERIFY(!isCompleted);
+    QVERIFY(elapsed.elapsed() < SAGE_TEST_CANCELED_PROBE_LIMIT_MS);
+    QCOMPARE(report.lines().size(), headerLineCount + 1);
+}
+
+void SageNaverApiProbeTest::runEndsSoonWhenCanceledDuringRequestInterval()
+{
+    static_assert(SAGE_TEST_CANCEL_AFTER_MS + SAGE_TEST_CANCELED_PROBE_LIMIT_MS < SAGE_NAVER_PROBE_REQUEST_INTERVAL_MS);
+    SageMallProbeReport report = makeReport(SageMall::Naver);
+    const qsizetype headerLineCount = report.lines().size();
+    const QDeadlineTimer cancelDeadline(SAGE_TEST_CANCEL_AFTER_MS);
+    QElapsedTimer elapsed;
+    elapsed.start();
+
+    const bool isCompleted = SageNaverApiProbe::run(
+        QStringLiteral("token-1"), QByteArray(R"({"expires_in":10800})"), QDate(2026, 11, 11),
+        [&cancelDeadline]() { return cancelDeadline.hasExpired(); }, report);
+
+    const qint64 elapsedMs = elapsed.elapsed();
+    QVERIFY(!isCompleted);
+    QVERIFY2(elapsedMs < SAGE_TEST_CANCEL_AFTER_MS + SAGE_TEST_CANCELED_PROBE_LIMIT_MS,
+             qPrintable(QString::number(elapsedMs)));
+    QCOMPARE(report.lines().size(), headerLineCount + 1);
 }
 
 QTEST_APPLESS_MAIN(SageNaverApiProbeTest)

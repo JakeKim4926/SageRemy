@@ -19,6 +19,7 @@
 
 class ISageMallSalesSource;
 class ISageMallSettingsRepository;
+class QThreadPool;
 
 struct SageMallFetchResult
 {
@@ -35,7 +36,8 @@ class SageDashboardController : public QObject
 
 public:
     SageDashboardController(const ISageMallSalesSource& salesSource,
-                            const ISageMallSettingsRepository& settingsRepository, QObject* parent = nullptr);
+                            const ISageMallSettingsRepository& settingsRepository, QThreadPool& mallRequestPool,
+                            QObject* parent = nullptr);
 
     void setFixedNow(const QDateTime& now);
     SageSalesMetric metric() const;
@@ -108,6 +110,7 @@ private:
 private:
     const ISageMallSalesSource& m_salesSource;
     const ISageMallSettingsRepository& m_settingsRepository;
+    QThreadPool& m_mallRequestPool;
     QList<SageMallFetchState> m_mallStates{};
     QList<QFutureWatcher<SageMallFetchResult>*> m_watchers{};
     SageSalesMetric m_metric = SageSalesMetric::Revenue;

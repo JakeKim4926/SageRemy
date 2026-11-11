@@ -10,6 +10,7 @@
 #include <QFileInfo>
 #include <QFuture>
 #include <QLoggingCategory>
+#include <QThreadPool>
 #include <QtConcurrentRun>
 
 #include <functional>
@@ -25,10 +26,12 @@ QDateTime currentDateTimeOf(const QDateTime& fixedNow)
 }
 
 SageDashboardController::SageDashboardController(const ISageMallSalesSource& salesSource,
-                                                 const ISageMallSettingsRepository& settingsRepository, QObject* parent)
+                                                 const ISageMallSettingsRepository& settingsRepository,
+                                                 QThreadPool& mallRequestPool, QObject* parent)
     : QObject(parent)
     , m_salesSource(salesSource)
     , m_settingsRepository(settingsRepository)
+    , m_mallRequestPool(mallRequestPool)
     , m_salesBasis(settingsRepository.salesBasis())
 {
     for (const SageMall mall : SAGE_MALLS) {
@@ -238,10 +241,10 @@ void SageDashboardController::saveSalesBasis()
         writeSalesBasis(settingsRepository, basis);
     };
     if (m_basisSaveFuture.isFinished()) {
-        m_basisSaveFuture = QtConcurrent::run(saveTask);
+        m_basisSaveFuture = QtConcurrent::run(&m_mallRequestPool, saveTask);
         return;
     }
-    m_basisSaveFuture = m_basisSaveFuture.then(QtFuture::Launch::Async, std::function<void()>(saveTask));
+    m_basisSaveFuture = m_basisSaveFuture.then(&m_mallRequestPool, std::function<void()>(saveTask));
 }
 
 void SageDashboardController::requestAll(SageSyncMode mode, bool isKeepingValues)
@@ -278,10 +281,11 @@ void SageDashboardController::requestMall(SageMallFetchState& state)
     connect(watcher, &QFutureWatcher<SageMallFetchResult>::finished, this,
             [this, watcher]() { applyFetchResult(*watcher); });
     m_watchers.append(watcher);
-    watcher->setFuture(QtConcurrent::run([&salesSource = m_salesSource, &settingsRepository = m_settingsRepository,
-                                          request, fixedNow = m_fixedNow](QPromise<SageMallFetchResult>& promise) {
-        fetchMall(promise, salesSource, settingsRepository, request, fixedNow);
-    }));
+    watcher->setFuture(
+        QtConcurrent::run(&m_mallRequestPool, [&salesSource = m_salesSource, &settingsRepository = m_settingsRepository,
+                                               request, fixedNow = m_fixedNow](QPromise<SageMallFetchResult>& promise) {
+            fetchMall(promise, salesSource, settingsRepository, request, fixedNow);
+        }));
 }
 
 void SageDashboardController::applyFetchResult(QFutureWatcher<SageMallFetchResult>& watcher)

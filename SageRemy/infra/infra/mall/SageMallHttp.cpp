@@ -4,6 +4,7 @@
 #include "infra/mall/SageMallDefine.h"
 
 #include <QByteArray>
+#include <QDeadlineTimer>
 #include <QEventLoop>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -13,7 +14,12 @@
 #include <QObject>
 #include <QRegularExpression>
 #include <QString>
+#include <QThread>
+#include <QTimer>
 #include <QUrl>
+
+#include <algorithm>
+#include <functional>
 
 namespace {
 
@@ -23,14 +29,27 @@ enum class SageMallHttpMethod
     Post
 };
 
-SageMallHttpReply sendAndWait(const QNetworkRequest& request, SageMallHttpMethod method, const QByteArray& body)
+SageMallHttpReply sendAndWait(const QNetworkRequest& request, SageMallHttpMethod method, const QByteArray& body,
+                              const std::function<bool()>& isCanceled)
 {
+    SageMallHttpReply result;
+    if (isCanceled()) {
+        result.m_isCanceled = true;
+        return result;
+    }
     QNetworkAccessManager manager;
     QNetworkReply* reply = method == SageMallHttpMethod::Get ? manager.get(request) : manager.post(request, body);
     QEventLoop loop;
     QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+    QTimer cancelPollTimer;
+    QObject::connect(&cancelPollTimer, &QTimer::timeout, reply, [reply, &isCanceled, &result]() {
+        if (isCanceled()) {
+            result.m_isCanceled = true;
+            reply->abort();
+        }
+    });
+    cancelPollTimer.start(SAGE_MALL_CANCEL_POLL_MS);
     loop.exec();
-    SageMallHttpReply result;
     result.m_status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     result.m_body = reply->readAll();
     result.m_networkError = reply->errorString();
@@ -40,19 +59,33 @@ SageMallHttpReply sendAndWait(const QNetworkRequest& request, SageMallHttpMethod
 
 }
 
-SageMallHttpReply SageMallHttp::get(const QNetworkRequest& request)
+SageMallHttpReply SageMallHttp::get(const QNetworkRequest& request, const std::function<bool()>& isCanceled)
 {
     QNetworkRequest timedRequest(request);
     timedRequest.setTransferTimeout(SAGE_MALL_CONNECTION_TIMEOUT_MS);
-    return sendAndWait(timedRequest, SageMallHttpMethod::Get, {});
+    return sendAndWait(timedRequest, SageMallHttpMethod::Get, {}, isCanceled);
 }
 
-SageMallHttpReply SageMallHttp::postForm(const QNetworkRequest& request, const QByteArray& body)
+SageMallHttpReply SageMallHttp::postForm(const QNetworkRequest& request, const QByteArray& body,
+                                         const std::function<bool()>& isCanceled)
 {
     QNetworkRequest timedRequest(request);
     timedRequest.setTransferTimeout(SAGE_MALL_CONNECTION_TIMEOUT_MS);
     timedRequest.setHeader(QNetworkRequest::ContentTypeHeader, SAGE_MALL_FORM_CONTENT_TYPE);
-    return sendAndWait(timedRequest, SageMallHttpMethod::Post, body);
+    return sendAndWait(timedRequest, SageMallHttpMethod::Post, body, isCanceled);
+}
+
+bool SageMallHttp::waitForInterval(int intervalMs, const std::function<bool()>& isCanceled)
+{
+    const QDeadlineTimer deadline(intervalMs, Qt::PreciseTimer);
+    while (!deadline.hasExpired()) {
+        if (isCanceled()) {
+            return false;
+        }
+        const qint64 sleepMs = std::min<qint64>(SAGE_MALL_CANCEL_POLL_MS, deadline.remainingTime());
+        QThread::msleep(static_cast<unsigned long>(sleepMs));
+    }
+    return !isCanceled();
 }
 
 QString SageMallHttp::failureMessage(const SageMallHttpReply& reply)

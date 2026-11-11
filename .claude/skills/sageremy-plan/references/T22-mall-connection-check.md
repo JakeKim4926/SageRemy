@@ -37,7 +37,7 @@
 - **CAFE24 인증 코드는 1분만 유효** — 사용자가 브라우저 주소 전체를 붙여 넣으면 앱이 `code`를 꺼낸다
 - 네이버 · 쿠팡은 **등록한 IP에서만** 응답한다. 403 응답 본문 전체(미리보기로 자르기 전)에 앞뒤가 영문자가 아닌 `IP`가 있으면 IP 미등록으로 안내한다 (`SAGE_HTTP_IP_WORD_PATTERN`)
 - **CAFE24 쇼핑몰 ID는 주소의 호스트 이름이 된다** — 영문 · 숫자 · 하이픈 한 칸만 받고(`SAGE_CAFE24_MALL_ID_PATTERN`), 주소는 `QUrl::setHost`로 조립한다
-- 연결 확인은 `QtConcurrent::run`(전역 풀)에서 동기 HTTP(`QEventLoop`)로 돈다 — 창이 멈추지 않게. 전용 풀은 DEBT_LOG의 「실제 API 연결 주제」 항목과 함께 정한다
+- 연결 확인은 `QtConcurrent::run`에서 동기 HTTP(`QEventLoop`)로 돈다 — 창이 멈추지 않게. 풀은 T23 PR4(2026-11-11)부터 `main.cpp` 소유 몰 요청 풀이고, 창을 닫으면 진행 중인 확인이 취소된다 → `coding-design/references/threads-and-db.md` *몰 요청 풀*
 
 ## 작업
 - [x] PR1 `feature/t22-mall-connection-check` — 쿠팡 연결 확인 창(02074de), 네이버 · CAFE24 추가 + 세 몰 공용 창(1b92aeb), 사용자 가이드 `docs/guides/MALL_CONNECTION_CHECK.md`, 이 주제 파일

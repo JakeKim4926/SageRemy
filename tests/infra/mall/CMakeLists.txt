@@ -16,7 +16,7 @@ target_link_libraries(SageBcryptTest PRIVATE sage_infra Qt::Test)
 add_test(NAME SageBcryptTest COMMAND SageBcryptTest)
 
 qt_add_executable(SageMallHttpTest SageMallHttpTest.cpp)
-target_link_libraries(SageMallHttpTest PRIVATE sage_infra Qt::Test)
+target_link_libraries(SageMallHttpTest PRIVATE sage_infra Qt::Network Qt::Test)
 add_test(NAME SageMallHttpTest COMMAND SageMallHttpTest)
 
 qt_add_executable(SageCafe24ConnectionCheckerTest SageCafe24ConnectionCheckerTest.cpp)

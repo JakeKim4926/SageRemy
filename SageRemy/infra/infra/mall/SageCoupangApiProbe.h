@@ -7,6 +7,8 @@
 #include <QJsonValue>
 #include <QString>
 
+#include <functional>
+
 class SageMallProbeReport;
 struct SageCoupangCredentials;
 
@@ -22,7 +24,8 @@ struct SageCoupangProbePage
 class SageCoupangApiProbe
 {
 public:
-    static void run(const SageCoupangCredentials& credentials, const QDate& today, SageMallProbeReport& report);
+    static bool run(const SageCoupangCredentials& credentials, const QDate& today,
+                    const std::function<bool()>& isCanceled, SageMallProbeReport& report);
     static QString ordersQuery(const QDate& createdDate, const QString& status, int maxPerPage);
     static QString rocketGrowthOrdersPath(const QString& vendorId);
     static QString rocketGrowthOrdersQuery(const QDate& paidDate);

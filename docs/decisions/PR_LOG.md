@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-11] feature/t23-request-pool
+- **목적**: T23 PR4 첫 브랜치 — 몰 요청을 전역 스레드 풀 대신 전용 풀에서 돌리고, 취소되면 진행 중인 HTTP 요청까지 끊음 (DEBT_LOG [2026-10-08] 전역 스레드 풀 항목 해결, 사용자 결정 2026-11-11: `main.cpp` 소유 · 크기 6)
+- **변경 내용**: `main.cpp`가 몰 요청 풀(몰 4곳 + 연결 확인 1 + 저장 1)을 만들어 `SageDashboardController` · `SageMainWindow` → `SageMallConnectionDlg`에 넘기고 종료 때 그 풀을 기다림. 몰 받기 · 연결 확인 · 전환 값 저장(`run` · `then(&pool)`)이 그 풀을 씀. `SageMallHttp` get · postForm이 취소 확인 함수를 받아 `SAGE_MALL_CANCEL_POLL_MS`마다 확인 · `abort`(`m_isCanceled`), `SageMallHttp::waitForInterval`(측정 간격 · 데모 응답 대기 공용). `ISageMallConnectionChecker::check`에 취소, 연결 확인 창 `done`에서 취소 · 결과 버림, 측정은 취소되면 남은 단계를 건너뛰고 파일을 저장하지 않음, 취소 문구 통일. `SageMallHttpTest`에 `Qt::Network` 링크(사용자 승인 2026-11-11, cmake-targets.md 예외). 테스트(HTTP 취소 · 측정 취소 · 풀 사용 · 창 닫기 취소 · checker 취소), threads-and-db.md *몰 요청 풀*
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차 — 1회차 Minor 4 반영: R1 · R2 코드, R3 주제 파일, R4 DEBT_LOG)
+- **결과**: merged (develop, 2026-11-11, push 안 함)
+
 ## [2026-11-11] feature/t23-total-cell-title
 - **목적**: T23 PR3 두 번째 브랜치 — 요약 줄 합계 칸 제목이 칸에 안 들어가면 ① 이름 → ② 상태별 개수 → ③ 개수만 → ④ 괄호 생략 → 말줄임 순으로 줄임 (Claude Design 5차 규격 22, 그림 5d · 5e)
 - **변경 내용**: core `SageMallSalesBoard::noDataMallCount` · `SageSalesFormatter::totalLabelForms`(상태 순서 `SAGE_SALES_EXCLUDED_STATE_ORDER` — 미연동 → 미제공 → 불러오는 중 → 연동 오류 → 범위 없음), ui `SageSalesKpiStrip`이 그릴 때 `QFontMetrics`로 들어가는 첫 모양을 고름. 테스트 — 후보 문구 · 상태 순서, 1440 창 → ② · 라벨 폭 202, 최소 창은 「들어가는 첫 후보」 규칙 검사 · 라벨 폭 160(사용자 결정 2026-11-11), 폭을 줄이며 모든 경계 통과 확인. screens.md 규칙 · 디자인과 앱의 칸 폭 계산식, 스크린샷 5d · 5e(visitorsNa)

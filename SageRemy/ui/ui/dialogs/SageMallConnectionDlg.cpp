@@ -14,19 +14,29 @@
 #include <QHBoxLayout>
 #include <QLineEdit>
 #include <QList>
+#include <QPromise>
 #include <QString>
+#include <QThreadPool>
 #include <QUrl>
 #include <QWidget>
 #include <QtConcurrentRun>
 
-SageMallConnectionDlg::SageMallConnectionDlg(const ISageMallConnectionChecker& connectionChecker, QWidget* parent)
+SageMallConnectionDlg::SageMallConnectionDlg(const ISageMallConnectionChecker& connectionChecker,
+                                             QThreadPool& mallRequestPool, QWidget* parent)
     : SageFramelessDlg(connectionChecker.title(), parent)
     , m_connectionChecker(connectionChecker)
+    , m_mallRequestPool(mallRequestPool)
 {
     setMinimumWidth(SAGE_MALL_CONNECT_DLG_WIDTH);
     createWidgets();
     createLayout();
     connectSignals();
+}
+
+void SageMallConnectionDlg::done(int result)
+{
+    m_checkWatcher->cancel();
+    SageFramelessDlg::done(result);
 }
 
 void SageMallConnectionDlg::onAuthorizeButtonClicked()
@@ -64,16 +74,18 @@ void SageMallConnectionDlg::onCheckButtonClicked()
 
     m_checkButton->setEnabled(false);
     const ISageMallConnectionChecker& connectionChecker = m_connectionChecker;
-    m_checkWatcher->setFuture(QtConcurrent::run([&connectionChecker, values]() {
-        SageMallConnectionAttempt attempt;
-        attempt.m_isConnected = connectionChecker.check(values, attempt.m_probeFile, attempt.m_error);
-        return attempt;
-    }));
+    m_checkWatcher->setFuture(QtConcurrent::run(
+        &m_mallRequestPool, [&connectionChecker, values](QPromise<SageMallConnectionAttempt>& promise) {
+            checkConnection(promise, connectionChecker, values);
+        }));
 }
 
 void SageMallConnectionDlg::onCheckWatcherFinished()
 {
     m_checkButton->setEnabled(true);
+    if (!m_checkWatcher->future().isResultReadyAt(SAGE_FIRST_INDEX)) {
+        return;
+    }
     const SageMallConnectionAttempt attempt = m_checkWatcher->result();
     if (attempt.m_isConnected) {
         const SageMallProbeFileDto& probeFile = attempt.m_probeFile;
@@ -87,6 +99,19 @@ void SageMallConnectionDlg::onCheckWatcherFinished()
     }
     SageMessageBoxDlg errorDialog(SageMessageIcon::Error, attempt.m_error, this);
     errorDialog.exec();
+}
+
+void SageMallConnectionDlg::checkConnection(QPromise<SageMallConnectionAttempt>& promise,
+                                            const ISageMallConnectionChecker& connectionChecker,
+                                            const QStringList& values)
+{
+    SageMallConnectionAttempt attempt;
+    attempt.m_isConnected = connectionChecker.check(
+        values, [&promise]() { return promise.isCanceled(); }, attempt.m_probeFile, attempt.m_error);
+    if (promise.isCanceled()) {
+        return;
+    }
+    promise.addResult(attempt);
 }
 
 void SageMallConnectionDlg::createWidgets()

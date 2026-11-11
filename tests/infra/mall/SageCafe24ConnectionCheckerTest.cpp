@@ -15,6 +15,7 @@ private slots:
     void rejectsMallIdThatIsNotHostLabel_data();
     void rejectsMallIdThatIsNotHostLabel();
     void checkRejectsBadMallIdBeforeRequest();
+    void checkReportsCancelWithoutRequest();
     void authorizationCodeReadsPastedAddress();
     void authorizationCodeKeepsPlainCode();
 
@@ -78,8 +79,19 @@ void SageCafe24ConnectionCheckerTest::checkRejectsBadMallIdBeforeRequest()
     SageMallProbeFileDto probeFile;
     QString error;
 
-    QVERIFY(!checker.check(values(QStringLiteral("evil.com/x")), probeFile, error));
+    QVERIFY(!checker.check(values(QStringLiteral("evil.com/x")), []() { return false; }, probeFile, error));
     QCOMPARE(error, QStringLiteral("쇼핑몰 ID는 영문 · 숫자 · 하이픈(-)만 쓸 수 있습니다."));
+    QVERIFY(!probeFile.m_isSaved);
+}
+
+void SageCafe24ConnectionCheckerTest::checkReportsCancelWithoutRequest()
+{
+    const SageCafe24ConnectionChecker checker{QString()};
+    SageMallProbeFileDto probeFile;
+    QString error;
+
+    QVERIFY(!checker.check(values(QStringLiteral("myshop")), []() { return true; }, probeFile, error));
+    QCOMPARE(error, QStringLiteral("요청이 취소되었습니다. Mall=cafe24"));
     QVERIFY(!probeFile.m_isSaved);
 }
 

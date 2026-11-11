@@ -1,15 +1,30 @@
 #include "infra/mall/SageCafe24ApiProbe.h"
 
+#include "core/dashboard/SageDashboardDefine.h"
+#include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallProbeReport.h"
 
 #include <QByteArray>
 #include <QDate>
 #include <QDateTime>
+#include <QElapsedTimer>
 #include <QString>
 #include <QStringList>
 #include <QTest>
+#include <QTime>
 
 #include <optional>
+
+namespace {
+
+constexpr qint64 SAGE_TEST_CANCELED_PROBE_LIMIT_MS = SAGE_MALL_CANCEL_POLL_MS * 4;
+
+SageMallProbeReport makeReport(SageMall mall)
+{
+    return SageMallProbeReport(mall, QDateTime(QDate(2026, 11, 11), QTime(9, 0)), QStringLiteral("0.1.0"));
+}
+
+}
 
 class SageCafe24ApiProbeTest : public QObject
 {
@@ -23,6 +38,7 @@ private slots:
     void firstOrderListsFieldNamesOnly();
     void countComparisonNeedsBothCounts();
     void countComparisonIsNotComparableWhenDayHasNoOrders();
+    void runSkipsRemainingStepsWhenCanceled();
 
 private:
     static QByteArray ordersShapedLikeApidocsGetOrders();
@@ -102,6 +118,23 @@ void SageCafe24ApiProbeTest::countComparisonIsNotComparableWhenDayHasNoOrders()
 {
     QCOMPARE(SageCafe24ApiProbe::countComparison(0, 0), QStringLiteral("비교 불가 (하루 0건)"));
     QCOMPARE(SageCafe24ApiProbe::countComparison(std::nullopt, 0), QStringLiteral("비교 불가"));
+}
+
+void SageCafe24ApiProbeTest::runSkipsRemainingStepsWhenCanceled()
+{
+    static_assert(SAGE_TEST_CANCELED_PROBE_LIMIT_MS < SAGE_CAFE24_PROBE_REQUEST_INTERVAL_MS);
+    SageMallProbeReport report = makeReport(SageMall::Cafe24);
+    const qsizetype headerLineCount = report.lines().size();
+    QElapsedTimer elapsed;
+    elapsed.start();
+
+    const bool isCompleted = SageCafe24ApiProbe::run(
+        QStringLiteral("shop1"), QStringLiteral("token-1"), QByteArray("{}"), QDate(2026, 11, 11),
+        []() { return true; }, report);
+
+    QVERIFY(!isCompleted);
+    QVERIFY(elapsed.elapsed() < SAGE_TEST_CANCELED_PROBE_LIMIT_MS);
+    QCOMPARE(report.lines().size(), headerLineCount + SAGE_CAFE24_PROBE_TOKEN_KEYS.size());
 }
 
 QTEST_APPLESS_MAIN(SageCafe24ApiProbeTest)

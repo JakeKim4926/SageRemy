@@ -39,7 +39,6 @@ inline const QString SAGE_UI_DEMO_MALL_ERROR_CAUSE = QStringLiteral("인증 만�
 
 inline constexpr int SAGE_DEMO_RESPONSE_DELAY_MS = 600;
 inline constexpr int SAGE_DEMO_RESPONSE_STEP_MS = 350;
-inline constexpr int SAGE_DEMO_CANCEL_POLL_MS = 50;
 
 inline constexpr qint64 SAGE_DEMO_RANDOM_SEED_MULTIPLIER = 7919;
 inline constexpr qint64 SAGE_DEMO_RANDOM_MULTIPLIER = 16807;
@@ -83,6 +82,7 @@ inline const QString SAGE_COUPANG_AUTHORIZATION_FORMAT =
     QStringLiteral("CEA algorithm=HmacSHA256, access-key=%1, signed-date=%2, signature=%3");
 inline constexpr char SAGE_COUPANG_CONTENT_TYPE[] = "application/json;charset=UTF-8";
 inline constexpr int SAGE_MALL_CONNECTION_TIMEOUT_MS = 15000;
+inline constexpr int SAGE_MALL_CANCEL_POLL_MS = 50;
 inline constexpr int SAGE_MALL_CONNECTION_BODY_PREVIEW = 300;
 inline constexpr int SAGE_HTTP_STATUS_NONE = 0;
 inline constexpr int SAGE_HTTP_OK = 200;

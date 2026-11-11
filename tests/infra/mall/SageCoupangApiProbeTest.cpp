@@ -1,12 +1,29 @@
 #include "infra/mall/SageCoupangApiProbe.h"
 
+#include "core/dashboard/SageDashboardDefine.h"
+#include "infra/mall/SageCoupangConnectionChecker.h"
+#include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallProbeReport.h"
 
 #include <QByteArray>
 #include <QDate>
+#include <QDateTime>
+#include <QElapsedTimer>
 #include <QString>
 #include <QStringList>
 #include <QTest>
+#include <QTime>
+
+namespace {
+
+constexpr qint64 SAGE_TEST_CANCELED_PROBE_LIMIT_MS = SAGE_MALL_CANCEL_POLL_MS * 4;
+
+SageMallProbeReport makeReport(SageMall mall)
+{
+    return SageMallProbeReport(mall, QDateTime(QDate(2026, 11, 11), QTime(9, 0)), QStringLiteral("0.1.0"));
+}
+
+}
 
 class SageCoupangApiProbeTest : public QObject
 {
@@ -21,6 +38,7 @@ private slots:
     void isInKstDayChecksKstBoundaries_data();
     void isInKstDayChecksKstBoundaries();
     void rocketGrowthSummaryCountsDataOrListsTopFields();
+    void runSkipsRemainingStepsWhenCanceled();
 
 private:
     static QByteArray orderSheetsShapedLikeV5PagingByDayDocs();
@@ -147,6 +165,23 @@ void SageCoupangApiProbeTest::rocketGrowthSummaryCountsDataOrListsTopFields()
              QStringLiteral("건수 2"));
     QCOMPARE(SageCoupangApiProbe::rocketGrowthSummary(QByteArray(R"({"message":"unknown","code":"ERROR"})")),
              QStringLiteral("data 배열 없음 · 최상위 필드 code, message"));
+}
+
+void SageCoupangApiProbeTest::runSkipsRemainingStepsWhenCanceled()
+{
+    static_assert(SAGE_TEST_CANCELED_PROBE_LIMIT_MS < SAGE_COUPANG_PROBE_REQUEST_INTERVAL_MS);
+    SageMallProbeReport report = makeReport(SageMall::Coupang);
+    const QStringList headerLines = report.lines();
+    const SageCoupangCredentials credentials{QStringLiteral("A00012345"), QStringLiteral("access-1"),
+                                             QStringLiteral("secret-1")};
+    QElapsedTimer elapsed;
+    elapsed.start();
+
+    const bool isCompleted = SageCoupangApiProbe::run(credentials, QDate(2026, 11, 11), []() { return true; }, report);
+
+    QVERIFY(!isCompleted);
+    QVERIFY(elapsed.elapsed() < SAGE_TEST_CANCELED_PROBE_LIMIT_MS);
+    QCOMPARE(report.lines(), headerLines);
 }
 
 QTEST_APPLESS_MAIN(SageCoupangApiProbeTest)

@@ -5,9 +5,11 @@
 
 #include <QFutureWatcher>
 #include <QList>
+#include <QPromise>
 #include <QString>
 #include <QStringList>
 
+class QThreadPool;
 class QWidget;
 class SageButton;
 class SageInlineMessage;
@@ -26,7 +28,11 @@ class SageMallConnectionDlg : public SageFramelessDlg
     Q_OBJECT
 
 public:
-    explicit SageMallConnectionDlg(const ISageMallConnectionChecker& connectionChecker, QWidget* parent = nullptr);
+    SageMallConnectionDlg(const ISageMallConnectionChecker& connectionChecker, QThreadPool& mallRequestPool,
+                          QWidget* parent = nullptr);
+
+public slots:
+    void done(int result) override;
 
 private slots:
     void onAuthorizeButtonClicked();
@@ -40,6 +46,8 @@ private:
         Edit
     };
 
+    static void checkConnection(QPromise<SageMallConnectionAttempt>& promise,
+                                const ISageMallConnectionChecker& connectionChecker, const QStringList& values);
     void createWidgets();
     void createLayout();
     void connectSignals();
@@ -47,6 +55,7 @@ private:
 
 private:
     const ISageMallConnectionChecker& m_connectionChecker;
+    QThreadPool& m_mallRequestPool;
     QList<SageLabel*> m_fieldLabels{};
     QList<SageLineEdit*> m_fieldEdits{};
     SageInlineMessage* m_errorMessage = nullptr;

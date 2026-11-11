@@ -7,6 +7,8 @@
 #include <QStringList>
 #include <QUrl>
 
+#include <functional>
+
 struct SageMallConnectionField
 {
     QString m_label{};
@@ -31,5 +33,6 @@ public:
     virtual QList<SageMallConnectionField> fields() const = 0;
     virtual bool hasAuthorizationStep() const = 0;
     virtual bool authorizationUrl(const QStringList& values, QUrl& outUrl, QString& outError) const = 0;
-    virtual bool check(const QStringList& values, SageMallProbeFileDto& outProbeFile, QString& outError) const = 0;
+    virtual bool check(const QStringList& values, const std::function<bool()>& isCanceled,
+                       SageMallProbeFileDto& outProbeFile, QString& outError) const = 0;
 };

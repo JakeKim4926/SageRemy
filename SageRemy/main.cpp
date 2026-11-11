@@ -1,5 +1,6 @@
 #include "SageAppInfo.h"
 #include "SageDefine.h"
+#include "core/dashboard/SageDashboardDefine.h"
 #include "infra/mall/SageCafe24ConnectionChecker.h"
 #include "infra/mall/SageCoupangConnectionChecker.h"
 #include "infra/mall/SageDemoMallSalesSource.h"
@@ -63,7 +64,11 @@ int main(int argc, char* argv[])
     }
     const SageDemoMallSalesSource mallSalesSource(mallSettingsRepository,
                                                   []() { return QDateTime::currentDateTime(); });
-    SageDashboardController dashboardController(mallSalesSource, mallSettingsRepository);
+    QThreadPool mallRequestPool;
+    mallRequestPool.setMaxThreadCount(static_cast<int>(SAGE_MALLS.size()) +
+                                      SAGE_MALL_REQUEST_POOL_CONNECTION_CHECK_THREADS +
+                                      SAGE_MALL_REQUEST_POOL_SALES_BASIS_SAVE_THREADS);
+    SageDashboardController dashboardController(mallSalesSource, mallSettingsRepository, mallRequestPool);
 
     QString mallProbeDirectory;
     if (!SageMallProbeReport::buildDefaultDirectory(mallProbeDirectory, error)) {
@@ -72,13 +77,13 @@ int main(int argc, char* argv[])
     const SageNaverConnectionChecker naverConnectionChecker(mallProbeDirectory);
     const SageCoupangConnectionChecker coupangConnectionChecker(mallProbeDirectory);
     const SageCafe24ConnectionChecker cafe24ConnectionChecker(mallProbeDirectory);
-    SageMainWindow mainWindow(dashboardController,
+    SageMainWindow mainWindow(dashboardController, mallRequestPool,
                               {&naverConnectionChecker, &coupangConnectionChecker, &cafe24ConnectionChecker});
     mainWindow.show();
     mainWindow.fitToAvailableScreen();
     const int exitCode = QApplication::exec();
 
     dashboardController.cancelRequests();
-    QThreadPool::globalInstance()->waitForDone();
+    mallRequestPool.waitForDone();
     return exitCode;
 }

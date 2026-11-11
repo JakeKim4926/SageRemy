@@ -1,12 +1,34 @@
 #include "infra/mall/SageMallHttp.h"
 
+#include "infra/mall/SageMallDefine.h"
+
 #include <QByteArray>
+#include <QDeadlineTimer>
+#include <QElapsedTimer>
+#include <QHostAddress>
 #include <QLatin1Char>
 #include <QList>
+#include <QNetworkRequest>
 #include <QString>
+#include <QTcpServer>
 #include <QTest>
+#include <QUrl>
 
 #include <utility>
+
+namespace {
+
+constexpr int SAGE_TEST_CANCEL_AFTER_MS = SAGE_MALL_CANCEL_POLL_MS * 2;
+constexpr qint64 SAGE_TEST_CANCELED_REQUEST_LIMIT_MS = SAGE_MALL_CANCEL_POLL_MS * 40;
+constexpr int SAGE_TEST_NO_CONNECTION_WAIT_MS = SAGE_MALL_CANCEL_POLL_MS * 4;
+constexpr qint64 SAGE_TEST_CANCELED_WAIT_LIMIT_MS = SAGE_MALL_CANCEL_POLL_MS * 6;
+
+QNetworkRequest silentServerRequest(const QTcpServer& server)
+{
+    return QNetworkRequest(QUrl(QStringLiteral("http://127.0.0.1:%1/").arg(server.serverPort())));
+}
+
+}
 
 class SageMallHttpTest : public QObject
 {
@@ -21,6 +43,10 @@ private slots:
     void readAccessTokenFailsWithoutToken();
     void formBodyPercentEncodesKeysAndValues();
     void rateLimitHeadersKeepOnlyLimitHeadersInDefinedOrder();
+    void getEndsSoonAfterCancelWhileServerDoesNotRespond();
+    void alreadyCanceledPostEndsWithoutConnecting();
+    void waitForIntervalEndsSoonAfterCancel();
+    void waitForIntervalWaitsWholeIntervalWithoutCancel();
 };
 
 void SageMallHttpTest::failureMessageExplainsStatus_data()
@@ -125,5 +151,61 @@ void SageMallHttpTest::rateLimitHeadersKeepOnlyLimitHeadersInDefinedOrder()
     QCOMPARE(headers.at(2), std::make_pair(QByteArray("X-Cafe24-Call-Usage"), QByteArray("12")));
 }
 
-QTEST_APPLESS_MAIN(SageMallHttpTest)
+void SageMallHttpTest::getEndsSoonAfterCancelWhileServerDoesNotRespond()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    const QDeadlineTimer cancelDeadline(SAGE_TEST_CANCEL_AFTER_MS);
+    QElapsedTimer elapsed;
+    elapsed.start();
+
+    const SageMallHttpReply reply =
+        SageMallHttp::get(silentServerRequest(server), [&cancelDeadline]() { return cancelDeadline.hasExpired(); });
+
+    const qint64 elapsedMs = elapsed.elapsed();
+    QVERIFY(reply.m_isCanceled);
+    QCOMPARE(reply.m_status, 0);
+    QVERIFY(server.hasPendingConnections());
+    QVERIFY2(elapsedMs < SAGE_TEST_CANCELED_REQUEST_LIMIT_MS, qPrintable(QString::number(elapsedMs)));
+}
+
+void SageMallHttpTest::alreadyCanceledPostEndsWithoutConnecting()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+
+    const SageMallHttpReply reply =
+        SageMallHttp::postForm(silentServerRequest(server), QByteArray("a=1"), []() { return true; });
+
+    QVERIFY(reply.m_isCanceled);
+    QCOMPARE(reply.m_status, 0);
+    QVERIFY(!server.waitForNewConnection(SAGE_TEST_NO_CONNECTION_WAIT_MS));
+}
+
+void SageMallHttpTest::waitForIntervalEndsSoonAfterCancel()
+{
+    const QDeadlineTimer cancelDeadline(SAGE_TEST_CANCEL_AFTER_MS);
+    QElapsedTimer elapsed;
+    elapsed.start();
+
+    const bool isWaited =
+        SageMallHttp::waitForInterval(15000, [&cancelDeadline]() { return cancelDeadline.hasExpired(); });
+
+    const qint64 elapsedMs = elapsed.elapsed();
+    QVERIFY(!isWaited);
+    QVERIFY2(elapsedMs < SAGE_TEST_CANCELED_WAIT_LIMIT_MS, qPrintable(QString::number(elapsedMs)));
+}
+
+void SageMallHttpTest::waitForIntervalWaitsWholeIntervalWithoutCancel()
+{
+    QElapsedTimer elapsed;
+    elapsed.start();
+
+    const bool isWaited = SageMallHttp::waitForInterval(SAGE_TEST_CANCEL_AFTER_MS, []() { return false; });
+
+    QVERIFY(isWaited);
+    QVERIFY(elapsed.elapsed() >= SAGE_TEST_CANCEL_AFTER_MS);
+}
+
+QTEST_GUILESS_MAIN(SageMallHttpTest)
 #include "SageMallHttpTest.moc"

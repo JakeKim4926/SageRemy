@@ -6,6 +6,7 @@
 #include <QRegularExpression>
 #include <QRegularExpressionMatch>
 #include <QString>
+#include <QStringList>
 #include <QTest>
 #include <QUrl>
 
@@ -20,6 +21,7 @@ private slots:
     void signsDateMethodPathAndQuery();
     void authorizationUsesHmacSha256Hex();
     void signedRequestPartsSendSignedQueryAndHeaders();
+    void checkReportsCancelWithoutRequest();
 };
 
 void SageCoupangConnectionCheckerTest::buildsOrdersPathAndQuery()
@@ -77,6 +79,19 @@ void SageCoupangConnectionCheckerTest::signedRequestPartsSendSignedQueryAndHeade
     QCOMPARE(headers.at(0).second,
              SageCoupangConnectionChecker::authorization(QStringLiteral("access-key-1"), QStringLiteral("secret-key-1"),
                                                          signedDateMatch.captured(1), path, query));
+}
+
+void SageCoupangConnectionCheckerTest::checkReportsCancelWithoutRequest()
+{
+    const SageCoupangConnectionChecker checker{QString()};
+    SageMallProbeFileDto probeFile;
+    QString error;
+
+    QVERIFY(!checker.check(
+        {QStringLiteral("A00012345"), QStringLiteral("access-1"), QStringLiteral("secret-1")}, []() { return true; },
+        probeFile, error));
+    QCOMPARE(error, QStringLiteral("요청이 취소되었습니다. Mall=coupang"));
+    QVERIFY(!probeFile.m_isSaved);
 }
 
 QTEST_APPLESS_MAIN(SageCoupangConnectionCheckerTest)

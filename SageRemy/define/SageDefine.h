@@ -18,6 +18,9 @@ inline const QString SAGE_APP_ICON_RESOURCE = QStringLiteral(":/icons/sageremy-2
 inline constexpr char SAGE_LOG_CATEGORY_APP[] = "sage.app";
 inline constexpr char SAGE_LOG_CATEGORY_UI[] = "sage.ui";
 
+inline constexpr int SAGE_MALL_REQUEST_POOL_CONNECTION_CHECK_THREADS = 1;
+inline constexpr int SAGE_MALL_REQUEST_POOL_SALES_BASIS_SAVE_THREADS = 1;
+
 inline const QString SAGE_UI_MAIN_WINDOW_TITLE = QStringLiteral("SageRemy");
 inline const QString SAGE_UI_APP_TITLE = QStringLiteral("SageRemy");
 inline const QString SAGE_UI_SIDEBAR_GROUP_ETC = QStringLiteral("기타");

@@ -4,11 +4,11 @@
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "infra/mall/SageMallDefine.h"
+#include "infra/mall/SageMallHttp.h"
 #include "infra/mall/SageMallSettingsRepository.h"
 
 #include <QDate>
 #include <QDateTime>
-#include <QDeadlineTimer>
 #include <QList>
 #include <QThread>
 #include <QTime>
@@ -195,7 +195,7 @@ bool SageDemoMallSalesSource::fetchMallSales(const SageSalesRequest& request, co
         outError = SAGE_MALL_ERROR_CANCELED.arg(mallSection);
         return false;
     }
-    if (!waitForResponse(responseDelayMs(request.m_mall), isCanceled)) {
+    if (!SageMallHttp::waitForInterval(responseDelayMs(request.m_mall), isCanceled)) {
         outError = SAGE_MALL_ERROR_CANCELED.arg(mallSection);
         return false;
     }
@@ -261,22 +261,9 @@ SageMallSalesDto SageDemoMallSalesSource::demoSalesAt(const SageSalesRequest& re
     return sales;
 }
 
-bool SageDemoMallSalesSource::waitForResponse(int delayMs, const std::function<bool()>& isCanceled)
-{
-    const QDeadlineTimer deadline(delayMs, Qt::PreciseTimer);
-    while (!deadline.hasExpired()) {
-        if (isCanceled()) {
-            return false;
-        }
-        const qint64 sleepMs = std::min<qint64>(SAGE_DEMO_CANCEL_POLL_MS, deadline.remainingTime());
-        QThread::msleep(static_cast<unsigned long>(sleepMs));
-    }
-    return !isCanceled();
-}
-
 void SageDemoMallSalesSource::waitForCancel(const std::function<bool()>& isCanceled)
 {
     while (!isCanceled()) {
-        QThread::msleep(SAGE_DEMO_CANCEL_POLL_MS);
+        QThread::msleep(SAGE_MALL_CANCEL_POLL_MS);
     }
 }

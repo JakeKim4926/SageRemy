@@ -16,6 +16,8 @@
 #include <QTimeZone>
 #include <QUrl>
 
+#include <functional>
+
 SageNaverConnectionChecker::SageNaverConnectionChecker(const QString& probeDirectory)
     : m_probeDirectory(probeDirectory)
 {
@@ -49,8 +51,8 @@ bool SageNaverConnectionChecker::authorizationUrl(const QStringList& values, QUr
     return false;
 }
 
-bool SageNaverConnectionChecker::check(const QStringList& values, SageMallProbeFileDto& outProbeFile,
-                                       QString& outError) const
+bool SageNaverConnectionChecker::check(const QStringList& values, const std::function<bool()>& isCanceled,
+                                       SageMallProbeFileDto& outProbeFile, QString& outError) const
 {
     const QString& clientId = values.at(static_cast<int>(SageNaverField::ClientId));
     const QString& clientSecret = values.at(static_cast<int>(SageNaverField::ClientSecret));
@@ -66,7 +68,11 @@ bool SageNaverConnectionChecker::check(const QStringList& values, SageMallProbeF
                                 {SAGE_OAUTH_KEY_GRANT_TYPE, SAGE_OAUTH_GRANT_CLIENT_CREDENTIALS},
                                 {SAGE_NAVER_FORM_TYPE, SAGE_NAVER_TOKEN_TYPE_SELF}});
     const SageMallHttpReply tokenReply =
-        SageMallHttp::postForm(QNetworkRequest(QUrl(SAGE_NAVER_API_HOST + SAGE_NAVER_TOKEN_PATH)), body);
+        SageMallHttp::postForm(QNetworkRequest(QUrl(SAGE_NAVER_API_HOST + SAGE_NAVER_TOKEN_PATH)), body, isCanceled);
+    if (tokenReply.m_isCanceled) {
+        outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(mall()));
+        return false;
+    }
     if (tokenReply.m_status != SAGE_HTTP_OK) {
         outError = SageMallHttp::failureMessage(tokenReply);
         return false;
@@ -79,14 +85,21 @@ bool SageNaverConnectionChecker::check(const QStringList& values, SageMallProbeF
     const QString query = ordersQuery(QDate::currentDate().addDays(-SAGE_SALES_ONE_DAY));
     QNetworkRequest ordersRequest(QUrl(SAGE_NAVER_API_HOST + SAGE_NAVER_ORDERS_PATH + SAGE_HTTP_QUERY_MARK + query));
     ordersRequest.setRawHeader(SAGE_HTTP_HEADER_AUTHORIZATION, SAGE_MALL_BEARER_FORMAT.arg(accessToken).toUtf8());
-    const SageMallHttpReply ordersReply = SageMallHttp::get(ordersRequest);
+    const SageMallHttpReply ordersReply = SageMallHttp::get(ordersRequest, isCanceled);
+    if (ordersReply.m_isCanceled) {
+        outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(mall()));
+        return false;
+    }
     if (ordersReply.m_status != SAGE_HTTP_OK) {
         outError = SageMallHttp::failureMessage(ordersReply);
         return false;
     }
 
     SageMallProbeReport report(mall(), QDateTime::currentDateTime(), QCoreApplication::applicationVersion());
-    SageNaverApiProbe::run(accessToken, tokenReply.m_body, QDate::currentDate(), report);
+    if (!SageNaverApiProbe::run(accessToken, tokenReply.m_body, QDate::currentDate(), isCanceled, report)) {
+        outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(mall()));
+        return false;
+    }
     outProbeFile.m_isSaved = report.save(m_probeDirectory, outProbeFile.m_fileName, outProbeFile.m_error);
     return true;
 }

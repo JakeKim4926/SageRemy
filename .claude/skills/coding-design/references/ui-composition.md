@@ -25,7 +25,7 @@ if (metric == SageSalesMetric::Visitors) {
 종류별 동작은 창 밖의 한 곳이 답하고, 화면은 그 답을 받아 보여 주기만 한다.
 
 - 지표: `core/dashboard/`의 `SageSalesFormatter` — 이름(`metricLabel`) · 단위(`metricUnit`) · 값 표기(`formatValue` 등)
-- 몰 연결 확인: 몰마다 `ISageMallConnectionChecker` 구현(`infra/mall/`) — 창 제목(`title`) · 입력 칸(`fields`) · 인증 단계(`hasAuthorizationStep`) · 확인(`check`). 창은 몰로 checker를 찾아(`SageMainWindow::findMallConnectionChecker`) `SageMallConnectionDlg`에 넘기기만 한다
+- 몰 연결 확인: 몰마다 `ISageMallConnectionChecker` 구현(`infra/mall/`) — 창 제목(`title`) · 입력 칸(`fields`) · 인증 단계(`hasAuthorizationStep`) · 확인(`check`). 창은 몰로 checker를 찾아(`SageMainWindow::findMallConnectionChecker`) `main.cpp`가 넘긴 몰 요청 풀과 함께 `SageMallConnectionDlg`에 넘기기만 한다 (`threads-and-db.md` *몰 요청 풀*)
 
 **사이드바 트리는 `SageSidebarModel`이 core의 목록으로 만든다** — 지표는 `SAGE_SALES_METRICS`, 연결 확인 몰은 `SAGE_MALL_CONNECTION_CHECK_MALLS`(`core/dashboard/SageDashboardDefine.h`). 지표나 연결 확인 몰을 추가할 때 사이드바 패널 · 창 코드를 고치지 않는다.
 
@@ -180,7 +180,7 @@ void SageSamplePanel::onRunButtonClicked()
 창이 패널 대신 받아 넘기는 slot을 두지 않는다.
 
 **`SageDashboardController`** (`ui/dashboard/`)
-- `QObject`. 몰별 받기 상태 보관, 백그라운드 작업 시작 · 완료 · 취소 조정
+- `QObject`. 몰별 받기 상태 보관, 백그라운드 작업 시작 · 완료 · 취소 조정 — 작업은 `main.cpp`가 넘긴 몰 요청 풀에서 돌린다 (`threads-and-db.md` *몰 요청 풀*)
 - 지표와 총매출 기준 전환 `SageSalesBasis`를 들고, 바뀌면 받은 데이터로 다시 계산하도록 `stateChanged`를 낸다(다시 요청하지 않음). 전환 값은 시작할 때 `ISageMallSettingsRepository::salesBasis`로 읽고(작은 ini 조회 — `threads-and-db.md` 예외), 바뀌면 백그라운드에서 `saveSalesBasis`로 저장한다 — 방식은 `threads-and-db.md` *결과 전달 구조*의 「결과를 받지 않는 저장」 (T23)
 - **위젯 API 호출 금지** (`setText` / `setModel` 류)
 - 상태 변화와 상태 문구는 **signal로 내보낸다** — `stateChanged`는 `SageDashboardPanel`이 자기 slot에서, `statusTextChanged`는 창의 상태 표시줄이 받는다

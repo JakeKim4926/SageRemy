@@ -7,6 +7,8 @@
 #include <QJsonValue>
 #include <QString>
 
+#include <functional>
+
 class SageMallProbeReport;
 
 struct SageNaverProbePage
@@ -19,8 +21,8 @@ struct SageNaverProbePage
 class SageNaverApiProbe
 {
 public:
-    static void run(const QString& accessToken, const QByteArray& tokenBody, const QDate& today,
-                    SageMallProbeReport& report);
+    static bool run(const QString& accessToken, const QByteArray& tokenBody, const QDate& today,
+                    const std::function<bool()>& isCanceled, SageMallProbeReport& report);
     static QString ordersQuery(const QDate& payDate, int pageSize);
     static SageNaverProbePage readPage(const QByteArray& body);
 };

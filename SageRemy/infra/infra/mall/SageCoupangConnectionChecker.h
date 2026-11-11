@@ -9,6 +9,7 @@
 #include <QStringList>
 #include <QUrl>
 
+#include <functional>
 #include <utility>
 
 class QNetworkRequest;
@@ -43,7 +44,8 @@ public:
     QList<SageMallConnectionField> fields() const override;
     bool hasAuthorizationStep() const override;
     bool authorizationUrl(const QStringList& values, QUrl& outUrl, QString& outError) const override;
-    bool check(const QStringList& values, SageMallProbeFileDto& outProbeFile, QString& outError) const override;
+    bool check(const QStringList& values, const std::function<bool()>& isCanceled, SageMallProbeFileDto& outProbeFile,
+               QString& outError) const override;
 
     static QString ordersPath(const QString& vendorId);
     static QString ordersQuery(const QDate& createdDate);

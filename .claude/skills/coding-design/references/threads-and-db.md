@@ -22,7 +22,7 @@
 
 ```
 UI 스레드 — SageDashboardController
-   │  QtConcurrent::run(요청 값)
+   │  QtConcurrent::run(&몰 요청 풀, 요청 값)
    ▼
 백그라운드
    │  DB / 파일 / 문서 처리 — 위젯·UI 객체 접근 없음
@@ -35,11 +35,22 @@ UI 스레드 — SageDashboardController
 
 - 요청과 결과는 **값**으로 주고받는다. 포인터를 스레드 너머로 넘기지 않는다
   - 예외 (사용자 결정 2026-10-03): `main.cpp`가 소유하고 앱 수명 동안 살아 있는 **서비스 · 데이터 소스의 참조**는 람다로 캡처해 넘길 수 있다 (`[&salesSource = m_salesSource, request]` — `SageDashboardController`). 아래 *종료 대기*가 수명을 보장한다. `QObject` · 위젯 · DB 연결은 이 예외에 들지 않는다
-- 예외 (사용자 결정 2026-10-03): **모달 다이얼로그 안에서만 쓰는 짧은 작업**(로그인 · 비밀번호 변경의 인증)은 다이얼로그가 `QtConcurrent::run`과 자기를 부모로 둔 `QFutureWatcher`로 직접 돌린다. 컨트롤러를 따로 두지 않는다. 값만 주고받는 규칙은 같다
+- 예외 (사용자 결정 2026-10-03): **모달 다이얼로그 안에서만 쓰는 짧은 작업**(로그인 · 비밀번호 변경의 인증)은 다이얼로그가 `QtConcurrent::run`과 자기를 부모로 둔 `QFutureWatcher`로 직접 돌린다. 컨트롤러를 따로 두지 않는다. 값만 주고받는 규칙은 같다. 몰 연결 확인 창(`SageMallConnectionDlg`)도 같은 방식이지만 아래 *몰 요청 풀*에서 `QPromise`로 돌리고, 닫힐 때(`done`) 확인을 취소한다
 - `QFutureWatcher`는 컨트롤러가 부모로 소유한다. 컨트롤러가 먼저 파괴되면 결과는 버려진다 — 수신 창 생존을 따로 검증하지 않는다
 - 진행률은 `QPromise<T>`로 보고하고 `QFutureWatcher::progressValueChanged`로 받는다
-- **결과를 받지 않는 저장**(화면 설정 값을 ini에 쓰기 — `SageDashboardController::saveSalesBasis`, T23)은 `QFutureWatcher` 없이 앞 저장 뒤에 `QFuture::then(QtFuture::Launch::Async, …)`로 이어 순서대로 쓴다 — 앞 저장이 끝났으면 `QtConcurrent::run`으로 새로 시작한다. 작업은 값과 앱 수명 참조(위 예외)만 잡고 `this`를 잡지 않는다. 이어진 작업은 앞 작업의 `run` 안에서 전역 스레드 풀에 들어가므로, 이벤트 루프가 끝난 뒤에도 아래 *종료 대기*(`main.cpp`의 `waitForDone`)가 마지막 저장까지 기다린다
-- 백그라운드 작업이 쓰는 서비스는 앱 수명 동안 살아 있어야 한다. **`main.cpp`는 이벤트 루프가 끝난 뒤, 서비스를 파괴하기 전에 실행 중인 백그라운드 작업이 끝나기를 기다린다**
+- **결과를 받지 않는 저장**(화면 설정 값을 ini에 쓰기 — `SageDashboardController::saveSalesBasis`, T23)은 `QFutureWatcher` 없이 앞 저장 뒤에 `QFuture::then(&몰 요청 풀, …)`(Qt 문서 「function will be scheduled on pool」)로 이어 순서대로 쓴다 — 앞 저장이 끝났으면 `QtConcurrent::run(&몰 요청 풀, …)`으로 새로 시작한다. 작업은 값과 앱 수명 참조(위 예외)만 잡고 `this`를 잡지 않는다. 이어진 작업은 앞 작업이 끝날 때 몰 요청 풀에 들어가므로, 이벤트 루프가 끝난 뒤에도 아래 *종료 대기*(몰 요청 풀의 `waitForDone`)가 마지막 저장까지 기다린다
+- 백그라운드 작업이 쓰는 서비스는 앱 수명 동안 살아 있어야 한다. **`main.cpp`는 이벤트 루프가 끝난 뒤, 서비스를 파괴하기 전에 실행 중인 백그라운드 작업이 끝나기를 기다린다** — `dashboardController.cancelRequests()` 뒤 몰 요청 풀의 `waitForDone()`
+
+### 몰 요청 풀
+
+사용자 결정 2026-11-11 (T23 PR4).
+
+- 몰 받기(`SageDashboardController::requestMall`) · 연결 확인(`SageMallConnectionDlg`) · 전환 값 저장(`saveSalesBasis`)은 전역 스레드 풀이 아니라 **`main.cpp`가 만든 전용 `QThreadPool` 하나**에서 돈다. `main.cpp`가 `SageDashboardController`와 `SageMainWindow`(→ `SageMallConnectionDlg`)에 참조로 넘긴다
+- 크기 = 몰 4곳 동시 받기(`SAGE_MALLS` 개수) + 연결 확인 1(`SAGE_MALL_REQUEST_POOL_CONNECTION_CHECK_THREADS`) + 저장 1(`SAGE_MALL_REQUEST_POOL_SALES_BASIS_SAVE_THREADS`, `SageDefine.h`). 합은 `main.cpp`가 `setMaxThreadCount`에서 낸다 — `SAGE_MALLS`는 동적 초기화 상수라 다른 상수의 초기값으로 쓰지 않는다 (`coding-rules/references/values-and-platform.md`)
+- **취소는 HTTP 요청까지 끊는다.** 몰 HTTP(`SageMallHttp::get` · `postForm`)는 취소 확인 함수(`std::function<bool()>` — 작업의 `QPromise::isCanceled`)를 받아, 보내기 전과 기다리는 동안 `SAGE_MALL_CANCEL_POLL_MS`마다 확인하고 취소되면 `QNetworkReply::abort`한다. 취소된 결과는 `SageMallHttpReply::m_isCanceled`로 실패와 구분되고, 취소된 작업의 결과는 버려진다(문구 없음). 몰 소스(`ISageMallSalesSource::fetchMallSales`) · 연결 확인(`ISageMallConnectionChecker::check`)은 받은 취소 확인 함수를 HTTP에 넘긴다 — 데모 소스는 HTTP 없이 같은 주기로 대기를 끊는다(응답 대기는 측정과 같은 `SageMallHttp::waitForInterval`)
+- 연결 확인 뒤 측정(`Sage*ApiProbe::run`)은 요청 사이 간격도 `SageMallHttp::waitForInterval`로 `SAGE_MALL_CANCEL_POLL_MS`씩 나눠 기다리고, 취소되면 남은 단계를 건너뛰어 완료 여부 `false`를 돌려준다. checker는 그때 측정 파일을 저장하지 않는다
+- 취소하는 곳: 컨트롤러는 기간 변경 · 새로고침 · 종료 때 `cancelRequests`(watcher `cancel`), 연결 확인 창은 닫힐 때(`done`) watcher `cancel`. 결과가 없는 future(`isResultReadyAt`가 거짓)는 쓰지 않는다
+- 로그인 · 비밀번호 변경의 해시 작업(쓰는 곳 없이 남긴 코드)은 전역 풀 그대로다
 
 ### DB 연결
 

@@ -5,6 +5,12 @@
 
 ## 열린 항목
 
+### [2026-11-11] 검증누락 — 연결 확인이 측정 중 취소되면 측정 파일을 저장하지 않는 분기에 단위 테스트가 없다
+- 위치: SageRemy/infra/infra/mall/SageNaverConnectionChecker.cpp · SageCoupangConnectionChecker.cpp · SageCafe24ConnectionChecker.cpp `check` (측정 run이 false면 저장하지 않고 취소 문구로 끝남)
+- 설명: 이 분기는 토큰 · 확인 요청이 실제 몰에서 성공해야 닿는다. 몰 주소가 상수라 로컬 서버로 돌릴 수 없어 코드 리뷰로만 확인했다. 그 앞의 측정 run이 취소되면 false를 돌려준다는 것은 측정 테스트 3개(`runSkipsRemainingStepsWhenCanceled`)가, 요청 전 취소는 checker 테스트 3개(`checkReportsCancelWithoutRequest`)가 확인한다
+- 위험도: 낮음 — 취소된 결과는 창이 버리므로 화면에 나오지 않는다. 틀리면 일부만 찬 측정 파일이 바탕화면에 남는다
+- 후속: 몰 소스(T23 PR6 ~ PR8)에서 요청 주소를 바꿔 넣을 수 있게 만들 때 로컬 서버로 이 분기를 시험한다
+
 ### [2026-11-11] 가정 — 실기 측정 요청의 형식 일부를 공식 문서로 확인하지 못했다
 - 위치: SageRemy/infra/infra/mall/SageCoupangApiProbe.cpp (로켓그로스 질의 · 발주서 createdAt), SageRemy/infra/infra/mall/SageCafe24ApiProbe.cpp (`halfDayRange` — 반나절 end_date)
 - 설명: 쿠팡 로켓그로스 질의 이름 paidDateFrom · paidDateTo(yyyyMMdd)는 공식 문서(403)로 확인하지 못해 조사 문서 2-2를 근거로 정했다. 쿠팡 발주서 날짜에 +09:00을 붙인 형식(T22 연결 확인은 붙이지 않음)과 CAFE24 orders/count의 시각 포함 end_date를 서버가 받는지, 쿠팡 시각에 시간대가 없을 때 KST로 읽는 것도 실기 전에는 알 수 없다. 앱이 만드는 문자열은 테스트로 고정했지만 서버가 받는지는 별개다. 틀리면 측정 파일에 4xx로 남고 연결 성공은 그대로다
@@ -18,7 +24,7 @@
 - 후속: 다음 UI 확인 때 「직접 지정」 팝업(왼쪽 달 = 하한의 달)을 캡처하고 저장 폴더를 사용자에게 묻는다
 
 ### [2026-11-10] 검증누락 — CI(macOS) 없이 반영한 브랜치
-- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle` · `feature/t23-total-cell-title`
+- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle` · `feature/t23-total-cell-title` · `feature/t23-request-pool`
 - 설명: push와 CI는 사용자가 빌드 확인을 지시할 때만 한다(사용자 결정 2026-11-10). 지시 없이 로컬 검증(Windows 빌드 · ctest · `check_rules.py`)만으로 develop에 반영한 브랜치를 위치에 덧붙인다. 이전 목록은 해결됨 [2026-10-08] 항목(93c10b8에서 macOS CI로 확인)
 - 위험도: 낮음 ~ 중 — 브랜치마다 다르다. macOS 컴파일러 경고 · 픽셀 차이 · clazy 위반이 다음 빌드 확인 때 드러날 수 있다
 - 후속: 다음 빌드 확인 지시 때 develop HEAD의 macOS CI가 모두 통과하면 위치를 비우고 그 run 번호를 경과로 적는다
@@ -84,12 +90,6 @@
 - 후속: 다음에 기간 줄을 고칠 때 void로 되돌리고, 패널이 호출 전후 `periodRange().lastDate()`를 비교해 changePeriod/refresh를 고른다. 테스트의 반환값 확인도 lastDate 비교로 바꾼다
 - 결정: [2026-11-10] T21 범위 밖으로 남김(사용자 결정 2026-11-10) — T21 PR8에서 고치지 않고 위 후속대로 다음에 기간 줄을 고칠 때 한다. 지금 호출부는 `!renewRangeToNow()`가 아니라 `const bool isDateChanged = m_periodBar->renewRangeToNow();`로 받아 `if (isDateChanged)`로 쓴다 — 반환값이 「실패」가 아니라 「날짜가 바뀜」이라는 점은 같다
 
-### [2026-10-08] 임시구현 — 대시보드 몰 요청이 전역 스레드 풀을 임시로 쓰고, 데모 「불러오는 중」 몰은 취소될 때까지 스레드를 잡는다
-- 위치: SageRemy/ui/ui/dashboard/SageDashboardController.cpp `requestMall`(`QtConcurrent::run` — `QThreadPool::globalInstance()`), SageRemy/infra/infra/mall/SageDemoMallSalesSource.cpp `fetchMallSales` · `waitForCancel`, tests/ui/dashboard/SageDashboardControllerTest.cpp `initTestCase`, (T22) SageRemy/ui/ui/dialogs/SageMallConnectionDlg.cpp `onCheckButtonClicked` · SageRemy/infra/infra/mall/SageMallHttp.cpp `sendAndWait` · SageRemy/main.cpp `QThreadPool::globalInstance()->waitForDone()`, (T23 PR3) SageRemy/ui/ui/dashboard/SageDashboardController.cpp `saveSalesBasis`(전환 값 저장 — 전역 풀 `QtConcurrent::run` · `QFuture::then(QtFuture::Launch::Async)`)
-- 설명: 몰 4곳 요청이 로그인 · 비밀번호 변경의 해시 작업(`SageLoginDlg` · `SagePasswordChangeDlg`)과 같은 전역 풀에서 돈다. 데모 `loading` 상태 몰은 취소될 때까지 작업이 끝나지 않아 스레드 하나를 계속 잡는다. 풀 크기가 1 ~ 2인 환경(코어가 적은 PC · 가상 머신)에서는 다른 몰 요청이나 해시 작업이 그 스레드가 풀릴 때까지 시작하지 못한다. 테스트는 `setMaxThreadCount(8)`로 피했다 (T21 PR5 리뷰 R5). T22 몰 연결 확인도 같은 전역 풀에서 동기 HTTP(`QEventLoop` 대기)로 돌고 취소할 수 없다 — 요청 중 창을 닫아도 작업은 끝까지 돌고, 앱을 끄면 `main.cpp`의 `waitForDone()`이 그 작업을 기다린다. 요청 제한 시간이 15초(`SAGE_MALL_CONNECTION_TIMEOUT_MS`)이고 네이버 · CAFE24는 토큰 · 확인 두 번 요청하므로 종료가 최대 약 30초 늦어질 수 있다 (`feature/t22-mall-connection-check` 리뷰 R12). T23 PR1(2026-11-11)부터는 연결 확인이 성공하면 같은 작업에서 몰 API 측정 요청이 이어진다 — 요청마다 간격과 제한 시간 15초가 붙어 앱 종료 대기가 최대 약 2분까지 늘 수 있다(계산값, 실측 아님). 측정 중 창을 닫고 다시 열어 확인하면 측정이 겹쳐 429가 섞일 수 있다
-- 위험도: 중 — 지금은 데모뿐이지만, 실제 API에서 응답이 늦는 몰이 있으면 같은 막힘이 생긴다
-- 후속: T23 PR4(실제 API 연결 주제)에서 컨트롤러가 소유한 `QThreadPool`을 두고 `QtConcurrent::run(&m_threadPool, …)`으로 돌린다. 종료 대기(`main.cpp`의 `QThreadPool::globalInstance()->waitForDone()`)도 그 풀로 바꾼다. 연결 확인도 그 풀로 옮기고, 창을 닫거나 앱을 끌 때 진행 중인 요청을 끊을 수 있게(`QNetworkReply::abort` 등) 한다. 전환 값 저장(`saveSalesBasis`)도 같은 풀로 옮긴다 — 저장만 전역 풀에 남으면 종료 때 마지막 전환 값 저장을 기다리지 않는다 (`feature/t23-basis-toggle` 리뷰 R5)
-
 ### [2026-10-08] 중복로직 — 디자인 데모 생성식이 테스트 헤더와 infra 두 곳
 - 위치: tests/ui/SageTestDashboardSales.h:35-141 · SageRemy/infra/infra/mall/SageDemoMallSalesSource.cpp
 - 설명: 디자인 `rng(seed)` 난수 · 요일 효과 · 시간대 가중치로 데모 매출을 만드는 식이 ui 테스트 헤더와 `SageDemoMallSalesSource`에 따로 있다. ui 테스트는 `sage_infra`를 링크하지 않고(ui는 infra를 모른다), 디자인 고정일(2026-10-07) 숫자와 대조하는 용도라 그대로 두었다 (T21 PR3 리뷰 R6)
@@ -151,6 +151,13 @@
 - 후속: aqtinstall 3.4.0 이상이 릴리스되면 aqtsource를 지우고 aqtversion으로 되돌린다
 
 ## 해결됨
+
+### [2026-10-08] 임시구현 — 대시보드 몰 요청이 전역 스레드 풀을 임시로 쓰고, 데모 「불러오는 중」 몰은 취소될 때까지 스레드를 잡는다
+- 위치: SageRemy/ui/ui/dashboard/SageDashboardController.cpp `requestMall`(`QtConcurrent::run` — `QThreadPool::globalInstance()`), SageRemy/infra/infra/mall/SageDemoMallSalesSource.cpp `fetchMallSales` · `waitForCancel`, tests/ui/dashboard/SageDashboardControllerTest.cpp `initTestCase`, (T22) SageRemy/ui/ui/dialogs/SageMallConnectionDlg.cpp `onCheckButtonClicked` · SageRemy/infra/infra/mall/SageMallHttp.cpp `sendAndWait` · SageRemy/main.cpp `QThreadPool::globalInstance()->waitForDone()`, (T23 PR3) SageRemy/ui/ui/dashboard/SageDashboardController.cpp `saveSalesBasis`(전환 값 저장 — 전역 풀 `QtConcurrent::run` · `QFuture::then(QtFuture::Launch::Async)`)
+- 설명: 몰 4곳 요청이 로그인 · 비밀번호 변경의 해시 작업(`SageLoginDlg` · `SagePasswordChangeDlg`)과 같은 전역 풀에서 돈다. 데모 `loading` 상태 몰은 취소될 때까지 작업이 끝나지 않아 스레드 하나를 계속 잡는다. 풀 크기가 1 ~ 2인 환경(코어가 적은 PC · 가상 머신)에서는 다른 몰 요청이나 해시 작업이 그 스레드가 풀릴 때까지 시작하지 못한다. 테스트는 `setMaxThreadCount(8)`로 피했다 (T21 PR5 리뷰 R5). T22 몰 연결 확인도 같은 전역 풀에서 동기 HTTP(`QEventLoop` 대기)로 돌고 취소할 수 없다 — 요청 중 창을 닫아도 작업은 끝까지 돌고, 앱을 끄면 `main.cpp`의 `waitForDone()`이 그 작업을 기다린다. 요청 제한 시간이 15초(`SAGE_MALL_CONNECTION_TIMEOUT_MS`)이고 네이버 · CAFE24는 토큰 · 확인 두 번 요청하므로 종료가 최대 약 30초 늦어질 수 있다 (`feature/t22-mall-connection-check` 리뷰 R12). T23 PR1(2026-11-11)부터는 연결 확인이 성공하면 같은 작업에서 몰 API 측정 요청이 이어진다 — 요청마다 간격과 제한 시간 15초가 붙어 앱 종료 대기가 최대 약 2분까지 늘 수 있다(계산값, 실측 아님). 측정 중 창을 닫고 다시 열어 확인하면 측정이 겹쳐 429가 섞일 수 있다
+- 위험도: 중 — 지금은 데모뿐이지만, 실제 API에서 응답이 늦는 몰이 있으면 같은 막힘이 생긴다
+- 후속: T23 PR4(실제 API 연결 주제)에서 컨트롤러가 소유한 `QThreadPool`을 두고 `QtConcurrent::run(&m_threadPool, …)`으로 돌린다. 종료 대기(`main.cpp`의 `QThreadPool::globalInstance()->waitForDone()`)도 그 풀로 바꾼다. 연결 확인도 그 풀로 옮기고, 창을 닫거나 앱을 끌 때 진행 중인 요청을 끊을 수 있게(`QNetworkReply::abort` 등) 한다. 전환 값 저장(`saveSalesBasis`)도 같은 풀로 옮긴다 — 저장만 전역 풀에 남으면 종료 때 마지막 전환 값 저장을 기다리지 않는다 (`feature/t23-basis-toggle` 리뷰 R5)
+- 해결: [2026-11-11] `feature/t23-request-pool` — `main.cpp` 소유 몰 요청 풀(크기 6 = 몰 4곳 + 연결 확인 1 + 저장 1, 사용자 결정 2026-11-11 — 컨트롤러 소유에서 바꿈)로 몰 받기 · 연결 확인 · 전환 값 저장(`run` · `then`)을 옮기고, 종료 대기도 그 풀의 `waitForDone`으로 바꿨다. HTTP 요청(`SageMallHttp` — `QNetworkReply::abort`)과 측정 간격 대기(`SageMallHttp::waitForInterval`)는 취소 확인 주기 `SAGE_MALL_CANCEL_POLL_MS`(50ms)마다 끊기고, 연결 확인 창은 닫힐 때 진행 중인 확인을 취소한다. 데모 「불러오는 중」 몰은 여전히 취소될 때까지 스레드를 잡지만 전용 풀의 몰 몫 안이다. 로그인 · 비밀번호 창의 해시 작업(쓰는 곳 없는 코드)만 전역 풀에 남는다 (리뷰 2회차 통과)
 
 ### [2026-10-08] 검증누락 — GitHub Actions 사용량 소진으로 3-OS CI(macOS · Linux 빌드 · ctest, CI clang-tidy compile db · clazy, 스크린샷) 미실행 — 2026-11-10 범위 축소(macOS · 정적 분석)
 - 위치: develop ff44626 · 58f1c31 · 0a06b80, 그리고 T21 PR3 이후 브랜치 — `feature/t21-dashboard-chart` · `test/t21-chart-design-answers` · `feature/t21-period-picker` · `fix/t21-today-range-design` · `fix/t21-empty-range-text` · `feature/t21-dashboard-screen` · `fix/t21-screen-design-answers` · `fix/t21-window-fit-top` · `fix/t21-chart-hover-cache` · `feature/t21-demo-ini-first-run` · `feature/t22-mall-connection-check` · `refactor/t21-remove-workflow` · `refactor/t21-remove-login` · `refactor/t21-unregister-pretendard-bold` · `refactor/t21-period-caption-elided-label` · `refactor/t21-rename-open-folder-text` · `chore/t21-capture-tool-dashboard` · `chore/ci-macos-only` · `fix/clazy-errors` · `docs/t21-dashboard-close` · `fix/t21-chart-legend-compact`

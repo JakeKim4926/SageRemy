@@ -16,6 +16,7 @@ private slots:
     void signsClientIdAndTimestampWithBcryptBase64();
     void rejectsSecretThatIsNotBcryptSalt();
     void checkReportsBadSecretBeforeRequest();
+    void checkReportsCancelWithoutRequest();
 };
 
 void SageNaverConnectionCheckerTest::ordersQueryAsksOnePageFromPaymentDayStart()
@@ -56,8 +57,22 @@ void SageNaverConnectionCheckerTest::checkReportsBadSecretBeforeRequest()
     SageMallProbeFileDto probeFile;
     QString error;
 
-    QVERIFY(!checker.check({QStringLiteral("client-1"), QStringLiteral("plain-secret")}, probeFile, error));
+    QVERIFY(!checker.check(
+        {QStringLiteral("client-1"), QStringLiteral("plain-secret")}, []() { return false; }, probeFile, error));
     QVERIFY(error.startsWith(QStringLiteral("Client Secret 형식이 올바르지 않습니다.")));
+    QVERIFY(!probeFile.m_isSaved);
+}
+
+void SageNaverConnectionCheckerTest::checkReportsCancelWithoutRequest()
+{
+    const SageNaverConnectionChecker checker{QString()};
+    SageMallProbeFileDto probeFile;
+    QString error;
+
+    QVERIFY(!checker.check(
+        {QStringLiteral("client-1"), QStringLiteral("$2a$04$CCCCCCCCCCCCCCCCCCCCC.")}, []() { return true; }, probeFile,
+        error));
+    QCOMPARE(error, QStringLiteral("요청이 취소되었습니다. Mall=naver"));
     QVERIFY(!probeFile.m_isSaved);
 }
 

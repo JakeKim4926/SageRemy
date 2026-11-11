@@ -9,6 +9,7 @@
 
 class ISageMallConnectionChecker;
 class QFrame;
+class QThreadPool;
 class SageDashboardController;
 class SageDashboardPanel;
 class SageElidedLabel;
@@ -20,7 +21,7 @@ class SageMainWindow : public QMainWindow
     Q_OBJECT
 
 public:
-    SageMainWindow(SageDashboardController& dashboardController,
+    SageMainWindow(SageDashboardController& dashboardController, QThreadPool& mallRequestPool,
                    const QList<const ISageMallConnectionChecker*>& mallConnectionCheckers, QWidget* parent = nullptr);
 
     static QRect fittedClientGeometry(const QRect& clientGeometry, const QMargins& frameMargins,
@@ -39,6 +40,7 @@ private:
 
 private:
     SageDashboardController& m_dashboardController;
+    QThreadPool& m_mallRequestPool;
     QList<const ISageMallConnectionChecker*> m_mallConnectionCheckers{};
     QWidget* m_centralWidget = nullptr;
     SageSidebarPanel* m_sidebarPanel = nullptr;

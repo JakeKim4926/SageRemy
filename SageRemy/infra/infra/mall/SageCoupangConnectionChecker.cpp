@@ -16,6 +16,7 @@
 #include <QString>
 #include <QUrl>
 
+#include <functional>
 #include <utility>
 
 SageCoupangConnectionChecker::SageCoupangConnectionChecker(const QString& probeDirectory)
@@ -53,8 +54,8 @@ bool SageCoupangConnectionChecker::authorizationUrl(const QStringList& values, Q
     return false;
 }
 
-bool SageCoupangConnectionChecker::check(const QStringList& values, SageMallProbeFileDto& outProbeFile,
-                                         QString& outError) const
+bool SageCoupangConnectionChecker::check(const QStringList& values, const std::function<bool()>& isCanceled,
+                                         SageMallProbeFileDto& outProbeFile, QString& outError) const
 {
     const SageCoupangCredentials credentials{values.at(static_cast<int>(SageCoupangField::VendorId)),
                                              values.at(static_cast<int>(SageCoupangField::AccessKey)),
@@ -62,14 +63,21 @@ bool SageCoupangConnectionChecker::check(const QStringList& values, SageMallProb
     const QString path = ordersPath(credentials.m_vendorId);
     const QString query = ordersQuery(QDate::currentDate().addDays(-SAGE_SALES_ONE_DAY));
 
-    const SageMallHttpReply reply = SageMallHttp::get(signedRequest(credentials, path, query));
+    const SageMallHttpReply reply = SageMallHttp::get(signedRequest(credentials, path, query), isCanceled);
+    if (reply.m_isCanceled) {
+        outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(mall()));
+        return false;
+    }
     if (reply.m_status != SAGE_HTTP_OK) {
         outError = SageMallHttp::failureMessage(reply);
         return false;
     }
 
     SageMallProbeReport report(mall(), QDateTime::currentDateTime(), QCoreApplication::applicationVersion());
-    SageCoupangApiProbe::run(credentials, QDate::currentDate(), report);
+    if (!SageCoupangApiProbe::run(credentials, QDate::currentDate(), isCanceled, report)) {
+        outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(mall()));
+        return false;
+    }
     outProbeFile.m_isSaved = report.save(m_probeDirectory, outProbeFile.m_fileName, outProbeFile.m_error);
     return true;
 }
