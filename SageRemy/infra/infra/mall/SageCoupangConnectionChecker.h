@@ -13,6 +13,7 @@
 #include <utility>
 
 class QNetworkRequest;
+class SageMallRequestLimiter;
 
 enum class SageCoupangField
 {
@@ -37,7 +38,7 @@ struct SageCoupangSignedRequestParts
 class SageCoupangConnectionChecker : public ISageMallConnectionChecker
 {
 public:
-    explicit SageCoupangConnectionChecker(const QString& probeDirectory);
+    SageCoupangConnectionChecker(const QString& probeDirectory, SageMallRequestLimiter& requestLimiter);
 
     SageMall mall() const override;
     QString title() const override;
@@ -59,4 +60,5 @@ public:
 
 private:
     QString m_probeDirectory{};
+    SageMallRequestLimiter& m_requestLimiter;
 };

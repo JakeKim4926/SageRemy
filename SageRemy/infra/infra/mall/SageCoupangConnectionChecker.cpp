@@ -5,6 +5,7 @@
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallHttp.h"
 #include "infra/mall/SageMallProbeReport.h"
+#include "infra/mall/SageMallRequestLimiter.h"
 
 #include <QByteArray>
 #include <QCoreApplication>
@@ -19,8 +20,10 @@
 #include <functional>
 #include <utility>
 
-SageCoupangConnectionChecker::SageCoupangConnectionChecker(const QString& probeDirectory)
+SageCoupangConnectionChecker::SageCoupangConnectionChecker(const QString& probeDirectory,
+                                                           SageMallRequestLimiter& requestLimiter)
     : m_probeDirectory(probeDirectory)
+    , m_requestLimiter(requestLimiter)
 {
 }
 
@@ -63,7 +66,9 @@ bool SageCoupangConnectionChecker::check(const QStringList& values, const std::f
     const QString path = ordersPath(credentials.m_vendorId);
     const QString query = ordersQuery(QDate::currentDate().addDays(-SAGE_SALES_ONE_DAY));
 
-    const SageMallHttpReply reply = SageMallHttp::get(signedRequest(credentials, path, query), isCanceled);
+    const SageMallHttpReply reply =
+        SageMallHttp::get([&credentials, &path, &query]() { return signedRequest(credentials, path, query); }, mall(),
+                          m_requestLimiter, isCanceled);
     if (reply.m_isCanceled) {
         outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(mall()));
         return false;
@@ -74,7 +79,7 @@ bool SageCoupangConnectionChecker::check(const QStringList& values, const std::f
     }
 
     SageMallProbeReport report(mall(), QDateTime::currentDateTime(), QCoreApplication::applicationVersion());
-    if (!SageCoupangApiProbe::run(credentials, QDate::currentDate(), isCanceled, report)) {
+    if (!SageCoupangApiProbe::run(credentials, QDate::currentDate(), m_requestLimiter, isCanceled, report)) {
         outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(mall()));
         return false;
     }

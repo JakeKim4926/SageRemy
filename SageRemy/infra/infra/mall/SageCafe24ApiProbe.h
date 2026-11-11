@@ -10,6 +10,7 @@
 #include <optional>
 
 class SageMallProbeReport;
+class SageMallRequestLimiter;
 
 struct SageCafe24ProbeTimeRange
 {
@@ -21,7 +22,8 @@ class SageCafe24ApiProbe
 {
 public:
     static bool run(const QString& mallId, const QString& accessToken, const QByteArray& tokenBody, const QDate& today,
-                    const std::function<bool()>& isCanceled, SageMallProbeReport& report);
+                    SageMallRequestLimiter& limiter, const std::function<bool()>& isCanceled,
+                    SageMallProbeReport& report);
     static SageCafe24ProbeTimeRange halfDayRange(const QDate& day);
     static QString ordersCountQuery(const QString& startDate, const QString& endDate);
     static QString ordersQuery(const QDate& startDate, const QDate& endDate);

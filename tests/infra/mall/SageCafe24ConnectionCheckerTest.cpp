@@ -1,5 +1,8 @@
 #include "infra/mall/SageCafe24ConnectionChecker.h"
 
+#include "infra/mall/SageMallDefine.h"
+#include "infra/mall/SageMallRequestLimiter.h"
+
 #include <QString>
 #include <QStringList>
 #include <QTest>
@@ -31,7 +34,8 @@ QStringList SageCafe24ConnectionCheckerTest::values(const QString& mallId)
 
 void SageCafe24ConnectionCheckerTest::authorizationUrlBuildsCafe24Request()
 {
-    const SageCafe24ConnectionChecker checker{QString()};
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    const SageCafe24ConnectionChecker checker{QString(), limiter};
     QUrl url;
     QString error;
 
@@ -65,7 +69,8 @@ void SageCafe24ConnectionCheckerTest::rejectsMallIdThatIsNotHostLabel_data()
 void SageCafe24ConnectionCheckerTest::rejectsMallIdThatIsNotHostLabel()
 {
     QFETCH(QString, mallId);
-    const SageCafe24ConnectionChecker checker{QString()};
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    const SageCafe24ConnectionChecker checker{QString(), limiter};
     QUrl url;
     QString error;
 
@@ -75,7 +80,8 @@ void SageCafe24ConnectionCheckerTest::rejectsMallIdThatIsNotHostLabel()
 
 void SageCafe24ConnectionCheckerTest::checkRejectsBadMallIdBeforeRequest()
 {
-    const SageCafe24ConnectionChecker checker{QString()};
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    const SageCafe24ConnectionChecker checker{QString(), limiter};
     SageMallProbeFileDto probeFile;
     QString error;
 
@@ -86,7 +92,8 @@ void SageCafe24ConnectionCheckerTest::checkRejectsBadMallIdBeforeRequest()
 
 void SageCafe24ConnectionCheckerTest::checkReportsCancelWithoutRequest()
 {
-    const SageCafe24ConnectionChecker checker{QString()};
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    const SageCafe24ConnectionChecker checker{QString(), limiter};
     SageMallProbeFileDto probeFile;
     QString error;
 

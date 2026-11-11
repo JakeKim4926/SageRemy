@@ -5,6 +5,7 @@
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallHttp.h"
 #include "infra/mall/SageMallProbeReport.h"
+#include "infra/mall/SageMallRequestLimiter.h"
 
 #include <QByteArray>
 #include <QCoreApplication>
@@ -18,8 +19,10 @@
 
 #include <functional>
 
-SageCafe24ConnectionChecker::SageCafe24ConnectionChecker(const QString& probeDirectory)
+SageCafe24ConnectionChecker::SageCafe24ConnectionChecker(const QString& probeDirectory,
+                                                         SageMallRequestLimiter& requestLimiter)
     : m_probeDirectory(probeDirectory)
+    , m_requestLimiter(requestLimiter)
 {
 }
 
@@ -82,7 +85,8 @@ bool SageCafe24ConnectionChecker::check(const QStringList& values, const std::fu
     const QByteArray body = SageMallHttp::formBody({{SAGE_OAUTH_KEY_GRANT_TYPE, SAGE_OAUTH_GRANT_AUTHORIZATION_CODE},
                                                     {SAGE_OAUTH_KEY_CODE, code},
                                                     {SAGE_OAUTH_KEY_REDIRECT_URI, redirectUri}});
-    const SageMallHttpReply tokenReply = SageMallHttp::postForm(tokenRequest, body, isCanceled);
+    const SageMallHttpReply tokenReply = SageMallHttp::postForm(
+        [&tokenRequest]() { return tokenRequest; }, [&body]() { return body; }, mall(), m_requestLimiter, isCanceled);
     if (tokenReply.m_isCanceled) {
         outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(mall()));
         return false;
@@ -107,7 +111,8 @@ bool SageCafe24ConnectionChecker::check(const QStringList& values, const std::fu
     countUrl.setQuery(countQuery);
     QNetworkRequest countRequest(countUrl);
     countRequest.setRawHeader(SAGE_HTTP_HEADER_AUTHORIZATION, SAGE_MALL_BEARER_FORMAT.arg(accessToken).toUtf8());
-    const SageMallHttpReply countReply = SageMallHttp::get(countRequest, isCanceled);
+    const SageMallHttpReply countReply =
+        SageMallHttp::get([&countRequest]() { return countRequest; }, mall(), m_requestLimiter, isCanceled);
     if (countReply.m_isCanceled) {
         outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(mall()));
         return false;
@@ -118,7 +123,8 @@ bool SageCafe24ConnectionChecker::check(const QStringList& values, const std::fu
     }
 
     SageMallProbeReport report(mall(), QDateTime::currentDateTime(), QCoreApplication::applicationVersion());
-    if (!SageCafe24ApiProbe::run(mallId, accessToken, tokenReply.m_body, QDate::currentDate(), isCanceled, report)) {
+    if (!SageCafe24ApiProbe::run(mallId, accessToken, tokenReply.m_body, QDate::currentDate(), m_requestLimiter,
+                                 isCanceled, report)) {
         outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(mall()));
         return false;
     }

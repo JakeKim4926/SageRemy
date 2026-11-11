@@ -4,6 +4,7 @@
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallHttp.h"
 #include "infra/mall/SageMallProbeReport.h"
+#include "infra/mall/SageMallRequestLimiter.h"
 
 #include <QDateTime>
 #include <QJsonArray>
@@ -18,15 +19,17 @@
 namespace {
 
 bool probeOrders(const QString& accessToken, const QDate& payDate, int pageSize, const QString& label,
-                 const std::function<bool()>& isCanceled, SageMallProbeReport& report, QJsonValue& outFirstProductOrder)
+                 SageMallRequestLimiter& limiter, const std::function<bool()>& isCanceled, SageMallProbeReport& report,
+                 QJsonValue& outFirstProductOrder)
 {
-    if (!SageMallHttp::waitForInterval(SAGE_NAVER_PROBE_REQUEST_INTERVAL_MS, isCanceled)) {
-        return false;
-    }
     const QString query = SageNaverApiProbe::ordersQuery(payDate, pageSize);
-    QNetworkRequest request(QUrl(SAGE_NAVER_API_HOST + SAGE_NAVER_ORDERS_PATH + SAGE_HTTP_QUERY_MARK + query));
-    request.setRawHeader(SAGE_HTTP_HEADER_AUTHORIZATION, SAGE_MALL_BEARER_FORMAT.arg(accessToken).toUtf8());
-    const SageMallHttpReply reply = SageMallHttp::get(request, isCanceled);
+    const SageMallHttpReply reply = SageMallHttp::get(
+        [&query, &accessToken]() {
+            QNetworkRequest request(QUrl(SAGE_NAVER_API_HOST + SAGE_NAVER_ORDERS_PATH + SAGE_HTTP_QUERY_MARK + query));
+            request.setRawHeader(SAGE_HTTP_HEADER_AUTHORIZATION, SAGE_MALL_BEARER_FORMAT.arg(accessToken).toUtf8());
+            return request;
+        },
+        SageMall::Naver, limiter, isCanceled);
     if (reply.m_isCanceled) {
         return false;
     }
@@ -54,7 +57,8 @@ QString dayLabel(const QString& label, int daysAgo, const QDate& day)
 }
 
 bool SageNaverApiProbe::run(const QString& accessToken, const QByteArray& tokenBody, const QDate& today,
-                            const std::function<bool()>& isCanceled, SageMallProbeReport& report)
+                            SageMallRequestLimiter& limiter, const std::function<bool()>& isCanceled,
+                            SageMallProbeReport& report)
 {
     const QJsonObject token = QJsonDocument::fromJson(tokenBody).object();
     report.addLine(SAGE_MALL_PROBE_TOKEN_LABEL_FORMAT.arg(SAGE_NAVER_KEY_EXPIRES_IN),
@@ -65,14 +69,14 @@ bool SageNaverApiProbe::run(const QString& accessToken, const QByteArray& tokenB
     for (const int daysAgo : SAGE_MALL_PROBE_DAYS_AGO) {
         const QDate payDate = today.addDays(-daysAgo);
         if (!probeOrders(accessToken, payDate, SAGE_NAVER_SINGLE_ROW_PAGE_SIZE,
-                         dayLabel(smallPageLabel, daysAgo, payDate), isCanceled, report, firstProductOrder)) {
+                         dayLabel(smallPageLabel, daysAgo, payDate), limiter, isCanceled, report, firstProductOrder)) {
             return false;
         }
     }
     const QDate yesterday = today.addDays(-SAGE_SALES_ONE_DAY);
     for (const int pageSize : SAGE_NAVER_PROBE_LARGE_PAGE_SIZES) {
         const QString label = dayLabel(ordersLabel(pageSize), SAGE_SALES_ONE_DAY, yesterday);
-        if (!probeOrders(accessToken, yesterday, pageSize, label, isCanceled, report, firstProductOrder)) {
+        if (!probeOrders(accessToken, yesterday, pageSize, label, limiter, isCanceled, report, firstProductOrder)) {
             return false;
         }
     }

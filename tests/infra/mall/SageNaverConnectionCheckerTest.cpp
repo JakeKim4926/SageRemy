@@ -1,11 +1,15 @@
 #include "infra/mall/SageNaverConnectionChecker.h"
 
 #include "infra/mall/SageBcrypt.h"
+#include "infra/mall/SageMallDefine.h"
+#include "infra/mall/SageMallRequestLimiter.h"
 
 #include <QByteArray>
 #include <QDate>
 #include <QString>
 #include <QTest>
+#include <QUrl>
+#include <QUrlQuery>
 
 class SageNaverConnectionCheckerTest : public QObject
 {
@@ -15,6 +19,8 @@ private slots:
     void ordersQueryAsksOnePageFromPaymentDayStart();
     void signsClientIdAndTimestampWithBcryptBase64();
     void rejectsSecretThatIsNotBcryptSalt();
+    void buildTokenRequestBodySignsClientIdWithCurrentTimestamp();
+    void buildTokenRequestBodyRejectsSecretThatIsNotBcryptSalt();
     void checkReportsBadSecretBeforeRequest();
     void checkReportsCancelWithoutRequest();
 };
@@ -51,9 +57,42 @@ void SageNaverConnectionCheckerTest::rejectsSecretThatIsNotBcryptSalt()
     QVERIFY(error.startsWith(QStringLiteral("Client Secret 형식이 올바르지 않습니다.")));
 }
 
+void SageNaverConnectionCheckerTest::buildTokenRequestBodySignsClientIdWithCurrentTimestamp()
+{
+    const QString clientSecret = QStringLiteral("$2a$04$CCCCCCCCCCCCCCCCCCCCC.");
+    QByteArray body;
+    QString error;
+
+    QVERIFY2(SageNaverConnectionChecker::buildTokenRequestBody(QStringLiteral("client-1"), clientSecret, body, error),
+             qPrintable(error));
+
+    const QUrlQuery form(QString::fromLatin1(body));
+    QCOMPARE(form.queryItemValue(QStringLiteral("client_id")), QStringLiteral("client-1"));
+    QCOMPARE(form.queryItemValue(QStringLiteral("grant_type")), QStringLiteral("client_credentials"));
+    QCOMPARE(form.queryItemValue(QStringLiteral("type")), QStringLiteral("SELF"));
+    const QString timestamp = form.queryItemValue(QStringLiteral("timestamp"));
+    QByteArray expectedSign;
+    QVERIFY(SageNaverConnectionChecker::clientSecretSign(QStringLiteral("client-1"), clientSecret, timestamp,
+                                                         expectedSign, error));
+    QCOMPARE(form.queryItemValue(QStringLiteral("client_secret_sign"), QUrl::FullyDecoded),
+             QString::fromLatin1(expectedSign));
+}
+
+void SageNaverConnectionCheckerTest::buildTokenRequestBodyRejectsSecretThatIsNotBcryptSalt()
+{
+    QByteArray body;
+    QString error;
+
+    QVERIFY(!SageNaverConnectionChecker::buildTokenRequestBody(QStringLiteral("client-1"),
+                                                               QStringLiteral("plain-secret"), body, error));
+    QVERIFY(error.startsWith(QStringLiteral("Client Secret 형식이 올바르지 않습니다.")));
+    QVERIFY(body.isEmpty());
+}
+
 void SageNaverConnectionCheckerTest::checkReportsBadSecretBeforeRequest()
 {
-    const SageNaverConnectionChecker checker{QString()};
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    const SageNaverConnectionChecker checker{QString(), limiter};
     SageMallProbeFileDto probeFile;
     QString error;
 
@@ -65,7 +104,8 @@ void SageNaverConnectionCheckerTest::checkReportsBadSecretBeforeRequest()
 
 void SageNaverConnectionCheckerTest::checkReportsCancelWithoutRequest()
 {
-    const SageNaverConnectionChecker checker{QString()};
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    const SageNaverConnectionChecker checker{QString(), limiter};
     SageMallProbeFileDto probeFile;
     QString error;
 

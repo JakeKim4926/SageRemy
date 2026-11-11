@@ -4,7 +4,9 @@
 #include "infra/mall/SageCafe24ConnectionChecker.h"
 #include "infra/mall/SageCoupangConnectionChecker.h"
 #include "infra/mall/SageDemoMallSalesSource.h"
+#include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallProbeReport.h"
+#include "infra/mall/SageMallRequestLimiter.h"
 #include "infra/mall/SageMallSettingsRepository.h"
 #include "infra/mall/SageNaverConnectionChecker.h"
 #include "ui/dashboard/SageDashboardController.h"
@@ -62,6 +64,7 @@ int main(int argc, char* argv[])
     if (!mallSettingsRepository.writeExampleFileIfMissing(error)) {
         qCWarning(sageAppLog).noquote() << error;
     }
+    SageMallRequestLimiter mallRequestLimiter(SAGE_MALL_REQUEST_INTERVALS_MS);
     const SageDemoMallSalesSource mallSalesSource(mallSettingsRepository,
                                                   []() { return QDateTime::currentDateTime(); });
     QThreadPool mallRequestPool;
@@ -74,9 +77,9 @@ int main(int argc, char* argv[])
     if (!SageMallProbeReport::buildDefaultDirectory(mallProbeDirectory, error)) {
         qCWarning(sageAppLog).noquote() << error;
     }
-    const SageNaverConnectionChecker naverConnectionChecker(mallProbeDirectory);
-    const SageCoupangConnectionChecker coupangConnectionChecker(mallProbeDirectory);
-    const SageCafe24ConnectionChecker cafe24ConnectionChecker(mallProbeDirectory);
+    const SageNaverConnectionChecker naverConnectionChecker(mallProbeDirectory, mallRequestLimiter);
+    const SageCoupangConnectionChecker coupangConnectionChecker(mallProbeDirectory, mallRequestLimiter);
+    const SageCafe24ConnectionChecker cafe24ConnectionChecker(mallProbeDirectory, mallRequestLimiter);
     SageMainWindow mainWindow(dashboardController, mallRequestPool,
                               {&naverConnectionChecker, &coupangConnectionChecker, &cafe24ConnectionChecker});
     mainWindow.show();

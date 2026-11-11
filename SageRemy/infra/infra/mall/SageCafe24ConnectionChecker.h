@@ -9,6 +9,8 @@
 
 #include <functional>
 
+class SageMallRequestLimiter;
+
 enum class SageCafe24Field
 {
     MallId,
@@ -21,7 +23,7 @@ enum class SageCafe24Field
 class SageCafe24ConnectionChecker : public ISageMallConnectionChecker
 {
 public:
-    explicit SageCafe24ConnectionChecker(const QString& probeDirectory);
+    SageCafe24ConnectionChecker(const QString& probeDirectory, SageMallRequestLimiter& requestLimiter);
 
     SageMall mall() const override;
     QString title() const override;
@@ -36,4 +38,5 @@ public:
 
 private:
     QString m_probeDirectory{};
+    SageMallRequestLimiter& m_requestLimiter;
 };

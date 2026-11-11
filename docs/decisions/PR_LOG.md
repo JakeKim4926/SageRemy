@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-12] feature/t23-request-rate-limit
+- **목적**: T23 PR4 두 번째 브랜치 — 몰별 요청 간격을 지키고 429(요청 제한)를 정해진 규칙으로 처리 (사용자 결정 2026-11-11: 서버가 알려 준 대기가 15초 이하일 때만 한 번 다시, Time-Remain 포함 · 가장 긴 대기, 다시 보낼 때 다시 서명)
+- **변경 내용**: `SageMallRequestLimiter`(infra/mall, `main.cpp` 지역 객체 · checker · 측정에 주입 — 잠금 안에서 차례 예약, 잠금 밖에서 취소를 받으며 대기), 요청 간격 공용 상수 `SAGE_{NAVER,COUPANG,CAFE24}_REQUEST_INTERVAL_MS`. `SageMallHttp` get · postForm이 요청 · 본문을 만드는 함수와 몰 · 제한기 · 취소를 받아 차례 → 보냄 → `retryDecision`(429 판단 순수 함수) → 대기 → 다시 만들어 한 번 더. 측정의 간격 대기 제거, 네이버 토큰 본문 `buildTokenRequestBody`. 테스트(제한기 · 429 판단 표 · 로컬 서버 재시도 · postForm 재시도 · 재시도도 간격을 다시 지킴), threads-and-db.md 요청 간격 · 429
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 3회차 — 1회차 반려 Major 1 · Minor 3, 2회차 Minor 1, 모두 반영. 남긴 항목은 DEBT_LOG [2026-11-12] 429 대기 · 제한기)
+- **결과**: merged (develop, 2026-11-12, push 안 함)
+
 ## [2026-11-11] feature/t23-request-pool
 - **목적**: T23 PR4 첫 브랜치 — 몰 요청을 전역 스레드 풀 대신 전용 풀에서 돌리고, 취소되면 진행 중인 HTTP 요청까지 끊음 (DEBT_LOG [2026-10-08] 전역 스레드 풀 항목 해결, 사용자 결정 2026-11-11: `main.cpp` 소유 · 크기 6)
 - **변경 내용**: `main.cpp`가 몰 요청 풀(몰 4곳 + 연결 확인 1 + 저장 1)을 만들어 `SageDashboardController` · `SageMainWindow` → `SageMallConnectionDlg`에 넘기고 종료 때 그 풀을 기다림. 몰 받기 · 연결 확인 · 전환 값 저장(`run` · `then(&pool)`)이 그 풀을 씀. `SageMallHttp` get · postForm이 취소 확인 함수를 받아 `SAGE_MALL_CANCEL_POLL_MS`마다 확인 · `abort`(`m_isCanceled`), `SageMallHttp::waitForInterval`(측정 간격 · 데모 응답 대기 공용). `ISageMallConnectionChecker::check`에 취소, 연결 확인 창 `done`에서 취소 · 결과 버림, 측정은 취소되면 남은 단계를 건너뛰고 파일을 저장하지 않음, 취소 문구 통일. `SageMallHttpTest`에 `Qt::Network` 링크(사용자 승인 2026-11-11, cmake-targets.md 예외). 테스트(HTTP 취소 · 측정 취소 · 풀 사용 · 창 닫기 취소 · checker 취소), threads-and-db.md *몰 요청 풀*

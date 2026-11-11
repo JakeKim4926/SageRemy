@@ -11,6 +11,8 @@
 
 #include <functional>
 
+class SageMallRequestLimiter;
+
 enum class SageNaverField
 {
     ClientId,
@@ -20,7 +22,7 @@ enum class SageNaverField
 class SageNaverConnectionChecker : public ISageMallConnectionChecker
 {
 public:
-    explicit SageNaverConnectionChecker(const QString& probeDirectory);
+    SageNaverConnectionChecker(const QString& probeDirectory, SageMallRequestLimiter& requestLimiter);
 
     SageMall mall() const override;
     QString title() const override;
@@ -31,9 +33,12 @@ public:
                QString& outError) const override;
 
     static QString ordersQuery(const QDate& payDate);
+    static bool buildTokenRequestBody(const QString& clientId, const QString& clientSecret, QByteArray& outBody,
+                                      QString& outError);
     static bool clientSecretSign(const QString& clientId, const QString& clientSecret, const QString& timestamp,
                                  QByteArray& outSign, QString& outError);
 
 private:
     QString m_probeDirectory{};
+    SageMallRequestLimiter& m_requestLimiter;
 };

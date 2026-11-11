@@ -47,10 +47,23 @@ UI 스레드 — SageDashboardController
 
 - 몰 받기(`SageDashboardController::requestMall`) · 연결 확인(`SageMallConnectionDlg`) · 전환 값 저장(`saveSalesBasis`)은 전역 스레드 풀이 아니라 **`main.cpp`가 만든 전용 `QThreadPool` 하나**에서 돈다. `main.cpp`가 `SageDashboardController`와 `SageMainWindow`(→ `SageMallConnectionDlg`)에 참조로 넘긴다
 - 크기 = 몰 4곳 동시 받기(`SAGE_MALLS` 개수) + 연결 확인 1(`SAGE_MALL_REQUEST_POOL_CONNECTION_CHECK_THREADS`) + 저장 1(`SAGE_MALL_REQUEST_POOL_SALES_BASIS_SAVE_THREADS`, `SageDefine.h`). 합은 `main.cpp`가 `setMaxThreadCount`에서 낸다 — `SAGE_MALLS`는 동적 초기화 상수라 다른 상수의 초기값으로 쓰지 않는다 (`coding-rules/references/values-and-platform.md`)
-- **취소는 HTTP 요청까지 끊는다.** 몰 HTTP(`SageMallHttp::get` · `postForm`)는 취소 확인 함수(`std::function<bool()>` — 작업의 `QPromise::isCanceled`)를 받아, 보내기 전과 기다리는 동안 `SAGE_MALL_CANCEL_POLL_MS`마다 확인하고 취소되면 `QNetworkReply::abort`한다. 취소된 결과는 `SageMallHttpReply::m_isCanceled`로 실패와 구분되고, 취소된 작업의 결과는 버려진다(문구 없음). 몰 소스(`ISageMallSalesSource::fetchMallSales`) · 연결 확인(`ISageMallConnectionChecker::check`)은 받은 취소 확인 함수를 HTTP에 넘긴다 — 데모 소스는 HTTP 없이 같은 주기로 대기를 끊는다(응답 대기는 측정과 같은 `SageMallHttp::waitForInterval`)
-- 연결 확인 뒤 측정(`Sage*ApiProbe::run`)은 요청 사이 간격도 `SageMallHttp::waitForInterval`로 `SAGE_MALL_CANCEL_POLL_MS`씩 나눠 기다리고, 취소되면 남은 단계를 건너뛰어 완료 여부 `false`를 돌려준다. checker는 그때 측정 파일을 저장하지 않는다
+- **취소는 HTTP 요청까지 끊는다.** 몰 HTTP(`SageMallHttp::get` · `postForm`)는 취소 확인 함수(`std::function<bool()>` — 작업의 `QPromise::isCanceled`)를 받아, 보내기 전과 기다리는 동안 `SAGE_MALL_CANCEL_POLL_MS`마다 확인하고 취소되면 `QNetworkReply::abort`한다. 취소된 결과는 `SageMallHttpReply::m_isCanceled`로 실패와 구분되고, 취소된 작업의 결과는 버려진다(문구 없음). 몰 소스(`ISageMallSalesSource::fetchMallSales`) · 연결 확인(`ISageMallConnectionChecker::check`)은 받은 취소 확인 함수를 HTTP에 넘긴다 — 데모 소스는 HTTP 없이 같은 주기로 대기를 끊는다(응답 대기는 `SageMallHttp::waitForInterval`)
+- 연결 확인 뒤 측정(`Sage*ApiProbe::run`)은 요청 사이 간격을 따로 기다리지 않고 아래 *몰별 요청 간격*에 맡긴다. 취소되면 남은 단계를 건너뛰어 완료 여부 `false`를 돌려준다. checker는 그때 측정 파일을 저장하지 않는다
 - 취소하는 곳: 컨트롤러는 기간 변경 · 새로고침 · 종료 때 `cancelRequests`(watcher `cancel`), 연결 확인 창은 닫힐 때(`done`) watcher `cancel`. 결과가 없는 future(`isResultReadyAt`가 거짓)는 쓰지 않는다
 - 로그인 · 비밀번호 변경의 해시 작업(쓰는 곳 없이 남긴 코드)은 전역 풀 그대로다
+
+### 몰별 요청 간격 · 429
+
+사용자 결정 2026-11-11 (T23 PR4).
+
+- **몰별 요청 간격** — 같은 몰의 요청은 몰 받기 · 연결 확인 · 측정이 여러 스레드에서 함께 보내도 앞 요청과 몰별 간격 이상 떨어져 나간다. 간격은 `SAGE_MALL_REQUEST_INTERVALS_MS`(네이버 `SAGE_NAVER_REQUEST_INTERVAL_MS` 500 · 쿠팡 `SAGE_COUPANG_REQUEST_INTERVAL_MS` 250 · CAFE24 `SAGE_CAFE24_REQUEST_INTERVAL_MS` 500, PR1 측정 값을 공용으로 올림 — `infra/mall/SageMallDefine.h`). 표에 없는 몰은 기다리지 않는다
+- 간격은 **`SageMallRequestLimiter`**(`infra/mall`)가 지킨다. 몰마다 다음 차례 시각(`QDeadlineTimer`)을 `QMutex` 안에서 예약만 하고, 기다리기는 잠금 밖에서 `SageMallHttp::waitForDeadline`으로 `SAGE_MALL_CANCEL_POLL_MS`마다 취소를 확인하며 한다. 취소되면 바로 끝나고, 예약한 차례는 돌려받지 않는다
+  - 소유 · 수명: 상태(예약 시각)를 가진 앱 공통 객체라 *전역 상태* 규칙대로 **`main.cpp`가 몰 요청 풀보다 먼저 만들어 소유**하고(풀 · 작업보다 늦게 파괴), checker 생성자에 참조로 넘긴다. checker는 측정(`Sage*ApiProbe::run`)에 넘긴다. 앞으로의 몰 소스(PR6 ~ PR8)도 생성자로 받는다
+- **HTTP 경로가 처리한다** — `SageMallHttp::get` · `postForm`이 몰과 제한을 받아 보내기 전에 차례를 기다리고, 아래 429 재시도도 그 안에서 한다. 호출하는 쪽(checker · 측정 · 몰 소스)은 간격 · 재시도를 따로 다루지 않는다
+  - 요청은 값이 아니라 **만드는 함수**(`std::function<QNetworkRequest()>`, `postForm`은 본문을 만드는 `std::function<QByteArray()>`도)로 넘긴다. 차례가 온 뒤 보낼 때마다 새로 만들어, 다시 보낼 때도 서명 시각(쿠팡 signed-date · 네이버 토큰 timestamp)이 새로 찍힌다 (사용자 결정 2026-11-11). 서명이 없는 요청도 같은 경로다
+- **429 — 사용자 결정 A** — 응답이 429이면 서버가 알려 준 대기 시간(초)이 있을 때만 그 시간을 기다린 뒤 **한 번** 다시 보낸다(다시 보낼 때도 요청 간격을 지난다). 대기 시간은 `Retry-After` · CAFE24 `X-Cafe24-Call-Remain` · `X-Cafe24-Time-Remain`(둘 다 「재개까지 초」) 헤더의 0 이상 정수(초)이고, 여럿 있으면 가장 긴 것을 쓴다. 0초는 「바로 풀림」으로 보고 다시 보낸다 — 다른 헤더가 더 길면 긴 쪽이 이긴다 (세 헤더 · 긴 쪽 · 0초, 사용자 결정 2026-11-11 — CAFE24는 차단 중에 부르면 차단이 길어진다). 음수는 잘못된 값이라 대기 시간이 없는 것으로 본다 (구현 때 정함, T23 PR4). 대기 시간이 없거나(헤더 없음 · 숫자가 아님 · 음수 — `Retry-After`의 날짜 형식 포함) `SAGE_MALL_CONNECTION_TIMEOUT_MS`(15초)보다 길면 다시 보내지 않고, 다시 보낸 요청도 429면 그대로 실패로 끝낸다 — 문구는 기존 실패 경로(`SageMallHttp::failureMessage`, 「연결 실패 (HTTP 429)」). 재시도 대기도 취소를 받는다
+  - 판단은 응답만 받는 순수 함수 `SageMallHttp::retryDecision`(429 여부 · 대기 ms · 재시도 여부)에 있고, 표로 테스트한다
+  - 쿠팡 「5초에 오류 20건 → 10분 멈춤」은 쿠팡 소스(PR7)에서 정한다
 
 ### DB 연결
 

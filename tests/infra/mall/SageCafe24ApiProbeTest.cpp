@@ -3,6 +3,7 @@
 #include "core/dashboard/SageDashboardDefine.h"
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallProbeReport.h"
+#include "infra/mall/SageMallRequestLimiter.h"
 
 #include <QByteArray>
 #include <QDate>
@@ -122,14 +123,15 @@ void SageCafe24ApiProbeTest::countComparisonIsNotComparableWhenDayHasNoOrders()
 
 void SageCafe24ApiProbeTest::runSkipsRemainingStepsWhenCanceled()
 {
-    static_assert(SAGE_TEST_CANCELED_PROBE_LIMIT_MS < SAGE_CAFE24_PROBE_REQUEST_INTERVAL_MS);
+    static_assert(SAGE_TEST_CANCELED_PROBE_LIMIT_MS < SAGE_CAFE24_REQUEST_INTERVAL_MS);
     SageMallProbeReport report = makeReport(SageMall::Cafe24);
     const qsizetype headerLineCount = report.lines().size();
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
     QElapsedTimer elapsed;
     elapsed.start();
 
     const bool isCompleted = SageCafe24ApiProbe::run(
-        QStringLiteral("shop1"), QStringLiteral("token-1"), QByteArray("{}"), QDate(2026, 11, 11),
+        QStringLiteral("shop1"), QStringLiteral("token-1"), QByteArray("{}"), QDate(2026, 11, 11), limiter,
         []() { return true; }, report);
 
     QVERIFY(!isCompleted);

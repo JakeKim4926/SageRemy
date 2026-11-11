@@ -5,6 +5,7 @@
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallHttp.h"
 #include "infra/mall/SageMallProbeReport.h"
+#include "infra/mall/SageMallRequestLimiter.h"
 #include "infra/mall/SageNaverApiProbe.h"
 
 #include <QByteArray>
@@ -18,8 +19,10 @@
 
 #include <functional>
 
-SageNaverConnectionChecker::SageNaverConnectionChecker(const QString& probeDirectory)
+SageNaverConnectionChecker::SageNaverConnectionChecker(const QString& probeDirectory,
+                                                       SageMallRequestLimiter& requestLimiter)
     : m_probeDirectory(probeDirectory)
+    , m_requestLimiter(requestLimiter)
 {
 }
 
@@ -56,19 +59,20 @@ bool SageNaverConnectionChecker::check(const QStringList& values, const std::fun
 {
     const QString& clientId = values.at(static_cast<int>(SageNaverField::ClientId));
     const QString& clientSecret = values.at(static_cast<int>(SageNaverField::ClientSecret));
-    const QString timestamp = QString::number(QDateTime::currentMSecsSinceEpoch());
-    QByteArray signature;
-    if (!clientSecretSign(clientId, clientSecret, timestamp, signature, outError)) {
+    QByteArray secretFormatCheckSign;
+    if (!clientSecretSign(clientId, clientSecret, QString::number(QDateTime::currentMSecsSinceEpoch()),
+                          secretFormatCheckSign, outError)) {
         return false;
     }
-    const QByteArray body =
-        SageMallHttp::formBody({{SAGE_OAUTH_KEY_CLIENT_ID, clientId},
-                                {SAGE_NAVER_FORM_TIMESTAMP, timestamp},
-                                {SAGE_NAVER_FORM_CLIENT_SECRET_SIGN, QString::fromLatin1(signature)},
-                                {SAGE_OAUTH_KEY_GRANT_TYPE, SAGE_OAUTH_GRANT_CLIENT_CREDENTIALS},
-                                {SAGE_NAVER_FORM_TYPE, SAGE_NAVER_TOKEN_TYPE_SELF}});
-    const SageMallHttpReply tokenReply =
-        SageMallHttp::postForm(QNetworkRequest(QUrl(SAGE_NAVER_API_HOST + SAGE_NAVER_TOKEN_PATH)), body, isCanceled);
+    const SageMallHttpReply tokenReply = SageMallHttp::postForm(
+        []() { return QNetworkRequest(QUrl(SAGE_NAVER_API_HOST + SAGE_NAVER_TOKEN_PATH)); },
+        [&clientId, &clientSecret]() {
+            QByteArray body;
+            QString secretFormatCheckedAboveError;
+            return buildTokenRequestBody(clientId, clientSecret, body, secretFormatCheckedAboveError) ? body
+                                                                                                      : QByteArray();
+        },
+        mall(), m_requestLimiter, isCanceled);
     if (tokenReply.m_isCanceled) {
         outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(mall()));
         return false;
@@ -83,9 +87,15 @@ bool SageNaverConnectionChecker::check(const QStringList& values, const std::fun
     }
 
     const QString query = ordersQuery(QDate::currentDate().addDays(-SAGE_SALES_ONE_DAY));
-    QNetworkRequest ordersRequest(QUrl(SAGE_NAVER_API_HOST + SAGE_NAVER_ORDERS_PATH + SAGE_HTTP_QUERY_MARK + query));
-    ordersRequest.setRawHeader(SAGE_HTTP_HEADER_AUTHORIZATION, SAGE_MALL_BEARER_FORMAT.arg(accessToken).toUtf8());
-    const SageMallHttpReply ordersReply = SageMallHttp::get(ordersRequest, isCanceled);
+    const SageMallHttpReply ordersReply = SageMallHttp::get(
+        [&query, &accessToken]() {
+            QNetworkRequest ordersRequest(
+                QUrl(SAGE_NAVER_API_HOST + SAGE_NAVER_ORDERS_PATH + SAGE_HTTP_QUERY_MARK + query));
+            ordersRequest.setRawHeader(SAGE_HTTP_HEADER_AUTHORIZATION,
+                                       SAGE_MALL_BEARER_FORMAT.arg(accessToken).toUtf8());
+            return ordersRequest;
+        },
+        mall(), m_requestLimiter, isCanceled);
     if (ordersReply.m_isCanceled) {
         outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(mall()));
         return false;
@@ -96,7 +106,8 @@ bool SageNaverConnectionChecker::check(const QStringList& values, const std::fun
     }
 
     SageMallProbeReport report(mall(), QDateTime::currentDateTime(), QCoreApplication::applicationVersion());
-    if (!SageNaverApiProbe::run(accessToken, tokenReply.m_body, QDate::currentDate(), isCanceled, report)) {
+    if (!SageNaverApiProbe::run(accessToken, tokenReply.m_body, QDate::currentDate(), m_requestLimiter, isCanceled,
+                                report)) {
         outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(mall()));
         return false;
     }
@@ -111,6 +122,22 @@ QString SageNaverConnectionChecker::ordersQuery(const QDate& payDate)
         SageMallHttp::formBody({{SAGE_NAVER_QUERY_FROM, from},
                                 {SAGE_NAVER_QUERY_RANGE_TYPE, SAGE_NAVER_RANGE_TYPE_PAYED},
                                 {SAGE_NAVER_QUERY_PAGE_SIZE, QString::number(SAGE_NAVER_SINGLE_ROW_PAGE_SIZE)}}));
+}
+
+bool SageNaverConnectionChecker::buildTokenRequestBody(const QString& clientId, const QString& clientSecret,
+                                                       QByteArray& outBody, QString& outError)
+{
+    const QString timestamp = QString::number(QDateTime::currentMSecsSinceEpoch());
+    QByteArray signature;
+    if (!clientSecretSign(clientId, clientSecret, timestamp, signature, outError)) {
+        return false;
+    }
+    outBody = SageMallHttp::formBody({{SAGE_OAUTH_KEY_CLIENT_ID, clientId},
+                                      {SAGE_NAVER_FORM_TIMESTAMP, timestamp},
+                                      {SAGE_NAVER_FORM_CLIENT_SECRET_SIGN, QString::fromLatin1(signature)},
+                                      {SAGE_OAUTH_KEY_GRANT_TYPE, SAGE_OAUTH_GRANT_CLIENT_CREDENTIALS},
+                                      {SAGE_NAVER_FORM_TYPE, SAGE_NAVER_TOKEN_TYPE_SELF}});
+    return true;
 }
 
 bool SageNaverConnectionChecker::clientSecretSign(const QString& clientId, const QString& clientSecret,

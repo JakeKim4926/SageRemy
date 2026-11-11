@@ -5,6 +5,12 @@
 
 ## 열린 항목
 
+### [2026-11-12] 구조불일치 — 429 대기가 요청 간격 제한기에 반영되지 않는다
+- 위치: SageRemy/infra/infra/mall/SageMallHttp.cpp `sendWithRetry`, SageRemy/infra/infra/mall/SageMallRequestLimiter.cpp `reserveTurn`
+- 설명: 429를 받으면 그 요청을 보낸 스레드만 기다리고, 제한기의 몰별 다음 차례는 그대로다. 같은 몰을 다른 스레드가 동시에 부르면 CAFE24 차단 중에 요청이 나가 차단이 길어질 수 있다. 지금은 몰 소스가 데모(HTTP 없음)이고 연결 확인 · 측정이 한 스레드에서 차례로 돌아 같은 몰 동시 요청 경로가 없다 (`feature/t23-request-rate-limit` 리뷰 1회차 제안)
+- 위험도: 중
+- 후속: 실제 몰 소스(T23 PR6 ~ PR8)가 연결 확인과 겹쳐 돌기 시작할 때, 쿠팡 「오류 20건 → 10분 멈춤」(PR7)과 함께 제한기에 몰별 멈춤 시각을 두는 안을 검토
+
 ### [2026-11-11] 검증누락 — 연결 확인이 측정 중 취소되면 측정 파일을 저장하지 않는 분기에 단위 테스트가 없다
 - 위치: SageRemy/infra/infra/mall/SageNaverConnectionChecker.cpp · SageCoupangConnectionChecker.cpp · SageCafe24ConnectionChecker.cpp `check` (측정 run이 false면 저장하지 않고 취소 문구로 끝남)
 - 설명: 이 분기는 토큰 · 확인 요청이 실제 몰에서 성공해야 닿는다. 몰 주소가 상수라 로컬 서버로 돌릴 수 없어 코드 리뷰로만 확인했다. 그 앞의 측정 run이 취소되면 false를 돌려준다는 것은 측정 테스트 3개(`runSkipsRemainingStepsWhenCanceled`)가, 요청 전 취소는 checker 테스트 3개(`checkReportsCancelWithoutRequest`)가 확인한다
@@ -24,7 +30,7 @@
 - 후속: 다음 UI 확인 때 「직접 지정」 팝업(왼쪽 달 = 하한의 달)을 캡처하고 저장 폴더를 사용자에게 묻는다
 
 ### [2026-11-10] 검증누락 — CI(macOS) 없이 반영한 브랜치
-- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle` · `feature/t23-total-cell-title` · `feature/t23-request-pool`
+- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle` · `feature/t23-total-cell-title` · `feature/t23-request-pool` · `feature/t23-request-rate-limit`
 - 설명: push와 CI는 사용자가 빌드 확인을 지시할 때만 한다(사용자 결정 2026-11-10). 지시 없이 로컬 검증(Windows 빌드 · ctest · `check_rules.py`)만으로 develop에 반영한 브랜치를 위치에 덧붙인다. 이전 목록은 해결됨 [2026-10-08] 항목(93c10b8에서 macOS CI로 확인)
 - 위험도: 낮음 ~ 중 — 브랜치마다 다르다. macOS 컴파일러 경고 · 픽셀 차이 · clazy 위반이 다음 빌드 확인 때 드러날 수 있다
 - 후속: 다음 빌드 확인 지시 때 develop HEAD의 macOS CI가 모두 통과하면 위치를 비우고 그 run 번호를 경과로 적는다

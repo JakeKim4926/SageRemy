@@ -4,6 +4,7 @@
 #include "infra/mall/SageCoupangConnectionChecker.h"
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallProbeReport.h"
+#include "infra/mall/SageMallRequestLimiter.h"
 
 #include <QByteArray>
 #include <QDate>
@@ -169,15 +170,17 @@ void SageCoupangApiProbeTest::rocketGrowthSummaryCountsDataOrListsTopFields()
 
 void SageCoupangApiProbeTest::runSkipsRemainingStepsWhenCanceled()
 {
-    static_assert(SAGE_TEST_CANCELED_PROBE_LIMIT_MS < SAGE_COUPANG_PROBE_REQUEST_INTERVAL_MS);
+    static_assert(SAGE_TEST_CANCELED_PROBE_LIMIT_MS < SAGE_COUPANG_REQUEST_INTERVAL_MS);
     SageMallProbeReport report = makeReport(SageMall::Coupang);
     const QStringList headerLines = report.lines();
     const SageCoupangCredentials credentials{QStringLiteral("A00012345"), QStringLiteral("access-1"),
                                              QStringLiteral("secret-1")};
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
     QElapsedTimer elapsed;
     elapsed.start();
 
-    const bool isCompleted = SageCoupangApiProbe::run(credentials, QDate(2026, 11, 11), []() { return true; }, report);
+    const bool isCompleted =
+        SageCoupangApiProbe::run(credentials, QDate(2026, 11, 11), limiter, []() { return true; }, report);
 
     QVERIFY(!isCompleted);
     QVERIFY(elapsed.elapsed() < SAGE_TEST_CANCELED_PROBE_LIMIT_MS);

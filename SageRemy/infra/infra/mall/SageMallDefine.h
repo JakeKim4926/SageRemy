@@ -4,6 +4,7 @@
 
 #include <QByteArray>
 #include <QList>
+#include <QMap>
 #include <QString>
 #include <QStringList>
 #include <QTime>
@@ -83,18 +84,30 @@ inline const QString SAGE_COUPANG_AUTHORIZATION_FORMAT =
 inline constexpr char SAGE_COUPANG_CONTENT_TYPE[] = "application/json;charset=UTF-8";
 inline constexpr int SAGE_MALL_CONNECTION_TIMEOUT_MS = 15000;
 inline constexpr int SAGE_MALL_CANCEL_POLL_MS = 50;
+inline constexpr int SAGE_NAVER_REQUEST_INTERVAL_MS = 500;
+inline constexpr int SAGE_COUPANG_REQUEST_INTERVAL_MS = 250;
+inline constexpr int SAGE_CAFE24_REQUEST_INTERVAL_MS = 500;
+inline const QMap<SageMall, int> SAGE_MALL_REQUEST_INTERVALS_MS = {
+    {SageMall::Naver, SAGE_NAVER_REQUEST_INTERVAL_MS},
+    {SageMall::Coupang, SAGE_COUPANG_REQUEST_INTERVAL_MS},
+    {SageMall::Cafe24, SAGE_CAFE24_REQUEST_INTERVAL_MS}};
+inline constexpr int SAGE_MALL_REQUEST_INTERVAL_NONE_MS = 0;
 inline constexpr int SAGE_MALL_CONNECTION_BODY_PREVIEW = 300;
 inline constexpr int SAGE_HTTP_STATUS_NONE = 0;
 inline constexpr int SAGE_HTTP_OK = 200;
 inline constexpr int SAGE_HTTP_UNAUTHORIZED = 401;
 inline constexpr int SAGE_HTTP_FORBIDDEN = 403;
 inline constexpr int SAGE_HTTP_BAD_REQUEST = 400;
+inline constexpr int SAGE_HTTP_TOO_MANY_REQUESTS = 429;
 inline constexpr char SAGE_MALL_FORM_CONTENT_TYPE[] = "application/x-www-form-urlencoded";
 inline const QString SAGE_MALL_ACCESS_TOKEN_KEY = QStringLiteral("access_token");
 inline const QString SAGE_MALL_BEARER_FORMAT = QStringLiteral("Bearer %1");
 inline const QString SAGE_HTTP_IP_WORD_PATTERN = QStringLiteral("(?<![A-Za-z])IP(?![A-Za-z])");
 inline constexpr char SAGE_HTTP_HEADER_AUTHORIZATION[] = "Authorization";
 inline constexpr char SAGE_HTTP_HEADER_CONTENT_TYPE[] = "Content-Type";
+inline constexpr char SAGE_HTTP_HEADER_RETRY_AFTER[] = "Retry-After";
+inline constexpr char SAGE_CAFE24_HEADER_CALL_REMAIN[] = "X-Cafe24-Call-Remain";
+inline constexpr char SAGE_CAFE24_HEADER_TIME_REMAIN[] = "X-Cafe24-Time-Remain";
 inline const QString SAGE_HTTP_QUERY_MARK = QStringLiteral("?");
 inline constexpr char SAGE_HTTP_FORM_PAIR_SEPARATOR = '&';
 inline constexpr char SAGE_HTTP_FORM_KEY_VALUE_SEPARATOR = '=';
@@ -116,8 +129,13 @@ inline const QList<QByteArray> SAGE_MALL_RATE_LIMIT_HEADERS = {QByteArrayLiteral
                                                                QByteArrayLiteral("X-Api-Call-Limit"),
                                                                QByteArrayLiteral("X-Cafe24-Call-Usage"),
                                                                QByteArrayLiteral("X-Cafe24-Time-Usage"),
-                                                               QByteArrayLiteral("X-Cafe24-Call-Remain"),
-                                                               QByteArrayLiteral("X-Cafe24-Time-Remain")};
+                                                               QByteArray(SAGE_CAFE24_HEADER_CALL_REMAIN),
+                                                               QByteArray(SAGE_CAFE24_HEADER_TIME_REMAIN),
+                                                               QByteArray(SAGE_HTTP_HEADER_RETRY_AFTER)};
+inline const QList<QByteArray> SAGE_MALL_RETRY_WAIT_HEADERS = {QByteArray(SAGE_HTTP_HEADER_RETRY_AFTER),
+                                                               QByteArray(SAGE_CAFE24_HEADER_CALL_REMAIN),
+                                                               QByteArray(SAGE_CAFE24_HEADER_TIME_REMAIN)};
+inline constexpr int SAGE_MALL_RETRY_WAIT_MIN_SECONDS = 0;
 
 inline const QString SAGE_NAVER_API_HOST = QStringLiteral("https://api.commerce.naver.com/external");
 inline const QString SAGE_NAVER_TOKEN_PATH = QStringLiteral("/v1/oauth2/token");
@@ -175,7 +193,6 @@ inline const QString SAGE_MALL_PROBE_FALSE = QStringLiteral("false");
 inline const QString SAGE_MALL_ERROR_PROBE_DIRECTORY_NOT_FOUND =
     QStringLiteral("측정 결과를 저장할 바탕화면 경로를 찾을 수 없습니다.");
 
-inline constexpr int SAGE_NAVER_PROBE_REQUEST_INTERVAL_MS = 500;
 inline constexpr int SAGE_NAVER_SINGLE_ROW_PAGE_SIZE = 1;
 inline const QList<int> SAGE_NAVER_PROBE_LARGE_PAGE_SIZES = {300, 1000};
 inline const QString SAGE_NAVER_QUERY_FROM = QStringLiteral("from");
@@ -192,7 +209,6 @@ inline const QString SAGE_NAVER_PROBE_LABEL_ORDERS = QStringLiteral("결제일 �
 inline const QString SAGE_NAVER_PROBE_PAGE_FORMAT = QStringLiteral("건수 %1 · %2 %3");
 inline const QString SAGE_NAVER_PROBE_LABEL_FIELDS = QStringLiteral("상품주문 필드 이름");
 
-inline constexpr int SAGE_COUPANG_PROBE_REQUEST_INTERVAL_MS = 250;
 inline constexpr int SAGE_COUPANG_SINGLE_ROW_PAGE_SIZE = 1;
 inline constexpr int SAGE_COUPANG_PROBE_LARGE_PAGE_SIZE = 100;
 inline const QString SAGE_COUPANG_QUERY_CREATED_AT_FROM = QStringLiteral("createdAtFrom");
@@ -218,7 +234,6 @@ inline const QString SAGE_COUPANG_PROBE_LABEL_RG =
     QStringLiteral("로켓그로스 주문 (%1 · %2는 조사 문서 2-2 기준, 공식 문서 미확인)");
 inline const QString SAGE_COUPANG_PROBE_RG_NO_DATA_FORMAT = QStringLiteral("%1 배열 없음 · 최상위 필드 %2");
 
-inline constexpr int SAGE_CAFE24_PROBE_REQUEST_INTERVAL_MS = 500;
 inline constexpr int SAGE_CAFE24_PROBE_ORDERS_DAYS_AGO = 7;
 inline constexpr int SAGE_CAFE24_PROBE_ORDERS_LIMIT = 1;
 inline const QString SAGE_CAFE24_ORDERS_PATH = QStringLiteral("/api/v2/admin/orders");

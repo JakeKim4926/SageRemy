@@ -1,7 +1,9 @@
 #include "infra/mall/SageMallHttp.h"
 
 #include "SageDefine.h"
+#include "core/dashboard/SageDashboardDefine.h"
 #include "infra/mall/SageMallDefine.h"
+#include "infra/mall/SageMallRequestLimiter.h"
 
 #include <QByteArray>
 #include <QDeadlineTimer>
@@ -19,7 +21,10 @@
 #include <QUrl>
 
 #include <algorithm>
+#include <chrono>
 #include <functional>
+#include <optional>
+#include <utility>
 
 namespace {
 
@@ -57,27 +62,70 @@ SageMallHttpReply sendAndWait(const QNetworkRequest& request, SageMallHttpMethod
     return result;
 }
 
+SageMallHttpReply canceledReply()
+{
+    SageMallHttpReply reply;
+    reply.m_isCanceled = true;
+    return reply;
 }
 
-SageMallHttpReply SageMallHttp::get(const QNetworkRequest& request, const std::function<bool()>& isCanceled)
+SageMallHttpReply sendInTurn(const std::function<QNetworkRequest()>& buildRequest, SageMallHttpMethod method,
+                             const std::function<QByteArray()>& buildBody, SageMall mall,
+                             SageMallRequestLimiter& limiter, const std::function<bool()>& isCanceled)
 {
-    QNetworkRequest timedRequest(request);
-    timedRequest.setTransferTimeout(SAGE_MALL_CONNECTION_TIMEOUT_MS);
-    return sendAndWait(timedRequest, SageMallHttpMethod::Get, {}, isCanceled);
+    if (!limiter.waitForTurn(mall, isCanceled)) {
+        return canceledReply();
+    }
+    QNetworkRequest request = buildRequest();
+    request.setTransferTimeout(SAGE_MALL_CONNECTION_TIMEOUT_MS);
+    if (method == SageMallHttpMethod::Post) {
+        request.setHeader(QNetworkRequest::ContentTypeHeader, SAGE_MALL_FORM_CONTENT_TYPE);
+    }
+    return sendAndWait(request, method, buildBody(), isCanceled);
 }
 
-SageMallHttpReply SageMallHttp::postForm(const QNetworkRequest& request, const QByteArray& body,
-                                         const std::function<bool()>& isCanceled)
+SageMallHttpReply sendWithRetry(const std::function<QNetworkRequest()>& buildRequest, SageMallHttpMethod method,
+                                const std::function<QByteArray()>& buildBody, SageMall mall,
+                                SageMallRequestLimiter& limiter, const std::function<bool()>& isCanceled)
 {
-    QNetworkRequest timedRequest(request);
-    timedRequest.setTransferTimeout(SAGE_MALL_CONNECTION_TIMEOUT_MS);
-    timedRequest.setHeader(QNetworkRequest::ContentTypeHeader, SAGE_MALL_FORM_CONTENT_TYPE);
-    return sendAndWait(timedRequest, SageMallHttpMethod::Post, body, isCanceled);
+    const SageMallHttpReply reply = sendInTurn(buildRequest, method, buildBody, mall, limiter, isCanceled);
+    const SageMallRetryDecision decision = SageMallHttp::retryDecision(reply);
+    if (!decision.m_canRetry) {
+        return reply;
+    }
+    if (!SageMallHttp::waitForInterval(decision.m_waitMs.value(), isCanceled)) {
+        return canceledReply();
+    }
+    return sendInTurn(buildRequest, method, buildBody, mall, limiter, isCanceled);
 }
 
-bool SageMallHttp::waitForInterval(int intervalMs, const std::function<bool()>& isCanceled)
+QByteArray emptyBody()
 {
-    const QDeadlineTimer deadline(intervalMs, Qt::PreciseTimer);
+    return {};
+}
+
+}
+
+SageMallHttpReply SageMallHttp::get(const std::function<QNetworkRequest()>& buildRequest, SageMall mall,
+                                    SageMallRequestLimiter& limiter, const std::function<bool()>& isCanceled)
+{
+    return sendWithRetry(buildRequest, SageMallHttpMethod::Get, emptyBody, mall, limiter, isCanceled);
+}
+
+SageMallHttpReply SageMallHttp::postForm(const std::function<QNetworkRequest()>& buildRequest,
+                                         const std::function<QByteArray()>& buildBody, SageMall mall,
+                                         SageMallRequestLimiter& limiter, const std::function<bool()>& isCanceled)
+{
+    return sendWithRetry(buildRequest, SageMallHttpMethod::Post, buildBody, mall, limiter, isCanceled);
+}
+
+bool SageMallHttp::waitForInterval(qint64 intervalMs, const std::function<bool()>& isCanceled)
+{
+    return waitForDeadline(QDeadlineTimer(intervalMs, Qt::PreciseTimer), isCanceled);
+}
+
+bool SageMallHttp::waitForDeadline(const QDeadlineTimer& deadline, const std::function<bool()>& isCanceled)
+{
     while (!deadline.hasExpired()) {
         if (isCanceled()) {
             return false;
@@ -86,6 +134,29 @@ bool SageMallHttp::waitForInterval(int intervalMs, const std::function<bool()>& 
         QThread::msleep(static_cast<unsigned long>(sleepMs));
     }
     return !isCanceled();
+}
+
+SageMallRetryDecision SageMallHttp::retryDecision(const SageMallHttpReply& reply)
+{
+    SageMallRetryDecision decision;
+    if (reply.m_status != SAGE_HTTP_TOO_MANY_REQUESTS) {
+        return decision;
+    }
+    decision.m_isRateLimited = true;
+    for (const std::pair<QByteArray, QByteArray>& header : reply.m_rateLimitHeaders) {
+        if (!SAGE_MALL_RETRY_WAIT_HEADERS.contains(header.first)) {
+            continue;
+        }
+        bool isNumber = false;
+        const int waitSeconds = header.second.trimmed().toInt(&isNumber);
+        if (!isNumber || waitSeconds < SAGE_MALL_RETRY_WAIT_MIN_SECONDS) {
+            continue;
+        }
+        const qint64 waitMs = std::chrono::milliseconds(std::chrono::seconds(waitSeconds)).count();
+        decision.m_waitMs = std::max(decision.m_waitMs.value_or(waitMs), waitMs);
+    }
+    decision.m_canRetry = decision.m_waitMs.has_value() && decision.m_waitMs.value() <= SAGE_MALL_CONNECTION_TIMEOUT_MS;
+    return decision;
 }
 
 QString SageMallHttp::failureMessage(const SageMallHttpReply& reply)

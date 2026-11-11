@@ -1,5 +1,8 @@
 #include "infra/mall/SageCoupangConnectionChecker.h"
 
+#include "infra/mall/SageMallDefine.h"
+#include "infra/mall/SageMallRequestLimiter.h"
+
 #include <QByteArray>
 #include <QDate>
 #include <QList>
@@ -83,7 +86,8 @@ void SageCoupangConnectionCheckerTest::signedRequestPartsSendSignedQueryAndHeade
 
 void SageCoupangConnectionCheckerTest::checkReportsCancelWithoutRequest()
 {
-    const SageCoupangConnectionChecker checker{QString()};
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    const SageCoupangConnectionChecker checker{QString(), limiter};
     SageMallProbeFileDto probeFile;
     QString error;
 

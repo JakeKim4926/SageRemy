@@ -3,6 +3,7 @@
 #include "core/dashboard/SageDashboardDefine.h"
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallProbeReport.h"
+#include "infra/mall/SageMallRequestLimiter.h"
 
 #include <QByteArray>
 #include <QDate>
@@ -119,12 +120,13 @@ void SageNaverApiProbeTest::runSkipsRemainingStepsWhenCanceled()
 {
     SageMallProbeReport report = makeReport(SageMall::Naver);
     const qsizetype headerLineCount = report.lines().size();
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
     QElapsedTimer elapsed;
     elapsed.start();
 
     const bool isCompleted = SageNaverApiProbe::run(
-        QStringLiteral("token-1"), QByteArray(R"({"expires_in":10800})"), QDate(2026, 11, 11), []() { return true; },
-        report);
+        QStringLiteral("token-1"), QByteArray(R"({"expires_in":10800})"), QDate(2026, 11, 11), limiter,
+        []() { return true; }, report);
 
     QVERIFY(!isCompleted);
     QVERIFY(elapsed.elapsed() < SAGE_TEST_CANCELED_PROBE_LIMIT_MS);
@@ -133,15 +135,17 @@ void SageNaverApiProbeTest::runSkipsRemainingStepsWhenCanceled()
 
 void SageNaverApiProbeTest::runEndsSoonWhenCanceledDuringRequestInterval()
 {
-    static_assert(SAGE_TEST_CANCEL_AFTER_MS + SAGE_TEST_CANCELED_PROBE_LIMIT_MS < SAGE_NAVER_PROBE_REQUEST_INTERVAL_MS);
+    static_assert(SAGE_TEST_CANCEL_AFTER_MS + SAGE_TEST_CANCELED_PROBE_LIMIT_MS < SAGE_NAVER_REQUEST_INTERVAL_MS);
     SageMallProbeReport report = makeReport(SageMall::Naver);
     const qsizetype headerLineCount = report.lines().size();
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    QVERIFY(limiter.waitForTurn(SageMall::Naver, []() { return false; }));
     const QDeadlineTimer cancelDeadline(SAGE_TEST_CANCEL_AFTER_MS);
     QElapsedTimer elapsed;
     elapsed.start();
 
     const bool isCompleted = SageNaverApiProbe::run(
-        QStringLiteral("token-1"), QByteArray(R"({"expires_in":10800})"), QDate(2026, 11, 11),
+        QStringLiteral("token-1"), QByteArray(R"({"expires_in":10800})"), QDate(2026, 11, 11), limiter,
         [&cancelDeadline]() { return cancelDeadline.hasExpired(); }, report);
 
     const qint64 elapsedMs = elapsed.elapsed();

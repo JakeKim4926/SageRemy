@@ -10,6 +10,7 @@
 #include <functional>
 
 class SageMallProbeReport;
+class SageMallRequestLimiter;
 
 struct SageNaverProbePage
 {
@@ -22,7 +23,8 @@ class SageNaverApiProbe
 {
 public:
     static bool run(const QString& accessToken, const QByteArray& tokenBody, const QDate& today,
-                    const std::function<bool()>& isCanceled, SageMallProbeReport& report);
+                    SageMallRequestLimiter& limiter, const std::function<bool()>& isCanceled,
+                    SageMallProbeReport& report);
     static QString ordersQuery(const QDate& payDate, int pageSize);
     static SageNaverProbePage readPage(const QByteArray& body);
 };

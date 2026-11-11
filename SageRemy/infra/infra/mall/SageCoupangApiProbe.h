@@ -10,6 +10,7 @@
 #include <functional>
 
 class SageMallProbeReport;
+class SageMallRequestLimiter;
 struct SageCoupangCredentials;
 
 struct SageCoupangProbePage
@@ -24,7 +25,7 @@ struct SageCoupangProbePage
 class SageCoupangApiProbe
 {
 public:
-    static bool run(const SageCoupangCredentials& credentials, const QDate& today,
+    static bool run(const SageCoupangCredentials& credentials, const QDate& today, SageMallRequestLimiter& limiter,
                     const std::function<bool()>& isCanceled, SageMallProbeReport& report);
     static QString ordersQuery(const QDate& createdDate, const QString& status, int maxPerPage);
     static QString rocketGrowthOrdersPath(const QString& vendorId);

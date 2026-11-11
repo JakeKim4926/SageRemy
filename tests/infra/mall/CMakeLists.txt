@@ -19,6 +19,10 @@ qt_add_executable(SageMallHttpTest SageMallHttpTest.cpp)
 target_link_libraries(SageMallHttpTest PRIVATE sage_infra Qt::Network Qt::Test)
 add_test(NAME SageMallHttpTest COMMAND SageMallHttpTest)
 
+qt_add_executable(SageMallRequestLimiterTest SageMallRequestLimiterTest.cpp)
+target_link_libraries(SageMallRequestLimiterTest PRIVATE sage_infra Qt::Test)
+add_test(NAME SageMallRequestLimiterTest COMMAND SageMallRequestLimiterTest)
+
 qt_add_executable(SageCafe24ConnectionCheckerTest SageCafe24ConnectionCheckerTest.cpp)
 target_link_libraries(SageCafe24ConnectionCheckerTest PRIVATE sage_infra Qt::Test)
 add_test(NAME SageCafe24ConnectionCheckerTest COMMAND SageCafe24ConnectionCheckerTest)
