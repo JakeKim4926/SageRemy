@@ -1,10 +1,13 @@
 #include "infra/mall/SageCoupangConnectionChecker.h"
 
 #include "SageDefine.h"
+#include "infra/mall/SageCoupangApiProbe.h"
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallHttp.h"
+#include "infra/mall/SageMallProbeReport.h"
 
 #include <QByteArray>
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDate>
 #include <QDateTime>
@@ -12,6 +15,13 @@
 #include <QNetworkRequest>
 #include <QString>
 #include <QUrl>
+
+#include <utility>
+
+SageCoupangConnectionChecker::SageCoupangConnectionChecker(const QString& probeDirectory)
+    : m_probeDirectory(probeDirectory)
+{
+}
 
 SageMall SageCoupangConnectionChecker::mall() const
 {
@@ -43,25 +53,24 @@ bool SageCoupangConnectionChecker::authorizationUrl(const QStringList& values, Q
     return false;
 }
 
-bool SageCoupangConnectionChecker::check(const QStringList& values, QString& outError) const
+bool SageCoupangConnectionChecker::check(const QStringList& values, SageMallProbeFileDto& outProbeFile,
+                                         QString& outError) const
 {
-    const QString& vendorId = values.at(static_cast<int>(SageCoupangField::VendorId));
-    const QString& accessKey = values.at(static_cast<int>(SageCoupangField::AccessKey));
-    const QString& secretKey = values.at(static_cast<int>(SageCoupangField::SecretKey));
-    const QString path = ordersPath(vendorId);
+    const SageCoupangCredentials credentials{values.at(static_cast<int>(SageCoupangField::VendorId)),
+                                             values.at(static_cast<int>(SageCoupangField::AccessKey)),
+                                             values.at(static_cast<int>(SageCoupangField::SecretKey))};
+    const QString path = ordersPath(credentials.m_vendorId);
     const QString query = ordersQuery(QDate::currentDate().addDays(-SAGE_SALES_ONE_DAY));
-    const QString signedDate = QDateTime::currentDateTimeUtc().toString(SAGE_COUPANG_SIGNED_DATE_FORMAT);
 
-    QNetworkRequest request(QUrl(SAGE_COUPANG_API_HOST + path + SAGE_HTTP_QUERY_MARK + query));
-    request.setRawHeader(SAGE_HTTP_HEADER_AUTHORIZATION, authorization(accessKey, secretKey, signedDate, path, query));
-    request.setRawHeader(SAGE_HTTP_HEADER_CONTENT_TYPE, SAGE_COUPANG_CONTENT_TYPE);
-    request.setRawHeader(SAGE_COUPANG_HEADER_REQUESTED_BY, vendorId.toUtf8());
-
-    const SageMallHttpReply reply = SageMallHttp::get(request);
+    const SageMallHttpReply reply = SageMallHttp::get(signedRequest(credentials, path, query));
     if (reply.m_status != SAGE_HTTP_OK) {
         outError = SageMallHttp::failureMessage(reply);
         return false;
     }
+
+    SageMallProbeReport report(mall(), QDateTime::currentDateTime(), QCoreApplication::applicationVersion());
+    SageCoupangApiProbe::run(credentials, QDate::currentDate(), report);
+    outProbeFile.m_isSaved = report.save(m_probeDirectory, outProbeFile.m_fileName, outProbeFile.m_error);
     return true;
 }
 
@@ -72,7 +81,12 @@ QString SageCoupangConnectionChecker::ordersPath(const QString& vendorId)
 
 QString SageCoupangConnectionChecker::ordersQuery(const QDate& createdDate)
 {
-    return SAGE_COUPANG_CHECK_QUERY.arg(createdDate.toString(Qt::ISODate));
+    const QString day = createdDate.toString(Qt::ISODate);
+    return QString::fromLatin1(SageMallHttp::formBody(
+        {{SAGE_COUPANG_QUERY_CREATED_AT_FROM, day},
+         {SAGE_COUPANG_QUERY_CREATED_AT_TO, day},
+         {SAGE_COUPANG_QUERY_STATUS, SAGE_COUPANG_STATUS_ACCEPT},
+         {SAGE_COUPANG_QUERY_MAX_PER_PAGE, QString::number(SAGE_COUPANG_SINGLE_ROW_PAGE_SIZE)}}));
 }
 
 QString SageCoupangConnectionChecker::signedMessage(const QString& signedDate, const QString& path,
@@ -89,4 +103,27 @@ QByteArray SageCoupangConnectionChecker::authorization(const QString& accessKey,
                                                                   secretKey.toUtf8(), QCryptographicHash::Sha256)
                                      .toHex();
     return SAGE_COUPANG_AUTHORIZATION_FORMAT.arg(accessKey, signedDate, QString::fromLatin1(signature)).toUtf8();
+}
+
+SageCoupangSignedRequestParts
+SageCoupangConnectionChecker::signedRequestParts(const SageCoupangCredentials& credentials, const QString& path,
+                                                 const QString& query)
+{
+    const QString signedDate = QDateTime::currentDateTimeUtc().toString(SAGE_COUPANG_SIGNED_DATE_FORMAT);
+    return {QUrl(SAGE_COUPANG_API_HOST + path + SAGE_HTTP_QUERY_MARK + query),
+            {{QByteArray(SAGE_HTTP_HEADER_AUTHORIZATION),
+              authorization(credentials.m_accessKey, credentials.m_secretKey, signedDate, path, query)},
+             {QByteArray(SAGE_HTTP_HEADER_CONTENT_TYPE), QByteArray(SAGE_COUPANG_CONTENT_TYPE)},
+             {QByteArray(SAGE_COUPANG_HEADER_REQUESTED_BY), credentials.m_vendorId.toUtf8()}}};
+}
+
+QNetworkRequest SageCoupangConnectionChecker::signedRequest(const SageCoupangCredentials& credentials,
+                                                            const QString& path, const QString& query)
+{
+    const SageCoupangSignedRequestParts parts = signedRequestParts(credentials, path, query);
+    QNetworkRequest request(parts.m_url);
+    for (const std::pair<QByteArray, QByteArray>& header : parts.m_headers) {
+        request.setRawHeader(header.first, header.second);
+    }
+    return request;
 }

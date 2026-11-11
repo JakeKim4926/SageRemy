@@ -66,9 +66,10 @@ public:
         return false;
     }
 
-    bool check(const QStringList& values, QString& outError) const override
+    bool check(const QStringList& values, SageMallProbeFileDto& outProbeFile, QString& outError) const override
     {
         Q_UNUSED(values)
+        Q_UNUSED(outProbeFile)
         Q_UNUSED(outError)
         return false;
     }

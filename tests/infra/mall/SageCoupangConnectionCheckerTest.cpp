@@ -2,8 +2,14 @@
 
 #include <QByteArray>
 #include <QDate>
+#include <QList>
+#include <QRegularExpression>
+#include <QRegularExpressionMatch>
 #include <QString>
 #include <QTest>
+#include <QUrl>
+
+#include <utility>
 
 class SageCoupangConnectionCheckerTest : public QObject
 {
@@ -13,6 +19,7 @@ private slots:
     void buildsOrdersPathAndQuery();
     void signsDateMethodPathAndQuery();
     void authorizationUsesHmacSha256Hex();
+    void signedRequestPartsSendSignedQueryAndHeaders();
 };
 
 void SageCoupangConnectionCheckerTest::buildsOrdersPathAndQuery()
@@ -40,6 +47,36 @@ void SageCoupangConnectionCheckerTest::authorizationUsesHmacSha256Hex()
     QCOMPARE(authorization, QByteArray("CEA algorithm=HmacSHA256, access-key=access-key-1, "
                                        "signed-date=241105T010203Z, "
                                        "signature=bbcb0b8f9caff65e1a8d7edc10322f63aa242c35d02a0185183bfd21d6efadc9"));
+}
+
+void SageCoupangConnectionCheckerTest::signedRequestPartsSendSignedQueryAndHeaders()
+{
+    const SageCoupangCredentials credentials{QStringLiteral("A00012345"), QStringLiteral("access-key-1"),
+                                             QStringLiteral("secret-key-1")};
+    const QString path = QStringLiteral("/v2/providers/openapi/apis/api/v5/vendors/A00012345/ordersheets");
+    const QString query = QStringLiteral("createdAtFrom=2024-11-04%2B09%3A00&createdAtTo=2024-11-04%2B09%3A00"
+                                         "&status=ACCEPT&maxPerPage=1");
+
+    const SageCoupangSignedRequestParts parts =
+        SageCoupangConnectionChecker::signedRequestParts(credentials, path, query);
+
+    QCOMPARE(parts.m_url.scheme(), QStringLiteral("https"));
+    QCOMPARE(parts.m_url.host(), QStringLiteral("api-gateway.coupang.com"));
+    QCOMPARE(parts.m_url.path(QUrl::FullyEncoded), path);
+    QCOMPARE(parts.m_url.query(QUrl::FullyEncoded), query);
+
+    const QList<std::pair<QByteArray, QByteArray>>& headers = parts.m_headers;
+    QCOMPARE(headers.size(), 3);
+    QCOMPARE(headers.at(0).first, QByteArray("Authorization"));
+    QCOMPARE(headers.at(1), std::make_pair(QByteArray("Content-Type"), QByteArray("application/json;charset=UTF-8")));
+    QCOMPARE(headers.at(2), std::make_pair(QByteArray("X-Requested-By"), QByteArray("A00012345")));
+
+    const QRegularExpressionMatch signedDateMatch =
+        QRegularExpression(QStringLiteral("signed-date=([^,]+),")).match(QString::fromLatin1(headers.at(0).second));
+    QVERIFY(signedDateMatch.hasMatch());
+    QCOMPARE(headers.at(0).second,
+             SageCoupangConnectionChecker::authorization(QStringLiteral("access-key-1"), QStringLiteral("secret-key-1"),
+                                                         signedDateMatch.captured(1), path, query));
 }
 
 QTEST_APPLESS_MAIN(SageCoupangConnectionCheckerTest)

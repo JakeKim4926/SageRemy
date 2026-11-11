@@ -66,7 +66,7 @@ void SageMallConnectionDlg::onCheckButtonClicked()
     const ISageMallConnectionChecker& connectionChecker = m_connectionChecker;
     m_checkWatcher->setFuture(QtConcurrent::run([&connectionChecker, values]() {
         SageMallConnectionAttempt attempt;
-        attempt.m_isConnected = connectionChecker.check(values, attempt.m_error);
+        attempt.m_isConnected = connectionChecker.check(values, attempt.m_probeFile, attempt.m_error);
         return attempt;
     }));
 }
@@ -76,7 +76,12 @@ void SageMallConnectionDlg::onCheckWatcherFinished()
     m_checkButton->setEnabled(true);
     const SageMallConnectionAttempt attempt = m_checkWatcher->result();
     if (attempt.m_isConnected) {
-        SageMessageBoxDlg connectedDialog(SageMessageIcon::Info, SAGE_UI_MALL_CONNECT_CONNECTED, this);
+        const SageMallProbeFileDto& probeFile = attempt.m_probeFile;
+        const QString& messageFormat =
+            probeFile.m_isSaved ? SAGE_UI_MALL_CONNECT_PROBE_SAVED : SAGE_UI_MALL_CONNECT_PROBE_SAVE_FAILED;
+        const QString& probeDetail = probeFile.m_isSaved ? probeFile.m_fileName : probeFile.m_error;
+        const QString connectedMessage = messageFormat.arg(SAGE_UI_MALL_CONNECT_CONNECTED, probeDetail);
+        SageMessageBoxDlg connectedDialog(SageMessageIcon::Info, connectedMessage, this);
         connectedDialog.exec();
         return;
     }

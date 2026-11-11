@@ -2,8 +2,11 @@
 
 #include <QByteArray>
 #include <QLatin1Char>
+#include <QList>
 #include <QString>
 #include <QTest>
+
+#include <utility>
 
 class SageMallHttpTest : public QObject
 {
@@ -17,6 +20,7 @@ private slots:
     void readAccessTokenReadsTokenField();
     void readAccessTokenFailsWithoutToken();
     void formBodyPercentEncodesKeysAndValues();
+    void rateLimitHeadersKeepOnlyLimitHeadersInDefinedOrder();
 };
 
 void SageMallHttpTest::failureMessageExplainsStatus_data()
@@ -102,6 +106,23 @@ void SageMallHttpTest::formBodyPercentEncodesKeysAndValues()
     QCOMPARE(SageMallHttp::formBody(
                  {{QStringLiteral("sign"), QStringLiteral("x+y/=")}, {QStringLiteral("b c"), QStringLiteral("1")}}),
              QByteArray("sign=x%2By%2F%3D&b%20c=1"));
+}
+
+void SageMallHttpTest::rateLimitHeadersKeepOnlyLimitHeadersInDefinedOrder()
+{
+    const QList<std::pair<QByteArray, QByteArray>> rawHeaders = {
+        {QByteArray("Content-Type"), QByteArray("application/json")},
+        {QByteArray("x-cafe24-call-usage"), QByteArray("12")},
+        {QByteArray("Set-Cookie"), QByteArray("session=secret")},
+        {QByteArray("X-Api-Call-Limit"), QByteArray("8/40")},
+        {QByteArray("GNCP-GW-RateLimit-Remaining"), QByteArray("1")}};
+
+    const QList<std::pair<QByteArray, QByteArray>> headers = SageMallHttp::rateLimitHeaders(rawHeaders);
+
+    QCOMPARE(headers.size(), 3);
+    QCOMPARE(headers.at(0), std::make_pair(QByteArray("GNCP-GW-RateLimit-Remaining"), QByteArray("1")));
+    QCOMPARE(headers.at(1), std::make_pair(QByteArray("X-Api-Call-Limit"), QByteArray("8/40")));
+    QCOMPARE(headers.at(2), std::make_pair(QByteArray("X-Cafe24-Call-Usage"), QByteArray("12")));
 }
 
 QTEST_APPLESS_MAIN(SageMallHttpTest)

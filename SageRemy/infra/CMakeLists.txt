@@ -15,8 +15,12 @@ qt_add_library(sage_infra STATIC
     infra/mall/SageBcrypt.h
     infra/mall/SageBcryptDefine.h
     infra/mall/SageBlowfishTables.h
+    infra/mall/SageCafe24ApiProbe.cpp
+    infra/mall/SageCafe24ApiProbe.h
     infra/mall/SageCafe24ConnectionChecker.cpp
     infra/mall/SageCafe24ConnectionChecker.h
+    infra/mall/SageCoupangApiProbe.cpp
+    infra/mall/SageCoupangApiProbe.h
     infra/mall/SageCoupangConnectionChecker.cpp
     infra/mall/SageCoupangConnectionChecker.h
     infra/mall/SageDemoMallSalesSource.cpp
@@ -24,8 +28,12 @@ qt_add_library(sage_infra STATIC
     infra/mall/SageMallDefine.h
     infra/mall/SageMallHttp.cpp
     infra/mall/SageMallHttp.h
+    infra/mall/SageMallProbeReport.cpp
+    infra/mall/SageMallProbeReport.h
     infra/mall/SageMallSettingsRepository.cpp
     infra/mall/SageMallSettingsRepository.h
+    infra/mall/SageNaverApiProbe.cpp
+    infra/mall/SageNaverApiProbe.h
     infra/mall/SageNaverConnectionChecker.cpp
     infra/mall/SageNaverConnectionChecker.h
 )

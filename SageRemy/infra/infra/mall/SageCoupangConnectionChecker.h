@@ -9,6 +9,10 @@
 #include <QStringList>
 #include <QUrl>
 
+#include <utility>
+
+class QNetworkRequest;
+
 enum class SageCoupangField
 {
     VendorId,
@@ -16,19 +20,41 @@ enum class SageCoupangField
     SecretKey
 };
 
+struct SageCoupangCredentials
+{
+    QString m_vendorId{};
+    QString m_accessKey{};
+    QString m_secretKey{};
+};
+
+struct SageCoupangSignedRequestParts
+{
+    QUrl m_url{};
+    QList<std::pair<QByteArray, QByteArray>> m_headers{};
+};
+
 class SageCoupangConnectionChecker : public ISageMallConnectionChecker
 {
 public:
+    explicit SageCoupangConnectionChecker(const QString& probeDirectory);
+
     SageMall mall() const override;
     QString title() const override;
     QList<SageMallConnectionField> fields() const override;
     bool hasAuthorizationStep() const override;
     bool authorizationUrl(const QStringList& values, QUrl& outUrl, QString& outError) const override;
-    bool check(const QStringList& values, QString& outError) const override;
+    bool check(const QStringList& values, SageMallProbeFileDto& outProbeFile, QString& outError) const override;
 
     static QString ordersPath(const QString& vendorId);
     static QString ordersQuery(const QDate& createdDate);
     static QString signedMessage(const QString& signedDate, const QString& path, const QString& query);
     static QByteArray authorization(const QString& accessKey, const QString& secretKey, const QString& signedDate,
                                     const QString& path, const QString& query);
+    static SageCoupangSignedRequestParts signedRequestParts(const SageCoupangCredentials& credentials,
+                                                            const QString& path, const QString& query);
+    static QNetworkRequest signedRequest(const SageCoupangCredentials& credentials, const QString& path,
+                                         const QString& query);
+
+private:
+    QString m_probeDirectory{};
 };

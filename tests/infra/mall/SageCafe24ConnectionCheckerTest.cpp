@@ -30,7 +30,7 @@ QStringList SageCafe24ConnectionCheckerTest::values(const QString& mallId)
 
 void SageCafe24ConnectionCheckerTest::authorizationUrlBuildsCafe24Request()
 {
-    const SageCafe24ConnectionChecker checker;
+    const SageCafe24ConnectionChecker checker{QString()};
     QUrl url;
     QString error;
 
@@ -64,7 +64,7 @@ void SageCafe24ConnectionCheckerTest::rejectsMallIdThatIsNotHostLabel_data()
 void SageCafe24ConnectionCheckerTest::rejectsMallIdThatIsNotHostLabel()
 {
     QFETCH(QString, mallId);
-    const SageCafe24ConnectionChecker checker;
+    const SageCafe24ConnectionChecker checker{QString()};
     QUrl url;
     QString error;
 
@@ -74,11 +74,13 @@ void SageCafe24ConnectionCheckerTest::rejectsMallIdThatIsNotHostLabel()
 
 void SageCafe24ConnectionCheckerTest::checkRejectsBadMallIdBeforeRequest()
 {
-    const SageCafe24ConnectionChecker checker;
+    const SageCafe24ConnectionChecker checker{QString()};
+    SageMallProbeFileDto probeFile;
     QString error;
 
-    QVERIFY(!checker.check(values(QStringLiteral("evil.com/x")), error));
+    QVERIFY(!checker.check(values(QStringLiteral("evil.com/x")), probeFile, error));
     QCOMPARE(error, QStringLiteral("쇼핑몰 ID는 영문 · 숫자 · 하이픈(-)만 쓸 수 있습니다."));
+    QVERIFY(!probeFile.m_isSaved);
 }
 
 void SageCafe24ConnectionCheckerTest::authorizationCodeReadsPastedAddress()

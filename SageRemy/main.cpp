@@ -3,6 +3,7 @@
 #include "infra/mall/SageCafe24ConnectionChecker.h"
 #include "infra/mall/SageCoupangConnectionChecker.h"
 #include "infra/mall/SageDemoMallSalesSource.h"
+#include "infra/mall/SageMallProbeReport.h"
 #include "infra/mall/SageMallSettingsRepository.h"
 #include "infra/mall/SageNaverConnectionChecker.h"
 #include "ui/dashboard/SageDashboardController.h"
@@ -64,9 +65,13 @@ int main(int argc, char* argv[])
                                                   []() { return QDateTime::currentDateTime(); });
     SageDashboardController dashboardController(mallSalesSource, mallSettingsRepository);
 
-    const SageNaverConnectionChecker naverConnectionChecker;
-    const SageCoupangConnectionChecker coupangConnectionChecker;
-    const SageCafe24ConnectionChecker cafe24ConnectionChecker;
+    QString mallProbeDirectory;
+    if (!SageMallProbeReport::buildDefaultDirectory(mallProbeDirectory, error)) {
+        qCWarning(sageAppLog).noquote() << error;
+    }
+    const SageNaverConnectionChecker naverConnectionChecker(mallProbeDirectory);
+    const SageCoupangConnectionChecker coupangConnectionChecker(mallProbeDirectory);
+    const SageCafe24ConnectionChecker cafe24ConnectionChecker(mallProbeDirectory);
     SageMainWindow mainWindow(dashboardController,
                               {&naverConnectionChecker, &coupangConnectionChecker, &cafe24ConnectionChecker});
     mainWindow.show();

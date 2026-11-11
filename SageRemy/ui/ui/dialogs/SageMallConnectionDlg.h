@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/dashboard/ISageMallConnectionChecker.h"
 #include "ui/dialogs/SageFramelessDlg.h"
 
 #include <QFutureWatcher>
@@ -7,7 +8,6 @@
 #include <QString>
 #include <QStringList>
 
-class ISageMallConnectionChecker;
 class QWidget;
 class SageButton;
 class SageInlineMessage;
@@ -18,6 +18,7 @@ struct SageMallConnectionAttempt
 {
     bool m_isConnected = false;
     QString m_error{};
+    SageMallProbeFileDto m_probeFile{};
 };
 
 class SageMallConnectionDlg : public SageFramelessDlg

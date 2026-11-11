@@ -1,0 +1,30 @@
+#pragma once
+
+#include <QByteArray>
+#include <QDate>
+#include <QDateTime>
+#include <QJsonValue>
+#include <QString>
+
+#include <optional>
+
+class SageMallProbeReport;
+
+struct SageCafe24ProbeTimeRange
+{
+    QDateTime m_start{};
+    QDateTime m_end{};
+};
+
+class SageCafe24ApiProbe
+{
+public:
+    static void run(const QString& mallId, const QString& accessToken, const QByteArray& tokenBody, const QDate& today,
+                    SageMallProbeReport& report);
+    static SageCafe24ProbeTimeRange halfDayRange(const QDate& day);
+    static QString ordersCountQuery(const QString& startDate, const QString& endDate);
+    static QString ordersQuery(const QDate& startDate, const QDate& endDate);
+    static std::optional<int> orderCount(const QByteArray& body);
+    static QJsonValue firstOrder(const QByteArray& body);
+    static QString countComparison(const std::optional<int>& dayCount, const std::optional<int>& halfDayCount);
+};

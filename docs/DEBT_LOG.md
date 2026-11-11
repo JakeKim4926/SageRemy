@@ -5,6 +5,12 @@
 
 ## 열린 항목
 
+### [2026-11-11] 가정 — 실기 측정 요청의 형식 일부를 공식 문서로 확인하지 못했다
+- 위치: SageRemy/infra/infra/mall/SageCoupangApiProbe.cpp (로켓그로스 질의 · 발주서 createdAt), SageRemy/infra/infra/mall/SageCafe24ApiProbe.cpp (`halfDayRange` — 반나절 end_date)
+- 설명: 쿠팡 로켓그로스 질의 이름 paidDateFrom · paidDateTo(yyyyMMdd)는 공식 문서(403)로 확인하지 못해 조사 문서 2-2를 근거로 정했다. 쿠팡 발주서 날짜에 +09:00을 붙인 형식(T22 연결 확인은 붙이지 않음)과 CAFE24 orders/count의 시각 포함 end_date를 서버가 받는지, 쿠팡 시각에 시간대가 없을 때 KST로 읽는 것도 실기 전에는 알 수 없다. 앱이 만드는 문자열은 테스트로 고정했지만 서버가 받는지는 별개다. 틀리면 측정 파일에 4xx로 남고 연결 성공은 그대로다
+- 위험도: 낮음
+- 후속: 고객 PC 측정 파일로 확인해 T23 확인한 사실에 적고, PR7 · PR8에서 쓸 형식을 정한다
+
 ### [2026-11-10] 검증누락 — 직접 지정 달력 10년 하한의 화면 기록 없음
 - 위치: SageRemy/ui/ui/widgets/SageDateRangeCalendar.cpp (`isDateBlocked` · `canShowPreviousMonth` · `paintEvent`)
 - 설명: `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month`에서 하한 앞 날짜 막힘, 종료일이 하한의 달이면 왼쪽 달을 하한의 달로 여는 배치, 이전 달 꺾쇠 막힘(`SAGE_COLOR_BORDER`, 사용자 결정 2026-11-10)을 넣었으나 Windows 로컬 화면을 남기지 않았다. 동작은 `SageSalesPeriodBarTest`(`datesBeforeTenYearsAreBlocked` · `previousMonthStopsAtEarliestMonth`)로만 확인했고, 꺾쇠 색 픽셀 테스트는 다음 달 · 이전 달 모두 없다. 주제 ID가 없는 단독 수정이라 `docs/screenshots/` 저장 폴더가 정해지지 않았다
@@ -12,7 +18,7 @@
 - 후속: 다음 UI 확인 때 「직접 지정」 팝업(왼쪽 달 = 하한의 달)을 캡처하고 저장 폴더를 사용자에게 묻는다
 
 ### [2026-11-10] 검증누락 — CI(macOS) 없이 반영한 브랜치
-- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan`
+- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe`
 - 설명: push와 CI는 사용자가 빌드 확인을 지시할 때만 한다(사용자 결정 2026-11-10). 지시 없이 로컬 검증(Windows 빌드 · ctest · `check_rules.py`)만으로 develop에 반영한 브랜치를 위치에 덧붙인다. 이전 목록은 해결됨 [2026-10-08] 항목(93c10b8에서 macOS CI로 확인)
 - 위험도: 낮음 ~ 중 — 브랜치마다 다르다. macOS 컴파일러 경고 · 픽셀 차이 · clazy 위반이 다음 빌드 확인 때 드러날 수 있다
 - 후속: 다음 빌드 확인 지시 때 develop HEAD의 macOS CI가 모두 통과하면 위치를 비우고 그 run 번호를 경과로 적는다
@@ -36,7 +42,7 @@
 - 후속: 사이드바(폭 · 제목 높이 · 위 여백 · 행 높이 · 지표 수 · 「기타」 항목 순서) · 대화상자 캡션(색 · 높이) · 데모 설정(몰 수 · 지연)을 바꾸는 브랜치에서 capture.py도 함께 고친다
 
 ### [2026-11-06] 검증누락 — 연결 확인 창(SageMallConnectionDlg)을 화면 없이(offscreen) 시험하지 않았다
-- 위치: SageRemy/ui/ui/dialogs/SageMallConnectionDlg.cpp (`onAuthorizeButtonClicked` · `onCheckButtonClicked` · `onCheckWatcherFinished`), tests/ui/dialogs/ (테스트 없음)
+- 위치: SageRemy/ui/ui/dialogs/SageMallConnectionDlg.cpp (`onAuthorizeButtonClicked` · `onCheckButtonClicked` · `onCheckWatcherFinished` — T23 PR1에서 더한 측정 파일 저장 · 저장 실패 문구 조합 포함), tests/ui/dialogs/ (테스트 없음)
 - 설명: 빈 칸 · 인증 코드 칸 제외 검사, 인라인 오류(쇼핑몰 ID · 브라우저 열기 실패), 확인 중 버튼 끄기, true면 「연결되었습니다.」 · false면 오류 문구를 띄우는 흐름을 테스트하지 않았다. checker 쪽(infra)과 사이드바 · 메인 창에서 창이 열리는 것까지만 시험했다 (재리뷰 S5)
 - 위험도: 낮음 — 창 코드가 짧고 checker는 시험했다
 - 후속: 연결 확인 창 폭 · 배치를 Claude Design 답으로 고칠 때 `SageMallConnectionDlgTest`를 가짜 checker로 만들어 위 흐름을 시험한다
@@ -51,7 +57,7 @@
 - 위치: SageRemy/packaging/CMakeLists.txt (`qt_generate_deploy_app_script`), SageRemy/infra/infra/mall/SageMallHttp.cpp (`QNetworkAccessManager`)
 - 설명: T22 몰 연결 확인은 세 몰 API에 HTTPS로 요청한다. Qt 6의 HTTPS는 `tls` 플러그인(Windows `qschannelbackend` · `qopensslbackend`, macOS `qsecuretransportbackend` 등)이 실행 파일 옆에 있어야 된다. 로컬 빌드 폴더에서 테스트를 돌렸지만, 네트워크 테스트는 없고(실제 요청은 하지 않음) 설치 · 패키징 결과물(`cmake --install`, .dmg · .zip · tar.gz)에 `tls` 플러그인이 들어가는지 보지 않았다. 빠지면 연결 확인이 「네트워크 오류: TLS initialization failed」 같은 문구로 실패한다
 - 위험도: 중 — 고객 실기 확인(T22 완료 기준)에서 바로 드러나지만, 원인이 판매자 설정 문제로 오해될 수 있다
-- 후속: macOS 결과물(CI)의 번들 `PlugIns/tls`와 Windows 로컬 결과물의 `plugins/tls`를 확인하고, 결과물로 연결 확인 창에서 실제 요청 한 번(키가 틀려도 HTTP 401이 오면 TLS는 된 것)을 해 본다 — T23 PR1에서 한다 (2026-11-11)
+- 후속: macOS 결과물(CI)의 번들 `PlugIns/tls`와 Windows 로컬 결과물의 `plugins/tls`를 확인하고, 결과물로 연결 확인 창에서 실제 요청 한 번(키가 틀려도 HTTP 401이 오면 TLS는 된 것)을 해 본다 — T23 *방문 전 준비* 줄에서 한다 (2026-11-11)
 
 ### [2026-10-09] 임시구현 — ini 자동 생성 내용이 데모(demo_state=normal)라 실제 API 연동 때 다시 정해야 한다
 - 위치: SageRemy/infra/infra/mall/SageMallSettingsRepository.cpp `writeExampleFileIfMissing` · SageRemy/main.cpp (저장소 조립 직후 호출) · sageremy.ini.example
@@ -80,7 +86,7 @@
 
 ### [2026-10-08] 임시구현 — 대시보드 몰 요청이 전역 스레드 풀을 임시로 쓰고, 데모 「불러오는 중」 몰은 취소될 때까지 스레드를 잡는다
 - 위치: SageRemy/ui/ui/dashboard/SageDashboardController.cpp `requestMall`(`QtConcurrent::run` — `QThreadPool::globalInstance()`), SageRemy/infra/infra/mall/SageDemoMallSalesSource.cpp `fetchMallSales` · `waitForCancel`, tests/ui/dashboard/SageDashboardControllerTest.cpp `initTestCase`, (T22) SageRemy/ui/ui/dialogs/SageMallConnectionDlg.cpp `onCheckButtonClicked` · SageRemy/infra/infra/mall/SageMallHttp.cpp `sendAndWait` · SageRemy/main.cpp `QThreadPool::globalInstance()->waitForDone()`
-- 설명: 몰 4곳 요청이 로그인 · 비밀번호 변경의 해시 작업(`SageLoginDlg` · `SagePasswordChangeDlg`)과 같은 전역 풀에서 돈다. 데모 `loading` 상태 몰은 취소될 때까지 작업이 끝나지 않아 스레드 하나를 계속 잡는다. 풀 크기가 1 ~ 2인 환경(코어가 적은 PC · 가상 머신)에서는 다른 몰 요청이나 해시 작업이 그 스레드가 풀릴 때까지 시작하지 못한다. 테스트는 `setMaxThreadCount(8)`로 피했다 (T21 PR5 리뷰 R5). T22 몰 연결 확인도 같은 전역 풀에서 동기 HTTP(`QEventLoop` 대기)로 돌고 취소할 수 없다 — 요청 중 창을 닫아도 작업은 끝까지 돌고, 앱을 끄면 `main.cpp`의 `waitForDone()`이 그 작업을 기다린다. 요청 제한 시간이 15초(`SAGE_MALL_CONNECTION_TIMEOUT_MS`)이고 네이버 · CAFE24는 토큰 · 확인 두 번 요청하므로 종료가 최대 약 30초 늦어질 수 있다 (`feature/t22-mall-connection-check` 리뷰 R12)
+- 설명: 몰 4곳 요청이 로그인 · 비밀번호 변경의 해시 작업(`SageLoginDlg` · `SagePasswordChangeDlg`)과 같은 전역 풀에서 돈다. 데모 `loading` 상태 몰은 취소될 때까지 작업이 끝나지 않아 스레드 하나를 계속 잡는다. 풀 크기가 1 ~ 2인 환경(코어가 적은 PC · 가상 머신)에서는 다른 몰 요청이나 해시 작업이 그 스레드가 풀릴 때까지 시작하지 못한다. 테스트는 `setMaxThreadCount(8)`로 피했다 (T21 PR5 리뷰 R5). T22 몰 연결 확인도 같은 전역 풀에서 동기 HTTP(`QEventLoop` 대기)로 돌고 취소할 수 없다 — 요청 중 창을 닫아도 작업은 끝까지 돌고, 앱을 끄면 `main.cpp`의 `waitForDone()`이 그 작업을 기다린다. 요청 제한 시간이 15초(`SAGE_MALL_CONNECTION_TIMEOUT_MS`)이고 네이버 · CAFE24는 토큰 · 확인 두 번 요청하므로 종료가 최대 약 30초 늦어질 수 있다 (`feature/t22-mall-connection-check` 리뷰 R12). T23 PR1(2026-11-11)부터는 연결 확인이 성공하면 같은 작업에서 몰 API 측정 요청이 이어진다 — 요청마다 간격과 제한 시간 15초가 붙어 앱 종료 대기가 최대 약 2분까지 늘 수 있다(계산값, 실측 아님). 측정 중 창을 닫고 다시 열어 확인하면 측정이 겹쳐 429가 섞일 수 있다
 - 위험도: 중 — 지금은 데모뿐이지만, 실제 API에서 응답이 늦는 몰이 있으면 같은 막힘이 생긴다
 - 후속: T23 PR4(실제 API 연결 주제)에서 컨트롤러가 소유한 `QThreadPool`을 두고 `QtConcurrent::run(&m_threadPool, …)`으로 돌린다. 종료 대기(`main.cpp`의 `QThreadPool::globalInstance()->waitForDone()`)도 그 풀로 바꾼다. 연결 확인도 그 풀로 옮기고, 창을 닫거나 앱을 끌 때 진행 중인 요청을 끊을 수 있게(`QNetworkReply::abort` 등) 한다
 

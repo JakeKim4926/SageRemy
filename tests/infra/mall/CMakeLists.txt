@@ -30,3 +30,19 @@ add_test(NAME SageCoupangConnectionCheckerTest COMMAND SageCoupangConnectionChec
 qt_add_executable(SageNaverConnectionCheckerTest SageNaverConnectionCheckerTest.cpp)
 target_link_libraries(SageNaverConnectionCheckerTest PRIVATE sage_infra Qt::Test)
 add_test(NAME SageNaverConnectionCheckerTest COMMAND SageNaverConnectionCheckerTest)
+
+qt_add_executable(SageMallProbeReportTest SageMallProbeReportTest.cpp)
+target_link_libraries(SageMallProbeReportTest PRIVATE sage_infra Qt::Test)
+add_test(NAME SageMallProbeReportTest COMMAND SageMallProbeReportTest)
+
+qt_add_executable(SageNaverApiProbeTest SageNaverApiProbeTest.cpp)
+target_link_libraries(SageNaverApiProbeTest PRIVATE sage_infra Qt::Test)
+add_test(NAME SageNaverApiProbeTest COMMAND SageNaverApiProbeTest)
+
+qt_add_executable(SageCoupangApiProbeTest SageCoupangApiProbeTest.cpp)
+target_link_libraries(SageCoupangApiProbeTest PRIVATE sage_infra Qt::Test)
+add_test(NAME SageCoupangApiProbeTest COMMAND SageCoupangApiProbeTest)
+
+qt_add_executable(SageCafe24ApiProbeTest SageCafe24ApiProbeTest.cpp)
+target_link_libraries(SageCafe24ApiProbeTest PRIVATE sage_infra Qt::Test)
+add_test(NAME SageCafe24ApiProbeTest COMMAND SageCafe24ApiProbeTest)

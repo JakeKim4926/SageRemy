@@ -2,8 +2,12 @@
 
 #include "core/dashboard/SageDashboardDefine.h"
 
+#include <QByteArray>
 #include <QList>
 #include <QString>
+#include <QStringList>
+#include <QTime>
+#include <QTimeZone>
 
 enum class SageMallDemoState
 {
@@ -70,8 +74,6 @@ struct SageDemoMallProfile
 inline const QString SAGE_COUPANG_API_HOST = QStringLiteral("https://api-gateway.coupang.com");
 inline const QString SAGE_COUPANG_ORDERSHEETS_PATH =
     QStringLiteral("/v2/providers/openapi/apis/api/v5/vendors/%1/ordersheets");
-inline const QString SAGE_COUPANG_CHECK_QUERY =
-    QStringLiteral("createdAtFrom=%1&createdAtTo=%1&status=ACCEPT&maxPerPage=1");
 inline const QString SAGE_COUPANG_SIGNED_DATE_FORMAT = QStringLiteral("yyMMdd'T'HHmmss'Z'");
 inline const QString SAGE_COUPANG_METHOD_GET = QStringLiteral("GET");
 inline const QString SAGE_COUPANG_AUTHORIZATION_FORMAT =
@@ -106,12 +108,17 @@ inline const QString SAGE_OAUTH_GRANT_CLIENT_CREDENTIALS = QStringLiteral("clien
 inline const QString SAGE_OAUTH_GRANT_AUTHORIZATION_CODE = QStringLiteral("authorization_code");
 inline const QString SAGE_OAUTH_RESPONSE_TYPE_CODE = QStringLiteral("code");
 inline constexpr char SAGE_COUPANG_HEADER_REQUESTED_BY[] = "X-Requested-By";
+inline const QList<QByteArray> SAGE_MALL_RATE_LIMIT_HEADERS = {QByteArrayLiteral("GNCP-GW-RateLimit-Remaining"),
+                                                               QByteArrayLiteral("X-CAG-Warnings"),
+                                                               QByteArrayLiteral("X-Api-Call-Limit"),
+                                                               QByteArrayLiteral("X-Cafe24-Call-Usage"),
+                                                               QByteArrayLiteral("X-Cafe24-Time-Usage"),
+                                                               QByteArrayLiteral("X-Cafe24-Call-Remain"),
+                                                               QByteArrayLiteral("X-Cafe24-Time-Remain")};
 
 inline const QString SAGE_NAVER_API_HOST = QStringLiteral("https://api.commerce.naver.com/external");
 inline const QString SAGE_NAVER_TOKEN_PATH = QStringLiteral("/v1/oauth2/token");
 inline const QString SAGE_NAVER_ORDERS_PATH = QStringLiteral("/v1/pay-order/seller/product-orders");
-inline const QString SAGE_NAVER_CHECK_QUERY = QStringLiteral("from=%1&rangeType=PAYED_DATETIME&pageSize=1");
-inline const QString SAGE_NAVER_DAY_START_SUFFIX = QStringLiteral("T00:00:00.000+09:00");
 inline const QString SAGE_NAVER_SIGN_PASSWORD_FORMAT = QStringLiteral("%1_%2");
 inline const QString SAGE_NAVER_FORM_TIMESTAMP = QStringLiteral("timestamp");
 inline const QString SAGE_NAVER_FORM_CLIENT_SECRET_SIGN = QStringLiteral("client_secret_sign");
@@ -128,6 +135,108 @@ inline const QString SAGE_CAFE24_QUERY_START_DATE = QStringLiteral("start_date")
 inline const QString SAGE_CAFE24_QUERY_END_DATE = QStringLiteral("end_date");
 inline const QString SAGE_CAFE24_SCOPE = QStringLiteral("mall.read_order");
 inline const QString SAGE_CAFE24_STATE = QStringLiteral("sageremy");
+
+inline constexpr int SAGE_HTTP_SUCCESS_FIRST = 200;
+inline constexpr int SAGE_HTTP_SUCCESS_END = 300;
+inline constexpr char SAGE_HTTP_JSON_CONTENT_TYPE[] = "application/json";
+inline constexpr int SAGE_KST_OFFSET_SECONDS = 32400;
+
+inline QTimeZone kstTimeZone()
+{
+    return QTimeZone::fromSecondsAheadOfUtc(SAGE_KST_OFFSET_SECONDS);
+}
+
+inline const QList<int> SAGE_MALL_PROBE_DAYS_AGO = {1, 365, 1095, 3650};
+inline constexpr int SAGE_MALL_PROBE_COUNT_NONE = 0;
+inline const QString SAGE_MALL_PROBE_FILE_NAME_FORMAT = QStringLiteral("mall-probe-%1-%2.txt");
+inline const QString SAGE_MALL_PROBE_FILE_TIME_FORMAT = QStringLiteral("yyyyMMdd-HHmmss");
+inline const QString SAGE_MALL_PROBE_LINE_FORMAT = QStringLiteral("%1: %2");
+inline const QString SAGE_MALL_PROBE_LINE_BREAK = QStringLiteral("\n");
+inline const QString SAGE_MALL_PROBE_LABEL_MALL = QStringLiteral("몰");
+inline const QString SAGE_MALL_PROBE_LABEL_MEASURED_AT = QStringLiteral("측정 시각");
+inline const QString SAGE_MALL_PROBE_LABEL_APP_VERSION = QStringLiteral("앱 버전");
+inline const QString SAGE_MALL_PROBE_TOKEN_LABEL_FORMAT = QStringLiteral("토큰 %1");
+inline const QString SAGE_MALL_PROBE_DAY_LABEL_FORMAT = QStringLiteral("%1 · %2일 전 (%3)");
+inline const QString SAGE_MALL_PROBE_HEADER_LABEL_FORMAT = QStringLiteral("%1 · 헤더 %2");
+inline const QString SAGE_MALL_PROBE_SUCCESS_FORMAT = QStringLiteral("HTTP %1 · %2");
+inline const QString SAGE_MALL_PROBE_FAILURE_FORMAT = QStringLiteral("HTTP %1 · 오류 응답 %2");
+inline const QString SAGE_MALL_PROBE_NETWORK_FORMAT = QStringLiteral("네트워크 오류 · %1");
+inline const QString SAGE_MALL_PROBE_COUNT_FORMAT = QStringLiteral("건수 %1");
+inline const QString SAGE_MALL_PROBE_LIST_SEPARATOR = QStringLiteral(", ");
+inline const QString SAGE_MALL_PROBE_FIELD_PATH_SEPARATOR = QStringLiteral(".");
+inline const QString SAGE_MALL_PROBE_ARRAY_SUFFIX = QStringLiteral("[]");
+inline const QString SAGE_MALL_PROBE_NONE = QStringLiteral("없음");
+inline const QString SAGE_MALL_PROBE_PRESENT = QStringLiteral("있음");
+inline const QString SAGE_MALL_PROBE_TRUE = QStringLiteral("true");
+inline const QString SAGE_MALL_PROBE_FALSE = QStringLiteral("false");
+inline const QString SAGE_MALL_ERROR_PROBE_DIRECTORY_NOT_FOUND =
+    QStringLiteral("측정 결과를 저장할 바탕화면 경로를 찾을 수 없습니다.");
+
+inline constexpr int SAGE_NAVER_PROBE_REQUEST_INTERVAL_MS = 500;
+inline constexpr int SAGE_NAVER_SINGLE_ROW_PAGE_SIZE = 1;
+inline const QList<int> SAGE_NAVER_PROBE_LARGE_PAGE_SIZES = {300, 1000};
+inline const QString SAGE_NAVER_QUERY_FROM = QStringLiteral("from");
+inline const QString SAGE_NAVER_QUERY_TO = QStringLiteral("to");
+inline const QString SAGE_NAVER_QUERY_RANGE_TYPE = QStringLiteral("rangeType");
+inline const QString SAGE_NAVER_QUERY_PAGE_SIZE = QStringLiteral("pageSize");
+inline const QString SAGE_NAVER_RANGE_TYPE_PAYED = QStringLiteral("PAYED_DATETIME");
+inline const QString SAGE_NAVER_KEY_EXPIRES_IN = QStringLiteral("expires_in");
+inline const QString SAGE_NAVER_KEY_DATA = QStringLiteral("data");
+inline const QString SAGE_NAVER_KEY_CONTENTS = QStringLiteral("contents");
+inline const QString SAGE_NAVER_KEY_PAGINATION = QStringLiteral("pagination");
+inline const QString SAGE_NAVER_KEY_HAS_NEXT = QStringLiteral("hasNext");
+inline const QString SAGE_NAVER_PROBE_LABEL_ORDERS = QStringLiteral("결제일 조회 %1=%2");
+inline const QString SAGE_NAVER_PROBE_PAGE_FORMAT = QStringLiteral("건수 %1 · %2 %3");
+inline const QString SAGE_NAVER_PROBE_LABEL_FIELDS = QStringLiteral("상품주문 필드 이름");
+
+inline constexpr int SAGE_COUPANG_PROBE_REQUEST_INTERVAL_MS = 250;
+inline constexpr int SAGE_COUPANG_SINGLE_ROW_PAGE_SIZE = 1;
+inline constexpr int SAGE_COUPANG_PROBE_LARGE_PAGE_SIZE = 100;
+inline const QString SAGE_COUPANG_QUERY_CREATED_AT_FROM = QStringLiteral("createdAtFrom");
+inline const QString SAGE_COUPANG_QUERY_CREATED_AT_TO = QStringLiteral("createdAtTo");
+inline const QString SAGE_COUPANG_CREATED_AT_DATE_FORMAT = QStringLiteral("yyyy-MM-ddttt");
+inline const QString SAGE_COUPANG_QUERY_STATUS = QStringLiteral("status");
+inline const QString SAGE_COUPANG_QUERY_MAX_PER_PAGE = QStringLiteral("maxPerPage");
+inline const QString SAGE_COUPANG_STATUS_ACCEPT = QStringLiteral("ACCEPT");
+inline const QString SAGE_COUPANG_STATUS_FINAL_DELIVERY = QStringLiteral("FINAL_DELIVERY");
+inline const QString SAGE_COUPANG_RG_ORDERS_PATH =
+    QStringLiteral("/v2/providers/rg_open_api/apis/api/v1/vendors/%1/rg/orders");
+inline const QString SAGE_COUPANG_RG_QUERY_PAID_DATE_FROM = QStringLiteral("paidDateFrom");
+inline const QString SAGE_COUPANG_RG_QUERY_PAID_DATE_TO = QStringLiteral("paidDateTo");
+inline const QString SAGE_COUPANG_RG_DATE_FORMAT = QStringLiteral("yyyyMMdd");
+inline const QString SAGE_COUPANG_KEY_DATA = QStringLiteral("data");
+inline const QString SAGE_COUPANG_KEY_NEXT_TOKEN = QStringLiteral("nextToken");
+inline const QString SAGE_COUPANG_KEY_ORDERED_AT = QStringLiteral("orderedAt");
+inline const QString SAGE_COUPANG_KEY_PAID_AT = QStringLiteral("paidAt");
+inline const QString SAGE_COUPANG_PROBE_LABEL_ORDERS = QStringLiteral("발주서 %1=%2 %3=%4");
+inline const QString SAGE_COUPANG_PROBE_PAGE_FORMAT = QStringLiteral("건수 %1 · %2 %3 · %4 창 안 %5 · %6 창 안 %7");
+inline const QString SAGE_COUPANG_PROBE_LABEL_FIELDS = QStringLiteral("발주서 필드 이름");
+inline const QString SAGE_COUPANG_PROBE_LABEL_RG =
+    QStringLiteral("로켓그로스 주문 (%1 · %2는 조사 문서 2-2 기준, 공식 문서 미확인)");
+inline const QString SAGE_COUPANG_PROBE_RG_NO_DATA_FORMAT = QStringLiteral("%1 배열 없음 · 최상위 필드 %2");
+
+inline constexpr int SAGE_CAFE24_PROBE_REQUEST_INTERVAL_MS = 500;
+inline constexpr int SAGE_CAFE24_PROBE_ORDERS_DAYS_AGO = 7;
+inline constexpr int SAGE_CAFE24_PROBE_ORDERS_LIMIT = 1;
+inline const QString SAGE_CAFE24_ORDERS_PATH = QStringLiteral("/api/v2/admin/orders");
+inline const QString SAGE_CAFE24_QUERY_LIMIT = QStringLiteral("limit");
+inline const QString SAGE_CAFE24_QUERY_EMBED = QStringLiteral("embed");
+inline const QString SAGE_CAFE24_EMBED_ITEMS = QStringLiteral("items");
+inline const QTime SAGE_CAFE24_PROBE_HALF_DAY_END_TIME = QTime(11, 59, 59);
+inline const QStringList SAGE_CAFE24_PROBE_TOKEN_KEYS = {
+    QStringLiteral("expires_at"), QStringLiteral("refresh_token_expires_at"), QStringLiteral("scopes")};
+inline const QString SAGE_CAFE24_KEY_COUNT = QStringLiteral("count");
+inline const QString SAGE_CAFE24_KEY_ORDERS = QStringLiteral("orders");
+inline const QString SAGE_CAFE24_PROBE_LABEL_COUNT = QStringLiteral("orders/count 하루");
+inline const QString SAGE_CAFE24_PROBE_LABEL_HALF_DAY = QStringLiteral("orders/count 어제 %1 ~ %2");
+inline const QString SAGE_CAFE24_PROBE_LABEL_HALF_DAY_COMPARE = QStringLiteral("시간 단위 구간 %1와 하루 %1");
+inline const QString SAGE_CAFE24_PROBE_COUNT_FORMAT = QStringLiteral("%1 %2");
+inline const QString SAGE_CAFE24_PROBE_SAME = QStringLiteral("같음");
+inline const QString SAGE_CAFE24_PROBE_DIFFERENT = QStringLiteral("다름");
+inline const QString SAGE_CAFE24_PROBE_NOT_COMPARABLE = QStringLiteral("비교 불가");
+inline const QString SAGE_CAFE24_PROBE_EMPTY_DAY_FORMAT = QStringLiteral("%1 (하루 %2건)");
+inline const QString SAGE_CAFE24_PROBE_LABEL_ORDERS = QStringLiteral("orders %1일 전 ~ 어제 %2=%3 %4=%5");
+inline const QString SAGE_CAFE24_PROBE_LABEL_FIELDS = QStringLiteral("주문 필드 이름 (%1=%2)");
 
 inline const QList<double> SAGE_DEMO_HOUR_WEIGHTS = {1.0, 0.6, 0.4, 0.3, 0.3, 0.4, 0.8, 1.4, 2.0, 2.6, 3.0, 3.2,
                                                      3.6, 3.3, 3.1, 3.0, 3.2, 3.6, 4.0, 4.6, 5.2, 5.0, 3.6, 2.0};

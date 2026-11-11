@@ -43,6 +43,11 @@ inline const QString SAGE_UI_MALL_CONNECT_FIELD_MALL_ID = QStringLiteral("쇼핑
 inline const QString SAGE_UI_MALL_CONNECT_FIELD_REDIRECT_URI = QStringLiteral("Redirect URI");
 inline const QString SAGE_UI_MALL_CONNECT_FIELD_AUTH_CODE = QStringLiteral("인증 코드");
 inline const QString SAGE_UI_MALL_CONNECT_CONNECTED = QStringLiteral("연결되었습니다.");
+inline const QString SAGE_UI_MALL_CONNECT_PROBE_SAVED = QStringLiteral("%1 측정 결과를 저장했습니다: %2");
+inline const QString SAGE_UI_MALL_CONNECT_PROBE_SAVE_FAILED =
+    QStringLiteral("%1 측정 결과를 저장하지 못했습니다.\n\n사유: %2");
+inline const QString SAGE_UI_MALL_CONNECT_PROBE_WRITE_FAILED = QStringLiteral("측정 파일을 쓰지 못했습니다. (%1 — %2)");
+inline const QString SAGE_UI_MALL_CONNECT_PROBE_NO_DESKTOP = QStringLiteral("바탕화면 폴더를 찾을 수 없습니다.");
 inline const QString SAGE_UI_MALL_CONNECT_BAD_KEY = QStringLiteral("키 또는 인증 정보가 올바르지 않습니다.");
 inline const QString SAGE_UI_MALL_CONNECT_BAD_SECRET_FORMAT =
     QStringLiteral("Client Secret 형식이 올바르지 않습니다. 커머스API센터의 값을 그대로 붙여 넣으세요.");

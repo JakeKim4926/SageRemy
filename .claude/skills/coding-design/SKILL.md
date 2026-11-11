@@ -89,7 +89,7 @@ SageRemy/                                 ← 저장소 루트
     │       ├── db/                     ← QtSql 연결 스코프 · 스키마 초기화 · Sage*Repository — 앱 시작 때 열지 않음, 쓰는 곳 없이 남김 (T21 PR6)
     │       ├── file/                   ← (아직 없음 — 도입 시 생성)
     │       ├── auth/                   ← 비밀번호 해시 구현 (ISagePasswordHasher, T05) — 쓰는 곳 없음, 남김 (T21 PR6)
-    │       ├── mall/                   ← 쇼핑몰 설정 sageremy.ini (QSettings) · 데모 매출 데이터 소스 (T21), 몰별 API 연결 확인 checker · 동기 HTTP(SageMallHttp) · bcrypt(네이버 서명) (T22)
+    │       ├── mall/                   ← 쇼핑몰 설정 sageremy.ini (QSettings) · 데모 매출 데이터 소스 (T21), 몰별 API 연결 확인 checker · 동기 HTTP(SageMallHttp) · bcrypt(네이버 서명) (T22), 연결 성공 뒤 몰별 API 측정(Sage*ApiProbe) · 측정 파일(SageMallProbeReport) (T23)
     │       ├── office/                 ← (문서 처리 도입 시 생성)
     │       └── platform/               ← (승인된 OS 전용 코드만. 승인 시 생성)
     │

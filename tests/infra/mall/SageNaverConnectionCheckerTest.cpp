@@ -3,6 +3,7 @@
 #include "infra/mall/SageBcrypt.h"
 
 #include <QByteArray>
+#include <QDate>
 #include <QString>
 #include <QTest>
 
@@ -11,10 +12,17 @@ class SageNaverConnectionCheckerTest : public QObject
     Q_OBJECT
 
 private slots:
+    void ordersQueryAsksOnePageFromPaymentDayStart();
     void signsClientIdAndTimestampWithBcryptBase64();
     void rejectsSecretThatIsNotBcryptSalt();
     void checkReportsBadSecretBeforeRequest();
 };
+
+void SageNaverConnectionCheckerTest::ordersQueryAsksOnePageFromPaymentDayStart()
+{
+    QCOMPARE(SageNaverConnectionChecker::ordersQuery(QDate(2024, 11, 4)),
+             QStringLiteral("from=2024-11-04T00%3A00%3A00.000%2B09%3A00&rangeType=PAYED_DATETIME&pageSize=1"));
+}
 
 void SageNaverConnectionCheckerTest::signsClientIdAndTimestampWithBcryptBase64()
 {
@@ -44,11 +52,13 @@ void SageNaverConnectionCheckerTest::rejectsSecretThatIsNotBcryptSalt()
 
 void SageNaverConnectionCheckerTest::checkReportsBadSecretBeforeRequest()
 {
-    const SageNaverConnectionChecker checker;
+    const SageNaverConnectionChecker checker{QString()};
+    SageMallProbeFileDto probeFile;
     QString error;
 
-    QVERIFY(!checker.check({QStringLiteral("client-1"), QStringLiteral("plain-secret")}, error));
+    QVERIFY(!checker.check({QStringLiteral("client-1"), QStringLiteral("plain-secret")}, probeFile, error));
     QVERIFY(error.startsWith(QStringLiteral("Client Secret 형식이 올바르지 않습니다.")));
+    QVERIFY(!probeFile.m_isSaved);
 }
 
 QTEST_APPLESS_MAIN(SageNaverConnectionCheckerTest)

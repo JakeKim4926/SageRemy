@@ -4,13 +4,22 @@
 #include "infra/mall/SageBcrypt.h"
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallHttp.h"
+#include "infra/mall/SageMallProbeReport.h"
+#include "infra/mall/SageNaverApiProbe.h"
 
 #include <QByteArray>
+#include <QCoreApplication>
 #include <QDate>
 #include <QDateTime>
 #include <QNetworkRequest>
 #include <QString>
+#include <QTimeZone>
 #include <QUrl>
+
+SageNaverConnectionChecker::SageNaverConnectionChecker(const QString& probeDirectory)
+    : m_probeDirectory(probeDirectory)
+{
+}
 
 SageMall SageNaverConnectionChecker::mall() const
 {
@@ -40,7 +49,8 @@ bool SageNaverConnectionChecker::authorizationUrl(const QStringList& values, QUr
     return false;
 }
 
-bool SageNaverConnectionChecker::check(const QStringList& values, QString& outError) const
+bool SageNaverConnectionChecker::check(const QStringList& values, SageMallProbeFileDto& outProbeFile,
+                                       QString& outError) const
 {
     const QString& clientId = values.at(static_cast<int>(SageNaverField::ClientId));
     const QString& clientSecret = values.at(static_cast<int>(SageNaverField::ClientSecret));
@@ -66,9 +76,7 @@ bool SageNaverConnectionChecker::check(const QStringList& values, QString& outEr
         return false;
     }
 
-    const QString from =
-        QDate::currentDate().addDays(-SAGE_SALES_ONE_DAY).toString(Qt::ISODate) + SAGE_NAVER_DAY_START_SUFFIX;
-    const QString query = SAGE_NAVER_CHECK_QUERY.arg(QString::fromLatin1(QUrl::toPercentEncoding(from)));
+    const QString query = ordersQuery(QDate::currentDate().addDays(-SAGE_SALES_ONE_DAY));
     QNetworkRequest ordersRequest(QUrl(SAGE_NAVER_API_HOST + SAGE_NAVER_ORDERS_PATH + SAGE_HTTP_QUERY_MARK + query));
     ordersRequest.setRawHeader(SAGE_HTTP_HEADER_AUTHORIZATION, SAGE_MALL_BEARER_FORMAT.arg(accessToken).toUtf8());
     const SageMallHttpReply ordersReply = SageMallHttp::get(ordersRequest);
@@ -76,7 +84,20 @@ bool SageNaverConnectionChecker::check(const QStringList& values, QString& outEr
         outError = SageMallHttp::failureMessage(ordersReply);
         return false;
     }
+
+    SageMallProbeReport report(mall(), QDateTime::currentDateTime(), QCoreApplication::applicationVersion());
+    SageNaverApiProbe::run(accessToken, tokenReply.m_body, QDate::currentDate(), report);
+    outProbeFile.m_isSaved = report.save(m_probeDirectory, outProbeFile.m_fileName, outProbeFile.m_error);
     return true;
+}
+
+QString SageNaverConnectionChecker::ordersQuery(const QDate& payDate)
+{
+    const QString from = payDate.startOfDay(kstTimeZone()).toString(Qt::ISODateWithMs);
+    return QString::fromLatin1(
+        SageMallHttp::formBody({{SAGE_NAVER_QUERY_FROM, from},
+                                {SAGE_NAVER_QUERY_RANGE_TYPE, SAGE_NAVER_RANGE_TYPE_PAYED},
+                                {SAGE_NAVER_QUERY_PAGE_SIZE, QString::number(SAGE_NAVER_SINGLE_ROW_PAGE_SIZE)}}));
 }
 
 bool SageNaverConnectionChecker::clientSecretSign(const QString& clientId, const QString& clientSecret,

@@ -1,16 +1,25 @@
 #include "infra/mall/SageCafe24ConnectionChecker.h"
 
 #include "SageDefine.h"
+#include "infra/mall/SageCafe24ApiProbe.h"
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallHttp.h"
+#include "infra/mall/SageMallProbeReport.h"
 
 #include <QByteArray>
+#include <QCoreApplication>
 #include <QDate>
+#include <QDateTime>
 #include <QNetworkRequest>
 #include <QRegularExpression>
 #include <QString>
 #include <QUrl>
 #include <QUrlQuery>
+
+SageCafe24ConnectionChecker::SageCafe24ConnectionChecker(const QString& probeDirectory)
+    : m_probeDirectory(probeDirectory)
+{
+}
 
 SageMall SageCafe24ConnectionChecker::mall() const
 {
@@ -51,7 +60,8 @@ bool SageCafe24ConnectionChecker::authorizationUrl(const QStringList& values, QU
     return true;
 }
 
-bool SageCafe24ConnectionChecker::check(const QStringList& values, QString& outError) const
+bool SageCafe24ConnectionChecker::check(const QStringList& values, SageMallProbeFileDto& outProbeFile,
+                                        QString& outError) const
 {
     const QString& mallId = values.at(static_cast<int>(SageCafe24Field::MallId));
     const QString& clientId = values.at(static_cast<int>(SageCafe24Field::ClientId));
@@ -96,6 +106,10 @@ bool SageCafe24ConnectionChecker::check(const QStringList& values, QString& outE
         outError = SageMallHttp::failureMessage(countReply);
         return false;
     }
+
+    SageMallProbeReport report(mall(), QDateTime::currentDateTime(), QCoreApplication::applicationVersion());
+    SageCafe24ApiProbe::run(mallId, accessToken, tokenReply.m_body, QDate::currentDate(), report);
+    outProbeFile.m_isSaved = report.save(m_probeDirectory, outProbeFile.m_fileName, outProbeFile.m_error);
     return true;
 }
 

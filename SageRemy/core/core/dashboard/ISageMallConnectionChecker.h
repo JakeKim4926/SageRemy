@@ -14,6 +14,13 @@ struct SageMallConnectionField
     bool m_isAuthorizationCode = false;
 };
 
+struct SageMallProbeFileDto
+{
+    QString m_fileName{};
+    QString m_error{};
+    bool m_isSaved = false;
+};
+
 class ISageMallConnectionChecker
 {
 public:
@@ -24,5 +31,5 @@ public:
     virtual QList<SageMallConnectionField> fields() const = 0;
     virtual bool hasAuthorizationStep() const = 0;
     virtual bool authorizationUrl(const QStringList& values, QUrl& outUrl, QString& outError) const = 0;
-    virtual bool check(const QStringList& values, QString& outError) const = 0;
+    virtual bool check(const QStringList& values, SageMallProbeFileDto& outProbeFile, QString& outError) const = 0;
 };

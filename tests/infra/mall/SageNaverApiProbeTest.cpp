@@ -1,0 +1,99 @@
+#include "infra/mall/SageNaverApiProbe.h"
+
+#include "infra/mall/SageMallProbeReport.h"
+
+#include <QByteArray>
+#include <QDate>
+#include <QString>
+#include <QStringList>
+#include <QTest>
+
+class SageNaverApiProbeTest : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void ordersQueryCoversOnePaymentDayWithinTwentyFourHours();
+    void readPageCountsContentsAndReadsHasNext();
+    void readPageListsProductOrderFieldNamesOnly();
+    void readPageOfErrorBodyIsEmpty();
+
+private:
+    static QByteArray conditionalProductOrdersShapedLikeCommerceApiDocs();
+};
+
+QByteArray SageNaverApiProbeTest::conditionalProductOrdersShapedLikeCommerceApiDocs()
+{
+    return QByteArray(R"({
+        "timestamp": "2024-11-05T10:00:00.000+09:00",
+        "traceId": "trace-1",
+        "data": {
+            "contents": [{
+                "productOrderId": "2024110512345678",
+                "content": {
+                    "order": {
+                        "orderId": "2024110500000001",
+                        "paymentDate": "2024-11-04T13:20:11.0+09:00",
+                        "ordererName": "홍길동",
+                        "generalPaymentAmount": 25000
+                    },
+                    "productOrder": {
+                        "productOrderStatus": "PAYED",
+                        "initialPaymentAmount": 25000,
+                        "remainPaymentAmount": 25000,
+                        "deliveryFeeAmount": 3000
+                    }
+                }
+            }],
+            "pagination": {"page": 1, "size": 1, "hasNext": true}
+        }
+    })");
+}
+
+void SageNaverApiProbeTest::ordersQueryCoversOnePaymentDayWithinTwentyFourHours()
+{
+    QCOMPARE(SageNaverApiProbe::ordersQuery(QDate(2024, 11, 4), 300),
+             QStringLiteral("from=2024-11-04T00%3A00%3A00.000%2B09%3A00&to=2024-11-04T23%3A59%3A59.999%2B09%3A00"
+                            "&rangeType=PAYED_DATETIME&pageSize=300"));
+}
+
+void SageNaverApiProbeTest::readPageCountsContentsAndReadsHasNext()
+{
+    const SageNaverProbePage page = SageNaverApiProbe::readPage(conditionalProductOrdersShapedLikeCommerceApiDocs());
+
+    QCOMPARE(page.m_count, 1);
+    QVERIFY(page.m_hasNext);
+}
+
+void SageNaverApiProbeTest::readPageListsProductOrderFieldNamesOnly()
+{
+    const SageNaverProbePage page = SageNaverApiProbe::readPage(conditionalProductOrdersShapedLikeCommerceApiDocs());
+
+    const QStringList paths = SageMallProbeReport::fieldPaths(page.m_firstProductOrder);
+
+    QCOMPARE(
+        paths,
+        QStringList({QStringLiteral("content.order.generalPaymentAmount"), QStringLiteral("content.order.orderId"),
+                     QStringLiteral("content.order.ordererName"), QStringLiteral("content.order.paymentDate"),
+                     QStringLiteral("content.productOrder.deliveryFeeAmount"),
+                     QStringLiteral("content.productOrder.initialPaymentAmount"),
+                     QStringLiteral("content.productOrder.productOrderStatus"),
+                     QStringLiteral("content.productOrder.remainPaymentAmount"), QStringLiteral("productOrderId")}));
+    const QString joined = paths.join(QStringLiteral(", "));
+    QVERIFY(!joined.contains(QStringLiteral("홍길동")));
+    QVERIFY(!joined.contains(QStringLiteral("25000")));
+    QVERIFY(!joined.contains(QStringLiteral("2024110512345678")));
+}
+
+void SageNaverApiProbeTest::readPageOfErrorBodyIsEmpty()
+{
+    const SageNaverProbePage page =
+        SageNaverApiProbe::readPage(QByteArray(R"({"code":"104105","message":"조회 기간 초과"})"));
+
+    QCOMPARE(page.m_count, 0);
+    QVERIFY(!page.m_hasNext);
+    QVERIFY(!page.m_firstProductOrder.isObject());
+}
+
+QTEST_APPLESS_MAIN(SageNaverApiProbeTest)
+#include "SageNaverApiProbeTest.moc"

@@ -34,6 +34,7 @@ SageMallHttpReply sendAndWait(const QNetworkRequest& request, SageMallHttpMethod
     result.m_status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     result.m_body = reply->readAll();
     result.m_networkError = reply->errorString();
+    result.m_rateLimitHeaders = SageMallHttp::rateLimitHeaders(reply->rawHeaderPairs());
     return result;
 }
 
@@ -95,4 +96,18 @@ QByteArray SageMallHttp::formBody(const QList<std::pair<QString, QString>>& fiel
         body.append(QUrl::toPercentEncoding(field.second));
     }
     return body;
+}
+
+QList<std::pair<QByteArray, QByteArray>>
+SageMallHttp::rateLimitHeaders(const QList<std::pair<QByteArray, QByteArray>>& rawHeaders)
+{
+    QList<std::pair<QByteArray, QByteArray>> headers;
+    for (const QByteArray& headerName : SAGE_MALL_RATE_LIMIT_HEADERS) {
+        for (const std::pair<QByteArray, QByteArray>& rawHeader : rawHeaders) {
+            if (rawHeader.first.toLower() == headerName.toLower()) {
+                headers.append({headerName, rawHeader.second});
+            }
+        }
+    }
+    return headers;
 }

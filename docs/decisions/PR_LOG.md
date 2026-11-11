@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-11] feature/t23-mall-api-probe
+- **목적**: T23 PR1 — 조사 문서 5절의 미확인 값(과거 조회 한도 · 응답 필드 · 페이지 크기 최대값 · 토큰 유효시간 · CAFE24 권한 등)을 고객 PC에서 재기 위해, 연결 확인이 성공하면 같은 토큰으로 몰 API를 재서 파일로 남김 (사용자 결정 2026-11-11 — 자동 측정, 바탕화면 저장, 방문 뒤에도 남김)
+- **변경 내용**: infra/mall에 `SageNaverApiProbe` · `SageCoupangApiProbe` · `SageCafe24ApiProbe` · `SageMallProbeReport` 추가, `SageMallHttpReply`에 요청 제한 헤더, `ISageMallConnectionChecker::check`가 측정 파일 결과(`SageMallProbeFileDto`)를 돌려주고 연결 확인 창 알림에 저장 파일 이름 · 저장 실패 사유를 띄움. 쿠팡 서명 요청을 Core 타입(`SageCoupangSignedRequestParts`)으로 나눔, KST 시간대를 `kstTimeZone()` 하나로, T22 연결 확인 쿼리를 측정과 같은 키 상수로 조립(보내는 문자열은 테스트로 고정), 브랜치 C++ 파일 clang-format 적용(refactor). 테스트 tests/infra/mall 추가 · 수정, 가이드 `MALL_CONNECTION_CHECK.md` · `onsite-api-setup.md`, coding-design 폴더 구조도
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 5회차 — 1회차 Minor 4, 2회차 Minor 1, 4회차 Minor 2 반영. 남긴 항목은 DEBT_LOG [2026-11-11] 가정)
+- **결과**: merged (develop, 2026-11-11, push 안 함)
+
 ## [2026-11-11] docs/t23-real-sales-data-plan
 - **목적**: 데모 대시보드를 네이버 · 쿠팡 · CAFE24 실제 주문 데이터로 바꾸는 주제(T23)를 계획에 추가 — 세 몰 API 조사와 사용자 결정(2026-11-10), Claude Design 답(총매출 기준 전환 UI)을 근거로
 - **변경 내용**: 조사 문서 `docs/research/MALL_SALES_API_RESEARCH.md`(몰별 API 사실 · 출처, 결정 8개, Claude Design 답 4-1 · 4-2, 실기 확인 목록)와 문의 · 회신 원문 `MALL_API_INQUIRY_DRAFTS.md` 추가. 주제 파일 `T23-real-sales-data.md`(PR1 ~ PR8) 추가, 진행 목록에 T23 행. T22 *범위 밖*과 DEBT_LOG 세 항목(TLS · 전역 스레드 풀 · ini 자동 생성)이 T23 PR을 가리키게 고침
