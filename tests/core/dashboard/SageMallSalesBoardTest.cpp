@@ -3,6 +3,7 @@
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesDto.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
+#include "core/dashboard/SageSalesBasis.h"
 #include "core/dashboard/SageSalesBinDto.h"
 #include "core/dashboard/SageSalesSummary.h"
 
@@ -20,8 +21,8 @@ SageMallSalesDto makeSales(SageMall mall, double revenue)
 {
     SageSalesBinDto bin;
     bin.m_visitors = 1000.0;
-    bin.m_orders = 10.0;
-    bin.m_revenue = revenue;
+    bin.m_productOrders = 10.0;
+    bin.m_paidProductAmount = revenue;
     SageMallSalesDto sales;
     sales.m_mall = mall;
     sales.m_currentBins = {bin};
@@ -39,7 +40,7 @@ SageMallSalesStatusDto makeStatus(SageMall mall, SageMallSalesState state)
 
 SageSalesSummary revenueSummary(const QList<SageMallSalesDto>& salesList)
 {
-    return SageSalesSummary(SageSalesMetric::Revenue, salesList);
+    return SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, salesList);
 }
 
 }

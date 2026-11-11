@@ -84,9 +84,9 @@ SageSalesBinDto generateDay(const SageDemoMallProfile& profile, SageDemoRandom& 
     SageSalesBinDto day;
     day.m_visitors = weekVisitors * noiseFactor(random, SAGE_DEMO_VISITORS_NOISE);
     const double expectedOrders = day.m_visitors * profile.m_conversion;
-    day.m_orders = expectedOrders * noiseFactor(random, SAGE_DEMO_ORDERS_NOISE);
-    const double expectedRevenue = day.m_orders * profile.m_averageOrderValue;
-    day.m_revenue = expectedRevenue * noiseFactor(random, SAGE_DEMO_REVENUE_NOISE);
+    day.m_productOrders = expectedOrders * noiseFactor(random, SAGE_DEMO_ORDERS_NOISE);
+    const double expectedRevenue = day.m_productOrders * profile.m_averageOrderValue;
+    day.m_paidProductAmount = expectedRevenue * noiseFactor(random, SAGE_DEMO_REVENUE_NOISE);
     return day;
 }
 
@@ -156,10 +156,10 @@ QList<SageSalesBinDto> hourBins(const SageSalesBinDto& day, const QList<double>&
         const double fraction = hour == lastHour ? hourShare * partialFraction : hourShare * SAGE_DEMO_FACTOR_ONE;
         SageSalesBinDto bin;
         bin.m_visitors = day.m_visitors * fraction;
-        const double hourOrders = day.m_orders * fraction;
-        bin.m_orders = hourOrders * hourNoise.at(hour);
-        const double hourRevenue = day.m_revenue * fraction;
-        bin.m_revenue = hourRevenue * hourNoise.at(hour);
+        const double hourOrders = day.m_productOrders * fraction;
+        bin.m_productOrders = hourOrders * hourNoise.at(hour);
+        const double hourRevenue = day.m_paidProductAmount * fraction;
+        bin.m_paidProductAmount = hourRevenue * hourNoise.at(hour);
         bins.append(bin);
     }
     return bins;

@@ -1,6 +1,7 @@
 #include "ui/panels/SageDashboardPanel.h"
 
 #include "core/dashboard/SageMallSalesStatusDto.h"
+#include "core/dashboard/SageSalesBasis.h"
 #include "core/dashboard/SageSalesSummary.h"
 #include "ui/dashboard/SageDashboardController.h"
 #include "ui/panels/SageMallSalesTablePanel.h"
@@ -51,7 +52,7 @@ void SageDashboardPanel::onRefreshButtonClicked()
 
 void SageDashboardPanel::onControllerStateChanged()
 {
-    const SageSalesSummary summary(m_controller.metric(), m_controller.salesList());
+    const SageSalesSummary summary(m_controller.metric(), SageSalesBasis{}, m_controller.salesList());
     const QList<SageMallSalesStatusDto> statuses = m_controller.statuses();
     m_kpiStrip->setData(summary, statuses);
     m_trendCard->setData(summary, statuses);

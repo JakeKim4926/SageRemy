@@ -82,7 +82,7 @@ SageRemy/                                 ← 저장소 루트
     ├── core/                           ← sage_core 타깃 폴더
     │   └── core/
     │       ├── auth/                   ← 인증 (세션 · 사용자 서비스 · 저장소 · 해시 경계 인터페이스, T05) — 쓰는 곳 없음, 남김 (T21 PR6, 사용자 결정 2026-11-09)
-    │       └── dashboard/              ← 매출 대시보드 — 몰 · 지표 · 기간 타입, 기간 계산 · 집계 · 표기, 데이터 소스 · 설정 경계 인터페이스 (T21), 몰 API 연결 확인 경계 인터페이스 ISageMallConnectionChecker (T22)
+    │       └── dashboard/              ← 매출 대시보드 — 몰 · 지표 · 기간 타입, 기간 계산 · 집계 · 표기, 데이터 소스 · 설정 경계 인터페이스 (T21), 몰 API 연결 확인 경계 인터페이스 ISageMallConnectionChecker (T22), 총매출 기준 전환 SageSalesBasis (T23)
     │
     ├── infra/                          ← sage_infra 타깃 폴더
     │   └── infra/

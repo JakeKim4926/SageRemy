@@ -171,9 +171,9 @@ void SageSamplePanel::onRunButtonClicked()
 - 지표 1종 추가 = 아래뿐 (창 · 사이드바 패널 · `SageSidebarModel` · 대시보드 패널 · 차트 · 카드 위젯은 수정 없음 — 사이드바 항목은 `SAGE_SALES_METRICS`에서 만들어지고, 화면은 이름 · 표기를 `SageSalesFormatter`에, 지표 성격을 `SageSalesSummary`에 묻는다. 2026-11-09 코드에서 센 목록)
   1. `core/dashboard/SageDashboardDefine.h` — `SageSalesMetric`에 값 1개, `SAGE_SALES_METRICS`에 그 값(사이드바 순서), 화면 이름 `SAGE_UI_METRIC_<지표>`
   2. `SageSalesFormatter`(`core/dashboard/`) — `metricLabel`의 case 1개, 원 단위가 아니면 `metricUnit`(새 단위면 `SageSalesUnit` 값과 `unitLabel`도). 소수 · %p로 표기하는 비율 지표면 `formatValue` · `formatNumber` · `formatDifference` · `formatDelta` · `deltaDirection` · `formatAxisTick`의 `ConversionRate` 비교, 축을 만 · 억으로 줄이는 금액 지표면 `formatAxisTick`의 `Revenue` · `AverageOrderValue` 비교
-  3. `SageSalesSummary`(`core/dashboard/`) — `calculateMetric`의 계산식. 비율 지표면 `calculateChange` · `addEntries`(전체 대비 차이)의 `ConversionRate` 비교, 몰 값을 더할 수 있는 지표면 `isAdditiveMetric`, 방문자 수가 필요한 지표면 `isVisitorsMetric`
+  3. `SageSalesSummary`(`core/dashboard/`) — `calculateMetric`의 계산식 — 총매출 기준 전환 `SageSalesBasis`(취소 · 반품 차감 · 배송비 포함)를 어떻게 따르는지까지. 비율 지표면 `calculateChange` · `addEntries`(전체 대비 차이)의 `ConversionRate` 비교, 몰 값을 더할 수 있는 지표면 `isAdditiveMetric`, 방문자 수가 필요한 지표면 `isVisitorsMetric`
   4. `SageMallSalesTableModel`(`ui/models/`) — `noteText`(총매출만 원 단위 안내)와 `messageDetail`의 미제공 문구(방문고객수 · 그 밖) 비교
-  - 원자료 `SageSalesBinDto`(방문자 · 주문 · 매출)로 계산할 수 없는 지표면 DTO와 데이터 소스(`infra/mall/SageDemoMallSalesSource`)까지 고쳐야 한다 — 이 목록 밖이다
+  - 원자료 `SageSalesBinDto`(방문자 · 상품주문 수 · 취소/반품 상품주문 수 · 상품 결제액 · 취소/반품 상품액 · 배송비, T23)로 계산할 수 없는 지표면 DTO와 데이터 소스(`infra/mall/SageDemoMallSalesSource`)까지 고쳐야 한다 — 이 목록 밖이다
 - 화면 영역 1개 추가 = 패널 1개 + 창의 레이아웃 1줄
 
 **E. 중계 slot 0개**

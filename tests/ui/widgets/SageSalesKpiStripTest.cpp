@@ -3,6 +3,7 @@
 #include "SageTestDashboardSales.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
+#include "core/dashboard/SageSalesBasis.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesSummary.h"
 #include "ui/style/SageFontRegistry.h"
@@ -67,7 +68,7 @@ void SageSalesKpiStripTest::designMonthRevenueMatchesDesign()
 {
     SageSalesKpiStrip strip;
     strip.setPeriodRange(SageSalesPeriodRange::fromRecentDays(30, QDate(2026, 10, 7)));
-    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSales()),
+    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
                   allStatuses(SageMallSalesState::Normal));
     const QList<SageSalesKpiCell>& cells = strip.cells();
 
@@ -106,7 +107,7 @@ void SageSalesKpiStripTest::conversionWritesNumberAndUnitApart()
 {
     SageSalesKpiStrip strip;
     strip.setPeriodRange(SageSalesPeriodRange::fromRecentDays(30, QDate(2026, 10, 7)));
-    strip.setData(SageSalesSummary(SageSalesMetric::ConversionRate, designMonthSales()),
+    strip.setData(SageSalesSummary(SageSalesMetric::ConversionRate, SageSalesBasis{}, designMonthSales()),
                   statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal, SageMallSalesState::Normal,
                              SageMallSalesState::NotProvided));
     const QList<SageSalesKpiCell>& cells = strip.cells();
@@ -134,7 +135,7 @@ void SageSalesKpiStripTest::refreshingMallsAreDimmed()
 {
     SageSalesKpiStrip strip;
     strip.setPeriodRange(SageSalesPeriodRange::fromRecentDays(30, QDate(2026, 10, 7)));
-    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSales()),
+    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
                   statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal, SageMallSalesState::Refreshing,
                              SageMallSalesState::Refreshing));
     const QList<SageSalesKpiCell>& cells = strip.cells();
@@ -156,7 +157,8 @@ void SageSalesKpiStripTest::refreshingMallsAreDimmed()
 void SageSalesKpiStripTest::firstLoadShowsBadgesOnly()
 {
     SageSalesKpiStrip strip;
-    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, {}), allStatuses(SageMallSalesState::Loading));
+    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}),
+                  allStatuses(SageMallSalesState::Loading));
     const QList<SageSalesKpiCell>& cells = strip.cells();
 
     QCOMPARE(cells.at(0).m_label, QStringLiteral("합계 · 0곳"));
@@ -182,7 +184,8 @@ void SageSalesKpiStripTest::noNormalMallShowsDashAndMessage()
 {
     const QString cause = QStringLiteral("네트워크 연결 실패");
     SageSalesKpiStrip strip;
-    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, {}), allStatuses(SageMallSalesState::Error, cause));
+    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}),
+                  allStatuses(SageMallSalesState::Error, cause));
     const QList<SageSalesKpiCell>& cells = strip.cells();
 
     QCOMPARE(cells.at(0).m_value, QStringLiteral("—"));
@@ -197,7 +200,7 @@ void SageSalesKpiStripTest::emptyRangeShowsRangeBadges()
 {
     SageSalesKpiStrip strip;
     strip.setPeriodRange(SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(0, 0), QTime(0, 0)));
-    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, {}),
+    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}),
                   statusesOf(SageMallSalesState::EmptyRange, SageMallSalesState::Unlinked,
                              SageMallSalesState::EmptyRange, SageMallSalesState::EmptyRange));
     const QList<SageSalesKpiCell>& cells = strip.cells();
@@ -220,7 +223,8 @@ void SageSalesKpiStripTest::emptyRangeShowsRangeBadges()
 void SageSalesKpiStripTest::emptyRangeCauseFollowsRangeTime()
 {
     SageSalesKpiStrip strip;
-    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, {}), allStatuses(SageMallSalesState::EmptyRange));
+    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}),
+                  allStatuses(SageMallSalesState::EmptyRange));
     strip.setPeriodRange(SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(14, 0), QTime(14, 0)));
     const QList<SageSalesKpiCell>& cells = strip.cells();
 
@@ -235,7 +239,8 @@ void SageSalesKpiStripTest::excludedMallsAreNamedInTotalLabel()
 {
     SageSalesKpiStrip strip;
     strip.setPeriodRange(SageSalesPeriodRange::fromRecentDays(30, QDate(2026, 10, 7)));
-    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSalesOf({SageMall::Naver, SageMall::Coupang})),
+    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{},
+                                   designMonthSalesOf({SageMall::Naver, SageMall::Coupang})),
                   {makeStatus(SageMall::Naver, SageMallSalesState::Normal),
                    makeStatus(SageMall::Coupang, SageMallSalesState::Normal),
                    makeStatus(SageMall::Cafe24, SageMallSalesState::Error, QStringLiteral("인증 만료 (HTTP 401)")),
@@ -253,7 +258,7 @@ void SageSalesKpiStripTest::excludedMallsAreNamedInTotalLabel()
 void SageSalesKpiStripTest::drawsTotalSurfaceBorderAndDivider()
 {
     SageSalesKpiStrip strip;
-    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSales()),
+    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
                   allStatuses(SageMallSalesState::Normal));
     showStrip(strip, 1171);
     const QImage image = strip.grab().toImage();
@@ -273,7 +278,7 @@ void SageSalesKpiStripTest::drawsTotalSurfaceBorderAndDivider()
 void SageSalesKpiStripTest::valueFallsBackTo17pxWhenNarrow()
 {
     SageSalesKpiStrip strip;
-    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSales()),
+    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
                   allStatuses(SageMallSalesState::Normal));
     showStrip(strip, 1171);
     QCOMPARE(strip.valuePixelSize(0), 22);
@@ -287,7 +292,7 @@ void SageSalesKpiStripTest::valueFallsBackTo17pxWhenNarrow()
 void SageSalesKpiStripTest::reportsValueWidthAtMinimumWindow()
 {
     SageSalesKpiStrip strip;
-    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSales()),
+    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
                   allStatuses(SageMallSalesState::Normal));
     showStrip(strip, 960);
     for (int cellIndex = 0; cellIndex < strip.cells().size(); ++cellIndex) {

@@ -2,6 +2,7 @@
 
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesDto.h"
+#include "core/dashboard/SageSalesBasis.h"
 #include "core/dashboard/SageSalesBinDto.h"
 #include "core/dashboard/SageSalesFormatter.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
@@ -94,6 +95,7 @@ private slots:
     void todayEndOnTheHourDiffersFromCurrentTime();
     void historyDaysDoNotChangeRecentDays();
     void historyDaysStayPositiveForTwoYears();
+    void demoValuesDoNotDependOnBasis();
     void responseDelaySkipsUnlinkedMalls();
     void normalStateRespondsAfterDelay();
     void errorStateFailsWithCause();
@@ -184,7 +186,8 @@ void SageDemoMallSalesSourceTest::designTotalsMatch()
     const SageMallSettingsRepository settingsRepository(iniPath());
     const SageDemoMallSalesSource source(settingsRepository, designNow);
     const SageSalesMetric salesMetric = static_cast<SageSalesMetric>(metric);
-    const SageSalesSummary summary(salesMetric, designSales(source, static_cast<SageSalesPeriod>(period)));
+    const SageSalesSummary summary(salesMetric, SageSalesBasis{},
+                                   designSales(source, static_cast<SageSalesPeriod>(period)));
 
     QCOMPARE(SageSalesFormatter::formatValue(salesMetric, summary.total()), expectedTotal);
     QCOMPARE(SageSalesFormatter::formatValue(salesMetric, summary.previousTotal()), expectedPreviousTotal);
@@ -476,7 +479,8 @@ void SageDemoMallSalesSourceTest::designMallValuesMatch()
     const SageMallSettingsRepository settingsRepository(iniPath());
     const SageDemoMallSalesSource source(settingsRepository, designNow);
     const SageSalesMetric salesMetric = static_cast<SageSalesMetric>(metric);
-    const SageSalesSummary summary(salesMetric, designSales(source, static_cast<SageSalesPeriod>(period)));
+    const SageSalesSummary summary(salesMetric, SageSalesBasis{},
+                                   designSales(source, static_cast<SageSalesPeriod>(period)));
     const SageSalesSummaryEntry& entry = summary.rankedEntries().at(rankIndex);
     const QString share = SageSalesSummary::isAdditiveMetric(salesMetric)
                               ? SageSalesFormatter::formatSharePercent(entry.m_sharePercent)
@@ -500,11 +504,11 @@ void SageDemoMallSalesSourceTest::firstDesignDayMatchesRandomSequence()
 
     QCOMPARE(sales.m_currentBins.size(), 61);
     QCOMPARE(sales.m_currentBins.first().m_visitors, 14145.315889247868);
-    QCOMPARE(sales.m_currentBins.first().m_orders, 379.46347049240904);
-    QCOMPARE(sales.m_currentBins.first().m_revenue, 16744526.224796902);
+    QCOMPARE(sales.m_currentBins.first().m_productOrders, 379.46347049240904);
+    QCOMPARE(sales.m_currentBins.first().m_paidProductAmount, 16744526.224796902);
     QCOMPARE(sales.m_currentBins.last().m_visitors, 16409.675160790754);
-    QCOMPARE(sales.m_currentBins.last().m_orders, 467.8327928009665);
-    QCOMPARE(sales.m_currentBins.last().m_revenue, 21511067.315754928);
+    QCOMPARE(sales.m_currentBins.last().m_productOrders, 467.8327928009665);
+    QCOMPARE(sales.m_currentBins.last().m_paidProductAmount, 21511067.315754928);
 }
 
 void SageDemoMallSalesSourceTest::kurlyDoesNotProvideVisitors()
@@ -517,7 +521,7 @@ void SageDemoMallSalesSourceTest::kurlyDoesNotProvideVisitors()
 
     QCOMPARE(sales.m_isVisitorsProvided, false);
     QCOMPARE(sales.m_currentBins.first().m_visitors, 0.0);
-    QVERIFY(sales.m_currentBins.first().m_revenue > 0.0);
+    QVERIFY(sales.m_currentBins.first().m_paidProductAmount > 0.0);
 }
 
 void SageDemoMallSalesSourceTest::todayHasOneBinPerHourUntilNow()
@@ -547,14 +551,14 @@ void SageDemoMallSalesSourceTest::todayOnTheHourKeepsCurrentHourLikeDesign()
     QCOMPARE(sales.m_currentBins.size(), 15);
     QCOMPARE(sales.m_previousBins.size(), 15);
     QCOMPARE(sales.m_currentBins.last().m_visitors, 42.25082474954429);
-    QCOMPARE(sales.m_currentBins.last().m_orders, 1.1089409924543845);
-    QCOMPARE(sales.m_currentBins.last().m_revenue, 50989.38061837605);
+    QCOMPARE(sales.m_currentBins.last().m_productOrders, 1.1089409924543845);
+    QCOMPARE(sales.m_currentBins.last().m_paidProductAmount, 50989.38061837605);
     QCOMPARE(sales.m_previousBins.last().m_visitors, 39.11802553217399);
-    QCOMPARE(sales.m_previousBins.last().m_orders, 1.0459567653361777);
-    QCOMPARE(sales.m_previousBins.last().m_revenue, 48141.39763533324);
+    QCOMPARE(sales.m_previousBins.last().m_productOrders, 1.0459567653361777);
+    QCOMPARE(sales.m_previousBins.last().m_paidProductAmount, 48141.39763533324);
     QCOMPARE(lateStartSales.m_currentBins.first().m_visitors, 708.7235119278397);
-    QCOMPARE(lateStartSales.m_currentBins.first().m_orders, 21.406569515463797);
-    QCOMPARE(lateStartSales.m_currentBins.first().m_revenue, 984279.3513673883);
+    QCOMPARE(lateStartSales.m_currentBins.first().m_productOrders, 21.406569515463797);
+    QCOMPARE(lateStartSales.m_currentBins.first().m_paidProductAmount, 984279.3513673883);
 }
 
 void SageDemoMallSalesSourceTest::todaySelectedHoursMatchDesign()
@@ -569,14 +573,14 @@ void SageDemoMallSalesSourceTest::todaySelectedHoursMatchDesign()
     QCOMPARE(sales.m_currentBins.size(), 4);
     QCOMPARE(sales.m_previousBins.size(), 4);
     QCOMPARE(sales.m_currentBins.first().m_visitors, 708.7235119278397);
-    QCOMPARE(sales.m_currentBins.first().m_orders, 21.406569515463797);
-    QCOMPARE(sales.m_currentBins.first().m_revenue, 984279.3513673883);
+    QCOMPARE(sales.m_currentBins.first().m_productOrders, 21.406569515463797);
+    QCOMPARE(sales.m_currentBins.first().m_paidProductAmount, 984279.3513673883);
     QCOMPARE(sales.m_currentBins.last().m_visitors, 981.3094780539319);
-    QCOMPARE(sales.m_currentBins.last().m_orders, 29.63772017326427);
-    QCOMPARE(sales.m_currentBins.last().m_revenue, 1362749.6907935403);
+    QCOMPARE(sales.m_currentBins.last().m_productOrders, 29.63772017326427);
+    QCOMPARE(sales.m_currentBins.last().m_paidProductAmount, 1362749.6907935403);
     QCOMPARE(sales.m_previousBins.last().m_visitors, 908.5476897795247);
-    QCOMPARE(sales.m_previousBins.last().m_orders, 24.230078353869697);
-    QCOMPARE(sales.m_previousBins.last().m_revenue, 1115218.0237526456);
+    QCOMPARE(sales.m_previousBins.last().m_productOrders, 24.230078353869697);
+    QCOMPARE(sales.m_previousBins.last().m_paidProductAmount, 1115218.0237526456);
 
     const QList<QString> designRevenues = {QStringLiteral("4,805,497"), QStringLiteral("2,731,131"),
                                            QStringLiteral("563,728"), QStringLiteral("339,581")};
@@ -584,7 +588,7 @@ void SageDemoMallSalesSourceTest::todaySelectedHoursMatchDesign()
         const SageMallSalesDto mallSales = source.demoSales(makeRequest(SAGE_MALLS.at(mallIndex), range));
         double revenue = 0.0;
         for (const SageSalesBinDto& bin : mallSales.m_currentBins) {
-            revenue += bin.m_revenue;
+            revenue += bin.m_paidProductAmount;
         }
         QCOMPARE(SageSalesFormatter::formatNumber(SageSalesMetric::Revenue, revenue), designRevenues.at(mallIndex));
     }
@@ -603,7 +607,7 @@ void SageDemoMallSalesSourceTest::todayEndOnTheHourDiffersFromCurrentTime()
 
     QCOMPARE(hourSales.m_currentBins.size(), 14);
     QCOMPARE(currentSales.m_currentBins.size(), 15);
-    QCOMPARE(hourSales.m_currentBins.last().m_revenue, currentSales.m_currentBins.at(13).m_revenue);
+    QCOMPARE(hourSales.m_currentBins.last().m_paidProductAmount, currentSales.m_currentBins.at(13).m_paidProductAmount);
 }
 
 void SageDemoMallSalesSourceTest::historyDaysDoNotChangeRecentDays()
@@ -621,9 +625,10 @@ void SageDemoMallSalesSourceTest::historyDaysDoNotChangeRecentDays()
     QCOMPARE(longSales.m_previousBins.size(), 365);
     const QList<SageSalesBinDto> recentBins = longSales.m_currentBins.mid(longSales.m_currentBins.size() - 30);
     for (int index = 0; index < recentBins.size(); ++index) {
-        QCOMPARE(recentBins.at(index).m_revenue, monthSales.m_currentBins.at(index).m_revenue);
+        QCOMPARE(recentBins.at(index).m_paidProductAmount, monthSales.m_currentBins.at(index).m_paidProductAmount);
     }
-    QCOMPARE(repeatedSales.m_previousBins.first().m_revenue, longSales.m_previousBins.first().m_revenue);
+    QCOMPARE(repeatedSales.m_previousBins.first().m_paidProductAmount,
+             longSales.m_previousBins.first().m_paidProductAmount);
 }
 
 void SageDemoMallSalesSourceTest::historyDaysStayPositiveForTwoYears()
@@ -642,8 +647,39 @@ void SageDemoMallSalesSourceTest::historyDaysStayPositiveForTwoYears()
             if (sales.m_isVisitorsProvided) {
                 QVERIFY(bin.m_visitors > 0.0);
             }
-            QVERIFY(bin.m_orders > 0.0);
-            QVERIFY(bin.m_revenue > 0.0);
+            QVERIFY(bin.m_productOrders > 0.0);
+            QVERIFY(bin.m_paidProductAmount > 0.0);
+        }
+    }
+}
+
+void SageDemoMallSalesSourceTest::demoValuesDoNotDependOnBasis()
+{
+    const SageMallSettingsRepository settingsRepository(iniPath());
+    const SageDemoMallSalesSource source(settingsRepository, designNow);
+
+    for (const SageSalesPeriod period : {SageSalesPeriod::Today, SageSalesPeriod::RecentMonth}) {
+        const QList<SageMallSalesDto> salesList = designSales(source, period);
+        for (const SageMallSalesDto& sales : salesList) {
+            const QList<SageSalesBinDto> bins = sales.m_previousBins + sales.m_currentBins;
+            for (const SageSalesBinDto& bin : bins) {
+                QCOMPARE(bin.m_refundedProductOrders, 0.0);
+                QCOMPARE(bin.m_refundedProductAmount, 0.0);
+                QCOMPARE(bin.m_shippingFee, 0.0);
+            }
+        }
+        for (const SageSalesMetric metric : SAGE_SALES_METRICS) {
+            const SageSalesSummary initialSummary(metric, SageSalesBasis{}, salesList);
+            for (const bool isRefundDeducted : {true, false}) {
+                for (const bool isShippingFeeIncluded : {true, false}) {
+                    SageSalesBasis basis;
+                    basis.m_isRefundDeducted = isRefundDeducted;
+                    basis.m_isShippingFeeIncluded = isShippingFeeIncluded;
+                    const SageSalesSummary summary(metric, basis, salesList);
+                    QCOMPARE(summary.total(), initialSummary.total());
+                    QCOMPARE(summary.previousTotal(), initialSummary.previousTotal());
+                }
+            }
         }
     }
 }

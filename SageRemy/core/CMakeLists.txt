@@ -14,6 +14,7 @@ qt_add_library(sage_core STATIC
     core/dashboard/SageMallSalesBoard.h
     core/dashboard/SageMallSalesDto.h
     core/dashboard/SageMallSalesStatusDto.h
+    core/dashboard/SageSalesBasis.h
     core/dashboard/SageSalesBinDto.h
     core/dashboard/SageSalesFormatter.cpp
     core/dashboard/SageSalesFormatter.h

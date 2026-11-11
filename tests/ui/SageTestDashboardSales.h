@@ -70,8 +70,8 @@ inline SageTestDesignSeries designSeries(const SageTestDesignMall& mall)
         SageSalesBinDto day;
         day.m_visitors =
             mall.m_visitors * (1.0 + mall.m_trend * (dayIndex - 30)) * weekend * (1.0 + (random.next() - 0.5) * 0.16);
-        day.m_orders = day.m_visitors * mall.m_conversion * (1.0 + (random.next() - 0.5) * 0.2);
-        day.m_revenue = day.m_orders * mall.m_averageOrderValue * (1.0 + (random.next() - 0.5) * 0.12);
+        day.m_productOrders = day.m_visitors * mall.m_conversion * (1.0 + (random.next() - 0.5) * 0.2);
+        day.m_paidProductAmount = day.m_productOrders * mall.m_averageOrderValue * (1.0 + (random.next() - 0.5) * 0.12);
         series.m_days.append(day);
     }
     for (int hour = 0; hour < SAGE_TEST_DESIGN_HOUR_WEIGHTS.size(); ++hour) {
@@ -97,8 +97,8 @@ inline QList<SageSalesBinDto> designHourBins(const SageSalesBinDto& day, const Q
             (SAGE_TEST_DESIGN_HOUR_WEIGHTS.at(hour) / weightSum) * (hour == lastHour ? lastFraction : 1.0);
         SageSalesBinDto bin;
         bin.m_visitors = day.m_visitors * fraction;
-        bin.m_orders = day.m_orders * fraction * noise.at(hour);
-        bin.m_revenue = day.m_revenue * fraction * noise.at(hour);
+        bin.m_productOrders = day.m_productOrders * fraction * noise.at(hour);
+        bin.m_paidProductAmount = day.m_paidProductAmount * fraction * noise.at(hour);
         bins.append(bin);
     }
     return bins;
@@ -144,8 +144,8 @@ inline SageSalesBinDto makeBin(double visitors, double orders, double revenue)
 {
     SageSalesBinDto bin;
     bin.m_visitors = visitors;
-    bin.m_orders = orders;
-    bin.m_revenue = revenue;
+    bin.m_productOrders = orders;
+    bin.m_paidProductAmount = revenue;
     return bin;
 }
 

@@ -9,7 +9,7 @@
 
 | 항목 | 지금 코드 | 실제 API에서 필요한 것 |
 |---|---|---|
-| 구간 값 | `SageSalesBinDto` — `m_visitors` · `m_orders` · `m_revenue` | 방문자수 · 주문수 · 매출 |
+| 구간 값 | `SageSalesBinDto` — `m_visitors` · `m_orders` · `m_revenue` (T23 PR2에서 나눔 → `coding-design/references/ui-composition.md` D) | 방문자수 · 주문수 · 매출 |
 | 계산 지표 | 총매출, 방문고객수, 상품결제단가(매출 ÷ 주문), 구매전환율(주문 ÷ 방문) | 방문자가 없으면 방문고객수 · 구매전환율은 「미제공」 |
 | 구간 단위 | 「오늘」 0시 ~ 현재 **시간 24칸**, 최근 7 · 30일 · 직접 지정(최대 365일, 10년 전 1월 1일부터) **일 단위** | 시간 단위 · 일 단위 집계 |
 | 비교 | `m_previousBins` — 같은 길이의 직전 기간 | 요청량이 두 배 |
