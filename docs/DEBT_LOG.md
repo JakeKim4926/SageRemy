@@ -18,7 +18,7 @@
 - 후속: 다음 UI 확인 때 「직접 지정」 팝업(왼쪽 달 = 하한의 달)을 캡처하고 저장 폴더를 사용자에게 묻는다
 
 ### [2026-11-10] 검증누락 — CI(macOS) 없이 반영한 브랜치
-- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis`
+- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle`
 - 설명: push와 CI는 사용자가 빌드 확인을 지시할 때만 한다(사용자 결정 2026-11-10). 지시 없이 로컬 검증(Windows 빌드 · ctest · `check_rules.py`)만으로 develop에 반영한 브랜치를 위치에 덧붙인다. 이전 목록은 해결됨 [2026-10-08] 항목(93c10b8에서 macOS CI로 확인)
 - 위험도: 낮음 ~ 중 — 브랜치마다 다르다. macOS 컴파일러 경고 · 픽셀 차이 · clazy 위반이 다음 빌드 확인 때 드러날 수 있다
 - 후속: 다음 빌드 확인 지시 때 develop HEAD의 macOS CI가 모두 통과하면 위치를 비우고 그 run 번호를 경과로 적는다
@@ -85,10 +85,10 @@
 - 결정: [2026-11-10] T21 범위 밖으로 남김(사용자 결정 2026-11-10) — T21 PR8에서 고치지 않고 위 후속대로 다음에 기간 줄을 고칠 때 한다. 지금 호출부는 `!renewRangeToNow()`가 아니라 `const bool isDateChanged = m_periodBar->renewRangeToNow();`로 받아 `if (isDateChanged)`로 쓴다 — 반환값이 「실패」가 아니라 「날짜가 바뀜」이라는 점은 같다
 
 ### [2026-10-08] 임시구현 — 대시보드 몰 요청이 전역 스레드 풀을 임시로 쓰고, 데모 「불러오는 중」 몰은 취소될 때까지 스레드를 잡는다
-- 위치: SageRemy/ui/ui/dashboard/SageDashboardController.cpp `requestMall`(`QtConcurrent::run` — `QThreadPool::globalInstance()`), SageRemy/infra/infra/mall/SageDemoMallSalesSource.cpp `fetchMallSales` · `waitForCancel`, tests/ui/dashboard/SageDashboardControllerTest.cpp `initTestCase`, (T22) SageRemy/ui/ui/dialogs/SageMallConnectionDlg.cpp `onCheckButtonClicked` · SageRemy/infra/infra/mall/SageMallHttp.cpp `sendAndWait` · SageRemy/main.cpp `QThreadPool::globalInstance()->waitForDone()`
+- 위치: SageRemy/ui/ui/dashboard/SageDashboardController.cpp `requestMall`(`QtConcurrent::run` — `QThreadPool::globalInstance()`), SageRemy/infra/infra/mall/SageDemoMallSalesSource.cpp `fetchMallSales` · `waitForCancel`, tests/ui/dashboard/SageDashboardControllerTest.cpp `initTestCase`, (T22) SageRemy/ui/ui/dialogs/SageMallConnectionDlg.cpp `onCheckButtonClicked` · SageRemy/infra/infra/mall/SageMallHttp.cpp `sendAndWait` · SageRemy/main.cpp `QThreadPool::globalInstance()->waitForDone()`, (T23 PR3) SageRemy/ui/ui/dashboard/SageDashboardController.cpp `saveSalesBasis`(전환 값 저장 — 전역 풀 `QtConcurrent::run` · `QFuture::then(QtFuture::Launch::Async)`)
 - 설명: 몰 4곳 요청이 로그인 · 비밀번호 변경의 해시 작업(`SageLoginDlg` · `SagePasswordChangeDlg`)과 같은 전역 풀에서 돈다. 데모 `loading` 상태 몰은 취소될 때까지 작업이 끝나지 않아 스레드 하나를 계속 잡는다. 풀 크기가 1 ~ 2인 환경(코어가 적은 PC · 가상 머신)에서는 다른 몰 요청이나 해시 작업이 그 스레드가 풀릴 때까지 시작하지 못한다. 테스트는 `setMaxThreadCount(8)`로 피했다 (T21 PR5 리뷰 R5). T22 몰 연결 확인도 같은 전역 풀에서 동기 HTTP(`QEventLoop` 대기)로 돌고 취소할 수 없다 — 요청 중 창을 닫아도 작업은 끝까지 돌고, 앱을 끄면 `main.cpp`의 `waitForDone()`이 그 작업을 기다린다. 요청 제한 시간이 15초(`SAGE_MALL_CONNECTION_TIMEOUT_MS`)이고 네이버 · CAFE24는 토큰 · 확인 두 번 요청하므로 종료가 최대 약 30초 늦어질 수 있다 (`feature/t22-mall-connection-check` 리뷰 R12). T23 PR1(2026-11-11)부터는 연결 확인이 성공하면 같은 작업에서 몰 API 측정 요청이 이어진다 — 요청마다 간격과 제한 시간 15초가 붙어 앱 종료 대기가 최대 약 2분까지 늘 수 있다(계산값, 실측 아님). 측정 중 창을 닫고 다시 열어 확인하면 측정이 겹쳐 429가 섞일 수 있다
 - 위험도: 중 — 지금은 데모뿐이지만, 실제 API에서 응답이 늦는 몰이 있으면 같은 막힘이 생긴다
-- 후속: T23 PR4(실제 API 연결 주제)에서 컨트롤러가 소유한 `QThreadPool`을 두고 `QtConcurrent::run(&m_threadPool, …)`으로 돌린다. 종료 대기(`main.cpp`의 `QThreadPool::globalInstance()->waitForDone()`)도 그 풀로 바꾼다. 연결 확인도 그 풀로 옮기고, 창을 닫거나 앱을 끌 때 진행 중인 요청을 끊을 수 있게(`QNetworkReply::abort` 등) 한다
+- 후속: T23 PR4(실제 API 연결 주제)에서 컨트롤러가 소유한 `QThreadPool`을 두고 `QtConcurrent::run(&m_threadPool, …)`으로 돌린다. 종료 대기(`main.cpp`의 `QThreadPool::globalInstance()->waitForDone()`)도 그 풀로 바꾼다. 연결 확인도 그 풀로 옮기고, 창을 닫거나 앱을 끌 때 진행 중인 요청을 끊을 수 있게(`QNetworkReply::abort` 등) 한다. 전환 값 저장(`saveSalesBasis`)도 같은 풀로 옮긴다 — 저장만 전역 풀에 남으면 종료 때 마지막 전환 값 저장을 기다리지 않는다 (`feature/t23-basis-toggle` 리뷰 R5)
 
 ### [2026-10-08] 중복로직 — 디자인 데모 생성식이 테스트 헤더와 infra 두 곳
 - 위치: tests/ui/SageTestDashboardSales.h:35-141 · SageRemy/infra/infra/mall/SageDemoMallSalesSource.cpp

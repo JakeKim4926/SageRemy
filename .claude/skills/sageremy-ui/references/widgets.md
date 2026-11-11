@@ -35,6 +35,7 @@
 | `SageListCtrl` | delegate | `SageTableView` + model/proxy + `QHeaderView` + 표마다 delegate (지금은 `SageMallSalesTableDelegate`). 결과 · 기록 표 delegate `SageResultTableDelegate`는 삭제됨 (T21 PR7) | — (model role) | T15 · T16 |
 | (SageSDI 선택 막대의 「N건 중 N건 선택됨」 글자 그리기) | 커스텀 위젯 | `SageSelectionCountLabel`. **쓰는 곳 없음 — 재사용 후보로 남김(사용자 결정 2026-11-09 · 2026-11-10)** | — (글자 조각마다 색이 다르다) | T15 |
 | (상태 표시줄 · 캡션의 한 줄 문장 말줄임) | 기본 위젯 + SageStyle | `SageElidedLabel : SageLabel` — `setText`로 전체 문장을 받아 폭에 맞춰 오른쪽 말줄임(`Qt::ElideRight`, `indent`를 뺀 폭), `resizeEvent`에서 다시 말줄임, 잘렸을 때만 전체 문장 툴팁. 가로 크기 정책 `Ignored`(글 길이가 창 최소 폭을 늘리지 않게). `text()`는 보이는 글, 전체 문장은 `fullText()`. 쓰는 곳: 상태 표시줄(`SageMainWindow` `Hint`, T21 규격 20) · 기간 줄 캡션(`SageSalesPeriodBar` `SecondaryCaption`, T21 PR8 — 그 전에는 기간 줄이 `eventFilter`로 직접 말줄임하고 툴팁이 없었다, 사용자 승인 2026-11-10) | 위 `SageLabel` enum 그대로 | T21 |
+| (체크 상자) | 기본 위젯 + SageStyle | `QCheckBox` — 상자 `SAGE_LIST_CHECK_BOX_SIZE` 14 · 글자 사이 6 (`style-scope.md` *미정*의 체크 상자 행). 크기가 다른 곳만 `SageCheckBox : QCheckBox`(변형 속성만, `paintEvent` 없음) — `Popup`은 상자 `SAGE_POPUP_CHECK_BOX_SIZE` 16 · 사이 `SAGE_POPUP_CHECK_TEXT_GAP` 8. 쓰는 곳: 계산 기준 펼친 창(T23, 사용자 결정 2026-11-11 A) | `SageCheckBoxVariant { List, Popup }` — 폰트 · 팔레트를 바꾸지 않고 크기만 바꾸지만 `SageLabel`처럼 생성자에서 받는다(`CONSTANT`). `List`는 기본 `QCheckBox`와 같다 | T15 · T23 |
 | (표의 공통 설정) | 기본 위젯 + SageStyle | `SageTableView : QTableView` — 테두리 · 행 높이 · 헤더 · 선택 · 행 hover · 열 폭 규칙 (`model-view.md` 예외) · 합계 줄 위 선과 마지막 행 아래선 겹침(`setFooterLineOverlap` — 마지막 행 높이 −1 · 아래선 생략, 헤더 + 행 수의 높이는 `rowAreaHeight`, T21). 누른 칸과 다른 칸에서 마우스를 놓으면 누른 칸 delegate의 `editorEvent`에 놓기를 넘긴다 — delegate가 눌림 상태를 풀 수 있게(몰별 상세 표 「폴더 열기」, T21 PR2 리뷰 S1, `mouseReleaseEvent`). delegate는 표마다 설치한다 — 결과 표 delegate를 기본으로 넣던 것은 T21 PR7에서 뺐다 | — | T15 · T16 |
 | `SageSidebarTree` | delegate | `QTreeView` + `SageSidebarDelegate` | — | T11 |
 | (SageSDI의 패널 `OnEraseBkgnd` 면 칠하기) | 기본 위젯 + SageStyle | `SageSurface : QWidget` | `SageSurfaceVariant { Sidebar, Panel }` — `Panel`은 흰 면(헤더 · 탭 줄) | T11 · T12 · T13 |
@@ -44,11 +45,11 @@
 | `SageListBox` | 옮기지 않음 | — | — | 사용처 0 (근거 화면 삭제) |
 | `SageOptionCheck` | 옮기지 않음 | — | — | 사용처 0 (`SageResultTablePanel.h`가 include만) |
 
-행 수 29 (SageSDI 25종 + 패널 면 `SageSurface` + SageRemy에서 나눈 `SageSelectionCountLabel` · `SageTableView` · `SageElidedLabel`). 이름(`SageButton` · `SageLineEdit` 등)은 후보다 — 착수 주제에서 `coding-rules/references/naming.md`로 확정한다.
+행 수 30 (SageSDI 25종 + 패널 면 `SageSurface` + SageRemy에서 나눈 `SageSelectionCountLabel` · `SageTableView` · `SageElidedLabel` · `SageCheckBox`). 이름(`SageButton` · `SageLineEdit` 등)은 후보다 — 착수 주제에서 `coding-rules/references/naming.md`로 확정한다.
 
-## T21 · T22에서 만든 위젯 · 공용 조각
+## T21 · T22 · T23에서 만든 위젯 · 공용 조각
 
-SageSDI 25종에 대응하지 않고 매출 대시보드(T21)에서 새로 만든 것이다. 규격은 `screens.md` *대시보드*, 값은 `design-values.md` *T21 매출 대시보드 값*. 다이얼로그(`SageFramelessDlg` 기반 — 메시지 상자 · 로그인 · 비밀번호 변경 · 몰 연결 확인 `SageMallConnectionDlg`(T22))는 위젯이 아니므로 이 목록에 두지 않고 `screens.md`에서 다룬다.
+SageSDI 25종에 대응하지 않고 매출 대시보드(T21 · T23)에서 새로 만든 것이다. 규격은 `screens.md` *대시보드*, 값은 `design-values.md` *T21 매출 대시보드 값*. 다이얼로그(`SageFramelessDlg` 기반 — 메시지 상자 · 로그인 · 비밀번호 변경 · 몰 연결 확인 `SageMallConnectionDlg`(T22))는 위젯이 아니므로 이 목록에 두지 않고 `screens.md`에서 다룬다.
 
 ### 위젯 · delegate (`ui/widgets/`)
 
@@ -63,10 +64,11 @@ SageSDI 25종에 대응하지 않고 매출 대시보드(T21)에서 새로 만�
 | `SageSalesChartTooltip` | 커스텀 위젯 | 차트 툴팁 — 최상위 창(`window()`)의 자식으로 차트 위에 겹쳐 그린다(`Qt::ToolTip` 창 아님, `coding-design/references/ui-composition.md` 소유 규칙 예외) (PR3) | `SageSalesTrendChart` |
 | `SageMallSalesTableDelegate : QStyledItemDelegate` | delegate | 몰별 상세 표 칸 — 몰 마커 · 값 · 증감 색 · 상태 배지, 오류 · 미연동 안내 칸(값 ~ 증감 네 열 합침), 「폴더 열기」 버튼(`editorEvent` → signal `openFolderRequested`) (PR2) | `SageMallSalesTablePanel` |
 | `SageSalesPeriodBar` | 기본 위젯 조합 | 기간 줄 — 알약 `SageFilterPillBar` + 기간 입력칸 `SagePeriodField` + 캡션 `SageElidedLabel`, 두 팝업을 부모로 소유하고 위치만 정한다. 밖으로는 signal `periodChanged`만 낸다 — `pillBar` · `periodField` · `dateRangePopup` · `hourRangePopup` 접근자는 테스트용 (PR4) | `SageDashboardPanel` |
-| `SagePeriodField` | 커스텀 위젯 | 기간 입력칸 — 글 · 화살표(`SageComboArrowPainter`), 팝업이 열리면 테두리 `SAGE_COLOR_PRIMARY`(`setPopupOpen`), signal `clicked` (PR4) | `SageSalesPeriodBar` |
+| `SagePeriodField` | 커스텀 위젯 | 기간 입력칸 — 글 · 화살표(`SageComboArrowPainter`), 팝업이 열리면 테두리 `SAGE_COLOR_PRIMARY`(`setPopupOpen`), signal `clicked` (PR4) | `SageSalesPeriodBar` · `SageHeaderPanel`(계산 기준 버튼, T23) |
 | `SageDateRangePopup` | 기본 위젯 조합 (`Qt::Popup` 창) | 「직접 지정」 날짜 팝업 — 달력 · 시작 · 종료 날짜 칸(`SageLineEdit`, 종료일 전 `Active`) · 안내 · 확인 · 취소. signal `draftRangeChanged` · `rangeAccepted` · `canceled` (PR4) | `SageSalesPeriodBar` |
 | `SageDateRangeCalendar` | 커스텀 위젯 | 두 달 달력 — 날짜 칸 · 막힌 날짜 · 월 이동 꺾쇠 그리기, 첫 · 두 번째 · 세 번째 클릭 고르기 (PR4) | `SageDateRangePopup` |
 | `SageHourRangePopup` | 기본 위젯 조합 (`Qt::Popup` 창) | 「오늘」 시각 팝업 — 시작 · 종료 `QComboBox`(같은 폭 `syncComboWidths`), signal `rangeAccepted(시작, 종료, 종료가 현재인지)` · `canceled` (PR4) | `SageSalesPeriodBar` |
+| `SageSalesBasisPopup` | 기본 위젯 조합 (`Qt::Popup` 창) | 계산 기준 펼친 창 — 체크 상자 `SageCheckBox` `Popup` 2칸(취소 · 반품 차감 · 배송비 포함) + 설명 `SageLabel` `SecondaryCaption`. `openBasis(지표, 전환 값)`이 지표에 적용되지 않는 칸을 막고 체크 해제로 둔다(`SageSalesSummary::isRefundDeductibleMetric` · `isShippingFeeIncludableMetric`, 배송비 칸 설명 `SageSalesFormatter::shippingFeeBasisNote`). 누르는 즉시 signal `basisChanged`, 바깥 클릭 · Esc로 닫히면 `closed`. 확인 버튼 없음 (T23 PR3) | `SageHeaderPanel` |
 | `SageComboItemDelegate : QAbstractItemDelegate` | delegate | 콤보 목록 항목을 `SageStyle` `CE_MenuItem`으로 그린다 — `SageStyle::polish`가 모든 `QComboBox`에 넣는다(`SH_ComboBox_Popup`을 끄면 Qt가 메뉴형 delegate 대신 `QComboBoxDelegate`를 쓰므로 — `style-scope.md`의 `QComboBox` 행) (PR4) | 앱 전체 콤보 |
 
 ### 공용 그리기 조각 (`ui/style/`)

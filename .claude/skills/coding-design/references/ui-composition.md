@@ -48,7 +48,7 @@ if (metric == SageSalesMetric::Visitors) {
 ```
 SageMainWindow                          조립과 최상위 배치만
   ├ SageSidebarPanel                    지표 선택 · 몰 연결 확인
-  ├ SageHeaderPanel                     제목(지표) · 분류
+  ├ SageHeaderPanel                     제목(지표) · 분류 · 계산 기준 버튼과 펼친 창 (T23)
   ├ SageDashboardPanel                  기간 줄 · 새로고침 · 요약 줄 · 추이 차트 · 비교 카드
   │    └ SageMallSalesTablePanel        몰별 상세 표 + 합계 줄
   └ 상태 표시줄 (SageElidedLabel)
@@ -83,7 +83,7 @@ SageDashboardController                 몰별 받기 · 취소 · 상태 문구
 
 예외 (사용자 결정 2026-10-08, T21 PR3): 카드 밖 · 창 안으로 겹쳐 그리는 차트 툴팁(`SageSalesChartTooltip`)은 최상위 창(`window()`)의 자식으로 만들고, 띄우는 위젯(`SageSalesTrendChart`)이 `move`로 위치를 정한다 — 규칙 1 · 3의 예외. `Qt::ToolTip` 창은 쓰지 않는다. 띄우는 위젯이 처음 마우스를 받을 때 만들어 `QPointer`로 들고, 띄우는 위젯의 `destroyed`에 툴팁 `deleteLater`를 연결하며, 툴팁은 `Qt::WA_TransparentForMouseEvents`로 마우스를 받지 않는다
 
-예외 (2026-10-08, T21 PR4): 입력칸 아래에 여는 `Qt::Popup` 최상위 창(`SageDateRangePopup` · `SageHourRangePopup`)은 여는 위젯(`SageSalesPeriodBar`)이 부모로 소유하고(규칙 1 그대로), 화면 좌표 위치만 `move`로 정한다 — 규칙 3의 예외. 별도 창이라 레이아웃에 넣을 수 없고 Qt 자신도 같은 방식으로 띄운다(`QComboBox` 목록 · `QMenu::popup`). 크기는 팝업이 자기 레이아웃으로 정한다
+예외 (2026-10-08, T21 PR4): 입력칸 아래에 여는 `Qt::Popup` 최상위 창(`SageDateRangePopup` · `SageHourRangePopup`, T23 계산 기준 펼친 창 `SageSalesBasisPopup`)은 여는 위젯(`SageSalesPeriodBar`, 계산 기준 펼친 창은 `SageHeaderPanel`)이 부모로 소유하고(규칙 1 그대로), 화면 좌표 위치만 `move`로 정한다 — 규칙 3의 예외. 별도 창이라 레이아웃에 넣을 수 없고 Qt 자신도 같은 방식으로 띄운다(`QComboBox` 목록 · `QMenu::popup`). 크기는 팝업이 자기 레이아웃으로 정한다
 
 ### 창의 역할은 네 가지뿐이다
 
@@ -170,8 +170,8 @@ void SageSamplePanel::onRunButtonClicked()
   4. `main.cpp` 조립 목록에 checker 1개
 - 지표 1종 추가 = 아래뿐 (창 · 사이드바 패널 · `SageSidebarModel` · 대시보드 패널 · 차트 · 카드 위젯은 수정 없음 — 사이드바 항목은 `SAGE_SALES_METRICS`에서 만들어지고, 화면은 이름 · 표기를 `SageSalesFormatter`에, 지표 성격을 `SageSalesSummary`에 묻는다. 2026-11-09 코드에서 센 목록)
   1. `core/dashboard/SageDashboardDefine.h` — `SageSalesMetric`에 값 1개, `SAGE_SALES_METRICS`에 그 값(사이드바 순서), 화면 이름 `SAGE_UI_METRIC_<지표>`
-  2. `SageSalesFormatter`(`core/dashboard/`) — `metricLabel`의 case 1개, 원 단위가 아니면 `metricUnit`(새 단위면 `SageSalesUnit` 값과 `unitLabel`도). 소수 · %p로 표기하는 비율 지표면 `formatValue` · `formatNumber` · `formatDifference` · `formatDelta` · `deltaDirection` · `formatAxisTick`의 `ConversionRate` 비교, 축을 만 · 억으로 줄이는 금액 지표면 `formatAxisTick`의 `Revenue` · `AverageOrderValue` 비교
-  3. `SageSalesSummary`(`core/dashboard/`) — `calculateMetric`의 계산식 — 총매출 기준 전환 `SageSalesBasis`(취소 · 반품 차감 · 배송비 포함)를 어떻게 따르는지까지. 비율 지표면 `calculateChange` · `addEntries`(전체 대비 차이)의 `ConversionRate` 비교, 몰 값을 더할 수 있는 지표면 `isAdditiveMetric`, 방문자 수가 필요한 지표면 `isVisitorsMetric`
+  2. `SageSalesFormatter`(`core/dashboard/`) — `metricLabel`의 case 1개, 계산 기준 펼친 창의 배송비 칸 설명 `shippingFeeBasisNote`(상품결제단가만 「늘 배송비를 빼고 계산」, 그 밖에 배송비를 쓰지 않는 지표는 「{지표}에는 적용되지 않습니다」 — 문구가 다르면 비교 추가), 원 단위가 아니면 `metricUnit`(새 단위면 `SageSalesUnit` 값과 `unitLabel`도). 소수 · %p로 표기하는 비율 지표면 `formatValue` · `formatNumber` · `formatDifference` · `formatDelta` · `deltaDirection` · `formatAxisTick`의 `ConversionRate` 비교, 축을 만 · 억으로 줄이는 금액 지표면 `formatAxisTick`의 `Revenue` · `AverageOrderValue` 비교
+  3. `SageSalesSummary`(`core/dashboard/`) — `calculateMetric`의 계산식 — 총매출 기준 전환 `SageSalesBasis`(취소 · 반품 차감 · 배송비 포함)를 어떻게 따르는지는 `isRefundDeductibleMetric` · `isShippingFeeIncludableMetric`가 정한다(계산식과 펼친 창의 막힘이 함께 쓴다, T23). 비율 지표면 `calculateChange` · `addEntries`(전체 대비 차이)의 `ConversionRate` 비교, 몰 값을 더할 수 있는 지표면 `isAdditiveMetric`, 방문자 수가 필요한 지표면 `isVisitorsMetric`
   4. `SageMallSalesTableModel`(`ui/models/`) — `noteText`(총매출만 원 단위 안내)와 `messageDetail`의 미제공 문구(방문고객수 · 그 밖) 비교
   - 원자료 `SageSalesBinDto`(방문자 · 상품주문 수 · 취소/반품 상품주문 수 · 상품 결제액 · 취소/반품 상품액 · 배송비, T23)로 계산할 수 없는 지표면 DTO와 데이터 소스(`infra/mall/SageDemoMallSalesSource`)까지 고쳐야 한다 — 이 목록 밖이다
 - 화면 영역 1개 추가 = 패널 1개 + 창의 레이아웃 1줄
@@ -181,6 +181,7 @@ void SageSamplePanel::onRunButtonClicked()
 
 **`SageDashboardController`** (`ui/dashboard/`)
 - `QObject`. 몰별 받기 상태 보관, 백그라운드 작업 시작 · 완료 · 취소 조정
+- 지표와 총매출 기준 전환 `SageSalesBasis`를 들고, 바뀌면 받은 데이터로 다시 계산하도록 `stateChanged`를 낸다(다시 요청하지 않음). 전환 값은 시작할 때 `ISageMallSettingsRepository::salesBasis`로 읽고(작은 ini 조회 — `threads-and-db.md` 예외), 바뀌면 백그라운드에서 `saveSalesBasis`로 저장한다 — 방식은 `threads-and-db.md` *결과 전달 구조*의 「결과를 받지 않는 저장」 (T23)
 - **위젯 API 호출 금지** (`setText` / `setModel` 류)
 - 상태 변화와 상태 문구는 **signal로 내보낸다** — `stateChanged`는 `SageDashboardPanel`이 자기 slot에서, `statusTextChanged`는 창의 상태 표시줄이 받는다
 

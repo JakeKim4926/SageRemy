@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageSalesBasis.h"
 
 #include <QDateTime>
 #include <QString>
@@ -16,4 +17,6 @@ public:
     virtual bool isLinked(SageMall mall) const = 0;
     virtual std::optional<QDateTime> lastSuccess(SageMall mall) const = 0;
     virtual bool saveLastSuccess(SageMall mall, const QDateTime& successTime, QString& outError) const = 0;
+    virtual SageSalesBasis salesBasis() const = 0;
+    virtual bool saveSalesBasis(const SageSalesBasis& basis, QString& outError) const = 0;
 };

@@ -4,6 +4,7 @@
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesDto.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
+#include "core/dashboard/SageSalesBasis.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesRequest.h"
 
@@ -77,6 +78,10 @@ private slots:
     void noLinkedMallShowsNoLinkedMallWithoutRecordingSync();
     void noLinkedMallComesBeforeEmptyRange();
     void cancelRequestsLetsWaitingSourcesFinish();
+    void salesBasisStartsFromSettings();
+    void salesBasisChangeSavesAndRecalculatesWithoutRequest();
+    void sameSalesBasisIsIgnored();
+    void salesBasisStaysWhenMetricChanges();
 
 private:
     static void waitUntilIdle(const SageDashboardController& controller);
@@ -384,6 +389,89 @@ void SageDashboardControllerTest::cancelRequestsLetsWaitingSourcesFinish()
     QVERIFY(QThreadPool::globalInstance()->waitForDone(5000));
     QCoreApplication::processEvents();
     QCOMPARE(statesOf(controller), QList<SageMallSalesState>(4, SageMallSalesState::Loading));
+}
+
+void SageDashboardControllerTest::salesBasisStartsFromSettings()
+{
+    SageTestMallSettingsRepository settings;
+    SageSalesBasis savedBasis;
+    savedBasis.m_isRefundDeducted = false;
+    savedBasis.m_isShippingFeeIncluded = true;
+    settings.setSalesBasis(savedBasis);
+    SageTestMallSalesSource source;
+
+    const SageDashboardController controller(source, settings);
+
+    QCOMPARE(controller.salesBasis().m_isRefundDeducted, false);
+    QCOMPARE(controller.salesBasis().m_isShippingFeeIncluded, true);
+    QCOMPARE(settings.salesBasisSaveCount(), 0);
+}
+
+void SageDashboardControllerTest::salesBasisChangeSavesAndRecalculatesWithoutRequest()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    SageDashboardController controller(source, settings);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    controller.start(monthRange());
+    waitUntilIdle(controller);
+    QSignalSpy stateSpy(&controller, &SageDashboardController::stateChanged);
+    SageSalesBasis basis;
+    basis.m_isRefundDeducted = false;
+    basis.m_isShippingFeeIncluded = true;
+
+    controller.setSalesBasis(basis);
+
+    QCOMPARE(stateSpy.count(), 1);
+    QCOMPARE(controller.salesBasis().m_isRefundDeducted, false);
+    QCOMPARE(controller.salesBasis().m_isShippingFeeIncluded, true);
+    QCOMPARE(source.requests().size(), 4);
+    QTRY_COMPARE(settings.salesBasisSaveCount(), 1);
+    QCOMPARE(settings.salesBasis().m_isRefundDeducted, false);
+    QCOMPARE(settings.salesBasis().m_isShippingFeeIncluded, true);
+
+    basis.m_isRefundDeducted = true;
+    controller.setSalesBasis(basis);
+    basis.m_isShippingFeeIncluded = false;
+    controller.setSalesBasis(basis);
+
+    QCOMPARE(stateSpy.count(), 3);
+    QVERIFY(QThreadPool::globalInstance()->waitForDone(5000));
+    QCOMPARE(settings.salesBasisSaveCount(), 3);
+    QCOMPARE(settings.salesBasis().m_isRefundDeducted, true);
+    QCOMPARE(settings.salesBasis().m_isShippingFeeIncluded, false);
+}
+
+void SageDashboardControllerTest::sameSalesBasisIsIgnored()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    SageDashboardController controller(source, settings);
+    QSignalSpy stateSpy(&controller, &SageDashboardController::stateChanged);
+
+    controller.setSalesBasis(SageSalesBasis{});
+
+    QCOMPARE(stateSpy.count(), 0);
+    QVERIFY(QThreadPool::globalInstance()->waitForDone(5000));
+    QCOMPARE(settings.salesBasisSaveCount(), 0);
+}
+
+void SageDashboardControllerTest::salesBasisStaysWhenMetricChanges()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    SageDashboardController controller(source, settings);
+    SageSalesBasis basis;
+    basis.m_isRefundDeducted = false;
+    basis.m_isShippingFeeIncluded = true;
+    controller.setSalesBasis(basis);
+
+    controller.setMetric(SageSalesMetric::Visitors);
+    controller.setMetric(SageSalesMetric::AverageOrderValue);
+
+    QCOMPARE(controller.salesBasis().m_isRefundDeducted, false);
+    QCOMPARE(controller.salesBasis().m_isShippingFeeIncluded, true);
+    QVERIFY(QThreadPool::globalInstance()->waitForDone(5000));
 }
 
 QTEST_MAIN(SageDashboardControllerTest)

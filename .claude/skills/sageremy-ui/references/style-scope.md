@@ -81,4 +81,4 @@ SageSDI에 규격이 없다. 추측으로 채우지 않는다 (SKILL.md *값 출
 | 표 행 상태 색 (성공 · 실패 행 면 · 배지) | 실패 행 `#FDF6F4`만 문서에 있다. 코드(`SetRowStyle`)에서 확인 |
 | 검색 박스 면 · 필 바 선택 상태 | 규격 없음 (T15 · T16) |
 | 스크롤바 | 사이드바는 숨김(T11 완료). 표는 **Fusion 기본** (T15 세 OS 스크린샷을 보고 사용자 결정 2026-10-01) |
-| 체크 상자 (표 · 선택 바) | 표는 SageSDI `SageUiStyle::DrawCheckBox`대로 (T15, `screens.md` *표*). 선택 바 「전체 선택」(SageSDI는 Windows 기본 체크 상자)도 같은 그림 — `PE_IndicatorCheckBox` 14, 글자와 사이 6 (T15 사용자 결정 2026-10-01). hover · 포커스 표시 없음 |
+| 체크 상자 (표 · 선택 바 · 펼친 창) | 표는 SageSDI `SageUiStyle::DrawCheckBox`대로 (T15, `screens.md` *표*). 선택 바 「전체 선택」(SageSDI는 Windows 기본 체크 상자)도 같은 그림 — `PE_IndicatorCheckBox` 14, 글자와 사이 6 (T15 사용자 결정 2026-10-01). hover · 포커스 표시 없음. **계산 기준 펼친 창**(T23)은 `SageCheckBox` `Popup` — 같은 그림을 상자 `SAGE_POPUP_CHECK_BOX_SIZE` 16 · 사이 `SAGE_POPUP_CHECK_TEXT_GAP` 8로 (`SageStyle::checkBoxSize` · `pixelMetric`, 사용자 결정 2026-11-11 A). **막힌(비활성) 상자**는 해제 상자 그대로(테두리 `SAGE_COLOR_BUTTON_BORDER` · 면 `SAGE_COLOR_PANEL`)이고 글자만 `SAGE_COLOR_TEXT_PLACEHOLDER` — `SageCheckBox`의 `Disabled` `WindowText` · `Text`를 `SageStyle::polish`가 넣는다 (사용자 결정 2026-11-11 A) |

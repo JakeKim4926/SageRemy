@@ -254,6 +254,29 @@ QString SageSalesFormatter::metricLabel(SageSalesMetric metric)
     return QString();
 }
 
+QString SageSalesFormatter::salesBasisLabel(SageSalesMetric metric, const SageSalesBasis& basis)
+{
+    const QString refundText =
+        basis.m_isRefundDeducted ? SAGE_UI_SALES_BASIS_REFUND_DEDUCTED : SAGE_UI_SALES_BASIS_REFUND_INCLUDED;
+    if (!SageSalesSummary::isShippingFeeIncludableMetric(metric)) {
+        return refundText;
+    }
+    const QString shippingFeeText = basis.m_isShippingFeeIncluded ? SAGE_UI_SALES_BASIS_SHIPPING_FEE_INCLUDED
+                                                                  : SAGE_UI_SALES_BASIS_SHIPPING_FEE_EXCLUDED;
+    return SAGE_UI_SALES_PAIR_FORMAT.arg(refundText, shippingFeeText);
+}
+
+QString SageSalesFormatter::shippingFeeBasisNote(SageSalesMetric metric)
+{
+    if (SageSalesSummary::isShippingFeeIncludableMetric(metric)) {
+        return SAGE_UI_SALES_BASIS_SHIPPING_FEE_NOTE;
+    }
+    if (metric == SageSalesMetric::AverageOrderValue) {
+        return SAGE_UI_SALES_BASIS_SHIPPING_FEE_EXCLUDED_FORMAT.arg(metricLabel(metric));
+    }
+    return SAGE_UI_SALES_BASIS_NOT_APPLIED_FORMAT.arg(metricLabel(metric));
+}
+
 SageSalesUnit SageSalesFormatter::metricUnit(SageSalesMetric metric)
 {
     if (metric == SageSalesMetric::Visitors) {

@@ -2,6 +2,7 @@
 
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
+#include "core/dashboard/SageSalesBasis.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 
 #include <QDate>
@@ -55,6 +56,9 @@ private slots:
     void hourLabelWritesTimeOnly();
     void currentTimeLabelMarksCurrentTime();
     void calendarTitlesMatchDesign();
+    void shippingFeeBasisNoteMatchesDesign();
+    void salesBasisLabelMatchesDesign_data();
+    void salesBasisLabelMatchesDesign();
 };
 
 void SageSalesFormatterTest::formatValueWritesAllDigitsWithCommas_data()
@@ -551,6 +555,52 @@ void SageSalesFormatterTest::calendarTitlesMatchDesign()
     QCOMPARE(SageSalesFormatter::calendarMonthTitle(QDate(2026, 10, 1)), QStringLiteral("2026년 10월"));
     QCOMPARE(SageSalesFormatter::calendarMonthTitle(QDate(2026, 9, 1)), QStringLiteral("2026년 9월"));
     QCOMPARE(SageSalesFormatter::todayPopupTitle(QDate(2026, 10, 7)), QStringLiteral("오늘 · 2026.10.07 (수)"));
+}
+
+void SageSalesFormatterTest::shippingFeeBasisNoteMatchesDesign()
+{
+    QCOMPARE(SageSalesFormatter::shippingFeeBasisNote(SageSalesMetric::Revenue),
+             QStringLiteral("결제 금액에 배송비를 더합니다"));
+    QCOMPARE(SageSalesFormatter::shippingFeeBasisNote(SageSalesMetric::AverageOrderValue),
+             QStringLiteral("상품결제단가는 늘 배송비를 빼고 계산합니다"));
+    QCOMPARE(SageSalesFormatter::shippingFeeBasisNote(SageSalesMetric::ConversionRate),
+             QStringLiteral("구매전환율에는 적용되지 않습니다"));
+    QCOMPARE(SageSalesFormatter::shippingFeeBasisNote(SageSalesMetric::Visitors),
+             QStringLiteral("방문고객수에는 적용되지 않습니다"));
+}
+
+void SageSalesFormatterTest::salesBasisLabelMatchesDesign_data()
+{
+    QTest::addColumn<int>("metric");
+    QTest::addColumn<bool>("isRefundDeducted");
+    QTest::addColumn<bool>("isShippingFeeIncluded");
+    QTest::addColumn<QString>("expected");
+
+    const int revenue = static_cast<int>(SageSalesMetric::Revenue);
+    const int averageOrderValue = static_cast<int>(SageSalesMetric::AverageOrderValue);
+    const int conversionRate = static_cast<int>(SageSalesMetric::ConversionRate);
+    QTest::newRow("revenue-default") << revenue << true << false << QStringLiteral("취소·반품 차감 · 배송비 제외");
+    QTest::newRow("revenue-both") << revenue << true << true << QStringLiteral("취소·반품 차감 · 배송비 포함");
+    QTest::newRow("revenue-none") << revenue << false << false << QStringLiteral("취소·반품 포함 · 배송비 제외");
+    QTest::newRow("revenue-shipping") << revenue << false << true << QStringLiteral("취소·반품 포함 · 배송비 포함");
+    QTest::newRow("averageOrderValue-deducted")
+        << averageOrderValue << true << true << QStringLiteral("취소·반품 차감");
+    QTest::newRow("averageOrderValue-included")
+        << averageOrderValue << false << true << QStringLiteral("취소·반품 포함");
+    QTest::newRow("conversionRate-deducted") << conversionRate << true << false << QStringLiteral("취소·반품 차감");
+}
+
+void SageSalesFormatterTest::salesBasisLabelMatchesDesign()
+{
+    QFETCH(int, metric);
+    QFETCH(bool, isRefundDeducted);
+    QFETCH(bool, isShippingFeeIncluded);
+    QFETCH(QString, expected);
+    SageSalesBasis basis;
+    basis.m_isRefundDeducted = isRefundDeducted;
+    basis.m_isShippingFeeIncluded = isShippingFeeIncluded;
+
+    QCOMPARE(SageSalesFormatter::salesBasisLabel(static_cast<SageSalesMetric>(metric), basis), expected);
 }
 
 QTEST_GUILESS_MAIN(SageSalesFormatterTest)

@@ -55,18 +55,20 @@ double SageSalesSummary::calculateMetric(SageSalesMetric metric, const SageSales
         shippingFee += bin.m_shippingFee;
     }
 
-    const double orders = basis.m_isRefundDeducted ? productOrders - refundedProductOrders : productOrders;
-    const double productAmount =
-        basis.m_isRefundDeducted ? paidProductAmount - refundedProductAmount : paidProductAmount;
+    const bool isRefundDeducted = basis.m_isRefundDeducted && isRefundDeductibleMetric(metric);
+    const bool isShippingFeeIncluded = basis.m_isShippingFeeIncluded && isShippingFeeIncludableMetric(metric);
+    const double orders = isRefundDeducted ? productOrders - refundedProductOrders : productOrders;
+    const double productAmount = isRefundDeducted ? paidProductAmount - refundedProductAmount : paidProductAmount;
+    const double amount = isShippingFeeIncluded ? productAmount + shippingFee : productAmount;
 
     if (metric == SageSalesMetric::Revenue) {
-        return basis.m_isShippingFeeIncluded ? productAmount + shippingFee : productAmount;
+        return amount;
     }
     if (metric == SageSalesMetric::Visitors) {
         return visitors;
     }
     if (metric == SageSalesMetric::AverageOrderValue) {
-        return orders != SAGE_SALES_EMPTY_VALUE ? productAmount / orders : SAGE_SALES_EMPTY_VALUE;
+        return orders != SAGE_SALES_EMPTY_VALUE ? amount / orders : SAGE_SALES_EMPTY_VALUE;
     }
     if (visitors == SAGE_SALES_EMPTY_VALUE) {
         return SAGE_SALES_EMPTY_VALUE;
@@ -105,6 +107,16 @@ bool SageSalesSummary::isAdditiveMetric(SageSalesMetric metric)
 bool SageSalesSummary::isVisitorsMetric(SageSalesMetric metric)
 {
     return metric == SageSalesMetric::Visitors || metric == SageSalesMetric::ConversionRate;
+}
+
+bool SageSalesSummary::isRefundDeductibleMetric(SageSalesMetric metric)
+{
+    return metric != SageSalesMetric::Visitors;
+}
+
+bool SageSalesSummary::isShippingFeeIncludableMetric(SageSalesMetric metric)
+{
+    return metric == SageSalesMetric::Revenue;
 }
 
 SageSalesMetric SageSalesSummary::metric() const

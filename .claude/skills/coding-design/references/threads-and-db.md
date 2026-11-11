@@ -38,6 +38,7 @@ UI 스레드 — SageDashboardController
 - 예외 (사용자 결정 2026-10-03): **모달 다이얼로그 안에서만 쓰는 짧은 작업**(로그인 · 비밀번호 변경의 인증)은 다이얼로그가 `QtConcurrent::run`과 자기를 부모로 둔 `QFutureWatcher`로 직접 돌린다. 컨트롤러를 따로 두지 않는다. 값만 주고받는 규칙은 같다
 - `QFutureWatcher`는 컨트롤러가 부모로 소유한다. 컨트롤러가 먼저 파괴되면 결과는 버려진다 — 수신 창 생존을 따로 검증하지 않는다
 - 진행률은 `QPromise<T>`로 보고하고 `QFutureWatcher::progressValueChanged`로 받는다
+- **결과를 받지 않는 저장**(화면 설정 값을 ini에 쓰기 — `SageDashboardController::saveSalesBasis`, T23)은 `QFutureWatcher` 없이 앞 저장 뒤에 `QFuture::then(QtFuture::Launch::Async, …)`로 이어 순서대로 쓴다 — 앞 저장이 끝났으면 `QtConcurrent::run`으로 새로 시작한다. 작업은 값과 앱 수명 참조(위 예외)만 잡고 `this`를 잡지 않는다. 이어진 작업은 앞 작업의 `run` 안에서 전역 스레드 풀에 들어가므로, 이벤트 루프가 끝난 뒤에도 아래 *종료 대기*(`main.cpp`의 `waitForDone`)가 마지막 저장까지 기다린다
 - 백그라운드 작업이 쓰는 서비스는 앱 수명 동안 살아 있어야 한다. **`main.cpp`는 이벤트 루프가 끝난 뒤, 서비스를 파괴하기 전에 실행 중인 백그라운드 작업이 끝나기를 기다린다**
 
 ### DB 연결

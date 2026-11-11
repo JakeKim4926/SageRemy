@@ -5,6 +5,8 @@
 #include "core/dashboard/ISageMallSettingsRepository.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesDto.h"
+#include "core/dashboard/SageSalesBasis.h"
+#include "core/dashboard/SageSalesBinDto.h"
 #include "core/dashboard/SageSalesRequest.h"
 
 #include <QDateTime>
@@ -57,6 +59,33 @@ public:
         return true;
     }
 
+    SageSalesBasis salesBasis() const override
+    {
+        const QMutexLocker locker(&m_mutex);
+        return m_salesBasis;
+    }
+
+    bool saveSalesBasis(const SageSalesBasis& basis, QString& outError) const override
+    {
+        Q_UNUSED(outError)
+        const QMutexLocker locker(&m_mutex);
+        m_salesBasis = basis;
+        ++m_salesBasisSaveCount;
+        return true;
+    }
+
+    void setSalesBasis(const SageSalesBasis& basis)
+    {
+        const QMutexLocker locker(&m_mutex);
+        m_salesBasis = basis;
+    }
+
+    int salesBasisSaveCount() const
+    {
+        const QMutexLocker locker(&m_mutex);
+        return m_salesBasisSaveCount;
+    }
+
     void setUnlinkedMalls(const QList<SageMall>& malls)
     {
         const QMutexLocker locker(&m_mutex);
@@ -82,6 +111,8 @@ private:
     QList<SageMall> m_unlinkedMalls{};
     mutable QMap<SageMall, QDateTime> m_lastSuccessTimes{};
     mutable QList<SageMall> m_savedMalls{};
+    mutable SageSalesBasis m_salesBasis{};
+    mutable int m_salesBasisSaveCount = 0;
 };
 
 class SageTestMallSalesSource final : public ISageMallSalesSource
@@ -91,10 +122,12 @@ public:
                         SageMallSalesDto& outSales, QString& outError) const override
     {
         SageTestFetchBehavior behavior = SageTestFetchBehavior::Succeed;
+        double shippingFeePerBin = 0.0;
         {
             const QMutexLocker locker(&m_mutex);
             m_requests.append(request);
             behavior = m_behaviors.value(request.m_mall, SageTestFetchBehavior::Succeed);
+            shippingFeePerBin = m_shippingFeePerBin;
         }
         if (behavior == SageTestFetchBehavior::WaitForCancel) {
             while (!isCanceled()) {
@@ -113,6 +146,12 @@ public:
                 outSales = sales;
             }
         }
+        for (SageSalesBinDto& bin : outSales.m_currentBins) {
+            bin.m_shippingFee = shippingFeePerBin;
+        }
+        for (SageSalesBinDto& bin : outSales.m_previousBins) {
+            bin.m_shippingFee = shippingFeePerBin;
+        }
         return true;
     }
 
@@ -129,6 +168,12 @@ public:
         }
     }
 
+    void setShippingFeePerBin(double shippingFee)
+    {
+        const QMutexLocker locker(&m_mutex);
+        m_shippingFeePerBin = shippingFee;
+    }
+
     QList<SageSalesRequest> requests() const
     {
         const QMutexLocker locker(&m_mutex);
@@ -138,5 +183,6 @@ public:
 private:
     mutable QMutex m_mutex{};
     QMap<SageMall, SageTestFetchBehavior> m_behaviors{};
+    double m_shippingFeePerBin = 0.0;
     mutable QList<SageSalesRequest> m_requests{};
 };

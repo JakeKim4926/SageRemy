@@ -1,6 +1,7 @@
 #include "infra/mall/SageMallSettingsRepository.h"
 
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageSalesBasis.h"
 #include "infra/mall/SageMallDefine.h"
 
 #include <QByteArray>
@@ -59,6 +60,10 @@ private slots:
     void missingFileIsCreatedFromExample();
     void existingFileIsKeptUnchanged();
     void uncreatableFileKeepsMallsUnlinked();
+    void missingSalesBasisMeansDefaultBasis();
+    void readsSavedSalesBasis();
+    void saveSalesBasisWritesBasisSection();
+    void saveSalesBasisKeepsMallValues();
 
 private:
     QString iniPath() const;
@@ -229,6 +234,63 @@ void SageMallSettingsRepositoryTest::uncreatableFileKeepsMallsUnlinked()
         QCOMPARE(repository.demoState(mall), SageMallDemoState::Unlinked);
         QCOMPARE(repository.isLinked(mall), false);
     }
+}
+
+void SageMallSettingsRepositoryTest::missingSalesBasisMeansDefaultBasis()
+{
+    QVERIFY(writeIni(iniPath(), "[naver]\ndemo_state=normal\n"));
+    const SageMallSettingsRepository missingFileRepository(QDir(iniPath()).filePath(QStringLiteral("none.ini")));
+    const SageMallSettingsRepository repository(iniPath());
+
+    QCOMPARE(missingFileRepository.salesBasis().m_isRefundDeducted, true);
+    QCOMPARE(missingFileRepository.salesBasis().m_isShippingFeeIncluded, false);
+    QCOMPARE(repository.salesBasis().m_isRefundDeducted, true);
+    QCOMPARE(repository.salesBasis().m_isShippingFeeIncluded, false);
+}
+
+void SageMallSettingsRepositoryTest::readsSavedSalesBasis()
+{
+    QVERIFY(writeIni(iniPath(), "[sales_basis]\nrefund_deducted=false\nshipping_fee_included=true\n"));
+    const SageMallSettingsRepository repository(iniPath());
+
+    QCOMPARE(repository.salesBasis().m_isRefundDeducted, false);
+    QCOMPARE(repository.salesBasis().m_isShippingFeeIncluded, true);
+}
+
+void SageMallSettingsRepositoryTest::saveSalesBasisWritesBasisSection()
+{
+    const SageMallSettingsRepository repository(iniPath());
+    SageSalesBasis basis;
+    basis.m_isRefundDeducted = false;
+    basis.m_isShippingFeeIncluded = true;
+    QString error;
+
+    QCOMPARE(repository.saveSalesBasis(basis, error), true);
+
+    QVERIFY(error.isEmpty());
+    const SageMallSettingsRepository reopenedRepository(iniPath());
+    QCOMPARE(reopenedRepository.salesBasis().m_isRefundDeducted, false);
+    QCOMPARE(reopenedRepository.salesBasis().m_isShippingFeeIncluded, true);
+    const QByteArray content = readIni(iniPath());
+    QVERIFY(content.contains("[sales_basis]"));
+    QVERIFY(content.contains("refund_deducted=false"));
+    QVERIFY(content.contains("shipping_fee_included=true"));
+
+    QCOMPARE(repository.saveSalesBasis(SageSalesBasis{}, error), true);
+    QCOMPARE(reopenedRepository.salesBasis().m_isRefundDeducted, true);
+    QCOMPARE(reopenedRepository.salesBasis().m_isShippingFeeIncluded, false);
+}
+
+void SageMallSettingsRepositoryTest::saveSalesBasisKeepsMallValues()
+{
+    QVERIFY(writeIni(iniPath(), "[naver]\ndemo_state=error\nlast_success=2026-10-06T23:10:00\n"));
+    const SageMallSettingsRepository repository(iniPath());
+    QString error;
+
+    QCOMPARE(repository.saveSalesBasis(SageSalesBasis{}, error), true);
+
+    QCOMPARE(repository.demoState(SageMall::Naver), SageMallDemoState::Error);
+    QCOMPARE(repository.lastSuccess(SageMall::Naver).value(), QDateTime(QDate(2026, 10, 6), QTime(23, 10)));
 }
 
 QString SageMallSettingsRepositoryTest::iniPath() const

@@ -6,6 +6,7 @@
 #include "ui/style/SageIconEngine.h"
 #include "ui/style/SageStyleDefine.h"
 #include "ui/widgets/SageButton.h"
+#include "ui/widgets/SageCheckBox.h"
 #include "ui/widgets/SageComboItemDelegate.h"
 #include "ui/widgets/SageLabel.h"
 #include "ui/widgets/SageLineEdit.h"
@@ -60,6 +61,7 @@ void SageStyle::polish(QWidget* widget)
     polishComboBox(widget);
     polishSurface(widget);
     polishLabel(widget);
+    polishCheckBox(widget);
 }
 
 void SageStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* option, QPainter* painter,
@@ -81,7 +83,7 @@ void SageStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* opti
     case PE_FrameTabBarBase:
         return;
     case PE_IndicatorCheckBox:
-        drawCheckIndicator(option, painter);
+        drawCheckIndicator(option, painter, checkBoxSize(widget));
         return;
     case PE_PanelStatusBar:
         painter->fillRect(option->rect, SAGE_COLOR_APP_BACKGROUND);
@@ -280,10 +282,11 @@ void SageStyle::drawComplexControl(ComplexControl control, const QStyleOptionCom
 int SageStyle::pixelMetric(PixelMetric metric, const QStyleOption* option, const QWidget* widget) const
 {
     if (metric == PM_IndicatorWidth || metric == PM_IndicatorHeight) {
-        return SAGE_LIST_CHECK_BOX_SIZE;
+        return checkBoxSize(widget);
     }
     if (metric == PM_CheckBoxLabelSpacing) {
-        return SAGE_SELECTION_CHECK_GLYPH_WIDTH - SAGE_LIST_CHECK_BOX_SIZE;
+        return isPopupCheckBox(widget) ? SAGE_POPUP_CHECK_TEXT_GAP
+                                       : SAGE_SELECTION_CHECK_GLYPH_WIDTH - SAGE_LIST_CHECK_BOX_SIZE;
     }
     return QProxyStyle::pixelMetric(metric, option, widget);
 }
@@ -331,9 +334,20 @@ void SageStyle::drawPushButtonIconLabel(const QStyleOptionButton& option, QPaint
     painter->drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter, option.text);
 }
 
-void SageStyle::drawCheckIndicator(const QStyleOption* option, QPainter* painter)
+bool SageStyle::isPopupCheckBox(const QWidget* widget)
 {
-    QRect box(0, 0, SAGE_LIST_CHECK_BOX_SIZE, SAGE_LIST_CHECK_BOX_SIZE);
+    const SageCheckBox* checkBox = qobject_cast<const SageCheckBox*>(widget);
+    return checkBox != nullptr && checkBox->variant() == SageCheckBox::SageCheckBoxVariant::Popup;
+}
+
+int SageStyle::checkBoxSize(const QWidget* widget)
+{
+    return isPopupCheckBox(widget) ? SAGE_POPUP_CHECK_BOX_SIZE : SAGE_LIST_CHECK_BOX_SIZE;
+}
+
+void SageStyle::drawCheckIndicator(const QStyleOption* option, QPainter* painter, int boxSize)
+{
+    QRect box(0, 0, boxSize, boxSize);
     box.moveCenter(option->rect.center());
     if (!option->state.testFlag(State_On)) {
         const QBrush face(SAGE_COLOR_PANEL);
@@ -603,6 +617,17 @@ void SageStyle::polishLabel(QWidget* widget)
         widget->setFont(SageFontCatalog::font(SageFontRole::Logo));
         return;
     }
+}
+
+void SageStyle::polishCheckBox(QWidget* widget)
+{
+    if (qobject_cast<const SageCheckBox*>(widget) == nullptr) {
+        return;
+    }
+    QPalette palette = widget->palette();
+    palette.setColor(QPalette::Disabled, QPalette::WindowText, SAGE_COLOR_TEXT_PLACEHOLDER);
+    palette.setColor(QPalette::Disabled, QPalette::Text, SAGE_COLOR_TEXT_PLACEHOLDER);
+    widget->setPalette(palette);
 }
 
 void SageStyle::setTextColor(QWidget* widget, const QColor& color)

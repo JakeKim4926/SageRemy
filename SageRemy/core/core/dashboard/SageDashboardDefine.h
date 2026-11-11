@@ -273,6 +273,17 @@ inline const QString SAGE_UI_SALES_CHART_EMPTY_RANGE_BODY_FORMAT = QStringLitera
 inline const QString SAGE_UI_SALES_TOOLTIP_TOTAL_FORMAT = QStringLiteral("%1 %2");
 inline const QString SAGE_UI_SALES_ANALYSIS = QStringLiteral("매출 분석");
 inline const QString SAGE_UI_SALES_REFRESH_BUTTON = QStringLiteral("새로고침");
+inline const QString SAGE_UI_SALES_BASIS_REFUND_DEDUCTED = QStringLiteral("취소·반품 차감");
+inline const QString SAGE_UI_SALES_BASIS_REFUND_INCLUDED = QStringLiteral("취소·반품 포함");
+inline const QString SAGE_UI_SALES_BASIS_SHIPPING_FEE_INCLUDED = QStringLiteral("배송비 포함");
+inline const QString SAGE_UI_SALES_BASIS_SHIPPING_FEE_EXCLUDED = QStringLiteral("배송비 제외");
+inline const QString SAGE_UI_SALES_BASIS_REFUND_OPTION = QStringLiteral("취소 · 반품 차감");
+inline const QString SAGE_UI_SALES_BASIS_REFUND_NOTE = QStringLiteral("끄면 취소 · 반품된 주문도 매출에 넣습니다");
+inline const QString SAGE_UI_SALES_BASIS_SHIPPING_FEE_OPTION = QStringLiteral("배송비 포함");
+inline const QString SAGE_UI_SALES_BASIS_SHIPPING_FEE_NOTE = QStringLiteral("결제 금액에 배송비를 더합니다");
+inline const QString SAGE_UI_SALES_BASIS_SHIPPING_FEE_EXCLUDED_FORMAT =
+    QStringLiteral("%1는 늘 배송비를 빼고 계산합니다");
+inline const QString SAGE_UI_SALES_BASIS_NOT_APPLIED_FORMAT = QStringLiteral("%1에는 적용되지 않습니다");
 inline const QString SAGE_UI_SALES_REFRESH_BUSY_BUTTON = QStringLiteral("새로고침 중");
 inline const QString SAGE_UI_SALES_SYNC_FIRST_LOAD = QStringLiteral("처음 데이터를 받는 중");
 inline const QString SAGE_UI_SALES_SYNC_PERIOD_CHANGE = QStringLiteral("기간을 바꿔 다시 받는 중");

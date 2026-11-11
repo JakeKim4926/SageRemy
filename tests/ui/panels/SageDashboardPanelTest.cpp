@@ -3,8 +3,10 @@
 #include "SageTestDashboardSources.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
+#include "core/dashboard/SageSalesBasis.h"
 #include "core/dashboard/SageSalesRequest.h"
 #include "ui/dashboard/SageDashboardController.h"
+#include "ui/models/SageMallSalesTableModel.h"
 #include "ui/panels/SageMallSalesTablePanel.h"
 #include "ui/style/SageFontRegistry.h"
 #include "ui/style/SageStyle.h"
@@ -17,7 +19,10 @@
 #include "ui/widgets/SageSalesKpiStrip.h"
 #include "ui/widgets/SageSalesPeriodBar.h"
 #include "ui/widgets/SageSalesTrendCard.h"
+#include "ui/widgets/SageSalesTrendChart.h"
+#include "ui/widgets/SageTableView.h"
 
+#include <QAbstractItemModel>
 #include <QApplication>
 #include <QColor>
 #include <QCoreApplication>
@@ -26,14 +31,17 @@
 #include <QDesktopServices>
 #include <QFontMetrics>
 #include <QList>
+#include <QModelIndex>
 #include <QObject>
 #include <QPoint>
+#include <QPointF>
 #include <QRect>
 #include <QString>
 #include <QTest>
 #include <QThreadPool>
 #include <QTime>
 #include <QUrl>
+#include <QVariant>
 #include <QtGlobal>
 
 namespace {
@@ -63,6 +71,7 @@ private slots:
     void refreshAfterEmptyRangeRequestsNextMinute();
     void refreshKeepsWholeHourRange();
     void openFolderRequestOpensSettingsFolder();
+    void salesBasisChangeRecalculatesWithoutRequest();
 
 private:
     static SageLabel* syncLabel(SageDashboardPanel& panel);
@@ -374,6 +383,49 @@ void SageDashboardPanelTest::openFolderRequestOpensSettingsFolder()
     QDesktopServices::unsetUrlHandler(QStringLiteral("file"));
     QCOMPARE(m_openedUrl, QUrl::fromLocalFile(QStringLiteral("/settings/Sage/SageRemy")));
     QTRY_VERIFY(!controller.isBusy());
+}
+
+void SageDashboardPanelTest::salesBasisChangeRecalculatesWithoutRequest()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    source.setShippingFeePerBin(3000.0);
+    SageDashboardController controller(source, settings);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    SageDashboardPanel panel(controller);
+    panel.resize(1219, 779);
+    panel.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&panel));
+    QTRY_VERIFY(!controller.isBusy());
+    QCoreApplication::processEvents();
+    const SageSalesKpiStrip* kpiStrip = panel.findChild<SageSalesKpiStrip*>();
+    const SageMallCompareCard* compareCard = panel.findChild<SageMallCompareCard*>();
+    const SageSalesTrendChart* trendChart = panel.findChild<SageSalesTrendChart*>();
+    const QAbstractItemModel* tableModel = panel.findChild<SageTableView*>()->model();
+    const QModelIndex firstValueIndex = tableModel->index(0, static_cast<int>(SageMallSalesColumn::Value));
+    const QString totalBefore = kpiStrip->cells().at(0).m_value;
+    const QString compareBefore = compareCard->rows().at(0).m_value;
+    const QList<QPointF> seriesBefore = trendChart->seriesPoints(SageMall::Naver);
+    const QString tableBefore = tableModel->data(firstValueIndex).toString();
+    const int requestCount = source.requests().size();
+    SageSalesBasis basis;
+    basis.m_isShippingFeeIncluded = true;
+
+    controller.setSalesBasis(basis);
+
+    QVERIFY(kpiStrip->cells().at(0).m_value != totalBefore);
+    QVERIFY(compareCard->rows().at(0).m_value != compareBefore);
+    QVERIFY(!seriesBefore.isEmpty());
+    QVERIFY(trendChart->seriesPoints(SageMall::Naver) != seriesBefore);
+    QVERIFY(tableModel->data(firstValueIndex).toString() != tableBefore);
+    QCOMPARE(source.requests().size(), requestCount);
+
+    controller.setSalesBasis(SageSalesBasis{});
+
+    QCOMPARE(kpiStrip->cells().at(0).m_value, totalBefore);
+    QCOMPARE(tableModel->data(firstValueIndex).toString(), tableBefore);
+    QCOMPARE(source.requests().size(), requestCount);
+    QVERIFY(QThreadPool::globalInstance()->waitForDone(5000));
 }
 
 QTEST_MAIN(SageDashboardPanelTest)

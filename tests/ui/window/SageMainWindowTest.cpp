@@ -3,13 +3,18 @@
 #include "SageTestDashboardSources.h"
 #include "core/dashboard/ISageMallConnectionChecker.h"
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageSalesBasis.h"
 #include "ui/dashboard/SageDashboardController.h"
 #include "ui/panels/SageDashboardPanel.h"
 #include "ui/panels/SageHeaderPanel.h"
 #include "ui/panels/SageSidebarPanel.h"
 #include "ui/style/SageFontRegistry.h"
 #include "ui/style/SageStyle.h"
+#include "ui/widgets/SageCheckBox.h"
 #include "ui/widgets/SageLabel.h"
+#include "ui/widgets/SagePeriodField.h"
+#include "ui/widgets/SageSalesBasisPopup.h"
+#include "ui/widgets/SageSalesKpiStrip.h"
 
 #include <QAbstractItemModel>
 #include <QApplication>
@@ -90,6 +95,8 @@ private slots:
     void sidebarListsMetricsAndEtc();
     void mallConnectionOpensCheckerDialog();
     void headerFollowsSelectedMetric();
+    void headerShowsSavedSalesBasisAtStart();
+    void basisCheckInHeaderRecalculatesDashboard();
     void statusBarShowsDashboardStatus();
     void statusBarElidesLongTextWithFullTextToolTip();
     void drawsSidebarDividerAndAlignedLines();
@@ -222,6 +229,48 @@ void SageMainWindowTest::headerFollowsSelectedMetric()
 
     QCOMPARE(headerLabel(window, SageLabel::SageLabelVariant::Title)->text(), QStringLiteral("방문고객수"));
     QCOMPARE(controller.metric(), SageSalesMetric::Visitors);
+}
+
+void SageMainWindowTest::headerShowsSavedSalesBasisAtStart()
+{
+    SageTestMallSettingsRepository settings;
+    SageSalesBasis savedBasis;
+    savedBasis.m_isRefundDeducted = false;
+    savedBasis.m_isShippingFeeIncluded = true;
+    settings.setSalesBasis(savedBasis);
+    SageTestMallSalesSource source;
+    SageDashboardController controller(source, settings);
+
+    SageMainWindow window(controller, {});
+
+    QCOMPARE(window.findChild<SageHeaderPanel*>()->basisField().text(), QStringLiteral("취소·반품 포함 · 배송비 포함"));
+}
+
+void SageMainWindowTest::basisCheckInHeaderRecalculatesDashboard()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    source.setShippingFeePerBin(3000.0);
+    SageDashboardController controller(source, settings);
+    SageMainWindow window(controller, {});
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTRY_VERIFY(!controller.isBusy());
+    SageHeaderPanel* headerPanel = window.findChild<SageHeaderPanel*>();
+    const SageSalesKpiStrip* kpiStrip = window.findChild<SageSalesKpiStrip*>();
+    const QString totalBefore = kpiStrip->cells().at(0).m_value;
+    const int requestCount = source.requests().size();
+
+    QTest::mouseClick(&headerPanel->basisField(), Qt::LeftButton, Qt::NoModifier, QPoint(10, 16));
+    QTest::mouseClick(&headerPanel->basisPopup().shippingFeeCheck(), Qt::LeftButton, Qt::NoModifier, QPoint(8, 16));
+
+    QCOMPARE(controller.salesBasis().m_isShippingFeeIncluded, true);
+    QVERIFY(kpiStrip->cells().at(0).m_value != totalBefore);
+    QCOMPARE(source.requests().size(), requestCount);
+    QTRY_COMPARE(settings.salesBasisSaveCount(), 1);
+    QCOMPARE(settings.salesBasis().m_isShippingFeeIncluded, true);
+    headerPanel->basisPopup().close();
+    QVERIFY(QThreadPool::globalInstance()->waitForDone(5000));
 }
 
 void SageMainWindowTest::statusBarShowsDashboardStatus()

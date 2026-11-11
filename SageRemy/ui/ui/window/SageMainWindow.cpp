@@ -122,6 +122,9 @@ void SageMainWindow::connectSignals()
             &SageMainWindow::onSidebarPanelMallConnectionRequested);
     connect(&m_dashboardController, &SageDashboardController::statusTextChanged, m_statusLabel,
             &SageElidedLabel::setText);
+    connect(m_headerPanel, &SageHeaderPanel::salesBasisChanged, &m_dashboardController,
+            &SageDashboardController::setSalesBasis);
+    m_headerPanel->setSalesBasis(m_dashboardController.salesBasis());
     m_headerPanel->showMetric(m_sidebarPanel->selectedMetric());
     m_dashboardController.setMetric(m_sidebarPanel->selectedMetric());
 }

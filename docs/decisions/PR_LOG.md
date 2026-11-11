@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-11] feature/t23-basis-toggle
+- **목적**: T23 PR3 첫 브랜치 — 헤더 제목 줄의 총매출 기준 전환 버튼 · 펼친 창으로 「취소 · 반품 차감」 · 「배송비 포함」을 바꾸면 대시보드를 바로 다시 계산하고, 값을 `sageremy.ini`에 기억 (Claude Design 5차 규격 21, 사용자 결정 2026-11-11: 체크박스 16 · 막힌 칸은 해제 상자 그대로)
+- **변경 내용**: 지표별 적용 판정 `SageSalesSummary::isRefundDeductibleMetric` · `isShippingFeeIncludableMetric`, 버튼 글 `SageSalesFormatter::salesBasisLabel`, `ISageMallSettingsRepository` 전환 값 읽기 · 쓰기(`[sales_basis]`), `SageCheckBox`(16 상자 변형) · `SageSalesBasisPopup`(폭 300 펼친 창), `SageHeaderPanel`에 `SagePeriodField` 재사용 버튼(방문고객수 숨김), `SageDashboardController`가 전환 값을 들고 다시 계산 · 백그라운드 저장(`QFuture::then`으로 이어 붙임), 헤더 → 컨트롤러 연결. 헤더 테스트를 새 규격(제목 · 분류 · 계산 기준 버튼)으로 고침. 스킬 문서(sageremy-ui · coding-design threads-and-db · ui-composition), 스크린샷 `docs/screenshots/T23/` 5a ~ 5d
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 1 (리뷰 2회차 — 1회차 Minor 6 반영(R5는 DEBT_LOG 전역 스레드 풀 항목), 2회차 R7은 T23 주제 파일 PR3 브랜치 나눔 기록으로 반영)
+- **결과**: merged (develop, 2026-11-11, push 안 함)
+
 ## [2026-11-11] feature/t23-sales-basis
 - **목적**: T23 PR2 — 구간 값을 나눠 담고 지표 계산이 「취소 · 반품 차감」 · 「배송비 포함」 두 전환을 따르게 함 (사용자 결정 2026-11-11: 환불 배송비는 따로 다루지 않음, 데모의 취소/반품 · 배송비는 0)
 - **변경 내용**: `SageSalesBinDto`의 매출 · 주문수를 상품 결제액 · 취소/반품 상품액 · 배송비 · 상품주문 수 · 취소/반품 상품주문 수로 나눔. 새 타입 `SageSalesBasis`(처음 값 차감 켬 · 배송비 끔), `SageSalesSummary` · `calculateMetric` · `calculateSeries`가 전환을 받음(총매출 두 전환 · 상품결제단가와 구매전환율 차감만 · 방문고객수 영향 없음, 비교 기간도 같은 기준). 패널은 처음 값을 넘김(화면 전환은 PR3). 데모 소스 · ui 테스트 헤더를 새 필드로 맞춤(디자인 대조 기대값 불변). 테스트 `metricFollowsBasis`(4조합 × 지표 4개) · `seriesFollowsBasis` · `orderMetricsAreZeroWhenAllOrdersAreRefundedAndDeducted` · `demoValuesDoNotDependOnBasis`. coding-design 문서, T23 결정 기록(작업 순서 — 코드 먼저 · 방문은 마지막 한 번, PR2 결정), 조사 문서 0절 안내

@@ -1,10 +1,12 @@
 #include "ui/style/SageStyle.h"
 
 #include "ui/widgets/SageButton.h"
+#include "ui/widgets/SageCheckBox.h"
 #include "ui/widgets/SageLineEdit.h"
 
 #include <QPainter>
 
+#include <QCheckBox>
 #include <QColor>
 #include <QFont>
 #include <QFontMetrics>
@@ -48,6 +50,9 @@ private slots:
     void tabLabelFollowsSelectionAndHover();
     void lineEditBorderFollowsFocusAndError();
     void activeLineEditDrawsPrimaryBorderWithoutFocus();
+    void popupCheckBoxUsesLargerBoxAndWiderGap();
+    void popupCheckBoxDrawsSixteenPixelBox();
+    void disabledCheckBoxUsesPlaceholderTextColor();
 
 private:
     static QColor faceColor(QPushButton& button);
@@ -324,6 +329,55 @@ void SageStyleTest::activeLineEditDrawsPrimaryBorderWithoutFocus()
     edit.setVariant(SageLineEdit::SageLineEditVariant::Active);
     QCOMPARE(edit.grab().toImage().pixelColor(0, 10), QColor(154, 107, 63));
     QCOMPARE(edit.grab().toImage().pixelColor(10, 16), QColor(248, 246, 241));
+}
+
+void SageStyleTest::popupCheckBoxUsesLargerBoxAndWiderGap()
+{
+    SageStyle style;
+    SageCheckBox popupCheck(SageCheckBox::SageCheckBoxVariant::Popup, QStringLiteral("배송비 포함"));
+    QCheckBox listCheck(QStringLiteral("전체 선택"));
+
+    QCOMPARE(style.pixelMetric(QStyle::PM_IndicatorWidth, nullptr, &popupCheck), 16);
+    QCOMPARE(style.pixelMetric(QStyle::PM_IndicatorHeight, nullptr, &popupCheck), 16);
+    QCOMPARE(style.pixelMetric(QStyle::PM_CheckBoxLabelSpacing, nullptr, &popupCheck), 8);
+    QCOMPARE(style.pixelMetric(QStyle::PM_IndicatorWidth, nullptr, &listCheck), 14);
+    QCOMPARE(style.pixelMetric(QStyle::PM_CheckBoxLabelSpacing, nullptr, &listCheck), 6);
+}
+
+void SageStyleTest::popupCheckBoxDrawsSixteenPixelBox()
+{
+    SageStyle style;
+    SageCheckBox check(SageCheckBox::SageCheckBoxVariant::Popup, QStringLiteral("배송비 포함"));
+    check.setStyle(&style);
+    check.resize(160, 32);
+
+    check.setChecked(true);
+    QImage image = check.grab().toImage();
+    QCOMPARE(image.pixelColor(0, 8), QColor(154, 107, 63));
+    QCOMPARE(image.pixelColor(15, 23), QColor(154, 107, 63));
+    QVERIFY(image.pixelColor(16, 16) != QColor(154, 107, 63));
+    QVERIFY(image.pixelColor(8, 7) != QColor(154, 107, 63));
+    QVERIFY(image.pixelColor(8, 24) != QColor(154, 107, 63));
+
+    check.setChecked(false);
+    image = check.grab().toImage();
+    QCOMPARE(image.pixelColor(0, 16), QColor(201, 191, 177));
+    QCOMPARE(image.pixelColor(15, 16), QColor(201, 191, 177));
+    QCOMPARE(image.pixelColor(8, 8), QColor(201, 191, 177));
+    QCOMPARE(image.pixelColor(8, 23), QColor(201, 191, 177));
+    QCOMPARE(image.pixelColor(8, 16), QColor(255, 255, 255));
+}
+
+void SageStyleTest::disabledCheckBoxUsesPlaceholderTextColor()
+{
+    SageStyle style;
+    SageCheckBox check(SageCheckBox::SageCheckBoxVariant::Popup, QStringLiteral("배송비 포함"));
+    check.setStyle(&style);
+    check.ensurePolished();
+
+    QCOMPARE(check.palette().color(QPalette::Disabled, QPalette::WindowText), QColor(180, 171, 160));
+    QCOMPARE(check.palette().color(QPalette::Active, QPalette::WindowText),
+             QCheckBox().palette().color(QPalette::Active, QPalette::WindowText));
 }
 
 int SageStyleTest::firstDarkColumn(const QImage& image, int fromColumn)

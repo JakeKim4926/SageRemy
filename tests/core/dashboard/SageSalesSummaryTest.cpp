@@ -98,6 +98,8 @@ private slots:
     void metricFollowsBasis_data();
     void metricFollowsBasis();
     void seriesFollowsBasis();
+    void basisApplicationFollowsMetric_data();
+    void basisApplicationFollowsMetric();
 };
 
 void SageSalesSummaryTest::revenueTotalAddsMallsWithData()
@@ -373,6 +375,29 @@ void SageSalesSummaryTest::seriesFollowsBasis()
              QList<double>({450000.0 / 24.0}));
     QCOMPARE(SageSalesSummary::calculateSeries(SageSalesMetric::ConversionRate, makeBasis(true, false), {bin}),
              QList<double>({24.0 / 600.0 * 100.0}));
+}
+
+void SageSalesSummaryTest::basisApplicationFollowsMetric_data()
+{
+    QTest::addColumn<int>("metric");
+    QTest::addColumn<bool>("isRefundDeductible");
+    QTest::addColumn<bool>("isShippingFeeIncludable");
+
+    QTest::newRow("revenue") << static_cast<int>(SageSalesMetric::Revenue) << true << true;
+    QTest::newRow("averageOrderValue") << static_cast<int>(SageSalesMetric::AverageOrderValue) << true << false;
+    QTest::newRow("conversionRate") << static_cast<int>(SageSalesMetric::ConversionRate) << true << false;
+    QTest::newRow("visitors") << static_cast<int>(SageSalesMetric::Visitors) << false << false;
+}
+
+void SageSalesSummaryTest::basisApplicationFollowsMetric()
+{
+    QFETCH(int, metric);
+    QFETCH(bool, isRefundDeductible);
+    QFETCH(bool, isShippingFeeIncludable);
+
+    QCOMPARE(SageSalesSummary::isRefundDeductibleMetric(static_cast<SageSalesMetric>(metric)), isRefundDeductible);
+    QCOMPARE(SageSalesSummary::isShippingFeeIncludableMetric(static_cast<SageSalesMetric>(metric)),
+             isShippingFeeIncludable);
 }
 
 QTEST_GUILESS_MAIN(SageSalesSummaryTest)

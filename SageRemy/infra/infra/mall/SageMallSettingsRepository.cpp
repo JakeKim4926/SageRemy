@@ -1,6 +1,7 @@
 #include "infra/mall/SageMallSettingsRepository.h"
 
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageSalesBasis.h"
 
 #include <QByteArray>
 #include <QDir>
@@ -9,6 +10,7 @@
 #include <QSaveFile>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QVariant>
 
 SageMallSettingsRepository::SageMallSettingsRepository(const QString& filePath)
     : m_filePath(filePath)
@@ -74,6 +76,35 @@ bool SageMallSettingsRepository::saveLastSuccess(SageMall mall, const QDateTime&
     QSettings settings(m_filePath, QSettings::IniFormat);
     settings.beginGroup(mallSectionName(mall));
     settings.setValue(SAGE_MALL_KEY_LAST_SUCCESS, successTime.toString(Qt::ISODate));
+    settings.endGroup();
+    settings.sync();
+
+    if (settings.status() != QSettings::NoError) {
+        outError = SAGE_MALL_ERROR_SAVE.arg(m_filePath);
+        return false;
+    }
+    return true;
+}
+
+SageSalesBasis SageMallSettingsRepository::salesBasis() const
+{
+    const SageSalesBasis defaultBasis{};
+    QSettings settings(m_filePath, QSettings::IniFormat);
+    settings.beginGroup(SAGE_SALES_BASIS_SECTION);
+    SageSalesBasis basis;
+    basis.m_isRefundDeducted =
+        settings.value(SAGE_SALES_BASIS_KEY_REFUND_DEDUCTED, defaultBasis.m_isRefundDeducted).toBool();
+    basis.m_isShippingFeeIncluded =
+        settings.value(SAGE_SALES_BASIS_KEY_SHIPPING_FEE_INCLUDED, defaultBasis.m_isShippingFeeIncluded).toBool();
+    return basis;
+}
+
+bool SageMallSettingsRepository::saveSalesBasis(const SageSalesBasis& basis, QString& outError) const
+{
+    QSettings settings(m_filePath, QSettings::IniFormat);
+    settings.beginGroup(SAGE_SALES_BASIS_SECTION);
+    settings.setValue(SAGE_SALES_BASIS_KEY_REFUND_DEDUCTED, basis.m_isRefundDeducted);
+    settings.setValue(SAGE_SALES_BASIS_KEY_SHIPPING_FEE_INCLUDED, basis.m_isShippingFeeIncluded);
     settings.endGroup();
     settings.sync();
 

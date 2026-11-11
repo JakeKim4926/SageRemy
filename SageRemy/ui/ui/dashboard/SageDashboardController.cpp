@@ -12,6 +12,7 @@
 #include <QLoggingCategory>
 #include <QtConcurrentRun>
 
+#include <functional>
 #include <utility>
 
 namespace {
@@ -28,6 +29,7 @@ SageDashboardController::SageDashboardController(const ISageMallSalesSource& sal
     : QObject(parent)
     , m_salesSource(salesSource)
     , m_settingsRepository(settingsRepository)
+    , m_salesBasis(settingsRepository.salesBasis())
 {
     for (const SageMall mall : SAGE_MALLS) {
         SageMallFetchState state;
@@ -44,6 +46,11 @@ void SageDashboardController::setFixedNow(const QDateTime& now)
 SageSalesMetric SageDashboardController::metric() const
 {
     return m_metric;
+}
+
+SageSalesBasis SageDashboardController::salesBasis() const
+{
+    return m_salesBasis;
 }
 
 QString SageDashboardController::settingsFilePath() const
@@ -180,6 +187,16 @@ void SageDashboardController::setMetric(SageSalesMetric metric)
     emitStateChanged();
 }
 
+void SageDashboardController::setSalesBasis(const SageSalesBasis& basis)
+{
+    if (basis == m_salesBasis) {
+        return;
+    }
+    m_salesBasis = basis;
+    saveSalesBasis();
+    emitStateChanged();
+}
+
 void SageDashboardController::fetchMall(QPromise<SageMallFetchResult>& promise, const ISageMallSalesSource& salesSource,
                                         const ISageMallSettingsRepository& settingsRepository,
                                         const SageSalesRequest& request, const QDateTime& fixedNow)
@@ -204,6 +221,27 @@ void SageDashboardController::fetchMall(QPromise<SageMallFetchResult>& promise, 
         result.m_lastSuccess = settingsRepository.lastSuccess(request.m_mall);
     }
     promise.addResult(result);
+}
+
+void SageDashboardController::writeSalesBasis(const ISageMallSettingsRepository& settingsRepository,
+                                              const SageSalesBasis& basis)
+{
+    QString saveError;
+    if (!settingsRepository.saveSalesBasis(basis, saveError)) {
+        qCWarning(sageUiLog).noquote() << saveError;
+    }
+}
+
+void SageDashboardController::saveSalesBasis()
+{
+    const std::function<void()> saveTask = [&settingsRepository = m_settingsRepository, basis = m_salesBasis]() {
+        writeSalesBasis(settingsRepository, basis);
+    };
+    if (m_basisSaveFuture.isFinished()) {
+        m_basisSaveFuture = QtConcurrent::run(saveTask);
+        return;
+    }
+    m_basisSaveFuture = m_basisSaveFuture.then(QtFuture::Launch::Async, std::function<void()>(saveTask));
 }
 
 void SageDashboardController::requestAll(SageSyncMode mode, bool isKeepingValues)

@@ -458,3 +458,24 @@ T21(매출 대시보드)에서 Claude Design 디자인을 옮긴 값이다. 위 
 | `SAGE_CAL_ARROW_TOP_Y` · `SAGE_CAL_ARROW_MIDDLE_Y` · `SAGE_CAL_ARROW_BOTTOM_Y` | `1.0` · `6.0` · `11.0` | 고정 | 꺾쇠 꼭짓점 y — 같은 경로 |
 | `SAGE_COMBO_ITEM_HEIGHT` | `28` | 고정 | 콤보 목록 항목 (앱 전체) — 규격표 3, PR4 10-08d :124 |
 | `SAGE_COMBO_MAX_VISIBLE_ITEMS` | `7` | 최대값 | 콤보 목록에 한 번에 보이는 항목 수 — 넘치면 Qt 기본 스크롤바. 규격표 3, 답 규격 19 1 |
+
+## T23 총매출 기준 전환 값
+
+T23 PR3(계산 기준 버튼 · 펼친 창)에서 Claude Design 5차 디자인을 옮긴 값이다. 위 합계에 들지 않는다. 화면 규격은 `screens.md` *헤더*의 「계산 기준 버튼」 · *대시보드*의 「계산 기준 펼친 창」 행.
+
+- 근거의 줄 번호는 저장소 밖 사본 `D:\ClaudeWork\SageRemy\design\2026-11-10\` 기준이다 — 「11-10 v3 :NNN」은 `SageRemy Dashboard B v3.dc.html`(5차 절 :20 ~ :75, 규격 21 :62 ~ :70, 규격표 :651 · :652), 「11-10 :NNN」은 `DashboardScreenB3.dc.html`(헤더 제목 줄 마크업 :40 ~ :70, 지표별 적용 스크립트 :930 ~ :942)
+- 버튼 높이 — 규격표 `SAGE_BASIS_BUTTON_HEIGHT` 32(11-10 v3 :651)는 「기간 입력칸과 같은 모양」이라 기간 입력칸 `SagePeriodField`를 그대로 쓰고, 높이는 그 위젯의 `SAGE_EDIT_HEIGHT` 32를 따른다. 따로 상수를 두지 않는다
+- 펼친 창의 좌우 여백 16은 날짜 · 시각 팝업과 같은 `SAGE_POPUP_PADDING`, 버튼과 펼친 창 사이 4는 `SAGE_POPUP_OFFSET`, 테두리색은 `SAGE_COLOR_BUTTON_BORDER`, 막힌 칸 글자색은 `SAGE_COLOR_TEXT_PLACEHOLDER`, 설명 글자색은 `SAGE_COLOR_SECONDARY_TEXT`(`SageLabel` `SecondaryCaption`)를 쓴다
+
+| 이름 | 값 | 쓰는 방식 | 근거 |
+|---|---|---|---|
+| `SAGE_HEADER_BASIS_GAP` | `16` | 고정 | 헤더 「매출 분석」 칸과 계산 기준 버튼 사이 — 11-10 v3 :64 「「매출 분석」 칸(최소 80) 오른쪽 16」 · 11-10 :42 `gap:10px` + :46 `margin-left:6px` |
+| `SAGE_POPUP_CHECK_BOX_SIZE` | `16` | 고정 | 펼친 창 체크 상자 (`SageCheckBox` `Popup`) — 11-10 v3 :66 「체크박스 16」 · 11-10 :56 `width:16px;height:16px`. 표의 14(`SAGE_LIST_CHECK_BOX_SIZE`)와 나눔 (사용자 결정 2026-11-11 A) |
+| `SAGE_POPUP_CHECK_TEXT_GAP` | `8` | 고정 | 펼친 창 체크 상자와 글자 사이 — 11-10 v3 :66 「16 + 8 + 글 14」 · 11-10 :55 `gap:8px` |
+| `SAGE_BASIS_POPUP_WIDTH` | `300` | **최소값** (설명이 넓으면 늘어남) | 계산 기준 펼친 창 폭 (테두리 포함) — 규격표 11-10 v3 :652 「최소값 · 5차」 · 11-10 :52 `width:300px;box-sizing:border-box` |
+| `SAGE_BASIS_POPUP_PAD_TOP` · `SAGE_BASIS_POPUP_PAD_BOTTOM` | `8` · `12` | 고정 | 펼친 창 여백 위 · 아래 (좌우는 `SAGE_POPUP_PADDING` 16) — 11-10 v3 :66 · 11-10 :52 `padding:8px 16px 12px` |
+| `SAGE_BASIS_OPTION_HEIGHT` | `32` | 고정 | 체크 상자 칸 줄 — 11-10 v3 :66 「글 14(줄 32)」 · 11-10 :55 `height:32px` |
+| `SAGE_BASIS_NOTE_HEIGHT` | `16` | 고정 | 설명 줄 (캡션 12) — 11-10 v3 :66 「설명 12(줄 16」 · 11-10 :59 `line-height:16px` |
+| `SAGE_BASIS_NOTE_INDENT` | `= SAGE_POPUP_CHECK_BOX_SIZE + SAGE_POPUP_CHECK_TEXT_GAP` (24) | 고정 | 설명 왼쪽 들여 씀 — 11-10 v3 :66 「왼쪽 24 들여 씀」 · 11-10 :59 `padding-left:24px` |
+| `SAGE_BASIS_OPTION_GAP` | `8` | 고정 | 칸 사이 — 11-10 v3 :66 「칸 사이 8」 · 11-10 :52 `gap:8px` |
+

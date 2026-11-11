@@ -50,6 +50,8 @@ qt_add_library(sage_ui STATIC
     ui/widgets/SageBadge.h
     ui/widgets/SageButton.cpp
     ui/widgets/SageButton.h
+    ui/widgets/SageCheckBox.cpp
+    ui/widgets/SageCheckBox.h
     ui/widgets/SageComboItemDelegate.cpp
     ui/widgets/SageComboItemDelegate.h
     ui/widgets/SageDateRangeCalendar.cpp
@@ -78,6 +80,8 @@ qt_add_library(sage_ui STATIC
     ui/widgets/SageMallSalesTableDelegate.h
     ui/widgets/SagePeriodField.cpp
     ui/widgets/SagePeriodField.h
+    ui/widgets/SageSalesBasisPopup.cpp
+    ui/widgets/SageSalesBasisPopup.h
     ui/widgets/SageSalesChartLegend.cpp
     ui/widgets/SageSalesChartLegend.h
     ui/widgets/SageSalesChartTooltip.cpp

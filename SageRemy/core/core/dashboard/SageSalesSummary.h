@@ -31,6 +31,8 @@ public:
     static double calculateChange(SageSalesMetric metric, double currentValue, double previousValue);
     static bool isAdditiveMetric(SageSalesMetric metric);
     static bool isVisitorsMetric(SageSalesMetric metric);
+    static bool isRefundDeductibleMetric(SageSalesMetric metric);
+    static bool isShippingFeeIncludableMetric(SageSalesMetric metric);
 
     SageSalesMetric metric() const;
     bool hasData() const;
