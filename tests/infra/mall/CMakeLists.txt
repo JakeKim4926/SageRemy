@@ -50,3 +50,7 @@ add_test(NAME SageCoupangApiProbeTest COMMAND SageCoupangApiProbeTest)
 qt_add_executable(SageCafe24ApiProbeTest SageCafe24ApiProbeTest.cpp)
 target_link_libraries(SageCafe24ApiProbeTest PRIVATE sage_infra Qt::Test)
 add_test(NAME SageCafe24ApiProbeTest COMMAND SageCafe24ApiProbeTest)
+
+qt_add_executable(SageStoredMallSalesSourceTest SageStoredMallSalesSourceTest.cpp)
+target_link_libraries(SageStoredMallSalesSourceTest PRIVATE sage_infra Qt::Test)
+add_test(NAME SageStoredMallSalesSourceTest COMMAND SageStoredMallSalesSourceTest)

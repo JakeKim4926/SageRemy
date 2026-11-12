@@ -5,6 +5,24 @@
 
 ## 열린 항목
 
+### [2026-11-12] 가정 — 최근 7일 창 밖에서 생긴 취소 · 반품은 저장된 값에 반영되지 않는다
+- 위치: SageRemy/infra/infra/mall/SageStoredMallSalesSource.cpp `dueRuns` (다시 받을 범위 = 오늘 포함 최근 `SAGE_SALES_REFUND_CHANGEABLE_RECENT_DAYS` 7일)
+- 설명: 저장된 날은 최근 7일 안에서만 다시 받는다(사용자 결정 2026-11-12). 받은 시각을 저장하지 않으므로, 8일 이상 지난 날에 생긴 취소 · 반품이나 앱을 7일 넘게 열지 않은 사이의 변경은 그 날의 저장 값에 들어가지 않고 다시 받을 경로(전체 다시 받기 등)도 없다
+- 위험도: 중 — 총매출 · 상품결제단가 · 구매전환율이 실제보다 클 수 있다(차감 켬일 때)
+- 후속: 고객 PC 실기 확인 때 몰별로 늦은 취소 · 반품이 얼마나 되는지 보고 창 길이 · 날짜별 받은 시각 저장 · 다시 받기 경로를 정한다
+
+### [2026-11-12] 검증누락 — 몰 4곳이 같은 DB 파일에 동시에 쓰는 경우를 시험하지 않았다
+- 위치: SageRemy/infra/infra/db/SageMallSalesRepository.cpp `saveDays`, SageRemy/infra/infra/db/SageDbConnection.cpp (busy timeout `SAGE_DB_BUSY_TIMEOUT_MS` 5000)
+- 설명: 몰 4곳 받기 작업이 각자 연결을 열고 같은 `sageremy.db`에 쓰기 트랜잭션을 동시에 열 수 있다. 연결을 따로 여는 것은 시험했지만, 쓰기가 겹칠 때 busy timeout 안에 끝나는지는 시험하지 않았다. 저장 소스는 앱에 아직 조립되지 않아(T23 PR6) 실행으로도 보지 못했다
+- 위험도: 중 — 겹친 쓰기가 5초를 넘기면 그 몰의 저장이 실패해 다음에 다시 받는다(값은 그대로 그려짐)
+- 후속: T23 PR6에서 저장 소스를 조립할 때 동시 saveDays 테스트를 넣거나 실행으로 확인한다
+
+### [2026-11-12] 가정 — 스키마 버전이 앱보다 높은 DB를 열어도 막지 않는다
+- 위치: SageRemy/infra/infra/db/SageSchemaInitializer.cpp `prepare` (`PRAGMA user_version`, `SAGE_DB_SCHEMA_VERSION` 1)
+- 설명: 지금 버전보다 낮으면 1로 올리고, 높으면 그대로 둔다(낮추지 않음). 더 새 앱이 바꾼 스키마를 낮은 버전 앱이 그대로 읽고 쓴다
+- 위험도: 낮음 — 지금 버전 2는 없다. 앱을 낮은 버전으로 되돌려 설치한 PC에서만 생긴다
+- 후속: 다음 스키마 변경(버전 2) 때 높은 버전 DB를 막을지와 옮기기 단계를 함께 정한다
+
 ### [2026-11-12] 구조불일치 — 429 대기가 요청 간격 제한기에 반영되지 않는다
 - 위치: SageRemy/infra/infra/mall/SageMallHttp.cpp `sendWithRetry`, SageRemy/infra/infra/mall/SageMallRequestLimiter.cpp `reserveTurn`
 - 설명: 429를 받으면 그 요청을 보낸 스레드만 기다리고, 제한기의 몰별 다음 차례는 그대로다. 같은 몰을 다른 스레드가 동시에 부르면 CAFE24 차단 중에 요청이 나가 차단이 길어질 수 있다. 지금은 몰 소스가 데모(HTTP 없음)이고 연결 확인 · 측정이 한 스레드에서 차례로 돌아 같은 몰 동시 요청 경로가 없다 (`feature/t23-request-rate-limit` 리뷰 1회차 제안)
@@ -30,7 +48,7 @@
 - 후속: 다음 UI 확인 때 「직접 지정」 팝업(왼쪽 달 = 하한의 달)을 캡처하고 저장 폴더를 사용자에게 묻는다
 
 ### [2026-11-10] 검증누락 — CI(macOS) 없이 반영한 브랜치
-- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle` · `feature/t23-total-cell-title` · `feature/t23-request-pool` · `feature/t23-request-rate-limit`
+- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle` · `feature/t23-total-cell-title` · `feature/t23-request-pool` · `feature/t23-request-rate-limit` · `feature/t23-sales-store`
 - 설명: push와 CI는 사용자가 빌드 확인을 지시할 때만 한다(사용자 결정 2026-11-10). 지시 없이 로컬 검증(Windows 빌드 · ctest · `check_rules.py`)만으로 develop에 반영한 브랜치를 위치에 덧붙인다. 이전 목록은 해결됨 [2026-10-08] 항목(93c10b8에서 macOS CI로 확인)
 - 위험도: 낮음 ~ 중 — 브랜치마다 다르다. macOS 컴파일러 경고 · 픽셀 차이 · clazy 위반이 다음 빌드 확인 때 드러날 수 있다
 - 후속: 다음 빌드 확인 지시 때 develop HEAD의 macOS CI가 모두 통과하면 위치를 비우고 그 run 번호를 경과로 적는다
@@ -42,10 +60,10 @@
 - 후속: Linux를 다시 검증하기로 하면 이 3건에서 시작한다 — 글자 합성(Linux 글자 엔진의 안티에일리어싱)인지 그리기 차이인지 실패 이미지로 가른다 (`docs/decisions/MIGRATION_PLAN.md` 전역 리스크 6)
 
 ### [2026-11-09] 구조불일치 — 쓰는 곳 없음 — 사용자 결정으로 남김(2026-11-09): 인증 · DB 코드와 로그인 · 비밀번호 변경 창
-- 위치: SageRemy/core/core/auth/ (전체), SageRemy/infra/infra/auth/ (전체), SageRemy/infra/infra/db/ (전체 — `SageSchemaInitializer`의 SageUser 스키마 포함), SageRemy/ui/ui/dialogs/SageLoginDlg.* · SagePasswordChangeDlg.*, SageDefine.h의 `SAGE_UI_LOGIN_*` · `SAGE_UI_CHANGE_PW_*` · `SAGE_USER_PW_*` · `SAGE_DEFAULT_ADMIN_ID` · `SAGE_INITIAL_PW_*` · `SAGE_UI_INITIAL_ADMIN_PW_FORMAT`, SageDesignDefine.h의 `SAGE_LOGIN_DLG_*` · `SAGE_PASSWORD_DLG_*`, 테스트 tests/core/auth · tests/infra/auth · tests/infra/db · tests/ui/dialogs/SageLoginDlgTest · SagePasswordChangeDlgTest · tests/ui/SageTestAuth.h
-- 설명: T21 PR6에서 로그인 화면과 기능만 뺐다 — 헤더 인증 표시 · 사이드바 「비밀번호 변경」 · 메인 창 인증 slot · `main.cpp`의 DB 준비와 인증 조립을 연결에서 끊었다. 위 코드는 「나중에 다시 넣을 수도 있으니」 지우지 않고 남겨(사용자 결정 2026-11-09), 빌드 · 단위 테스트만 되고 앱에서 쓰는 곳은 0곳이다. 쓰는 곳 0곳인 코드는 지운다는 규칙(`coding-rules` *코드를 삭제할 때*)의 예외다. 다시 붙일 때 확인할 것: 헤더(`SageHeaderPanel` 오른쪽 — 지운 `SAGE_HEADER_GAP` · `SAGE_USER_LABEL_WIDTH` · `SAGE_LOGIN_BTN_WIDTH` · `SAGE_UI_LOGIN_BTN` · `SAGE_UI_LOGOUT_BTN` · `SAGE_UI_ROLE_*`는 다시 만들어야 함, 이전 규격은 `docs/plans/done/T12-header.md`) · 사이드바(「기타」 비밀번호 변경 · `SageSidebarRole::LoginRequired` · 로그아웃 경고 `SAGE_UI_LOGIN_REQUIRED`) · `main.cpp` 조립(DB 준비 · 기본 관리자 · 처음 비밀번호 알림 · 세션 → 메인 창 인자), 조립 수준 흐름 테스트(지운 `tests/app/SageLoginFlowTest`), 캡처 도구(`tools/dialog-capture/capture.py`의 로그인 단계), 배포 결과물 확인(`.github/workflows/build.yml` `verify-package` — PR6에서 `sageremy.db` 대신 `sageremy.ini`를 보게 바꿨다. 예전 DB 확인은 결과물의 `qsqlite` 플러그인 동작도 함께 보았으므로 DB를 다시 쓰면 DB 확인을 되살린다). 앱은 이제 시작 때 DB를 열지 않으며, 이미 사용자 PC에 있는 `sageremy.db`는 그대로 남는다
+- 위치: SageRemy/core/core/auth/ (전체), SageRemy/infra/infra/auth/ (전체), SageRemy/infra/infra/db/SageUserRepository.* · `SageSchemaInitializer`의 SageUser 스키마 (infra/db의 나머지는 T23 PR5부터 매출 저장에 쓰인다), SageRemy/ui/ui/dialogs/SageLoginDlg.* · SagePasswordChangeDlg.*, SageDefine.h의 `SAGE_UI_LOGIN_*` · `SAGE_UI_CHANGE_PW_*` · `SAGE_USER_PW_*` · `SAGE_DEFAULT_ADMIN_ID` · `SAGE_INITIAL_PW_*` · `SAGE_UI_INITIAL_ADMIN_PW_FORMAT`, SageDesignDefine.h의 `SAGE_LOGIN_DLG_*` · `SAGE_PASSWORD_DLG_*`, 테스트 tests/core/auth · tests/infra/auth · tests/infra/db · tests/ui/dialogs/SageLoginDlgTest · SagePasswordChangeDlgTest · tests/ui/SageTestAuth.h
+- 설명: T21 PR6에서 로그인 화면과 기능만 뺐다 — 헤더 인증 표시 · 사이드바 「비밀번호 변경」 · 메인 창 인증 slot · `main.cpp`의 DB 준비와 인증 조립을 연결에서 끊었다. 위 코드는 「나중에 다시 넣을 수도 있으니」 지우지 않고 남겨(사용자 결정 2026-11-09), 빌드 · 단위 테스트만 되고 앱에서 쓰는 곳은 0곳이다. 쓰는 곳 0곳인 코드는 지운다는 규칙(`coding-rules` *코드를 삭제할 때*)의 예외다. 다시 붙일 때 확인할 것: 헤더(`SageHeaderPanel` 오른쪽 — 지운 `SAGE_HEADER_GAP` · `SAGE_USER_LABEL_WIDTH` · `SAGE_LOGIN_BTN_WIDTH` · `SAGE_UI_LOGIN_BTN` · `SAGE_UI_LOGOUT_BTN` · `SAGE_UI_ROLE_*`는 다시 만들어야 함, 이전 규격은 `docs/plans/done/T12-header.md`) · 사이드바(「기타」 비밀번호 변경 · `SageSidebarRole::LoginRequired` · 로그아웃 경고 `SAGE_UI_LOGIN_REQUIRED`) · `main.cpp` 조립(DB 준비 · 기본 관리자 · 처음 비밀번호 알림 · 세션 → 메인 창 인자), 조립 수준 흐름 테스트(지운 `tests/app/SageLoginFlowTest`), 캡처 도구(`tools/dialog-capture/capture.py`의 로그인 단계), 배포 결과물 확인(`.github/workflows/build.yml` `verify-package` — PR6에서 `sageremy.db` 대신 `sageremy.ini`를 보게 바꿨다. 예전 DB 확인은 결과물의 `qsqlite` 플러그인 동작도 함께 보았으므로 DB를 다시 쓰면 DB 확인을 되살린다 → T23 PR5 `feature/t23-sales-store`에서 `sageremy.db` 확인을 되살렸다, CI 미실행). T23 PR5(2026-11-12)부터 앱은 시작 때 DB를 다시 준비한다(매출 저장) — 이때 쓰지 않는 SageUser 빈 테이블도 함께 만든다. 배포된 뒤 이 테이블을 지우려면 스키마 버전 2의 옮기기 단계가 필요하다
 - 위험도: 낮음 — 화면 동작에는 영향이 없다. 다만 남긴 코드가 계속 빌드 · 테스트 시간과 규칙 점검(T20) 대상에 들고, 다시 붙일 때 그사이 바뀐 화면 구조(헤더 · 사이드바)와 맞춰야 한다
-- 후속: 로그인을 다시 넣기로 하면 위 「다시 붙일 때 확인할 것」대로 연결과 흐름 테스트를 되살리고, 넣지 않기로 확정하면 위 코드 · 테스트 · 상수 · `Qt::Sql` · `Qt::Network`(`QPasswordDigestor`) 링크와 스킬 문서를 함께 지운다
+- 후속: 로그인을 다시 넣기로 하면 위 「다시 붙일 때 확인할 것」대로 연결과 흐름 테스트를 되살리고, 넣지 않기로 확정하면 위 코드 · 테스트 · 상수와 스킬 문서를 함께 지운다(`Qt::Sql`은 T23 PR5부터 매출 저장이 쓰므로 남긴다, `Qt::Network`의 `QPasswordDigestor` 쓰임만 빠짐 — 몰 HTTP가 Qt::Network를 쓴다)
 
 ### [2026-11-10] 중복로직 — 화면 캡처 도구가 앱의 색 · 레이아웃 · 사이드바 순서 · 데모 값을 다시 적어 둔다
 - 위치: tools/dialog-capture/capture.py:12-29 (`SIDEBAR_COLOR` · `CAPTION_COLOR` · `SIDEBAR_WIDTH` · `HEADER_HEIGHT` · `SIDEBAR_TREE_TOP_PAD` · `SIDEBAR_ITEM_HEIGHT` · `SIDEBAR_GROUP_HEADER_ROWS` · `SALES_METRIC_COUNT` · `MALL_CONNECTION_CHECK_MALLS` · `CAPTION_HEIGHT` · `CAPTION_BOTTOM_LINE` · `DEMO_MALL_COUNT` · `DEMO_RESPONSE_DELAY_MS` · `DEMO_RESPONSE_STEP_MS`) ↔ SageRemy/ui/ui/style/SageDesignDefine.h, SageRemy/core/core/dashboard/SageDashboardDefine.h(`SAGE_SALES_METRICS` · `SAGE_MALL_CONNECTION_CHECK_MALLS` · `SAGE_MALLS`), SageRemy/infra/infra/mall/SageMallDefine.h(데모 지연), sageremy.ini.example
@@ -116,7 +134,7 @@
 
 ### [2026-10-02] 검증누락 — 배포 결과물로 대시보드 · 몰 연결 확인을 해 보지 않았다
 - 위치: .github/workflows/build.yml (`verify-package`), SageRemy/packaging/CMakeLists.txt
-- 설명: Qt가 없는 새 러너에서 macOS 결과물이 실행되고 설정 파일(`sageremy.ini`)이 만들어지는 것까지만 CI로 확인한다 (2026-11-10부터 CI는 macOS만 — Windows · Linux 결과물은 CI가 만들지 않는다, 사용자 결정). T21 PR6(`refactor/t21-remove-login`)부터 앱이 시작 때 DB를 열지 않아 확인 대상을 `sageremy.db`에서 `sageremy.ini`(`SageMallSettingsRepository::writeExampleFileIfMissing`, 같은 `AppDataLocation`)로 바꿨다 — 바꾼 확인은 `verify-macos-arm64-release`로 통과했다(build run 42741684299, `fix/t21-macos-pixel-tests` 1306a6d — `sageremy.ini` 생성 확인). 대시보드(데모 매출 받기) · 몰 연결 확인 창은 결과물로 해 보지 않았다 (로그인 창은 T21 PR6에서 앱에서 빠짐, 샘플 업무 · 파일 선택 창은 T21 PR7에서 삭제됨). Linux tar.gz는 시스템 라이브러리(`libopengl0 libegl1 libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0`)가 있어야 실행된다 — 배포 안내에 아직 적지 않았다
+- 설명: Qt가 없는 새 러너에서 macOS 결과물이 실행되고 설정 파일(`sageremy.ini`)이 만들어지는 것까지만 CI로 확인한다 (2026-11-10부터 CI는 macOS만 — Windows · Linux 결과물은 CI가 만들지 않는다, 사용자 결정). T21 PR6(`refactor/t21-remove-login`)부터 앱이 시작 때 DB를 열지 않아 확인 대상을 `sageremy.db`에서 `sageremy.ini`(`SageMallSettingsRepository::writeExampleFileIfMissing`, 같은 `AppDataLocation`)로 바꿨다 — T23 PR5(2026-11-12)부터 앱이 다시 DB를 준비해 `sageremy.db` 확인도 되살렸다(CI 미실행) — 바꾼 확인은 `verify-macos-arm64-release`로 통과했다(build run 42741684299, `fix/t21-macos-pixel-tests` 1306a6d — `sageremy.ini` 생성 확인). 대시보드(데모 매출 받기) · 몰 연결 확인 창은 결과물로 해 보지 않았다 (로그인 창은 T21 PR6에서 앱에서 빠짐, 샘플 업무 · 파일 선택 창은 T21 PR7에서 삭제됨). Linux tar.gz는 시스템 라이브러리(`libopengl0 libegl1 libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0`)가 있어야 실행된다 — 배포 안내에 아직 적지 않았다
 - 위험도: 중 — 배포 직전 확인이다
 - 후속: macOS 실제 PC(Mac mini)에 CI 결과물을, Windows에는 로컬에서 만든 결과물을 풀어 대시보드 · 몰 연결 확인까지 해 본다. Linux 시스템 라이브러리 목록을 배포 안내에 적는 일은 (Linux는 2026-11-10부터 검증 대상이 아니다 — 다시 대상에 넣을 때 한다)
 

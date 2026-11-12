@@ -3,6 +3,8 @@
 #include <QString>
 
 inline constexpr int SAGE_DB_BUSY_TIMEOUT_MS = 5000;
+inline constexpr int SAGE_DB_SCHEMA_VERSION = 1;
+inline constexpr int SAGE_DB_SCHEMA_VERSION_NONE = 0;
 
 inline const QString SAGE_DB_FILE_NAME = QStringLiteral("sageremy.db");
 inline const QString SAGE_DB_DRIVER = QStringLiteral("QSQLITE");
@@ -15,3 +17,4 @@ inline const QString SAGE_DB_ERROR_DIRECTORY_IS_FILE =
 inline const QString SAGE_DB_ERROR_CREATE_DIRECTORY = QStringLiteral("폴더 생성 실패. Path=%1");
 inline const QString SAGE_DB_ERROR_OPEN = QStringLiteral("SQLite DB 열기 실패. DBPath=%1, Error=%2");
 inline const QString SAGE_DB_ERROR_EXECUTE = QStringLiteral("SQLite SQL 실행 실패. Error=%1");
+inline const QString SAGE_DB_ERROR_HOUR_BIN_COUNT = QStringLiteral("시간 칸이 %1개가 아닙니다. Date=%2, Count=%3");

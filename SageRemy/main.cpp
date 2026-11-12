@@ -1,6 +1,8 @@
 #include "SageAppInfo.h"
 #include "SageDefine.h"
 #include "core/dashboard/SageDashboardDefine.h"
+#include "infra/db/SageDbConfig.h"
+#include "infra/db/SageSchemaInitializer.h"
 #include "infra/mall/SageCafe24ConnectionChecker.h"
 #include "infra/mall/SageCoupangConnectionChecker.h"
 #include "infra/mall/SageDemoMallSalesSource.h"
@@ -55,6 +57,11 @@ int main(int argc, char* argv[])
     QApplication::setStyle(new SageStyle);
     QApplication::setPalette(QApplication::style()->standardPalette());
     QApplication::setFont(SageFontCatalog::font(SageFontRole::Body));
+
+    SageDbConfig dbConfig;
+    if (!SageDbConfig::buildDefaultConfig(dbConfig, error) || !SageSchemaInitializer(dbConfig).prepare(error)) {
+        return failStartup(error);
+    }
 
     QString mallSettingsPath;
     if (!SageMallSettingsRepository::buildDefaultFilePath(mallSettingsPath, error)) {

@@ -50,6 +50,7 @@ UI 스레드 — SageDashboardController
 - **취소는 HTTP 요청까지 끊는다.** 몰 HTTP(`SageMallHttp::get` · `postForm`)는 취소 확인 함수(`std::function<bool()>` — 작업의 `QPromise::isCanceled`)를 받아, 보내기 전과 기다리는 동안 `SAGE_MALL_CANCEL_POLL_MS`마다 확인하고 취소되면 `QNetworkReply::abort`한다. 취소된 결과는 `SageMallHttpReply::m_isCanceled`로 실패와 구분되고, 취소된 작업의 결과는 버려진다(문구 없음). 몰 소스(`ISageMallSalesSource::fetchMallSales`) · 연결 확인(`ISageMallConnectionChecker::check`)은 받은 취소 확인 함수를 HTTP에 넘긴다 — 데모 소스는 HTTP 없이 같은 주기로 대기를 끊는다(응답 대기는 `SageMallHttp::waitForInterval`)
 - 연결 확인 뒤 측정(`Sage*ApiProbe::run`)은 요청 사이 간격을 따로 기다리지 않고 아래 *몰별 요청 간격*에 맡긴다. 취소되면 남은 단계를 건너뛰어 완료 여부 `false`를 돌려준다. checker는 그때 측정 파일을 저장하지 않는다
 - 취소하는 곳: 컨트롤러는 기간 변경 · 새로고침 · 종료 때 `cancelRequests`(watcher `cancel`), 연결 확인 창은 닫힐 때(`done`) watcher `cancel`. 결과가 없는 future(`isResultReadyAt`가 거짓)는 쓰지 않는다
+- 저장 소스(`SageStoredMallSalesSource`, T23 PR5)는 몰 받기 작업 안에서 그대로 돈다 — DB 읽기 · 쓰기와 감싼 몰 소스 요청이 같은 몰 요청 풀 스레드에서 일어나고, 풀 크기는 바뀌지 않는다. 받은 취소 확인 함수를 감싼 소스에 넘긴다. 취소되어도 끝까지 받은 구간은 저장하므로(아래 *매출 저장*), 종료 때 몰 요청 풀의 `waitForDone`이 그 저장까지 기다린다
 - 로그인 · 비밀번호 변경의 해시 작업(쓰는 곳 없이 남긴 코드)은 전역 풀 그대로다
 
 ### 몰별 요청 간격 · 429
@@ -71,7 +72,22 @@ UI 스레드 — SageDashboardController
 
 - 작업마다 **고유한 연결 이름**으로 연결을 열고, 작업이 끝나면 닫는다 — `infra/db/`의 RAII 연결 스코프가 이 순서를 보장한다
 - 연결을 스레드 사이에서 공유하거나, 멤버로 보관해 다음 작업에서 재사용하지 않는다
-- 스키마 준비(생성 · 마이그레이션)는 `main.cpp`가 이벤트 루프 시작 전에 수행한다
+- 스키마 준비(생성 · 마이그레이션)는 `main.cpp`가 이벤트 루프 시작 전에 수행한다 — `SageSchemaInitializer`, DB 파일은 `AppDataLocation/sageremy.db`(`SageDbConfig::buildDefaultConfig`). 준비하지 못하면 시작 실패 창을 띄우고 끝낸다 (T23 PR5)
+- 스키마 버전은 SQLite `PRAGMA user_version`으로 표시한다 — 지금 `SAGE_DB_SCHEMA_VERSION` = 1(`SageUser` + `SageMallSalesHour`). 준비는 없는 테이블만 만들고(`CREATE TABLE IF NOT EXISTS`) 지금 버전이 `SAGE_DB_SCHEMA_VERSION`보다 낮을 때만 버전을 쓴다 — 더 높은 버전(다음 앱이 만든 DB)은 막지 않고 그대로 둔다(리뷰 2회차 R1). 그래서 `SageUser`만 있던 버전 0 DB도 그대로 1이 된다. 다음 스키마 변경은 버전을 올리고 이전 버전에서 옮기는 단계를 준비에 더한다 (리뷰 제안 S2, T23 PR5)
+
+### 매출 저장
+
+T23 PR5. 사용자 결정은 날짜를 적고, 구현 때 정한 것은 「구현 때 정함」으로 적는다.
+
+- **저장 단위** — 몰 · 날짜 · 시각(1시간 칸)마다 `SageSalesBinDto`의 값 6개. 테이블 `SageMallSalesHour`, 키 (`mall` = 몰 섹션 이름 `mallSectionName`, `sales_date` = ISO 날짜, `sales_hour` = 0 ~ 23). 시간 단위 저장은 승인된 PR5 계획(2026-11-12)이다. 방문자를 주지 않는 몰(`m_isVisitorsProvided` 거짓)은 `visitors`를 NULL로 쓰고, 읽을 때 NULL이 있는 날은 방문자 미제공 · 0으로 돌려준다 (구현 때 정함, T23 PR5). 저장소는 `SageMallSalesRepository`(`infra/db`) — 날짜 범위 읽기와 날짜 단위 바꿔 쓰기(트랜잭션)만 하고, SQL · QtSql 타입은 밖으로 내지 않는다
+- **저장 소스** — `SageStoredMallSalesSource`(`infra/mall`)가 `ISageMallSalesSource`를 구현해 실제 몰 소스(`ISageMallHourlySalesSource` — `ISageMallSalesSource` + 날짜 범위의 시간 칸 받기 `fetchHourlySales`)를 감싼다. 이 인터페이스 · 요청 `SageHourlySalesRequest` · 일 DTO `SageSalesDayDto`는 `infra/mall`에 둔다 — 쓰는 쪽(저장 소스 · 저장소)과 구현하는 쪽(몰 소스 PR6 ~ PR8)이 모두 infra라 core 경계가 아니다(`cmake-targets.md` *계층 경계 인터페이스*), 몰 소스가 여럿으로 계획되어 구현보다 먼저 인터페이스를 둔다 (`cmake-targets.md` *계층 경계 인터페이스*의 예외, 사용자 결정 2026-11-12)
+  - **`fetchHourlySales` 계약** — 요청한 날마다 `SageSalesDayDto` 하나에 시간 칸 정확히 `SAGE_SALES_HOURS_PER_DAY`(24)개(0시부터)를 돌려준다. 응답에 주문이 없는 날도 0인 24칸으로 채운다. 저장소 `saveDays`는 24칸이 아닌 날이 하나라도 있으면 아무것도 쓰지 않고 실패(`SAGE_DB_ERROR_HOUR_BIN_COUNT`)를 돌려주고, 스키마도 `sales_hour BETWEEN 0 AND 23` CHECK로 막는다 (리뷰 제안 S3, T23 PR5)
+  - 일 단위 구간: 요청 기간 + 비교 기간의 날짜 가운데 **저장되지 않은 날과 최근 `SAGE_SALES_REFUND_CHANGEABLE_RECENT_DAYS`(7)일(오늘 포함)** 만 받는다 — 취소 · 반품이 나중에 바뀌므로 최근 7일은 매번 다시 받는다 (사용자 결정 2026-11-12). 받을 날을 연속 구간으로 묶어 **구간마다 `fetchHourlySales` 한 번** (구현 때 정함, T23 PR5). 일 값은 시간 칸 24개의 합이다
+  - 받은 날 가운데 **오늘보다 앞선 날만 저장**한다 — 오늘은 아직 끝나지 않아 시간 칸이 덜 찼다 (사용자 결정 2026-11-12)
+  - 긴 기간을 받다가 실패 · 취소되면 **끝까지 받은 구간은 저장하고 실패 · 취소된 구간만 버린다**. 결과는 그대로 실패 · 취소로 돌려준다(화면에는 실패). 저장도 실패하면 저장 오류를 돌려준다 (사용자 결정 2026-11-12, 리뷰 제안 S1)
+  - 「오늘」(시간 단위 구간)은 저장 없이 감싼 소스의 `fetchMallSales`에 그대로 넘긴다 — 오늘 · 어제가 늘 다시 받는 범위이고, 비교의 「어제 같은 시각」은 시간 칸보다 잘게 잘라야 하기 때문이다 (구현 때 정함, T23 PR5)
+  - 과거 데이터는 사용자가 고른 기간(+ 비교 기간)만 받아 저장한다. 처음 연동 때 미리 받지 않는다 (사용자 결정 2026-11-12)
+- **데모 소스는 감싸지 않는다** — 데모 값이 실제 저장소에 쌓이면 실제 몰로 바꾼 뒤에도 7일보다 오래된 날은 데모 값이 그대로 그려진다. `SageDemoMallSalesSource`는 `ISageMallSalesSource`만 구현한다 (구현 때 정함, T23 PR5)
 
 ### 전역 상태
 

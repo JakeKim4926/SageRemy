@@ -7,10 +7,15 @@ qt_add_library(sage_infra STATIC
     infra/db/SageDbConnection.cpp
     infra/db/SageDbConnection.h
     infra/db/SageDbDefine.h
+    infra/db/SageDbQuery.cpp
+    infra/db/SageDbQuery.h
+    infra/db/SageMallSalesRepository.cpp
+    infra/db/SageMallSalesRepository.h
     infra/db/SageSchemaInitializer.cpp
     infra/db/SageSchemaInitializer.h
     infra/db/SageUserRepository.cpp
     infra/db/SageUserRepository.h
+    infra/mall/ISageMallHourlySalesSource.h
     infra/mall/SageBcrypt.cpp
     infra/mall/SageBcrypt.h
     infra/mall/SageBcryptDefine.h
@@ -25,6 +30,7 @@ qt_add_library(sage_infra STATIC
     infra/mall/SageCoupangConnectionChecker.h
     infra/mall/SageDemoMallSalesSource.cpp
     infra/mall/SageDemoMallSalesSource.h
+    infra/mall/SageHourlySalesRequest.h
     infra/mall/SageMallDefine.h
     infra/mall/SageMallHttp.cpp
     infra/mall/SageMallHttp.h
@@ -38,6 +44,9 @@ qt_add_library(sage_infra STATIC
     infra/mall/SageNaverApiProbe.h
     infra/mall/SageNaverConnectionChecker.cpp
     infra/mall/SageNaverConnectionChecker.h
+    infra/mall/SageSalesDayDto.h
+    infra/mall/SageStoredMallSalesSource.cpp
+    infra/mall/SageStoredMallSalesSource.h
 )
 
 target_include_directories(sage_infra

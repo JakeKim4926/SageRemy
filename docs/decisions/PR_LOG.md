@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-12] feature/t23-sales-store
+- **목적**: T23 PR5 첫 브랜치 — 몰에서 받은 구간 값을 SQLite에 저장해 이미 받은 날은 다시 요청하지 않고 최근 7일만 다시 받음 (조사 문서 3절 요청량, 사용자 결정 2026-11-12: 최근 7일 · 고른 기간만 · 오늘 저장 안 함 · 끝까지 받은 구간 저장)
+- **변경 내용**: infra/db `SageMallSalesRepository`(테이블 `SageMallSalesHour` — PRIMARY KEY 몰 · 날짜 · 시각, 값 6개, 방문자 미제공은 NULL, 0 ~ 23시 CHECK, 24칸 검사, 트랜잭션) · 공용 쿼리 `SageDbQuery`(SageUserRepository도 씀) · 스키마 버전 `PRAGMA user_version` 1(낮을 때만 씀). infra/mall `ISageMallHourlySalesSource`(같은 계층 인터페이스 예외 — cmake-targets.md, 사용자 결정) · `SageHourlySalesRequest` · `SageSalesDayDto`, 저장 소스 `SageStoredMallSalesSource`(빠진 날 · 최근 7일을 연속 구간으로 요청, 오늘 구간은 그대로 넘김). `main.cpp`가 시작 때 DB 준비, verify-package가 sageremy.db 확인(CI 미실행). 테스트(저장소 · 스키마 · SageDbQuery · 저장 소스 — 저장된 기간은 요청 0, 롤백 트리거), coding-design 문서
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 3회차 Minor 1을 상한을 넘겨 고침 — 사용자 결정. 1회차 반려 Major 1 · Minor 5, 2회차 Minor 3, 모두 반영. 남긴 항목은 DEBT_LOG [2026-11-12] 7일 창 · 동시 쓰기 · 스키마 버전)
+- **결과**: merged (develop, 2026-11-12, push 안 함)
+
 ## [2026-11-12] feature/t23-request-rate-limit
 - **목적**: T23 PR4 두 번째 브랜치 — 몰별 요청 간격을 지키고 429(요청 제한)를 정해진 규칙으로 처리 (사용자 결정 2026-11-11: 서버가 알려 준 대기가 15초 이하일 때만 한 번 다시, Time-Remain 포함 · 가장 긴 대기, 다시 보낼 때 다시 서명)
 - **변경 내용**: `SageMallRequestLimiter`(infra/mall, `main.cpp` 지역 객체 · checker · 측정에 주입 — 잠금 안에서 차례 예약, 잠금 밖에서 취소를 받으며 대기), 요청 간격 공용 상수 `SAGE_{NAVER,COUPANG,CAFE24}_REQUEST_INTERVAL_MS`. `SageMallHttp` get · postForm이 요청 · 본문을 만드는 함수와 몰 · 제한기 · 취소를 받아 차례 → 보냄 → `retryDecision`(429 판단 순수 함수) → 대기 → 다시 만들어 한 번 더. 측정의 간격 대기 제거, 네이버 토큰 본문 `buildTokenRequestBody`. 테스트(제한기 · 429 판단 표 · 로컬 서버 재시도 · postForm 재시도 · 재시도도 간격을 다시 지킴), threads-and-db.md 요청 간격 · 429

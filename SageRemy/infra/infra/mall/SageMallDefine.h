@@ -38,6 +38,9 @@ inline const QString SAGE_MALL_ERROR_CANCELED = QStringLiteral("요청이 취소
 inline const QString SAGE_MALL_ERROR_FUTURE_DATE = QStringLiteral("기준일 뒤의 날짜는 요청할 수 없습니다. Date=%1");
 inline const QString SAGE_UI_DEMO_MALL_ERROR_CAUSE = QStringLiteral("인증 만료 (HTTP 401)");
 
+inline constexpr int SAGE_SALES_REFUND_CHANGEABLE_RECENT_DAYS = 7;
+inline constexpr int SAGE_SALES_HOURS_PER_DAY = SAGE_SALES_LAST_HOUR + SAGE_SALES_ONE_HOUR;
+
 inline constexpr int SAGE_DEMO_RESPONSE_DELAY_MS = 600;
 inline constexpr int SAGE_DEMO_RESPONSE_STEP_MS = 350;
 

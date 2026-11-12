@@ -86,10 +86,10 @@ SageRemy/                                 ← 저장소 루트
     │
     ├── infra/                          ← sage_infra 타깃 폴더
     │   └── infra/
-    │       ├── db/                     ← QtSql 연결 스코프 · 스키마 초기화 · Sage*Repository — 앱 시작 때 열지 않음, 쓰는 곳 없이 남김 (T21 PR6)
+    │       ├── db/                     ← QtSql 연결 스코프 · 저장소가 함께 쓰는 쿼리 준비 · 실행(SageDbQuery, T23 PR5) · 스키마 초기화(`main.cpp`가 앱 시작 때 준비, T23 PR5) · Sage*Repository — 매출 저장소 SageMallSalesRepository(몰 · 날짜 · 시간 칸, T23 PR5), SageUserRepository · SageUser 스키마는 쓰는 곳 없이 남김 (T21 PR6)
     │       ├── file/                   ← (아직 없음 — 도입 시 생성)
     │       ├── auth/                   ← 비밀번호 해시 구현 (ISagePasswordHasher, T05) — 쓰는 곳 없음, 남김 (T21 PR6)
-    │       ├── mall/                   ← 쇼핑몰 설정 sageremy.ini (QSettings — 몰 섹션과 총매출 기준 전환 `[sales_basis]`, T23) · 데모 매출 데이터 소스 (T21), 몰별 API 연결 확인 checker · 동기 HTTP(SageMallHttp) · bcrypt(네이버 서명) (T22), 연결 성공 뒤 몰별 API 측정(Sage*ApiProbe) · 측정 파일(SageMallProbeReport) · 몰별 요청 간격(SageMallRequestLimiter, `main.cpp` 소유) · 429 재시도(SageMallHttp) (T23)
+    │       ├── mall/                   ← 쇼핑몰 설정 sageremy.ini (QSettings — 몰 섹션과 총매출 기준 전환 `[sales_basis]`, T23) · 데모 매출 데이터 소스 (T21), 몰별 API 연결 확인 checker · 동기 HTTP(SageMallHttp) · bcrypt(네이버 서명) (T22), 연결 성공 뒤 몰별 API 측정(Sage*ApiProbe) · 측정 파일(SageMallProbeReport) · 몰별 요청 간격(SageMallRequestLimiter, `main.cpp` 소유) · 429 재시도(SageMallHttp) (T23), 저장 소스 SageStoredMallSalesSource(저장된 날은 DB, 빠진 날 · 최근 7일만 몰에 요청) · 그것이 감싸는 실제 몰 소스 인터페이스 ISageMallHourlySalesSource · 요청 SageHourlySalesRequest · 일 DTO SageSalesDayDto(저장소와 함께 씀) (T23 PR5)
     │       ├── office/                 ← (문서 처리 도입 시 생성)
     │       └── platform/               ← (승인된 OS 전용 코드만. 승인 시 생성)
     │
