@@ -20,7 +20,6 @@
 #include <QUrl>
 #include <QVariant>
 
-#include <algorithm>
 #include <chrono>
 #include <optional>
 
@@ -134,12 +133,6 @@ QString SageNaverMallSalesSource::ordersQuery(const QDateTime& from, const QDate
                                 {SAGE_NAVER_QUERY_RANGE_TYPE, SAGE_NAVER_RANGE_TYPE_PAYED},
                                 {SAGE_NAVER_QUERY_PAGE_SIZE, QString::number(SAGE_NAVER_ORDERS_PAGE_SIZE)},
                                 {SAGE_NAVER_QUERY_PAGE, QString::number(page)}}));
-}
-
-QDateTime SageNaverMallSalesSource::dayWindowEnd(const QDate& date, const QDateTime& until)
-{
-    const QTimeZone kstZone = kstTimeZone();
-    return std::min(date.endOfDay(kstZone), until.toTimeZone(kstZone));
 }
 
 bool SageNaverMallSalesSource::addProductOrders(const QByteArray& body, const QDateTime& windowStart,

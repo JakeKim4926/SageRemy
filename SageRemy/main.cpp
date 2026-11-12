@@ -6,6 +6,7 @@
 #include "infra/db/SageSchemaInitializer.h"
 #include "infra/mall/SageCafe24ConnectionChecker.h"
 #include "infra/mall/SageCoupangConnectionChecker.h"
+#include "infra/mall/SageCoupangMallSalesSource.h"
 #include "infra/mall/SageDemoMallSalesSource.h"
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallProbeReport.h"
@@ -84,8 +85,14 @@ int main(int argc, char* argv[])
                                                         mallSettingsRepository);
     const SageStoredMallSalesSource naverStoredMallSalesSource(naverMallSalesSource, mallSalesRepository,
                                                                currentDateTime);
+    const SageCoupangMallSalesSource coupangMallSalesSource(SAGE_COUPANG_API_HOST, mallRequestLimiter,
+                                                            mallSettingsRepository);
+    const SageStoredMallSalesSource coupangStoredMallSalesSource(coupangMallSalesSource, mallSalesRepository,
+                                                                 currentDateTime);
     const SageMallSalesSourceRouter mallSalesSource(
-        demoMallSalesSource, {{SageMall::Naver, &naverStoredMallSalesSource}}, mallSettingsRepository);
+        demoMallSalesSource,
+        {{SageMall::Naver, &naverStoredMallSalesSource}, {SageMall::Coupang, &coupangStoredMallSalesSource}},
+        mallSettingsRepository);
     QThreadPool mallRequestPool;
     mallRequestPool.setMaxThreadCount(static_cast<int>(SAGE_MALLS.size()) +
                                       SAGE_MALL_REQUEST_POOL_CONNECTION_CHECK_THREADS +

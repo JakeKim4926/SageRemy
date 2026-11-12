@@ -57,6 +57,9 @@ UI 스레드 — SageDashboardController
   - 만료 = 받은 때 + 토큰 응답 `expires_in`(초) − 여유 `SAGE_NAVER_ACCESS_TOKEN_EXPIRY_MARGIN_SECONDS`(60초 — 구현 때 정함, T23 PR7 — 네이버 문서 근거 없음), 시계는 단조 시계(`QDeadlineTimer`, 몰별 요청 간격과 같음)라 생성자에 시계를 받지 않는다. `expires_in`이 없거나 정수가 아니거나(문자열 · 소수 포함) 여유 이하이면 기억하지 않고 그 호출에만 쓴다 (구현 때 정함, T23 PR7 — 네이버 문서 근거 없음) — 판단은 순수 함수 `SageNaverMallSalesSource::accessTokenReuseMs`. 읽은 키가 기억할 때의 키와 다르면(연결 확인으로 새 키 저장) 기억한 토큰을 쓰지 않는다
   - 기억한 토큰으로 보낸 주문 요청이 401이면 그 토큰이 아직 기억에 있을 때만 지우고(다른 스레드가 이미 새로 받았으면 그대로) 새 토큰을 받아 그 요청만 한 번 다시 보낸다. 새로 받은 토큰의 401은 다시 보내지 않고 실패로 끝난다 (구현 때 정함, T23 PR7 — 네이버 문서 근거 없음)
   - 연결 확인 · 측정(`SageNaverConnectionChecker`)은 기억과 상관없이 늘 새 토큰을 받는다
+- 몰 소스(쿠팡 `SageCoupangMallSalesSource`, T23 PR7)도 몰 받기 작업 안에서 동기 HTTP로 돈다 — 토큰 없이 요청마다 HMAC 서명을 새로 찍는다(연결 확인과 같은 `SageCoupangConnectionChecker::signedRequest`를 요청 만드는 함수 안에서 불러 다시 보낼 때도 새 서명). 키(`vendor_id` · `access_key` · `secret_key`)는 그때마다 ini에서 읽고, 없으면 미연동 오류로 끝난다
+  - 발주서 조회는 요청 날짜를 **하루 앞으로 넓힌** [첫날 − 1, 끝날]을 `createdAtTo − createdAtFrom` 30일 이하 묶음(`SAGE_COUPANG_CREATED_AT_MAX_SPAN_DAYS`)으로 나눠, 묶음마다 상태 6개(`SAGE_COUPANG_ORDER_STATUSES`) × `nextToken` 페이지(`maxPerPage` 50)로 받는다 — `createdAt`이 주문 · 결제 시각 중 어느 기준인지 문서에 없어 전날 만들어져 다음 날 결제된 주문을 잡기 위해서다 (사용자 승인 계획 2026-11-12). 끝날은 받을 끝 시각의 KST 날짜보다 늦지 않게 자른다 — 자정 직후 「오늘」처럼 그 날짜가 첫날보다 앞이면 요청하지 않고 0인 24칸이다
+  - 행은 `paidAt`(KST)이 요청한 날 안이고 그날 창 끝 이하일 때만 그 날 · 시 칸에 더하고, 밖이면 **오류가 아니라 건너뛴다** — 일부러 넓혀 받았기 때문이다(네이버는 창 밖 결제 시각이 오류). `shipmentBoxId`(숫자 · 문자열을 같은 키로)로 한 호출 안의 중복을 뺀다 — 상태가 바뀌는 사이 두 상태 목록에 나올 수 있다
 - 로그인 · 비밀번호 변경의 해시 작업(쓰는 곳 없이 남긴 코드)은 전역 풀 그대로다
 
 ### 몰별 요청 간격 · 429
@@ -104,8 +107,8 @@ T23 PR5. 사용자 결정은 날짜를 적고, 구현 때 정한 것은 「구�
   - 「오늘」(시간 단위 구간)은 저장하지 않는다 — 오늘 · 어제가 늘 다시 받는 범위이고, 비교의 「어제 같은 시각」은 시간 칸보다 잘게 잘라야 하기 때문이다 (구현 때 정함, T23 PR5). 저장 소스가 어제 · 오늘을 하루씩 `fetchHourlySales`로 받는다(어제 먼저). 오늘의 끝 시각은 위 *받을 끝 시각*이고, 끝이 「지금」이면 어제의 끝 시각은 그것을 KST에서 하루 앞으로 옮긴 시각(두 날이 같은 시:분:초에서 끝남, PR6 결정), 끝 시각을 고른 시간 범위면 오늘과 같은 값이다. 받은 24칸은 데모 소스와 같은 칸 개수 규칙(끝이 「지금」이면 끝 시각의 시까지, 아니면 끝 시각 앞 시까지)으로 자른다 (T23 PR7)
   - 과거 데이터는 사용자가 고른 기간(+ 비교 기간)만 받아 저장한다. 처음 연동 때 미리 받지 않는다 (사용자 결정 2026-11-12)
 - **데모 소스는 감싸지 않는다** — 데모 값이 실제 저장소에 쌓이면 실제 몰로 바꾼 뒤에도 7일보다 오래된 날은 데모 값이 그대로 그려진다. `SageDemoMallSalesSource`는 `ISageMallSalesSource`만 구현한다 (구현 때 정함, T23 PR5)
-- **조립 — 몰 소스 라우터** (T23 PR6) — `main.cpp`가 매출 저장소 `SageMallSalesRepository` → 몰 소스(네이버 `SageNaverMallSalesSource`) → 저장 소스 → 몰 소스 라우터 `SageMallSalesSourceRouter`(데모 소스 · {몰 → 저장 소스} 목록 · 설정 저장소, 모두 비소유 참조) 순서로 만들어 컨트롤러에 넘긴다. 모두 몰 요청 풀보다 먼저 만들어 풀의 `waitForDone` 뒤에 파괴된다(위 *종료 대기*). 라우터는 몰마다 고른다 — `demo_state`가 있으면 데모 소스(데모와 키가 둘 다 있으면 데모 우선, 사용자 결정 2026-11-12), 아니면 그 몰의 실제 소스가 조립돼 있고 필수 키가 모두 있으면 그 소스, 나머지는 미연동 오류(`SAGE_MALL_ERROR_UNLINKED`)
-  - 「필수 키가 모두 있음」은 `SageMallSettingsRepository::hasRequiredCredentials` 한 곳이 판정한다 — 몰별 필수 키 표 `SAGE_MALL_REQUIRED_CREDENTIAL_KEYS`(`infra/mall/SageMallDefine.h`, 지금은 네이버 `client_id` · `client_secret`)의 키가 ini에 모두 있고 비어 있지 않음. 연동 여부 `isLinked`(= `demo_state` 또는 필수 키)와 라우터가 같은 함수를 쓴다. 표에 없는 몰(쿠팡 · CAFE24 — PR7 · PR8에서 한 줄씩 더함)은 키가 저장돼 있어도 미연동이다
+- **조립 — 몰 소스 라우터** (T23 PR6) — `main.cpp`가 매출 저장소 `SageMallSalesRepository` → 몰 소스(네이버 `SageNaverMallSalesSource` · 쿠팡 `SageCoupangMallSalesSource`, T23 PR7) → 몰마다 저장 소스 → 몰 소스 라우터 `SageMallSalesSourceRouter`(데모 소스 · {몰 → 저장 소스} 목록 · 설정 저장소, 모두 비소유 참조) 순서로 만들어 컨트롤러에 넘긴다. 모두 몰 요청 풀보다 먼저 만들어 풀의 `waitForDone` 뒤에 파괴된다(위 *종료 대기*). 라우터는 몰마다 고른다 — `demo_state`가 있으면 데모 소스(데모와 키가 둘 다 있으면 데모 우선, 사용자 결정 2026-11-12), 아니면 그 몰의 실제 소스가 조립돼 있고 필수 키가 모두 있으면 그 소스, 나머지는 미연동 오류(`SAGE_MALL_ERROR_UNLINKED`)
+  - 「필수 키가 모두 있음」은 `SageMallSettingsRepository::hasRequiredCredentials` 한 곳이 판정한다 — 몰별 필수 키 표 `SAGE_MALL_REQUIRED_CREDENTIAL_KEYS`(`infra/mall/SageMallDefine.h`, 지금은 네이버 `client_id` · `client_secret`, 쿠팡 `vendor_id` · `access_key` · `secret_key` — T23 PR7)의 키가 ini에 모두 있고 비어 있지 않음. 연동 여부 `isLinked`(= `demo_state` 또는 필수 키)와 라우터가 같은 함수를 쓴다. 표에 없는 몰(CAFE24 — PR8에서 한 줄 더함)은 키가 저장돼 있어도 미연동이다
   - 몰 4곳 받기가 같은 `sageremy.db`에 동시에 쓰는 경우는 `SageMallSalesRepositoryTest::saveDaysFromFourMallsAtOnceSavesEveryDay`(스레드 4개가 시작을 맞춰 31일씩 `saveDays`)가 확인한다 — 연결마다 busy timeout(`SAGE_DB_BUSY_TIMEOUT_MS`) 안에 기다린다
 
 ### 전역 상태

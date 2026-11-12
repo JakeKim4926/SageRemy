@@ -1,0 +1,55 @@
+#pragma once
+
+#include "infra/mall/ISageMallHourlySalesSource.h"
+#include "infra/mall/SageHourlySalesRequest.h"
+#include "infra/mall/SageSalesDayDto.h"
+
+#include <QByteArray>
+#include <QDate>
+#include <QDateTime>
+#include <QList>
+#include <QSet>
+#include <QString>
+
+#include <functional>
+
+class SageMallRequestLimiter;
+class SageMallSettingsRepository;
+struct SageCoupangCredentials;
+struct SageMallHttpReply;
+
+struct SageCoupangCreatedDateRange
+{
+    QDate m_from{};
+    QDate m_to{};
+};
+
+class SageCoupangMallSalesSource : public ISageMallHourlySalesSource
+{
+public:
+    SageCoupangMallSalesSource(const QString& host, SageMallRequestLimiter& requestLimiter,
+                               const SageMallSettingsRepository& settingsRepository);
+
+    bool fetchHourlySales(const SageHourlySalesRequest& request, const std::function<bool()>& isCanceled,
+                          QList<SageSalesDayDto>& outDays, QString& outError) const override;
+
+    static QString ordersQuery(const SageCoupangCreatedDateRange& createdDateRange, const QString& status,
+                               const QString& nextToken);
+    static QList<SageCoupangCreatedDateRange> createdDateRanges(const QDate& firstPaidDate, const QDate& lastPaidDate);
+    static bool addOrderSheets(const QByteArray& body, const QDateTime& until, QSet<QString>& seenShipmentBoxIds,
+                               QList<SageSalesDayDto>& days, QString& outNextToken, QString& outError);
+
+private:
+    bool readCredentials(SageCoupangCredentials& outCredentials, QString& outError) const;
+    SageMallHttpReply requestOrdersPage(const SageCoupangCredentials& credentials, const QString& query,
+                                        const std::function<bool()>& isCanceled) const;
+    bool fetchStatusPages(const SageCoupangCredentials& credentials,
+                          const SageCoupangCreatedDateRange& createdDateRange, const QString& status,
+                          const QDateTime& until, const std::function<bool()>& isCanceled,
+                          QSet<QString>& seenShipmentBoxIds, QList<SageSalesDayDto>& days, QString& outError) const;
+
+private:
+    QString m_host{};
+    SageMallRequestLimiter& m_requestLimiter;
+    const SageMallSettingsRepository& m_settingsRepository;
+};

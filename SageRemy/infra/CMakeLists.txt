@@ -28,6 +28,8 @@ qt_add_library(sage_infra STATIC
     infra/mall/SageCoupangApiProbe.h
     infra/mall/SageCoupangConnectionChecker.cpp
     infra/mall/SageCoupangConnectionChecker.h
+    infra/mall/SageCoupangMallSalesSource.cpp
+    infra/mall/SageCoupangMallSalesSource.h
     infra/mall/SageDemoMallSalesSource.cpp
     infra/mall/SageDemoMallSalesSource.h
     infra/mall/SageHourlySalesRequest.h

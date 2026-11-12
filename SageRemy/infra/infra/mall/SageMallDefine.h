@@ -31,7 +31,8 @@ inline const QString SAGE_MALL_KEY_MALL_ID = QStringLiteral("mall_id");
 inline const QString SAGE_MALL_KEY_REFRESH_TOKEN = QStringLiteral("refresh_token");
 inline const QString SAGE_MALL_KEY_REFRESH_TOKEN_EXPIRES_AT = QStringLiteral("refresh_token_expires_at");
 inline const QMap<SageMall, QStringList> SAGE_MALL_REQUIRED_CREDENTIAL_KEYS = {
-    {SageMall::Naver, {SAGE_MALL_KEY_CLIENT_ID, SAGE_MALL_KEY_CLIENT_SECRET}}};
+    {SageMall::Naver, {SAGE_MALL_KEY_CLIENT_ID, SAGE_MALL_KEY_CLIENT_SECRET}},
+    {SageMall::Coupang, {SAGE_MALL_KEY_VENDOR_ID, SAGE_MALL_KEY_ACCESS_KEY, SAGE_MALL_KEY_SECRET_KEY}}};
 inline const QString SAGE_SALES_BASIS_SECTION = QStringLiteral("sales_basis");
 inline const QString SAGE_SALES_BASIS_KEY_REFUND_DEDUCTED = QStringLiteral("refund_deducted");
 inline const QString SAGE_SALES_BASIS_KEY_SHIPPING_FEE_INCLUDED = QStringLiteral("shipping_fee_included");
@@ -291,6 +292,47 @@ inline const QString SAGE_COUPANG_PROBE_LABEL_FIELDS = QStringLiteral("발주서
 inline const QString SAGE_COUPANG_PROBE_LABEL_RG =
     QStringLiteral("로켓그로스 주문 (%1 · %2는 조사 문서 2-2 기준, 공식 문서 미확인)");
 inline const QString SAGE_COUPANG_PROBE_RG_NO_DATA_FORMAT = QStringLiteral("%1 배열 없음 · 최상위 필드 %2");
+inline constexpr int SAGE_COUPANG_ORDERS_PAGE_SIZE = 50;
+inline constexpr int SAGE_COUPANG_CREATED_AT_LEAD_DAYS = 1;
+inline constexpr int SAGE_COUPANG_CREATED_AT_MAX_SPAN_DAYS = 30;
+inline const QString SAGE_COUPANG_QUERY_NEXT_TOKEN = QStringLiteral("nextToken");
+inline const QString SAGE_COUPANG_STATUS_INSTRUCT = QStringLiteral("INSTRUCT");
+inline const QString SAGE_COUPANG_STATUS_DEPARTURE = QStringLiteral("DEPARTURE");
+inline const QString SAGE_COUPANG_STATUS_DELIVERING = QStringLiteral("DELIVERING");
+inline const QString SAGE_COUPANG_STATUS_NONE_TRACKING = QStringLiteral("NONE_TRACKING");
+inline const QStringList SAGE_COUPANG_ORDER_STATUSES = {
+    SAGE_COUPANG_STATUS_ACCEPT,     SAGE_COUPANG_STATUS_INSTRUCT,       SAGE_COUPANG_STATUS_DEPARTURE,
+    SAGE_COUPANG_STATUS_DELIVERING, SAGE_COUPANG_STATUS_FINAL_DELIVERY, SAGE_COUPANG_STATUS_NONE_TRACKING};
+inline const QString SAGE_COUPANG_KEY_SHIPMENT_BOX_ID = QStringLiteral("shipmentBoxId");
+inline const QString SAGE_COUPANG_KEY_SHIPPING_PRICE = QStringLiteral("shippingPrice");
+inline const QString SAGE_COUPANG_KEY_REMOTE_PRICE = QStringLiteral("remotePrice");
+inline const QString SAGE_COUPANG_KEY_ORDER_ITEMS = QStringLiteral("orderItems");
+inline const QString SAGE_COUPANG_KEY_ORDER_PRICE = QStringLiteral("orderPrice");
+inline const QString SAGE_COUPANG_KEY_DISCOUNT_PRICE = QStringLiteral("discountPrice");
+inline const QString SAGE_COUPANG_KEY_SHIPPING_COUNT = QStringLiteral("shippingCount");
+inline const QString SAGE_COUPANG_KEY_CANCEL_COUNT = QStringLiteral("cancelCount");
+inline const QString SAGE_COUPANG_KEY_HOLD_COUNT_FOR_CANCEL = QStringLiteral("holdCountForCancel");
+inline const QString SAGE_COUPANG_KEY_UNITS = QStringLiteral("units");
+inline const QString SAGE_COUPANG_KEY_NANOS = QStringLiteral("nanos");
+inline const QString SAGE_COUPANG_MONEY_FIELD_FORMAT = QStringLiteral("%1.%2");
+inline constexpr double SAGE_COUPANG_NANOS_PER_UNIT = 1000000000.0;
+inline constexpr double SAGE_COUPANG_MIN_SHIPPING_COUNT = 1.0;
+inline constexpr double SAGE_COUPANG_MIN_CANCEL_COUNT = 0.0;
+inline const QString SAGE_COUPANG_ERROR_ORDERS_RESPONSE =
+    QStringLiteral("쿠팡 발주서 응답을 읽을 수 없습니다. Body=%1");
+inline const QString SAGE_COUPANG_ERROR_PAID_AT =
+    QStringLiteral("쿠팡 발주서의 결제 시각을 읽을 수 없습니다. Value=%1");
+inline const QString SAGE_COUPANG_ERROR_AMOUNT =
+    QStringLiteral("쿠팡 발주서의 금액을 읽을 수 없습니다. Key=%1 Value=%2");
+inline const QString SAGE_COUPANG_ERROR_COUNT =
+    QStringLiteral("쿠팡 발주서의 수량을 읽을 수 없습니다. Key=%1 Value=%2");
+inline const QString SAGE_COUPANG_CANCELED_COUNT_FIELD_FORMAT = QStringLiteral("%1+%2");
+inline const QString SAGE_COUPANG_ERROR_CANCELED_COUNT =
+    QStringLiteral("쿠팡 발주서의 취소 수량이 주문 수량보다 많습니다. Key=%1 Value=%2 %3=%4");
+inline const QString SAGE_COUPANG_ERROR_SHIPMENT_BOX_ID =
+    QStringLiteral("쿠팡 발주서의 배송번호를 읽을 수 없습니다. Key=%1 Value=%2");
+inline const QString SAGE_COUPANG_ERROR_ORDER_ITEMS =
+    QStringLiteral("쿠팡 발주서의 주문 상품 목록을 읽을 수 없습니다. ShipmentBoxId=%1");
 
 inline constexpr int SAGE_CAFE24_PROBE_ORDERS_DAYS_AGO = 7;
 inline constexpr int SAGE_CAFE24_PROBE_ORDERS_LIMIT = 1;

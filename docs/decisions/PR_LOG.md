@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-12] feature/t23-coupang-orders
+- **목적**: T23 PR7 세 번째 브랜치 — 쿠팡 발주서(조회만)로 날마다 시간 24칸 매출을 만들어 키가 저장된 쿠팡도 대시보드에 실제 값으로 보임 (사용자 결정 2026-11-12: 결제액 = orderPrice − discountPrice, 반품완료 건 안 다룸, 로켓그로스 안 함, 테스트 Qt::Network 예외 확대)
+- **변경 내용**: infra/mall `SageCoupangMallSalesSource`(31일 이하 묶음 × 상태 6개 × nextToken, 조회 날짜를 하루 앞으로 넓혀 받고 `paidAt`(KST)으로 그날 · 창 끝 이하만, `shipmentBoxId` 중복 제거, 배송비 = shippingPrice + remotePrice, 취소/반품액 = 결제액 × (cancelCount + holdCountForCancel) / shippingCount, 예상과 다른 응답은 오류), 서명은 연결 확인과 같은 `signedRequest`, 필수 키 표 쿠팡 한 줄 · `main.cpp` 조립. 그날 창 끝 `dayWindowEnd`를 `SageHourlySalesRequest.h` 하나로(네이버와 공용). 테스트(응답 합산 · 쿼리 · 묶음 · 로컬 서버로 상태 순서 · 페이지 · 서명 값 · 실패 · 취소), cmake-targets.md 테스트 예외를 「몰 주문 조회 테스트」로, 연결 확인 가이드 · 폴더 구조도 · threads-and-db · T23 확인한 사실
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차 — 1회차 통과 Minor 4(dayWindowEnd 중복 · 오류 원칙 불일치 · 확인한 사실 기록 · DEBT) + 제안 S1(서명 값 비교) 반영. 남긴 항목은 DEBT_LOG [2026-11-12] 반품완료 누락 · 쿠팡 발주서 가정 · 테스트 clazy, [2026-11-11] 측정 형식 가정에 덧붙임)
+- **결과**: merged (develop, 2026-11-12, push 안 함)
+
 ## [2026-11-12] feature/t23-limiter-hold
 - **목적**: T23 PR7 두 번째 브랜치 — 제한기 멈춤 마무리: 잡아 둔 차례가 429 멈춤을 지나 나가지 않게 하고(DEBT 해결), 쿠팡 오류 폭주 때 10분 멈춤 (사용자 승인 계획 2026-11-12)
 - **변경 내용**: `SageMallRequestLimiter::waitForTurn`이 차례를 기다린 뒤 멈춤을 다시 확인(15초 넘으면 Held, 아니면 다시 예약). 몰별 오류 멈춤 규칙 `SageMallErrorHoldRule` · `SAGE_MALL_ERROR_HOLD_RULES`(쿠팡만 — 5초 안 21건째 → 10분), `recordError`, 제한기 생성자가 규칙 표를 받음(`main.cpp`). `SageMallHttp`가 보낸 요청이 2xx가 아니거나 네트워크 오류면 기록(취소 · Held 제외), 2xx 판정을 `SageMallHttp::isSuccessStatus`로 모아 측정 보고서도 씀. 테스트(다시 예약 · 15초 넘는 멈춤 · 20/21건 경계 · 창 밖 제외 · 규칙 없는 몰 · HTTP 오류 멈춤 · 오류 정의 경계 3개), 기존 테스트 생성자 수정, threads-and-db.md

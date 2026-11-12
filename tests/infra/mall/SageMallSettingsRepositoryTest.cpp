@@ -175,9 +175,11 @@ void SageMallSettingsRepositoryTest::isLinkedFollowsDemoStateOrRequiredCredentia
                                      << false << false;
     QTest::newRow("naver keys in other mall")
         << QByteArray("[kurly]\nclient_id=client-1\nclient_secret=secret-1\n") << SageMall::Kurly << false << false;
-    QTest::newRow("coupang keys only")
+    QTest::newRow("all coupang keys")
         << QByteArray("[coupang]\nvendor_id=A00012345\naccess_key=access-1\nsecret_key=secret-1\n") << SageMall::Coupang
-        << false << false;
+        << true << true;
+    QTest::newRow("coupang keys without secret key")
+        << QByteArray("[coupang]\nvendor_id=A00012345\naccess_key=access-1\n") << SageMall::Coupang << false << false;
     QTest::newRow("cafe24 keys only") << QByteArray(
                                              "[cafe24]\nmall_id=myshop\nclient_id=client-1\nclient_secret=secret-1\n"
                                              "refresh_token=refresh-1\n")

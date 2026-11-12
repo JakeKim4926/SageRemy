@@ -184,7 +184,8 @@ void SageMallSalesSourceRouterTest::oneSavedKeyIsUnlinked()
 
 void SageMallSalesSourceRouterTest::savedKeysOfMallWithoutSourceAreUnlinked()
 {
-    QVERIFY(writeIni(iniPath(), "[coupang]\nvendor_id=A00012345\naccess_key=access-1\nsecret_key=secret-1\n"));
+    QVERIFY(writeIni(iniPath(), "[cafe24]\nmall_id=myshop\nclient_id=client-1\nclient_secret=secret-1\n"
+                                "refresh_token=refresh-1\n"));
     const SageMallSettingsRepository settingsRepository(iniPath());
     const SageTestMallSalesSource demoSource;
     const SageTestMallSalesSource naverSource;
@@ -192,9 +193,9 @@ void SageMallSalesSourceRouterTest::savedKeysOfMallWithoutSourceAreUnlinked()
     SageMallSalesDto sales;
     QString error;
 
-    QCOMPARE(router.fetchMallSales(makeRequest(SageMall::Coupang), notCanceled(), sales, error), false);
+    QCOMPARE(router.fetchMallSales(makeRequest(SageMall::Cafe24), notCanceled(), sales, error), false);
 
-    QCOMPARE(error, QStringLiteral("연동 정보가 없는 쇼핑몰입니다. Mall=coupang"));
+    QCOMPARE(error, QStringLiteral("연동 정보가 없는 쇼핑몰입니다. Mall=cafe24"));
     QVERIFY(demoSource.requestedMalls().isEmpty());
     QVERIFY(naverSource.requestedMalls().isEmpty());
 }

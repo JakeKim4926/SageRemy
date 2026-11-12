@@ -5,6 +5,24 @@
 
 ## 열린 항목
 
+### [2026-11-12] 임시구현 — 쿠팡 반품완료로 발주서 목록에서 사라진 주문은 결제액 · 취소액에서 함께 빠진다
+- 위치: SageRemy/infra/infra/mall/SageCoupangMallSalesSource.cpp (발주서 목록만 조회)
+- 설명: 쿠팡 문서 「반품완료건은 발주서 목록에서 조회 불가」. 반품 · 취소 목록 API에는 금액이 없어, 발주서만 쓰기로 했다(사용자 결정 2026-11-12, PR7 결정 3). 반품이 끝난 주문은 결제액과 취소/반품액 양쪽에서 빠지므로 처음 값인 「차감 켬」 총매출은 맞고, 「차감 끔」 총매출 · 상품주문 수와 취소 건수는 작게 나온다. 부분 반품일 때 행이 통째로 사라지는지는 미확인
+- 위험도: 중
+- 후속: 고객 PC 실기 때 판매자 센터 값과 비교해 얼마나 빠지는지 보고, 필요하면 반품 · 취소 목록(접수일 기준) + 발주서 단건 조회로 사라진 주문의 결제액 · 결제 시각을 되살린다
+
+### [2026-11-12] 가정 — 쿠팡 발주서의 조회 기준과 필드 해석을 실기에서 확인하지 않았다
+- 위치: SageRemy/infra/infra/mall/SageCoupangMallSalesSource.cpp (`createdDateRanges` · `addOrderSheets` · `addOrderItem`), SageMallDefine.h (`SAGE_COUPANG_ORDERS_PAGE_SIZE` 등)
+- 설명: `createdAt` 조회 기준(주문 · 결제)이 문서에 없어 조회 날짜를 하루만 앞으로 넓혀 받는다 — 이틀 이상 늦게 결제된 주문은 빠질 수 있다. `holdCountForCancel`(환불 예정 수량)도 취소로 센다. `shippingPrice`가 null이면 0이 아니라 오류로 본다(문서 예시에 늘 객체). 페이지 크기 50(문서 최대). 전량 취소된 건이 상태 6개 목록에 남는지 미확인. 결제액에서 쿠팡 지원 할인(`coupangDiscount`)까지 뺀다(PR7 결정 2) — 판매자 정산 금액과 다를 수 있다. 형식이 다르면 대부분 오류로 끝나 「연동 오류」로 보인다
+- 위험도: 중
+- 후속: 고객 PC PR1 측정 파일(발주서 「창 안」 여부 · 필드 이름)과 판매자 센터 값으로 확인해 T23 확인한 사실에 적고 맞춘다
+
+### [2026-11-12] 검증누락 — 테스트의 지역 QRegularExpression이 CI clazy에 걸릴 수 있다
+- 위치: tests/infra/mall/SageCoupangMallSalesSourceTest.cpp (`fetchHourlySalesSignsEachRequest`의 지역 `QRegularExpression` 둘), tests/infra/mall/SageCoupangConnectionCheckerTest.cpp:84 (임시 객체)
+- 설명: CI 정적 분석은 테스트 .cpp까지 clazy level1을 `-Werror`로 돌린다. 상수 패턴의 지역 비-static `QRegularExpression`을 `match`에 쓰면 `use-static-qregularexpression`에 걸릴 수 있다 — 로컬에서 clazy를 돌릴 수 없어 확인하지 못한 가정이다 (`feature/t23-coupang-orders` 리뷰 2회차 제안)
+- 위험도: 낮음
+- 후속: 다음 빌드 확인 때 clazy 결과를 보고 걸리면 `static thread_local const`로 바꾼다
+
 ### [2026-11-12] 가정 — 쿠팡 오류 폭주 멈춤의 「오류」 정의와 기준을 실기에서 확인하지 않았다
 - 위치: SageRemy/infra/infra/mall/SageMallHttp.cpp `isErrorReply` · `sendInTurn`, SageRemy/infra/infra/mall/SageMallRequestLimiter.cpp `recordError`, SageMallDefine.h `SAGE_COUPANG_ERROR_HOLD_*` · `SAGE_MALL_ERROR_HOLD_RULES`
 - 설명: 쿠팡은 「짧은 시간에 오류가 많으면 IP 차단 403 — 5초에 오류 20건이 넘으면 10분 멈춤 권장」이라고만 안내한다. 「오류」는 2xx가 아닌 응답과 네트워크 오류로 보고 취소 · 보내지 않은 요청(Held)은 세지 않는다고 가정했다(사용자 승인 계획 2026-11-12). 쿠팡이 실제로 막는 기준이 같은지는 모른다. 멈춘 뒤에도 오류 기록을 비우지 않아, 이미 나가 있던 요청이 창 안에서 오류로 돌아오면 멈춤이 그 시각 + 10분으로 늘어난다(구현 때 정함). 쿠팡 요청 간격이 250ms라 이 멈춤은 응답이 몰릴 때만 걸리는 안전망이다
@@ -60,8 +78,8 @@
 - 후속: 몰 소스(T23 PR6 ~ PR8)에서 요청 주소를 바꿔 넣을 수 있게 만들 때 로컬 서버로 이 분기를 시험한다
 
 ### [2026-11-11] 가정 — 실기 측정 요청의 형식 일부를 공식 문서로 확인하지 못했다
-- 위치: SageRemy/infra/infra/mall/SageCoupangApiProbe.cpp (로켓그로스 질의 · 발주서 createdAt), SageRemy/infra/infra/mall/SageCafe24ApiProbe.cpp (`halfDayRange` — 반나절 end_date)
-- 설명: 쿠팡 로켓그로스 질의 이름 paidDateFrom · paidDateTo(yyyyMMdd)는 공식 문서(403)로 확인하지 못해 조사 문서 2-2를 근거로 정했다. 쿠팡 발주서 날짜에 +09:00을 붙인 형식(T22 연결 확인은 붙이지 않음)과 CAFE24 orders/count의 시각 포함 end_date를 서버가 받는지, 쿠팡 시각에 시간대가 없을 때 KST로 읽는 것도 실기 전에는 알 수 없다. 앱이 만드는 문자열은 테스트로 고정했지만 서버가 받는지는 별개다. 틀리면 측정 파일에 4xx로 남고 연결 성공은 그대로다
+- 위치: SageRemy/infra/infra/mall/SageCoupangApiProbe.cpp (로켓그로스 질의 · 발주서 createdAt), SageRemy/infra/infra/mall/SageCafe24ApiProbe.cpp (`halfDayRange` — 반나절 end_date), SageRemy/infra/infra/mall/SageCoupangMallSalesSource.cpp (`ordersQuery` — T23 PR7)
+- 설명: 쿠팡 로켓그로스 질의 이름 paidDateFrom · paidDateTo(yyyyMMdd)는 공식 문서(403)로 확인하지 못해 조사 문서 2-2를 근거로 정했다. 쿠팡 발주서 날짜에 +09:00을 붙인 형식(T22 연결 확인은 붙이지 않음)과 CAFE24 orders/count의 시각 포함 end_date를 서버가 받는지, 쿠팡 시각에 시간대가 없을 때 KST로 읽는 것도 실기 전에는 알 수 없다. 앱이 만드는 문자열은 테스트로 고정했지만 서버가 받는지는 별개다. 틀리면 측정 파일에 4xx로 남고 연결 성공은 그대로다 T23 PR7 쿠팡 주문 소스도 발주서 날짜를 `+09:00`(공식 문서 형식)으로 보내되 `:`까지 `%3A`로 인코딩한다(문서 예시 `yyyy-mm-dd%2B09:00`는 `:` 그대로) — 서버가 이 인코딩을 받는지는 실기 전에는 모른다
 - 위험도: 낮음
 - 후속: 고객 PC 측정 파일로 확인해 T23 확인한 사실에 적고, PR7 · PR8에서 쓸 형식을 정한다
 
@@ -72,7 +90,7 @@
 - 후속: 다음 UI 확인 때 「직접 지정」 팝업(왼쪽 달 = 하한의 달)을 캡처하고 저장 폴더를 사용자에게 묻는다
 
 ### [2026-11-10] 검증누락 — CI(macOS) 없이 반영한 브랜치
-- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle` · `feature/t23-total-cell-title` · `feature/t23-request-pool` · `feature/t23-request-rate-limit` · `feature/t23-sales-store` · `feature/t23-mall-credentials` · `feature/t23-naver-orders` · `feature/t23-mall-source-assembly` · `refactor/t23-mall-source-common` · `feature/t23-limiter-hold`
+- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle` · `feature/t23-total-cell-title` · `feature/t23-request-pool` · `feature/t23-request-rate-limit` · `feature/t23-sales-store` · `feature/t23-mall-credentials` · `feature/t23-naver-orders` · `feature/t23-mall-source-assembly` · `refactor/t23-mall-source-common` · `feature/t23-limiter-hold` · `feature/t23-coupang-orders`
 - 설명: push와 CI는 사용자가 빌드 확인을 지시할 때만 한다(사용자 결정 2026-11-10). 지시 없이 로컬 검증(Windows 빌드 · ctest · `check_rules.py`)만으로 develop에 반영한 브랜치를 위치에 덧붙인다. 이전 목록은 해결됨 [2026-10-08] 항목(93c10b8에서 macOS CI로 확인)
 - 위험도: 낮음 ~ 중 — 브랜치마다 다르다. macOS 컴파일러 경고 · 픽셀 차이 · clazy 위반이 다음 빌드 확인 때 드러날 수 있다
 - 후속: 다음 빌드 확인 지시 때 develop HEAD의 macOS CI가 모두 통과하면 위치를 비우고 그 run 번호를 경과로 적는다

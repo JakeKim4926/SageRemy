@@ -526,23 +526,19 @@ void SageNaverMallSalesSourceTest::ordersQueryAsksPaymentWindowPage()
 
 void SageNaverMallSalesSourceTest::dayWindowEndIsUntilForToday()
 {
-    QCOMPARE(SageNaverMallSalesSource::dayWindowEnd(QDate(2026, 10, 20), testUntil()),
-             kstDateTime(QDate(2026, 10, 20), QTime(14, 32, 5)));
-    QCOMPARE(SageNaverMallSalesSource::dayWindowEnd(QDate(2026, 10, 20),
-                                                    QDateTime(QDate(2026, 10, 20), QTime(5, 32, 5), QTimeZone::UTC)),
+    QCOMPARE(dayWindowEnd(QDate(2026, 10, 20), testUntil()), kstDateTime(QDate(2026, 10, 20), QTime(14, 32, 5)));
+    QCOMPARE(dayWindowEnd(QDate(2026, 10, 20), QDateTime(QDate(2026, 10, 20), QTime(5, 32, 5), QTimeZone::UTC)),
              kstDateTime(QDate(2026, 10, 20), QTime(14, 32, 5)));
 }
 
 void SageNaverMallSalesSourceTest::dayWindowEndIsDayEndForPastDay()
 {
-    QCOMPARE(SageNaverMallSalesSource::dayWindowEnd(QDate(2026, 10, 19), testUntil()),
-             kstDateTime(QDate(2026, 10, 19), QTime(23, 59, 59, 999)));
+    QCOMPARE(dayWindowEnd(QDate(2026, 10, 19), testUntil()), kstDateTime(QDate(2026, 10, 19), QTime(23, 59, 59, 999)));
 }
 
 void SageNaverMallSalesSourceTest::dayWindowEndIsBeforeDayStartRightAfterMidnight()
 {
-    const QDateTime windowEnd = SageNaverMallSalesSource::dayWindowEnd(
-        QDate(2026, 10, 20), kstDateTime(QDate(2026, 10, 19), QTime(23, 59, 58)));
+    const QDateTime windowEnd = dayWindowEnd(QDate(2026, 10, 20), kstDateTime(QDate(2026, 10, 19), QTime(23, 59, 58)));
 
     QVERIFY(windowEnd < QDate(2026, 10, 20).startOfDay(kstTimeZone()));
 }

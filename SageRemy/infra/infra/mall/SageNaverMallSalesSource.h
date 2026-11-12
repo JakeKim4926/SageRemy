@@ -37,7 +37,6 @@ public:
                           QList<SageSalesDayDto>& outDays, QString& outError) const override;
 
     static QString ordersQuery(const QDateTime& from, const QDateTime& to, int page);
-    static QDateTime dayWindowEnd(const QDate& date, const QDateTime& until);
     static bool addProductOrders(const QByteArray& body, const QDateTime& windowStart, const QDateTime& windowEnd,
                                  QSet<QString>& seenPackageNumbers, QList<SageSalesBinDto>& hourBins, bool& outHasNext,
                                  QString& outError);
