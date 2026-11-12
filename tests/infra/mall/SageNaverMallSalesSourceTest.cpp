@@ -566,7 +566,7 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesRequestsPagesUntilHasNextIsFa
              {paidOrder(QStringLiteral("2026-10-18T11:20:00.000+09:00"), 20000.0, QStringLiteral("P2"))}, false)),
          okResponse(ordersPage({}, false))},
         served);
-    SageMallRequestLimiter limiter{QMap<SageMall, int>()};
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageNaverMallSalesSource source(localHost(server), limiter, settings);
     QList<SageSalesDayDto> days;
     QString error;
@@ -615,7 +615,7 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesAsksUntilAsLastDayWindowEnd()
                          paidOrder(QStringLiteral("2026-10-19T14:32:05.000+09:00"), 2000.0, QStringLiteral("P2"))},
                         false))},
         served);
-    SageMallRequestLimiter limiter{QMap<SageMall, int>()};
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageNaverMallSalesSource source(localHost(server), limiter, settings);
     QList<SageSalesDayDto> days;
     QString error;
@@ -650,7 +650,7 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesReportsHttpFailure()
         server,
         {okResponse(SAGE_TEST_TOKEN_BODY), httpResponse(QByteArray("500 Internal Server Error"), QByteArray("oops"))},
         served);
-    SageMallRequestLimiter limiter{QMap<SageMall, int>()};
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageNaverMallSalesSource source(localHost(server), limiter, settings);
     QList<SageSalesDayDto> days;
     QString error;
@@ -672,7 +672,7 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesEndsWhenCanceled()
     QVERIFY(server.listen(QHostAddress::LocalHost));
     SageTestServedRequests served;
     serveResponses(server, {okResponse(SAGE_TEST_TOKEN_BODY), okResponse(ordersPage({}, true))}, served);
-    SageMallRequestLimiter limiter{QMap<SageMall, int>()};
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageNaverMallSalesSource source(localHost(server), limiter, settings);
     QList<SageSalesDayDto> days;
     QString error;
@@ -694,7 +694,7 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesFailsWithoutKeys()
     QVERIFY(server.listen(QHostAddress::LocalHost));
     SageTestServedRequests served;
     serveResponses(server, {okResponse(SAGE_TEST_TOKEN_BODY)}, served);
-    SageMallRequestLimiter limiter{QMap<SageMall, int>()};
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageNaverMallSalesSource source(localHost(server), limiter, settings);
     QList<SageSalesDayDto> days;
     QString error;
@@ -716,7 +716,7 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesFailsWithoutUntil()
     QVERIFY(server.listen(QHostAddress::LocalHost));
     SageTestServedRequests served;
     serveResponses(server, {okResponse(SAGE_TEST_TOKEN_BODY)}, served);
-    SageMallRequestLimiter limiter{QMap<SageMall, int>()};
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageNaverMallSalesSource source(localHost(server), limiter, settings);
     QList<SageSalesDayDto> days;
     QString error;
@@ -782,7 +782,7 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesReusesAccessTokenOnNextCall()
         server,
         {okResponse(SAGE_TEST_TOKEN_BODY), okResponse(ordersPage({}, false)), okResponse(ordersPage({}, false))},
         served);
-    SageMallRequestLimiter limiter{QMap<SageMall, int>()};
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageNaverMallSalesSource source(localHost(server), limiter, settings);
     QString error;
 
@@ -808,7 +808,7 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesRequestsAccessTokenEachCallWi
                    {okResponse(tokenBodyWithoutExpiresIn), okResponse(ordersPage({}, false)),
                     okResponse(tokenBodyWithoutExpiresIn), okResponse(ordersPage({}, false))},
                    served);
-    SageMallRequestLimiter limiter{QMap<SageMall, int>()};
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageNaverMallSalesSource source(localHost(server), limiter, settings);
     QString error;
 
@@ -834,7 +834,7 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesRequestsAccessTokenAgainAfter
                    {okResponse(shortLivedTokenBody), okResponse(ordersPage({}, false)),
                     okResponse(SAGE_TEST_SECOND_TOKEN_BODY), okResponse(ordersPage({}, false))},
                    served);
-    SageMallRequestLimiter limiter{QMap<SageMall, int>()};
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageNaverMallSalesSource source(localHost(server), limiter, settings);
     QString error;
 
@@ -860,7 +860,7 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesRequestsAccessTokenAgainWhenK
                    {okResponse(SAGE_TEST_TOKEN_BODY), okResponse(ordersPage({}, false)),
                     okResponse(SAGE_TEST_SECOND_TOKEN_BODY), okResponse(ordersPage({}, false))},
                    served);
-    SageMallRequestLimiter limiter{QMap<SageMall, int>()};
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageNaverMallSalesSource source(localHost(server), limiter, settings);
     QString error;
 
@@ -888,7 +888,7 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesRenewsRememberedAccessTokenOn
                     httpResponse(QByteArray("401 Unauthorized"), QByteArray("{}")),
                     okResponse(SAGE_TEST_SECOND_TOKEN_BODY), okResponse(ordersPage({}, false))},
                    served);
-    SageMallRequestLimiter limiter{QMap<SageMall, int>()};
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageNaverMallSalesSource source(localHost(server), limiter, settings);
     QString error;
 
@@ -917,7 +917,7 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesFailsWhenRenewedAccessTokenIs
                    {okResponse(SAGE_TEST_TOKEN_BODY), okResponse(ordersPage({}, false)), unauthorized,
                     okResponse(SAGE_TEST_SECOND_TOKEN_BODY), unauthorized, okResponse(SAGE_TEST_TOKEN_BODY)},
                    served);
-    SageMallRequestLimiter limiter{QMap<SageMall, int>()};
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageNaverMallSalesSource source(localHost(server), limiter, settings);
     QString error;
 

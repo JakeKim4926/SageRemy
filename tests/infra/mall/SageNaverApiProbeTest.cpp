@@ -120,7 +120,7 @@ void SageNaverApiProbeTest::runSkipsRemainingStepsWhenCanceled()
 {
     SageMallProbeReport report = makeReport(SageMall::Naver);
     const qsizetype headerLineCount = report.lines().size();
-    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS, SAGE_MALL_ERROR_HOLD_RULES);
     QElapsedTimer elapsed;
     elapsed.start();
 
@@ -138,7 +138,7 @@ void SageNaverApiProbeTest::runEndsSoonWhenCanceledDuringRequestInterval()
     static_assert(SAGE_TEST_CANCEL_AFTER_MS + SAGE_TEST_CANCELED_PROBE_LIMIT_MS < SAGE_NAVER_REQUEST_INTERVAL_MS);
     SageMallProbeReport report = makeReport(SageMall::Naver);
     const qsizetype headerLineCount = report.lines().size();
-    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS, SAGE_MALL_ERROR_HOLD_RULES);
     qint64 holdRemainingMs = 0;
     QCOMPARE(limiter.waitForTurn(SageMall::Naver, []() { return false; }, holdRemainingMs), SageMallTurnResult::Ready);
     const QDeadlineTimer cancelDeadline(SAGE_TEST_CANCEL_AFTER_MS);

@@ -76,7 +76,7 @@ int main(int argc, char* argv[])
     if (!mallSettingsRepository.writeExampleFileIfMissing(error)) {
         qCWarning(sageAppLog).noquote() << error;
     }
-    SageMallRequestLimiter mallRequestLimiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    SageMallRequestLimiter mallRequestLimiter(SAGE_MALL_REQUEST_INTERVALS_MS, SAGE_MALL_ERROR_HOLD_RULES);
     const std::function<QDateTime()> currentDateTime = []() { return QDateTime::currentDateTime(); };
     const SageMallSalesRepository mallSalesRepository(dbConfig);
     const SageDemoMallSalesSource demoMallSalesSource(mallSettingsRepository, currentDateTime);

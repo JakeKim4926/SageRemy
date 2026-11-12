@@ -175,7 +175,7 @@ void SageCoupangApiProbeTest::runSkipsRemainingStepsWhenCanceled()
     const QStringList headerLines = report.lines();
     const SageCoupangCredentials credentials{QStringLiteral("A00012345"), QStringLiteral("access-1"),
                                              QStringLiteral("secret-1")};
-    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS, SAGE_MALL_ERROR_HOLD_RULES);
     QElapsedTimer elapsed;
     elapsed.start();
 

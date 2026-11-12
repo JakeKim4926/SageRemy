@@ -46,7 +46,7 @@ bool probeOrderSheets(const SageCoupangCredentials& credentials, const QDate& cr
                                            SAGE_COUPANG_KEY_ORDERED_AT, QString::number(page.m_orderedAtInWindowCount),
                                            SAGE_COUPANG_KEY_PAID_AT, QString::number(page.m_paidAtInWindowCount));
     report.addReply(label, reply, summary);
-    if (SageMallProbeReport::isSuccess(reply.m_status) && !outFirstOrderSheet.isObject() &&
+    if (SageMallHttp::isSuccessStatus(reply.m_status) && !outFirstOrderSheet.isObject() &&
         page.m_firstOrderSheet.isObject()) {
         outFirstOrderSheet = page.m_firstOrderSheet;
     }

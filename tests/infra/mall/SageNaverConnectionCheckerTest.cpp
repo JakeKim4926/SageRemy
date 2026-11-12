@@ -95,7 +95,7 @@ void SageNaverConnectionCheckerTest::buildTokenRequestBodyRejectsSecretThatIsNot
 
 void SageNaverConnectionCheckerTest::checkReportsBadSecretBeforeRequest()
 {
-    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS, SAGE_MALL_ERROR_HOLD_RULES);
     const SageMallSettingsRepository settingsRepository{QString()};
     const SageNaverConnectionChecker checker{QString(), limiter, settingsRepository};
     SageMallProbeFileDto probeFile;
@@ -112,7 +112,7 @@ void SageNaverConnectionCheckerTest::checkReportsBadSecretBeforeRequest()
 
 void SageNaverConnectionCheckerTest::checkReportsCancelWithoutRequest()
 {
-    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS, SAGE_MALL_ERROR_HOLD_RULES);
     const SageMallSettingsRepository settingsRepository{QString()};
     const SageNaverConnectionChecker checker{QString(), limiter, settingsRepository};
     SageMallProbeFileDto probeFile;
@@ -132,7 +132,7 @@ void SageNaverConnectionCheckerTest::saveCredentialsWritesFieldValuesToMallSecti
     const QTemporaryDir tempDir;
     QVERIFY(tempDir.isValid());
     const SageMallSettingsRepository settingsRepository(tempDir.filePath(QStringLiteral("sageremy.ini")));
-    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS, SAGE_MALL_ERROR_HOLD_RULES);
     const SageNaverConnectionChecker checker{QString(), limiter, settingsRepository};
     QString error;
 

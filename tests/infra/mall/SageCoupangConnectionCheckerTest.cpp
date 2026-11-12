@@ -90,7 +90,7 @@ void SageCoupangConnectionCheckerTest::signedRequestPartsSendSignedQueryAndHeade
 
 void SageCoupangConnectionCheckerTest::checkReportsCancelWithoutRequest()
 {
-    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS, SAGE_MALL_ERROR_HOLD_RULES);
     const SageMallSettingsRepository settingsRepository{QString()};
     const SageCoupangConnectionChecker checker{QString(), limiter, settingsRepository};
     SageMallProbeFileDto probeFile;
@@ -110,7 +110,7 @@ void SageCoupangConnectionCheckerTest::saveCredentialsWritesFieldValuesToMallSec
     const QTemporaryDir tempDir;
     QVERIFY(tempDir.isValid());
     const SageMallSettingsRepository settingsRepository(tempDir.filePath(QStringLiteral("sageremy.ini")));
-    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS, SAGE_MALL_ERROR_HOLD_RULES);
     const SageCoupangConnectionChecker checker{QString(), limiter, settingsRepository};
     QString error;
 

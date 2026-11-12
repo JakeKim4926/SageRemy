@@ -126,7 +126,7 @@ void SageCafe24ApiProbeTest::runSkipsRemainingStepsWhenCanceled()
     static_assert(SAGE_TEST_CANCELED_PROBE_LIMIT_MS < SAGE_CAFE24_REQUEST_INTERVAL_MS);
     SageMallProbeReport report = makeReport(SageMall::Cafe24);
     const qsizetype headerLineCount = report.lines().size();
-    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS, SAGE_MALL_ERROR_HOLD_RULES);
     QElapsedTimer elapsed;
     elapsed.start();
 

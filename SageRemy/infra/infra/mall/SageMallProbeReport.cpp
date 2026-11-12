@@ -61,7 +61,7 @@ void SageMallProbeReport::addReply(const QString& label, const SageMallHttpReply
         addLine(label, SageMallHttp::failureMessage(reply));
     } else if (reply.m_status == SAGE_HTTP_STATUS_NONE) {
         addLine(label, SAGE_MALL_PROBE_NETWORK_FORMAT.arg(reply.m_networkError));
-    } else if (isSuccess(reply.m_status)) {
+    } else if (SageMallHttp::isSuccessStatus(reply.m_status)) {
         addLine(label, SAGE_MALL_PROBE_SUCCESS_FORMAT.arg(status, summary));
     } else {
         const QString errorPreview =
@@ -98,11 +98,6 @@ bool SageMallProbeReport::save(const QString& directory, QString& outFileName, Q
     }
     outFileName = name;
     return true;
-}
-
-bool SageMallProbeReport::isSuccess(int status)
-{
-    return status >= SAGE_HTTP_SUCCESS_FIRST && status < SAGE_HTTP_SUCCESS_END;
 }
 
 QStringList SageMallProbeReport::fieldPaths(const QJsonValue& value)

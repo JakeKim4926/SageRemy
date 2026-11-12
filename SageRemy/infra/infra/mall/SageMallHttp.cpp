@@ -76,6 +76,14 @@ SageMallHttpReply heldReply(qint64 holdRemainingMs)
     return reply;
 }
 
+bool isErrorReply(const SageMallHttpReply& reply)
+{
+    if (reply.m_isCanceled) {
+        return false;
+    }
+    return !SageMallHttp::isSuccessStatus(reply.m_status);
+}
+
 SageMallHttpReply sendInTurn(const std::function<QNetworkRequest()>& buildRequest, SageMallHttpMethod method,
                              const std::function<QByteArray()>& buildBody, SageMall mall,
                              SageMallRequestLimiter& limiter, const std::function<bool()>& isCanceled)
@@ -93,7 +101,11 @@ SageMallHttpReply sendInTurn(const std::function<QNetworkRequest()>& buildReques
     if (method == SageMallHttpMethod::Post) {
         request.setHeader(QNetworkRequest::ContentTypeHeader, SAGE_MALL_FORM_CONTENT_TYPE);
     }
-    return sendAndWait(request, method, buildBody(), isCanceled);
+    const SageMallHttpReply reply = sendAndWait(request, method, buildBody(), isCanceled);
+    if (isErrorReply(reply)) {
+        limiter.recordError(mall);
+    }
+    return reply;
 }
 
 void holdTurnsForRetryWait(const SageMallRetryDecision& decision, SageMall mall, SageMallRequestLimiter& limiter)
@@ -153,6 +165,11 @@ bool SageMallHttp::waitForDeadline(const QDeadlineTimer& deadline, const std::fu
         QThread::msleep(static_cast<unsigned long>(sleepMs));
     }
     return !isCanceled();
+}
+
+bool SageMallHttp::isSuccessStatus(int status)
+{
+    return status >= SAGE_HTTP_SUCCESS_FIRST && status < SAGE_HTTP_SUCCESS_END;
 }
 
 SageMallRetryDecision SageMallHttp::retryDecision(const SageMallHttpReply& reply)

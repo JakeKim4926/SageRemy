@@ -54,7 +54,7 @@ bool probeOrderCount(const QString& mallId, const QString& accessToken, const QS
     const std::optional<int> count = SageCafe24ApiProbe::orderCount(reply.m_body);
     const QString countText = count.has_value() ? QString::number(count.value()) : SAGE_MALL_PROBE_NONE;
     report.addReply(label, reply, SAGE_CAFE24_PROBE_COUNT_FORMAT.arg(SAGE_CAFE24_KEY_COUNT, countText));
-    if (SageMallProbeReport::isSuccess(reply.m_status)) {
+    if (SageMallHttp::isSuccessStatus(reply.m_status)) {
         outCount = count;
     }
     return true;

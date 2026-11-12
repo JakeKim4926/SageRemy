@@ -5,17 +5,17 @@
 
 ## 열린 항목
 
+### [2026-11-12] 가정 — 쿠팡 오류 폭주 멈춤의 「오류」 정의와 기준을 실기에서 확인하지 않았다
+- 위치: SageRemy/infra/infra/mall/SageMallHttp.cpp `isErrorReply` · `sendInTurn`, SageRemy/infra/infra/mall/SageMallRequestLimiter.cpp `recordError`, SageMallDefine.h `SAGE_COUPANG_ERROR_HOLD_*` · `SAGE_MALL_ERROR_HOLD_RULES`
+- 설명: 쿠팡은 「짧은 시간에 오류가 많으면 IP 차단 403 — 5초에 오류 20건이 넘으면 10분 멈춤 권장」이라고만 안내한다. 「오류」는 2xx가 아닌 응답과 네트워크 오류로 보고 취소 · 보내지 않은 요청(Held)은 세지 않는다고 가정했다(사용자 승인 계획 2026-11-12). 쿠팡이 실제로 막는 기준이 같은지는 모른다. 멈춘 뒤에도 오류 기록을 비우지 않아, 이미 나가 있던 요청이 창 안에서 오류로 돌아오면 멈춤이 그 시각 + 10분으로 늘어난다(구현 때 정함). 쿠팡 요청 간격이 250ms라 이 멈춤은 응답이 몰릴 때만 걸리는 안전망이다
+- 위험도: 낮음
+- 후속: 고객 PC 실기에서 쿠팡 403 「Sorry! Access denied」가 나오는지 보고 「오류」 정의 · 기준을 조정한다
+
 ### [2026-11-12] 가정 — 네이버 access token 기억 규칙을 문서 근거 없이 정했고, `expires_in`이 아주 크면 계산이 넘친다
 - 위치: SageRemy/infra/infra/mall/SageNaverMallSalesSource.cpp (`accessTokenReuseMs` · `renewAccessToken`), SageMallDefine.h `SAGE_NAVER_ACCESS_TOKEN_EXPIRY_MARGIN_SECONDS`
 - 설명: 토큰을 기억하는 것은 사용자 결정(2026-11-12)이지만, 만료 60초 전부터 새로 받기 · `expires_in`이 정수일 때만 기억 · 기억한 토큰으로 401이면 한 번만 다시 보내기는 네이버 문서 근거 없이 구현 때 정했다. `expires_in`이 비정상적으로 큰 정수면 `seconds − 60s`와 밀리초 변환에서 부호 있는 정수가 넘칠 수 있다(정의되지 않은 동작) — 상한 값을 추측해야 해서 두지 않았다 (`refactor/t23-mall-source-common` 리뷰 2회차 제안)
 - 위험도: 낮음 — 네이버 토큰 유효시간은 시간 단위로 알려져 있어(미확인) 넘칠 값과는 거리가 멀다
 - 후속: 고객 PC 측정 파일의 `expires_in`으로 실제 값을 확인해 T23 확인한 사실에 적고, 상한(넘으면 기억 안 함)을 정한다
-
-### [2026-11-12] 구조불일치 — 429 멈춤 전에 이미 잡아 둔 차례는 멈춤을 지나 나간다
-- 위치: SageRemy/infra/infra/mall/SageMallRequestLimiter.cpp `waitForTurn` · `reserveTurn` · `holdTurnsUntil`
-- 설명: 차례는 뮤텍스 안에서 예약하고 잠금 밖에서 기다린다. 429로 몰을 멈추기 전에 다른 스레드가 이미 예약해 기다리던 차례는 미뤄지지 않아, 그 몰을 동시에 부르는 경로마다(지금 네이버는 대시보드 받기 · 연결 확인) 차단 중에 요청이 최대 1건 나갈 수 있다. 그 요청이 다시 429와 대기 시간을 받으면 멈춤을 max로 다시 미루므로 연쇄로 늘지는 않는다 (`feature/t23-mall-source-assembly` 리뷰 3회차 제안)
-- 위험도: 낮음 — 차단 중 호출로 차단이 길어지는 CAFE24는 아직 조립 전(PR8)
-- 후속: PR7(쿠팡 10분 멈춤) · PR8(CAFE24) 전에 `waitForTurn`이 예약한 차례까지 기다린 뒤 뮤텍스 안에서 그 뒤에 걸린 멈춤이 있는지 다시 보고, 있으면 다시 예약해 기다리게 한다
 
 ### [2026-11-12] 검증누락 — `main.cpp` 몰 소스 조립을 앱 실행으로 확인하지 않았다
 - 위치: SageRemy/main.cpp (몰 매출 저장소 → 네이버 주문 소스 → 저장 소스 → 몰 소스 라우터 → 대시보드 컨트롤러)
@@ -72,7 +72,7 @@
 - 후속: 다음 UI 확인 때 「직접 지정」 팝업(왼쪽 달 = 하한의 달)을 캡처하고 저장 폴더를 사용자에게 묻는다
 
 ### [2026-11-10] 검증누락 — CI(macOS) 없이 반영한 브랜치
-- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle` · `feature/t23-total-cell-title` · `feature/t23-request-pool` · `feature/t23-request-rate-limit` · `feature/t23-sales-store` · `feature/t23-mall-credentials` · `feature/t23-naver-orders` · `feature/t23-mall-source-assembly` · `refactor/t23-mall-source-common`
+- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle` · `feature/t23-total-cell-title` · `feature/t23-request-pool` · `feature/t23-request-rate-limit` · `feature/t23-sales-store` · `feature/t23-mall-credentials` · `feature/t23-naver-orders` · `feature/t23-mall-source-assembly` · `refactor/t23-mall-source-common` · `feature/t23-limiter-hold`
 - 설명: push와 CI는 사용자가 빌드 확인을 지시할 때만 한다(사용자 결정 2026-11-10). 지시 없이 로컬 검증(Windows 빌드 · ctest · `check_rules.py`)만으로 develop에 반영한 브랜치를 위치에 덧붙인다. 이전 목록은 해결됨 [2026-10-08] 항목(93c10b8에서 macOS CI로 확인)
 - 위험도: 낮음 ~ 중 — 브랜치마다 다르다. macOS 컴파일러 경고 · 픽셀 차이 · clazy 위반이 다음 빌드 확인 때 드러날 수 있다
 - 후속: 다음 빌드 확인 지시 때 develop HEAD의 macOS CI가 모두 통과하면 위치를 비우고 그 run 번호를 경과로 적는다
@@ -194,6 +194,13 @@
 - 후속: aqtinstall 3.4.0 이상이 릴리스되면 aqtsource를 지우고 aqtversion으로 되돌린다
 
 ## 해결됨
+
+### [2026-11-12] 구조불일치 — 429 멈춤 전에 이미 잡아 둔 차례는 멈춤을 지나 나간다
+- 위치: SageRemy/infra/infra/mall/SageMallRequestLimiter.cpp `waitForTurn` · `reserveTurn` · `holdTurnsUntil`
+- 설명: 차례는 뮤텍스 안에서 예약하고 잠금 밖에서 기다린다. 429로 몰을 멈추기 전에 다른 스레드가 이미 예약해 기다리던 차례는 미뤄지지 않아, 그 몰을 동시에 부르는 경로마다(지금 네이버는 대시보드 받기 · 연결 확인) 차단 중에 요청이 최대 1건 나갈 수 있다. 그 요청이 다시 429와 대기 시간을 받으면 멈춤을 max로 다시 미루므로 연쇄로 늘지는 않는다 (`feature/t23-mall-source-assembly` 리뷰 3회차 제안)
+- 위험도: 낮음 — 차단 중 호출로 차단이 길어지는 CAFE24는 아직 조립 전(PR8)
+- 후속: PR7(쿠팡 10분 멈춤) · PR8(CAFE24) 전에 `waitForTurn`이 예약한 차례까지 기다린 뒤 뮤텍스 안에서 그 뒤에 걸린 멈춤이 있는지 다시 보고, 있으면 다시 예약해 기다리게 한다
+- 해결: [2026-11-12] `feature/t23-limiter-hold`(d9a903e) — `SageMallRequestLimiter::waitForTurn`이 예약한 차례까지 기다린 뒤 뮤텍스 안에서 그사이 걸린 멈춤을 다시 보고, 남은 멈춤이 15초를 넘으면 Held, 아니면 같은 대기열로 다시 예약해 기다린다(다시 확인 방식은 구현 때 정함). 테스트 `reservedTurnComesAfterHoldPlacedWhileWaiting` · `reservedTurnEndsHeldWhenHoldOverLimitIsPlacedWhileWaiting` (리뷰 2회차 통과)
 
 ### [2026-11-12] 검증누락 — 몰 4곳이 같은 DB 파일에 동시에 쓰는 경우를 시험하지 않았다
 - 위치: SageRemy/infra/infra/db/SageMallSalesRepository.cpp `saveDays`, SageRemy/infra/infra/db/SageDbConnection.cpp (busy timeout `SAGE_DB_BUSY_TIMEOUT_MS` 5000)

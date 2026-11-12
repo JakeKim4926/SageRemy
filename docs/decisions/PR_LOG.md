@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-12] feature/t23-limiter-hold
+- **목적**: T23 PR7 두 번째 브랜치 — 제한기 멈춤 마무리: 잡아 둔 차례가 429 멈춤을 지나 나가지 않게 하고(DEBT 해결), 쿠팡 오류 폭주 때 10분 멈춤 (사용자 승인 계획 2026-11-12)
+- **변경 내용**: `SageMallRequestLimiter::waitForTurn`이 차례를 기다린 뒤 멈춤을 다시 확인(15초 넘으면 Held, 아니면 다시 예약). 몰별 오류 멈춤 규칙 `SageMallErrorHoldRule` · `SAGE_MALL_ERROR_HOLD_RULES`(쿠팡만 — 5초 안 21건째 → 10분), `recordError`, 제한기 생성자가 규칙 표를 받음(`main.cpp`). `SageMallHttp`가 보낸 요청이 2xx가 아니거나 네트워크 오류면 기록(취소 · Held 제외), 2xx 판정을 `SageMallHttp::isSuccessStatus`로 모아 측정 보고서도 씀. 테스트(다시 예약 · 15초 넘는 멈춤 · 20/21건 경계 · 창 밖 제외 · 규칙 없는 몰 · HTTP 오류 멈춤 · 오류 정의 경계 3개), 기존 테스트 생성자 수정, threads-and-db.md
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차 — 1회차 통과 Minor 3(오류 정의 경계 테스트 · 2xx 판정 중복 · 멈춘 뒤 기록 문서) + 제안 S1 반영. 남긴 항목은 DEBT_LOG [2026-11-12] 쿠팡 오류 멈춤 가정)
+- **결과**: merged (develop, 2026-11-12, push 안 함)
+
 ## [2026-11-12] refactor/t23-mall-source-common
 - **목적**: T23 PR7 첫 브랜치 — 쿠팡 · CAFE24 소스가 「날마다 24칸 받기」만 구현하도록 몰 소스 공통부를 저장 소스로 모음 (사용자 결정 2026-11-12: 공통부 자리 A)
 - **변경 내용**: 「오늘」 처리(어제 · 오늘 받기, 시간 칸 자르기, 어제 끝 = 오늘 끝을 하루 앞으로)와 받을 끝 시각(지금 − 5초, `SAGE_MALL_SALES_END_MARGIN_SECONDS`)을 `SageStoredMallSalesSource`로, `ISageMallHourlySalesSource`는 `fetchHourlySales`만(요청에 `m_until`), 네이버 소스의 `fetchMallSales` · 일 단위 경로 · 중복 `dayBins` 삭제. 저장 소스가 받은 날짜 · 24칸을 검사(`SAGE_MALL_ERROR_RUN_DATES` · `SAGE_MALL_ERROR_DAY_HOUR_BIN_COUNT`), 몰 소스는 끝 시각이 없으면 오류(`SAGE_MALL_ERROR_UNTIL_INVALID`). **토큰 기억(PR6 결정 변경, 사용자 결정 2026-11-12)**: 「오늘」이 두 번 부르면서 늘어난 토큰 요청을 막으려고 네이버 access token을 `expires_in` − 60초 동안 기억, 키가 바뀌거나 401이면 새로 받음. 테스트(저장 소스로 옮긴 「오늘」 테스트 · 날짜 검사 · 토큰 기억 · 읽기 전용 DB로 저장 실패), threads-and-db · ui-composition D · 폴더 구조도

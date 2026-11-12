@@ -111,6 +111,21 @@ inline const QMap<SageMall, int> SAGE_MALL_REQUEST_INTERVALS_MS = {
     {SageMall::Coupang, SAGE_COUPANG_REQUEST_INTERVAL_MS},
     {SageMall::Cafe24, SAGE_CAFE24_REQUEST_INTERVAL_MS}};
 inline constexpr int SAGE_MALL_REQUEST_INTERVAL_NONE_MS = 0;
+inline constexpr int SAGE_MALL_ERROR_HOLD_RULE_NONE = 0;
+
+struct SageMallErrorHoldRule
+{
+    int m_allowedErrorCount = SAGE_MALL_ERROR_HOLD_RULE_NONE;
+    int m_windowMs = SAGE_MALL_ERROR_HOLD_RULE_NONE;
+    int m_holdMs = SAGE_MALL_ERROR_HOLD_RULE_NONE;
+};
+
+inline constexpr int SAGE_COUPANG_ERROR_HOLD_ALLOWED_ERROR_COUNT = 20;
+inline constexpr int SAGE_COUPANG_ERROR_HOLD_WINDOW_MS = 5000;
+inline constexpr int SAGE_COUPANG_ERROR_HOLD_MS = 600000;
+inline const QMap<SageMall, SageMallErrorHoldRule> SAGE_MALL_ERROR_HOLD_RULES = {
+    {SageMall::Coupang,
+     {SAGE_COUPANG_ERROR_HOLD_ALLOWED_ERROR_COUNT, SAGE_COUPANG_ERROR_HOLD_WINDOW_MS, SAGE_COUPANG_ERROR_HOLD_MS}}};
 inline constexpr int SAGE_MALL_CONNECTION_BODY_PREVIEW = 300;
 inline constexpr int SAGE_HTTP_STATUS_NONE = 0;
 inline constexpr int SAGE_HTTP_OK = 200;

@@ -37,7 +37,7 @@ bool probeOrders(const QString& accessToken, const QDate& payDate, int pageSize,
     report.addReply(label, reply,
                     SAGE_NAVER_PROBE_PAGE_FORMAT.arg(QString::number(page.m_count), SAGE_NAVER_KEY_HAS_NEXT,
                                                      SageMallProbeReport::flagText(page.m_hasNext)));
-    if (SageMallProbeReport::isSuccess(reply.m_status) && !outFirstProductOrder.isObject() &&
+    if (SageMallHttp::isSuccessStatus(reply.m_status) && !outFirstProductOrder.isObject() &&
         page.m_firstProductOrder.isObject()) {
         outFirstProductOrder = page.m_firstProductOrder;
     }

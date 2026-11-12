@@ -24,7 +24,6 @@ public:
     void addFieldNames(const QString& label, const QJsonValue& value);
     bool save(const QString& directory, QString& outFileName, QString& outError) const;
 
-    static bool isSuccess(int status);
     static QStringList fieldPaths(const QJsonValue& value);
     static QString valueText(const QJsonValue& value);
     static QString flagText(bool isSet);

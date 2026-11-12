@@ -42,7 +42,7 @@ QStringList SageCafe24ConnectionCheckerTest::values(const QString& mallId)
 
 void SageCafe24ConnectionCheckerTest::authorizationUrlBuildsCafe24Request()
 {
-    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS, SAGE_MALL_ERROR_HOLD_RULES);
     const SageMallSettingsRepository settingsRepository{QString()};
     const SageCafe24ConnectionChecker checker{QString(), limiter, settingsRepository};
     QUrl url;
@@ -78,7 +78,7 @@ void SageCafe24ConnectionCheckerTest::rejectsMallIdThatIsNotHostLabel_data()
 void SageCafe24ConnectionCheckerTest::rejectsMallIdThatIsNotHostLabel()
 {
     QFETCH(QString, mallId);
-    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS, SAGE_MALL_ERROR_HOLD_RULES);
     const SageMallSettingsRepository settingsRepository{QString()};
     const SageCafe24ConnectionChecker checker{QString(), limiter, settingsRepository};
     QUrl url;
@@ -90,7 +90,7 @@ void SageCafe24ConnectionCheckerTest::rejectsMallIdThatIsNotHostLabel()
 
 void SageCafe24ConnectionCheckerTest::checkRejectsBadMallIdBeforeRequest()
 {
-    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS, SAGE_MALL_ERROR_HOLD_RULES);
     const SageMallSettingsRepository settingsRepository{QString()};
     const SageCafe24ConnectionChecker checker{QString(), limiter, settingsRepository};
     SageMallProbeFileDto probeFile;
@@ -106,7 +106,7 @@ void SageCafe24ConnectionCheckerTest::checkRejectsBadMallIdBeforeRequest()
 
 void SageCafe24ConnectionCheckerTest::checkReportsCancelWithoutRequest()
 {
-    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS, SAGE_MALL_ERROR_HOLD_RULES);
     const SageMallSettingsRepository settingsRepository{QString()};
     const SageCafe24ConnectionChecker checker{QString(), limiter, settingsRepository};
     SageMallProbeFileDto probeFile;
@@ -136,7 +136,7 @@ void SageCafe24ConnectionCheckerTest::saveCredentialsWritesFieldValuesAndRefresh
     const QTemporaryDir tempDir;
     QVERIFY(tempDir.isValid());
     const SageMallSettingsRepository settingsRepository(tempDir.filePath(QStringLiteral("sageremy.ini")));
-    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS, SAGE_MALL_ERROR_HOLD_RULES);
     const SageCafe24ConnectionChecker checker{QString(), limiter, settingsRepository};
     QString error;
 
@@ -166,7 +166,7 @@ void SageCafe24ConnectionCheckerTest::saveCredentialsOverwritesRefreshTokenEvery
     const QTemporaryDir tempDir;
     QVERIFY(tempDir.isValid());
     const SageMallSettingsRepository settingsRepository(tempDir.filePath(QStringLiteral("sageremy.ini")));
-    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS, SAGE_MALL_ERROR_HOLD_RULES);
     const SageCafe24ConnectionChecker checker{QString(), limiter, settingsRepository};
     QString error;
     QVERIFY2(checker.saveCredentials(values(QStringLiteral("myshop")),
@@ -195,7 +195,7 @@ void SageCafe24ConnectionCheckerTest::saveCredentialsReportsUnwritableFile()
     blocker.close();
     const QString filePath = QDir(blockerPath).filePath(QStringLiteral("sageremy.ini"));
     const SageMallSettingsRepository settingsRepository(filePath);
-    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS, SAGE_MALL_ERROR_HOLD_RULES);
     const SageCafe24ConnectionChecker checker{QString(), limiter, settingsRepository};
     QString error;
 

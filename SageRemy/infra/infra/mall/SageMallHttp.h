@@ -42,6 +42,7 @@ public:
                                       SageMallRequestLimiter& limiter, const std::function<bool()>& isCanceled);
     static bool waitForInterval(qint64 intervalMs, const std::function<bool()>& isCanceled);
     static bool waitForDeadline(const QDeadlineTimer& deadline, const std::function<bool()>& isCanceled);
+    static bool isSuccessStatus(int status);
     static SageMallRetryDecision retryDecision(const SageMallHttpReply& reply);
     static QString failureMessage(const SageMallHttpReply& reply);
     static bool readAccessToken(const SageMallHttpReply& reply, QString& outAccessToken, QString& outError);
