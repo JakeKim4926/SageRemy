@@ -7,6 +7,9 @@
 #include "infra/mall/SageHourlySalesRequest.h"
 #include "infra/mall/SageMallDefine.h"
 
+#include <QTime>
+#include <QTimeZone>
+
 #include <utility>
 
 namespace {
@@ -26,8 +29,48 @@ QList<QDate> requestedDates(const SageSalesPeriodRange& range)
            datesBetween(range.firstDate(), range.lastDate());
 }
 
+QList<QDate> dayDates(const QList<SageSalesDayDto>& days)
+{
+    QList<QDate> dates;
+    for (const SageSalesDayDto& day : days) {
+        dates.append(day.m_date);
+    }
+    return dates;
+}
+
+bool hasRequestedDays(const SageHourlySalesRequest& request, const QList<SageSalesDayDto>& days, QString& outError)
+{
+    const QString mallSection = mallSectionName(request.m_mall);
+    if (dayDates(days) != datesBetween(request.m_firstDate, request.m_lastDate)) {
+        outError =
+            SAGE_MALL_ERROR_RUN_DATES
+                .arg(mallSection, request.m_firstDate.toString(Qt::ISODate), request.m_lastDate.toString(Qt::ISODate))
+                .arg(days.size());
+        return false;
+    }
+    for (const SageSalesDayDto& day : days) {
+        if (day.m_hourBins.size() != SAGE_SALES_HOURS_PER_DAY) {
+            outError = SAGE_MALL_ERROR_DAY_HOUR_BIN_COUNT.arg(SAGE_SALES_HOURS_PER_DAY)
+                           .arg(mallSection, day.m_date.toString(Qt::ISODate))
+                           .arg(day.m_hourBins.size());
+            return false;
+        }
+    }
+    return true;
+}
+
+bool fetchRequestedDays(const ISageMallHourlySalesSource& mallSource, const SageHourlySalesRequest& request,
+                        const std::function<bool()>& isCanceled, QList<SageSalesDayDto>& outDays, QString& outError)
+{
+    if (!mallSource.fetchHourlySales(request, isCanceled, outDays, outError)) {
+        return false;
+    }
+    return hasRequestedDays(request, outDays, outError);
+}
+
 QList<SageHourlySalesRequest> dueRuns(SageMall mall, const QList<QDate>& dates,
-                                      const QMap<QDate, SageSalesDayDto>& storedDays, const QDate& today)
+                                      const QMap<QDate, SageSalesDayDto>& storedDays, const QDate& today,
+                                      const QDateTime& until)
 {
     const QDate refetchFirstDate = today.addDays(SAGE_SALES_ONE_DAY - SAGE_SALES_REFUND_CHANGEABLE_RECENT_DAYS);
     QList<SageHourlySalesRequest> runs;
@@ -43,9 +86,29 @@ QList<SageHourlySalesRequest> dueRuns(SageMall mall, const QList<QDate>& dates,
         run.m_mall = mall;
         run.m_firstDate = date;
         run.m_lastDate = date;
+        run.m_until = until;
         runs.append(run);
     }
     return runs;
+}
+
+QDateTime previousDayUntil(const SageSalesPeriodRange& range, const QDateTime& until)
+{
+    if (!range.isEndCurrentTime()) {
+        return until;
+    }
+    return until.toTimeZone(kstTimeZone()).addDays(-SAGE_SALES_ONE_DAY);
+}
+
+QList<SageSalesBinDto> todayHourBins(const QList<SageSalesBinDto>& dayHourBins, const SageSalesPeriodRange& range)
+{
+    const QTime endTime = range.endTime();
+    const int lastHour = range.isEndCurrentTime() ? endTime.hour() : endTime.hour() - SAGE_SALES_ONE_HOUR;
+    QList<SageSalesBinDto> bins;
+    for (int hour = range.startTime().hour(); hour <= lastHour; ++hour) {
+        bins.append(dayHourBins.at(hour));
+    }
+    return bins;
 }
 
 QList<SageSalesDayDto> completedDays(const QList<SageSalesDayDto>& days, const QDate& today)
@@ -93,8 +156,10 @@ bool SageStoredMallSalesSource::fetchMallSales(const SageSalesRequest& request, 
                                                SageMallSalesDto& outSales, QString& outError) const
 {
     const SageSalesPeriodRange& range = request.m_range;
+    const QDateTime now = m_currentDateTime();
+    const QDateTime until = now.addSecs(-SAGE_MALL_SALES_END_MARGIN_SECONDS);
     if (range.binUnit() == SageSalesBinUnit::Hour) {
-        return m_mallSource.fetchMallSales(request, isCanceled, outSales, outError);
+        return fetchToday(request, until, isCanceled, outSales, outError);
     }
 
     QList<SageSalesDayDto> storedDayList;
@@ -107,11 +172,11 @@ bool SageStoredMallSalesSource::fetchMallSales(const SageSalesRequest& request, 
         days.insert(day.m_date, day);
     }
 
-    const QDate today = m_currentDateTime().date();
+    const QDate today = now.date();
     const QList<QDate> dates = requestedDates(range);
     QList<SageSalesDayDto> fetchedDays;
     QString fetchError;
-    const bool isFetched = fetchDueDays(request.m_mall, dates, days, today, isCanceled, fetchedDays, fetchError);
+    const bool isFetched = fetchDueDays(request.m_mall, dates, days, today, until, isCanceled, fetchedDays, fetchError);
     if (!m_repository.saveDays(request.m_mall, completedDays(fetchedDays, today), outError)) {
         return false;
     }
@@ -136,16 +201,57 @@ bool SageStoredMallSalesSource::fetchMallSales(const SageSalesRequest& request, 
     return true;
 }
 
+bool SageStoredMallSalesSource::fetchToday(const SageSalesRequest& request, const QDateTime& until,
+                                           const std::function<bool()>& isCanceled, SageMallSalesDto& outSales,
+                                           QString& outError) const
+{
+    const SageSalesPeriodRange& range = request.m_range;
+    SageSalesDayDto previousDay;
+    if (!fetchDay(request.m_mall, range.previousFirstDate(), previousDayUntil(range, until), isCanceled, previousDay,
+                  outError)) {
+        return false;
+    }
+    SageSalesDayDto currentDay;
+    if (!fetchDay(request.m_mall, range.firstDate(), until, isCanceled, currentDay, outError)) {
+        return false;
+    }
+
+    SageMallSalesDto sales;
+    sales.m_mall = request.m_mall;
+    sales.m_currentBins = todayHourBins(currentDay.m_hourBins, range);
+    sales.m_previousBins = todayHourBins(previousDay.m_hourBins, range);
+    sales.m_isVisitorsProvided = currentDay.m_isVisitorsProvided && previousDay.m_isVisitorsProvided;
+    outSales = sales;
+    return true;
+}
+
+bool SageStoredMallSalesSource::fetchDay(SageMall mall, const QDate& date, const QDateTime& until,
+                                         const std::function<bool()>& isCanceled, SageSalesDayDto& outDay,
+                                         QString& outError) const
+{
+    SageHourlySalesRequest dayRequest;
+    dayRequest.m_mall = mall;
+    dayRequest.m_firstDate = date;
+    dayRequest.m_lastDate = date;
+    dayRequest.m_until = until;
+    QList<SageSalesDayDto> days;
+    if (!fetchRequestedDays(m_mallSource, dayRequest, isCanceled, days, outError)) {
+        return false;
+    }
+    outDay = days.constFirst();
+    return true;
+}
+
 bool SageStoredMallSalesSource::fetchDueDays(SageMall mall, const QList<QDate>& dates,
                                              const QMap<QDate, SageSalesDayDto>& storedDays, const QDate& today,
-                                             const std::function<bool()>& isCanceled, QList<SageSalesDayDto>& outDays,
-                                             QString& outError) const
+                                             const QDateTime& until, const std::function<bool()>& isCanceled,
+                                             QList<SageSalesDayDto>& outDays, QString& outError) const
 {
     outDays.clear();
-    const QList<SageHourlySalesRequest> runs = dueRuns(mall, dates, storedDays, today);
+    const QList<SageHourlySalesRequest> runs = dueRuns(mall, dates, storedDays, today, until);
     for (const SageHourlySalesRequest& run : runs) {
         QList<SageSalesDayDto> runDays;
-        if (!m_mallSource.fetchHourlySales(run, isCanceled, runDays, outError)) {
+        if (!fetchRequestedDays(m_mallSource, run, isCanceled, runDays, outError)) {
             return false;
         }
         outDays.append(runDays);

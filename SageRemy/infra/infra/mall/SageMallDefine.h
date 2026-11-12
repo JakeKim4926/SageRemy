@@ -46,9 +46,15 @@ inline const QString SAGE_MALL_ERROR_CREATE = QStringLiteral("설정 파일 생�
 inline const QString SAGE_MALL_ERROR_UNLINKED = QStringLiteral("연동 정보가 없는 쇼핑몰입니다. Mall=%1");
 inline const QString SAGE_MALL_ERROR_CANCELED = QStringLiteral("요청이 취소되었습니다. Mall=%1");
 inline const QString SAGE_MALL_ERROR_FUTURE_DATE = QStringLiteral("기준일 뒤의 날짜는 요청할 수 없습니다. Date=%1");
+inline const QString SAGE_MALL_ERROR_RUN_DATES =
+    QStringLiteral("받은 날짜가 요청한 날짜와 다릅니다. Mall=%1, First=%2, Last=%3, Days=%4");
+inline const QString SAGE_MALL_ERROR_DAY_HOUR_BIN_COUNT =
+    QStringLiteral("받은 날의 시간 칸이 %1개가 아닙니다. Mall=%2, Date=%3, Count=%4");
+inline const QString SAGE_MALL_ERROR_UNTIL_INVALID = QStringLiteral("받을 끝 시각이 없습니다. Mall=%1");
 inline const QString SAGE_UI_DEMO_MALL_ERROR_CAUSE = QStringLiteral("인증 만료 (HTTP 401)");
 
 inline constexpr int SAGE_SALES_REFUND_CHANGEABLE_RECENT_DAYS = 7;
+inline constexpr int SAGE_MALL_SALES_END_MARGIN_SECONDS = 5;
 inline constexpr int SAGE_SALES_HOURS_PER_DAY = SAGE_SALES_LAST_HOUR + SAGE_SALES_ONE_HOUR;
 
 inline constexpr int SAGE_DEMO_RESPONSE_DELAY_MS = 600;
@@ -216,6 +222,7 @@ inline const QString SAGE_NAVER_QUERY_RANGE_TYPE = QStringLiteral("rangeType");
 inline const QString SAGE_NAVER_QUERY_PAGE_SIZE = QStringLiteral("pageSize");
 inline const QString SAGE_NAVER_RANGE_TYPE_PAYED = QStringLiteral("PAYED_DATETIME");
 inline const QString SAGE_NAVER_KEY_EXPIRES_IN = QStringLiteral("expires_in");
+inline constexpr int SAGE_NAVER_ACCESS_TOKEN_EXPIRY_MARGIN_SECONDS = 60;
 inline const QString SAGE_NAVER_KEY_DATA = QStringLiteral("data");
 inline const QString SAGE_NAVER_KEY_CONTENTS = QStringLiteral("contents");
 inline const QString SAGE_NAVER_KEY_PAGINATION = QStringLiteral("pagination");
@@ -225,7 +232,6 @@ inline const QString SAGE_NAVER_PROBE_PAGE_FORMAT = QStringLiteral("건수 %1 ·
 inline const QString SAGE_NAVER_PROBE_LABEL_FIELDS = QStringLiteral("상품주문 필드 이름");
 inline constexpr int SAGE_NAVER_ORDERS_PAGE_SIZE = 300;
 inline constexpr int SAGE_NAVER_ORDERS_FIRST_PAGE = 1;
-inline constexpr int SAGE_NAVER_ORDERS_END_MARGIN_SECONDS = 5;
 inline const QString SAGE_NAVER_QUERY_PAGE = QStringLiteral("page");
 inline const QString SAGE_NAVER_KEY_CONTENT = QStringLiteral("content");
 inline const QString SAGE_NAVER_KEY_ORDER = QStringLiteral("order");

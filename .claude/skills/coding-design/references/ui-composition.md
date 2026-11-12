@@ -169,7 +169,7 @@ void SageSamplePanel::onRunButtonClicked()
   3. 사이드바 문구 `SAGE_UI_MALL_CONNECT_<몰>_MENU`(`SageDefine.h`)와 그것을 고르는 `SageSidebarModel::mallConnectionLabel`의 분기 1개
   4. `main.cpp` 조립 목록에 checker 1개
 - 이미 있는 몰(`SageMall`)에 실제 몰 소스 1곳 추가 = 아래뿐 (창 · 컨트롤러 · 몰 소스 라우터 `SageMallSalesSourceRouter` · 저장 소스 · 설정 저장소는 수정 없음, T23 PR6)
-  1. `infra/mall/`에 `ISageMallHourlySalesSource` 구현 파일 1쌍과 `SageRemy/infra/CMakeLists.txt` 소스 목록
+  1. `infra/mall/`에 `ISageMallHourlySalesSource` 구현 파일 1쌍(`fetchHourlySales` 하나만 — 요청의 끝 시각 `m_until`까지 날마다 24칸. 「오늘」 · 비교 · 일별 칸은 저장 소스가 맡는다, T23 PR7)과 `SageRemy/infra/CMakeLists.txt` 소스 목록
   2. 몰별 필수 키 표 `SAGE_MALL_REQUIRED_CREDENTIAL_KEYS`(`infra/mall/SageMallDefine.h`)에 그 몰 한 줄 — 연동 여부 `isLinked`와 라우터가 함께 쓴다
   3. `main.cpp` — 몰 소스 1개와 그것을 감싼 저장 소스 `SageStoredMallSalesSource` 1개, 라우터 목록에 {몰 → 저장 소스} 1개
 - 지표 1종 추가 = 아래뿐 (창 · 사이드바 패널 · `SageSidebarModel` · 대시보드 패널 · 차트 · 카드 위젯은 수정 없음 — 사이드바 항목은 `SAGE_SALES_METRICS`에서 만들어지고, 화면은 이름 · 표기를 `SageSalesFormatter`에, 지표 성격을 `SageSalesSummary`에 묻는다. 2026-11-09 코드에서 센 목록)

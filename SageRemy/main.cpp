@@ -80,8 +80,8 @@ int main(int argc, char* argv[])
     const std::function<QDateTime()> currentDateTime = []() { return QDateTime::currentDateTime(); };
     const SageMallSalesRepository mallSalesRepository(dbConfig);
     const SageDemoMallSalesSource demoMallSalesSource(mallSettingsRepository, currentDateTime);
-    const SageNaverMallSalesSource naverMallSalesSource(SAGE_NAVER_API_HOST, mallRequestLimiter, mallSettingsRepository,
-                                                        currentDateTime);
+    const SageNaverMallSalesSource naverMallSalesSource(SAGE_NAVER_API_HOST, mallRequestLimiter,
+                                                        mallSettingsRepository);
     const SageStoredMallSalesSource naverStoredMallSalesSource(naverMallSalesSource, mallSalesRepository,
                                                                currentDateTime);
     const SageMallSalesSourceRouter mallSalesSource(

@@ -27,9 +27,13 @@ public:
                         SageMallSalesDto& outSales, QString& outError) const override;
 
 private:
+    bool fetchToday(const SageSalesRequest& request, const QDateTime& until, const std::function<bool()>& isCanceled,
+                    SageMallSalesDto& outSales, QString& outError) const;
+    bool fetchDay(SageMall mall, const QDate& date, const QDateTime& until, const std::function<bool()>& isCanceled,
+                  SageSalesDayDto& outDay, QString& outError) const;
     bool fetchDueDays(SageMall mall, const QList<QDate>& dates, const QMap<QDate, SageSalesDayDto>& storedDays,
-                      const QDate& today, const std::function<bool()>& isCanceled, QList<SageSalesDayDto>& outDays,
-                      QString& outError) const;
+                      const QDate& today, const QDateTime& until, const std::function<bool()>& isCanceled,
+                      QList<SageSalesDayDto>& outDays, QString& outError) const;
 
 private:
     const ISageMallHourlySalesSource& m_mallSource;

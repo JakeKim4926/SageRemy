@@ -1,6 +1,5 @@
 #pragma once
 
-#include "core/dashboard/ISageMallSalesSource.h"
 #include "infra/mall/SageHourlySalesRequest.h"
 #include "infra/mall/SageSalesDayDto.h"
 
@@ -9,10 +8,10 @@
 
 #include <functional>
 
-class ISageMallHourlySalesSource : public ISageMallSalesSource
+class ISageMallHourlySalesSource
 {
 public:
-    ~ISageMallHourlySalesSource() override = default;
+    virtual ~ISageMallHourlySalesSource() = default;
 
     virtual bool fetchHourlySales(const SageHourlySalesRequest& request, const std::function<bool()>& isCanceled,
                                   QList<SageSalesDayDto>& outDays, QString& outError) const = 0;

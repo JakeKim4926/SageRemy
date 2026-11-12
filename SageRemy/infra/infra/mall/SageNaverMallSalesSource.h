@@ -1,8 +1,6 @@
 #pragma once
 
-#include "core/dashboard/SageMallSalesDto.h"
 #include "core/dashboard/SageSalesBinDto.h"
-#include "core/dashboard/SageSalesRequest.h"
 #include "infra/mall/ISageMallHourlySalesSource.h"
 #include "infra/mall/SageHourlySalesRequest.h"
 #include "infra/mall/SageSalesDayDto.h"
@@ -10,41 +8,57 @@
 #include <QByteArray>
 #include <QDate>
 #include <QDateTime>
+#include <QDeadlineTimer>
 #include <QList>
+#include <QMutex>
 #include <QSet>
 #include <QString>
 
 #include <functional>
+#include <optional>
 
 class SageMallRequestLimiter;
 class SageMallSettingsRepository;
-class SageSalesPeriodRange;
+struct SageMallHttpReply;
+
+struct SageNaverAccessToken
+{
+    QString m_value{};
+    bool m_isReused = false;
+};
 
 class SageNaverMallSalesSource : public ISageMallHourlySalesSource
 {
 public:
     SageNaverMallSalesSource(const QString& host, SageMallRequestLimiter& requestLimiter,
-                             const SageMallSettingsRepository& settingsRepository,
-                             const std::function<QDateTime()>& currentDateTime);
+                             const SageMallSettingsRepository& settingsRepository);
 
-    bool fetchMallSales(const SageSalesRequest& request, const std::function<bool()>& isCanceled,
-                        SageMallSalesDto& outSales, QString& outError) const override;
     bool fetchHourlySales(const SageHourlySalesRequest& request, const std::function<bool()>& isCanceled,
                           QList<SageSalesDayDto>& outDays, QString& outError) const override;
 
     static QString ordersQuery(const QDateTime& from, const QDateTime& to, int page);
-    static QDateTime dayWindowEnd(const QDate& date, const QDateTime& now);
-    static QDateTime comparisonWindowEnd(const SageSalesPeriodRange& range, const QDateTime& previousDayWindowEnd,
-                                         const QDateTime& currentDayWindowEnd);
-    static QList<SageSalesBinDto> todayHourBins(const QList<SageSalesBinDto>& dayHourBins,
-                                                const SageSalesPeriodRange& range);
+    static QDateTime dayWindowEnd(const QDate& date, const QDateTime& until);
     static bool addProductOrders(const QByteArray& body, const QDateTime& windowStart, const QDateTime& windowEnd,
                                  QSet<QString>& seenPackageNumbers, QList<SageSalesBinDto>& hourBins, bool& outHasNext,
                                  QString& outError);
+    static std::optional<qint64> accessTokenReuseMs(const QByteArray& tokenBody);
 
 private:
-    bool requestAccessToken(const std::function<bool()>& isCanceled, QString& outAccessToken, QString& outError) const;
-    bool fetchDay(const QString& accessToken, const QDate& date, const QDateTime& windowEnd,
+    bool readCredentials(QString& outClientId, QString& outClientSecret, QString& outError) const;
+    bool acquireAccessToken(const std::function<bool()>& isCanceled, SageNaverAccessToken& outAccessToken,
+                            QString& outError) const;
+    bool renewAccessToken(const std::function<bool()>& isCanceled, SageNaverAccessToken& accessToken,
+                          QString& outError) const;
+    bool requestAccessToken(const QString& clientId, const QString& clientSecret,
+                            const std::function<bool()>& isCanceled, SageNaverAccessToken& outAccessToken,
+                            QString& outError) const;
+    std::optional<QString> rememberedAccessToken(const QString& clientId, const QString& clientSecret) const;
+    void rememberAccessToken(const QString& accessToken, const QString& clientId, const QString& clientSecret,
+                             qint64 reuseMs) const;
+    void forgetAccessToken(const QString& rejectedAccessToken) const;
+    SageMallHttpReply requestOrdersPage(const QString& accessToken, const QString& query,
+                                        const std::function<bool()>& isCanceled) const;
+    bool fetchDay(SageNaverAccessToken& accessToken, const QDate& date, const QDateTime& windowEnd,
                   const std::function<bool()>& isCanceled, QSet<QString>& seenPackageNumbers, SageSalesDayDto& outDay,
                   QString& outError) const;
 
@@ -52,5 +66,9 @@ private:
     QString m_host{};
     SageMallRequestLimiter& m_requestLimiter;
     const SageMallSettingsRepository& m_settingsRepository;
-    std::function<QDateTime()> m_currentDateTime{};
+    mutable QMutex m_rememberedAccessTokenMutex{};
+    mutable QString m_rememberedAccessToken{};
+    mutable QString m_rememberedClientId{};
+    mutable QString m_rememberedClientSecret{};
+    mutable QDeadlineTimer m_rememberedAccessTokenDeadline{};
 };

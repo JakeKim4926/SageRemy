@@ -2,17 +2,18 @@
 
 #include "SageDefine.h"
 #include "core/dashboard/SageDashboardDefine.h"
-#include "core/dashboard/SageSalesPeriodRange.h"
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallHttp.h"
 #include "infra/mall/SageMallRequestLimiter.h"
 #include "infra/mall/SageMallSettingsRepository.h"
 #include "infra/mall/SageNaverConnectionChecker.h"
 
+#include <QDeadlineTimer>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
+#include <QMutexLocker>
 #include <QNetworkRequest>
 #include <QTime>
 #include <QTimeZone>
@@ -20,6 +21,7 @@
 #include <QVariant>
 
 #include <algorithm>
+#include <chrono>
 #include <optional>
 
 namespace {
@@ -87,90 +89,32 @@ bool readPaidAt(const QJsonObject& content, const QDateTime& windowStart, const 
     return true;
 }
 
-QList<SageSalesBinDto> dayBins(const QList<SageSalesDayDto>& days, const QDate& firstDate, const QDate& lastDate)
-{
-    QList<SageSalesBinDto> bins;
-    for (const SageSalesDayDto& day : days) {
-        if (day.m_date >= firstDate && day.m_date <= lastDate) {
-            bins.append(daySum(day));
-        }
-    }
-    return bins;
-}
-
 }
 
 SageNaverMallSalesSource::SageNaverMallSalesSource(const QString& host, SageMallRequestLimiter& requestLimiter,
-                                                   const SageMallSettingsRepository& settingsRepository,
-                                                   const std::function<QDateTime()>& currentDateTime)
+                                                   const SageMallSettingsRepository& settingsRepository)
     : m_host(host)
     , m_requestLimiter(requestLimiter)
     , m_settingsRepository(settingsRepository)
-    , m_currentDateTime(currentDateTime)
 {
-}
-
-bool SageNaverMallSalesSource::fetchMallSales(const SageSalesRequest& request, const std::function<bool()>& isCanceled,
-                                              SageMallSalesDto& outSales, QString& outError) const
-{
-    const SageSalesPeriodRange& range = request.m_range;
-    SageMallSalesDto sales;
-    sales.m_mall = request.m_mall;
-    sales.m_isVisitorsProvided = false;
-
-    if (range.binUnit() == SageSalesBinUnit::Day) {
-        SageHourlySalesRequest hourlyRequest;
-        hourlyRequest.m_mall = request.m_mall;
-        hourlyRequest.m_firstDate = range.previousFirstDate();
-        hourlyRequest.m_lastDate = range.lastDate();
-        QList<SageSalesDayDto> days;
-        if (!fetchHourlySales(hourlyRequest, isCanceled, days, outError)) {
-            return false;
-        }
-        sales.m_currentBins = dayBins(days, range.firstDate(), range.lastDate());
-        sales.m_previousBins = dayBins(days, range.previousFirstDate(), range.previousLastDate());
-        outSales = sales;
-        return true;
-    }
-
-    QString accessToken;
-    if (!requestAccessToken(isCanceled, accessToken, outError)) {
-        return false;
-    }
-    const QDateTime now = m_currentDateTime();
-    QSet<QString> seenPackageNumbers;
-    const QDateTime previousWindowEnd = dayWindowEnd(range.previousFirstDate(), now);
-    const QDateTime currentWindowEnd = dayWindowEnd(range.firstDate(), now);
-    SageSalesDayDto previousDay;
-    if (!fetchDay(accessToken, range.previousFirstDate(),
-                  comparisonWindowEnd(range, previousWindowEnd, currentWindowEnd), isCanceled, seenPackageNumbers,
-                  previousDay, outError)) {
-        return false;
-    }
-    SageSalesDayDto currentDay;
-    if (!fetchDay(accessToken, range.firstDate(), currentWindowEnd, isCanceled, seenPackageNumbers, currentDay,
-                  outError)) {
-        return false;
-    }
-    sales.m_currentBins = todayHourBins(currentDay.m_hourBins, range);
-    sales.m_previousBins = todayHourBins(previousDay.m_hourBins, range);
-    outSales = sales;
-    return true;
 }
 
 bool SageNaverMallSalesSource::fetchHourlySales(const SageHourlySalesRequest& request,
                                                 const std::function<bool()>& isCanceled,
                                                 QList<SageSalesDayDto>& outDays, QString& outError) const
 {
-    QString accessToken;
-    if (!requestAccessToken(isCanceled, accessToken, outError)) {
+    if (!request.m_until.isValid()) {
+        outError = SAGE_MALL_ERROR_UNTIL_INVALID.arg(mallSectionName(SageMall::Naver));
         return false;
     }
-    const QDateTime now = m_currentDateTime();
+    SageNaverAccessToken accessToken;
+    if (!acquireAccessToken(isCanceled, accessToken, outError)) {
+        return false;
+    }
     QSet<QString> seenPackageNumbers;
     QList<SageSalesDayDto> days;
     for (QDate date = request.m_firstDate; date <= request.m_lastDate; date = date.addDays(SAGE_SALES_ONE_DAY)) {
-        const QDateTime windowEnd = dayWindowEnd(date, now);
+        const QDateTime windowEnd = dayWindowEnd(date, request.m_until);
         SageSalesDayDto day;
         if (!fetchDay(accessToken, date, windowEnd, isCanceled, seenPackageNumbers, day, outError)) {
             return false;
@@ -192,34 +136,10 @@ QString SageNaverMallSalesSource::ordersQuery(const QDateTime& from, const QDate
                                 {SAGE_NAVER_QUERY_PAGE, QString::number(page)}}));
 }
 
-QDateTime SageNaverMallSalesSource::dayWindowEnd(const QDate& date, const QDateTime& now)
+QDateTime SageNaverMallSalesSource::dayWindowEnd(const QDate& date, const QDateTime& until)
 {
     const QTimeZone kstZone = kstTimeZone();
-    const QDateTime dayEnd = date.endOfDay(kstZone);
-    const QDateTime settledNow = now.toTimeZone(kstZone).addSecs(-SAGE_NAVER_ORDERS_END_MARGIN_SECONDS);
-    return std::min(dayEnd, settledNow);
-}
-
-QDateTime SageNaverMallSalesSource::comparisonWindowEnd(const SageSalesPeriodRange& range,
-                                                        const QDateTime& previousDayWindowEnd,
-                                                        const QDateTime& currentDayWindowEnd)
-{
-    if (!range.isEndCurrentTime()) {
-        return previousDayWindowEnd;
-    }
-    return currentDayWindowEnd.addDays(-SAGE_SALES_ONE_DAY);
-}
-
-QList<SageSalesBinDto> SageNaverMallSalesSource::todayHourBins(const QList<SageSalesBinDto>& dayHourBins,
-                                                               const SageSalesPeriodRange& range)
-{
-    const QTime endTime = range.endTime();
-    const int lastHour = range.isEndCurrentTime() ? endTime.hour() : endTime.hour() - SAGE_SALES_ONE_HOUR;
-    QList<SageSalesBinDto> bins;
-    for (int hour = range.startTime().hour(); hour <= lastHour; ++hour) {
-        bins.append(dayHourBins.at(hour));
-    }
-    return bins;
+    return std::min(date.endOfDay(kstZone), until.toTimeZone(kstZone));
 }
 
 bool SageNaverMallSalesSource::addProductOrders(const QByteArray& body, const QDateTime& windowStart,
@@ -252,8 +172,18 @@ bool SageNaverMallSalesSource::addProductOrders(const QByteArray& body, const QD
     return true;
 }
 
-bool SageNaverMallSalesSource::requestAccessToken(const std::function<bool()>& isCanceled, QString& outAccessToken,
-                                                  QString& outError) const
+std::optional<qint64> SageNaverMallSalesSource::accessTokenReuseMs(const QByteArray& tokenBody)
+{
+    const QJsonValue expiresInValue = QJsonDocument::fromJson(tokenBody).object().value(SAGE_NAVER_KEY_EXPIRES_IN);
+    const std::chrono::seconds reuseDuration = std::chrono::seconds(expiresInValue.toInteger()) -
+                                               std::chrono::seconds(SAGE_NAVER_ACCESS_TOKEN_EXPIRY_MARGIN_SECONDS);
+    if (reuseDuration <= std::chrono::seconds::zero()) {
+        return std::nullopt;
+    }
+    return std::chrono::milliseconds(reuseDuration).count();
+}
+
+bool SageNaverMallSalesSource::readCredentials(QString& outClientId, QString& outClientSecret, QString& outError) const
 {
     const std::optional<QString> clientId = m_settingsRepository.credential(SageMall::Naver, SAGE_MALL_KEY_CLIENT_ID);
     const std::optional<QString> clientSecret =
@@ -262,15 +192,104 @@ bool SageNaverMallSalesSource::requestAccessToken(const std::function<bool()>& i
         outError = SAGE_MALL_ERROR_UNLINKED.arg(mallSectionName(SageMall::Naver));
         return false;
     }
-    QByteArray tokenBody;
-    return SageNaverConnectionChecker::requestAccessToken(m_host, clientId.value(), clientSecret.value(),
-                                                          m_requestLimiter, isCanceled, tokenBody, outAccessToken,
-                                                          outError);
+    outClientId = clientId.value();
+    outClientSecret = clientSecret.value();
+    return true;
 }
 
-bool SageNaverMallSalesSource::fetchDay(const QString& accessToken, const QDate& date, const QDateTime& windowEnd,
-                                        const std::function<bool()>& isCanceled, QSet<QString>& seenPackageNumbers,
-                                        SageSalesDayDto& outDay, QString& outError) const
+bool SageNaverMallSalesSource::acquireAccessToken(const std::function<bool()>& isCanceled,
+                                                  SageNaverAccessToken& outAccessToken, QString& outError) const
+{
+    QString clientId;
+    QString clientSecret;
+    if (!readCredentials(clientId, clientSecret, outError)) {
+        return false;
+    }
+    const std::optional<QString> rememberedToken = rememberedAccessToken(clientId, clientSecret);
+    if (rememberedToken.has_value()) {
+        outAccessToken.m_value = rememberedToken.value();
+        outAccessToken.m_isReused = true;
+        return true;
+    }
+    return requestAccessToken(clientId, clientSecret, isCanceled, outAccessToken, outError);
+}
+
+bool SageNaverMallSalesSource::renewAccessToken(const std::function<bool()>& isCanceled,
+                                                SageNaverAccessToken& accessToken, QString& outError) const
+{
+    forgetAccessToken(accessToken.m_value);
+    QString clientId;
+    QString clientSecret;
+    if (!readCredentials(clientId, clientSecret, outError)) {
+        return false;
+    }
+    return requestAccessToken(clientId, clientSecret, isCanceled, accessToken, outError);
+}
+
+bool SageNaverMallSalesSource::requestAccessToken(const QString& clientId, const QString& clientSecret,
+                                                  const std::function<bool()>& isCanceled,
+                                                  SageNaverAccessToken& outAccessToken, QString& outError) const
+{
+    QByteArray tokenBody;
+    QString accessToken;
+    if (!SageNaverConnectionChecker::requestAccessToken(m_host, clientId, clientSecret, m_requestLimiter, isCanceled,
+                                                        tokenBody, accessToken, outError)) {
+        return false;
+    }
+    const std::optional<qint64> reuseMs = accessTokenReuseMs(tokenBody);
+    if (reuseMs.has_value()) {
+        rememberAccessToken(accessToken, clientId, clientSecret, reuseMs.value());
+    }
+    outAccessToken.m_value = accessToken;
+    outAccessToken.m_isReused = false;
+    return true;
+}
+
+std::optional<QString> SageNaverMallSalesSource::rememberedAccessToken(const QString& clientId,
+                                                                       const QString& clientSecret) const
+{
+    const QMutexLocker locker(&m_rememberedAccessTokenMutex);
+    if (m_rememberedAccessToken.isEmpty() || m_rememberedAccessTokenDeadline.hasExpired() ||
+        m_rememberedClientId != clientId || m_rememberedClientSecret != clientSecret) {
+        return std::nullopt;
+    }
+    return m_rememberedAccessToken;
+}
+
+void SageNaverMallSalesSource::rememberAccessToken(const QString& accessToken, const QString& clientId,
+                                                   const QString& clientSecret, qint64 reuseMs) const
+{
+    const QMutexLocker locker(&m_rememberedAccessTokenMutex);
+    m_rememberedAccessToken = accessToken;
+    m_rememberedClientId = clientId;
+    m_rememberedClientSecret = clientSecret;
+    m_rememberedAccessTokenDeadline = QDeadlineTimer(reuseMs, Qt::PreciseTimer);
+}
+
+void SageNaverMallSalesSource::forgetAccessToken(const QString& rejectedAccessToken) const
+{
+    const QMutexLocker locker(&m_rememberedAccessTokenMutex);
+    if (m_rememberedAccessToken == rejectedAccessToken) {
+        m_rememberedAccessToken.clear();
+    }
+}
+
+SageMallHttpReply SageNaverMallSalesSource::requestOrdersPage(const QString& accessToken, const QString& query,
+                                                              const std::function<bool()>& isCanceled) const
+{
+    return SageMallHttp::get(
+        [this, &query, &accessToken]() {
+            QNetworkRequest request(QUrl(m_host + SAGE_NAVER_ORDERS_PATH + SAGE_HTTP_QUERY_MARK + query));
+            request.setRawHeader(SAGE_HTTP_HEADER_AUTHORIZATION, SAGE_MALL_BEARER_FORMAT.arg(accessToken).toUtf8());
+            return request;
+        },
+        SageMall::Naver, m_requestLimiter, isCanceled);
+}
+
+bool SageNaverMallSalesSource::fetchDay(SageNaverAccessToken& accessToken, const QDate& date,
+                                        const QDateTime& windowEnd, const std::function<bool()>& isCanceled,
+                                        QSet<QString>& seenPackageNumbers, SageSalesDayDto& outDay,
+                                        QString& outError) const
 {
     SageSalesDayDto day;
     day.m_date = date;
@@ -280,13 +299,13 @@ bool SageNaverMallSalesSource::fetchDay(const QString& accessToken, const QDate&
     bool hasNext = windowEnd >= windowStart;
     for (int page = SAGE_NAVER_ORDERS_FIRST_PAGE; hasNext; ++page) {
         const QString query = ordersQuery(windowStart, windowEnd, page);
-        const SageMallHttpReply reply = SageMallHttp::get(
-            [this, &query, &accessToken]() {
-                QNetworkRequest request(QUrl(m_host + SAGE_NAVER_ORDERS_PATH + SAGE_HTTP_QUERY_MARK + query));
-                request.setRawHeader(SAGE_HTTP_HEADER_AUTHORIZATION, SAGE_MALL_BEARER_FORMAT.arg(accessToken).toUtf8());
-                return request;
-            },
-            SageMall::Naver, m_requestLimiter, isCanceled);
+        SageMallHttpReply reply = requestOrdersPage(accessToken.m_value, query, isCanceled);
+        if (reply.m_status == SAGE_HTTP_UNAUTHORIZED && accessToken.m_isReused) {
+            if (!renewAccessToken(isCanceled, accessToken, outError)) {
+                return false;
+            }
+            reply = requestOrdersPage(accessToken.m_value, query, isCanceled);
+        }
         if (reply.m_isCanceled) {
             outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(SageMall::Naver));
             return false;

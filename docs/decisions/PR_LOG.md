@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-12] refactor/t23-mall-source-common
+- **목적**: T23 PR7 첫 브랜치 — 쿠팡 · CAFE24 소스가 「날마다 24칸 받기」만 구현하도록 몰 소스 공통부를 저장 소스로 모음 (사용자 결정 2026-11-12: 공통부 자리 A)
+- **변경 내용**: 「오늘」 처리(어제 · 오늘 받기, 시간 칸 자르기, 어제 끝 = 오늘 끝을 하루 앞으로)와 받을 끝 시각(지금 − 5초, `SAGE_MALL_SALES_END_MARGIN_SECONDS`)을 `SageStoredMallSalesSource`로, `ISageMallHourlySalesSource`는 `fetchHourlySales`만(요청에 `m_until`), 네이버 소스의 `fetchMallSales` · 일 단위 경로 · 중복 `dayBins` 삭제. 저장 소스가 받은 날짜 · 24칸을 검사(`SAGE_MALL_ERROR_RUN_DATES` · `SAGE_MALL_ERROR_DAY_HOUR_BIN_COUNT`), 몰 소스는 끝 시각이 없으면 오류(`SAGE_MALL_ERROR_UNTIL_INVALID`). **토큰 기억(PR6 결정 변경, 사용자 결정 2026-11-12)**: 「오늘」이 두 번 부르면서 늘어난 토큰 요청을 막으려고 네이버 access token을 `expires_in` − 60초 동안 기억, 키가 바뀌거나 401이면 새로 받음. 테스트(저장 소스로 옮긴 「오늘」 테스트 · 날짜 검사 · 토큰 기억 · 읽기 전용 DB로 저장 실패), threads-and-db · ui-composition D · 폴더 구조도
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 4회차 — 1회차 통과 Minor 4(계약 검사 · 주제 파일 · 묶음 가정 · 토큰 2번 → 사용자 결정으로 토큰 기억), 2회차 통과 Minor 4(문서 · 출처 · 범위 · PR6 문장) + 제안 S3(일 단위 검사) 반영, 3회차 반려 Major 1(테스트 Qt::Sql 링크 — 사용자 결정으로 빼고 DB 파일 읽기 전용으로) · Minor 1, 4회차 0 — 3회차부터 상한 넘김. 남긴 항목은 DEBT_LOG [2026-11-12] 토큰 기억 규칙 가정 · 네이버 응답 가정에 묶음 가정 덧붙임)
+- **결과**: merged (develop, 2026-11-12, push 안 함)
+
 ## [2026-11-12] feature/t23-mall-source-assembly
 - **목적**: T23 PR6 두 번째 브랜치 — 키가 저장된 네이버는 실제 값(저장 소스로 감쌈), `demo_state`를 적은 몰은 데모, 나머지는 미연동으로 대시보드에 조립 (사용자 결정 2026-11-12: 데모 우선, 429 멈춤을 이 브랜치에서 처리, 15초 넘는 멈춤은 바로 실패, 앱 실행 확인은 DEBT)
 - **변경 내용**: infra/mall `SageMallSalesSourceRouter`, `SageMallSettingsRepository::hasRequiredCredentials` · `isLinked` = demo_state 또는 필수 키(`SAGE_MALL_REQUIRED_CREDENTIAL_KEYS`, 네이버만), `main.cpp` 조립(매출 저장소 → 네이버 주문 소스 → 저장 소스 → 라우터 → 컨트롤러), 데모 응답 지연은 데모 몰만 셈. 429: `SageMallRequestLimiter::holdTurnsUntil` · 몰별 멈춤 끝 시각 · `SageMallTurnResult`, 멈춤이 15초 넘게 남으면 보내지 않고 `SAGE_UI_MALL_CONNECT_RATE_LIMIT_HELD` 실패, 측정 파일도 같은 문구. 테스트(라우터 · isLinked 표 · 몰 4곳 동시 saveDays · 데모 지연 · 제한기 멈춤 · HTTP 멈춤/즉시 실패 · 측정 파일), threads-and-db · ui-composition D · 폴더 구조도, 연결 확인 가이드(네이버 실제 값 · demo_state 우선 안내)
