@@ -44,6 +44,8 @@ qt_add_library(sage_infra STATIC
     infra/mall/SageNaverApiProbe.h
     infra/mall/SageNaverConnectionChecker.cpp
     infra/mall/SageNaverConnectionChecker.h
+    infra/mall/SageNaverMallSalesSource.cpp
+    infra/mall/SageNaverMallSalesSource.h
     infra/mall/SageSalesDayDto.h
     infra/mall/SageStoredMallSalesSource.cpp
     infra/mall/SageStoredMallSalesSource.h

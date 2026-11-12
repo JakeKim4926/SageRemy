@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-12] feature/t23-naver-orders
+- **목적**: T23 PR6 첫 브랜치 — 네이버 커머스API 조건형 상품주문 조회(결제일 기준)로 날마다 시간 24칸 매출(상품 결제액 · 취소/반품액 · 배송비 · 상품주문 수 · 취소/반품 상품주문 수, 방문자 미제공)을 만드는 주문 소스 (사용자 결정 2026-11-12: 데모 우선 · 어제 비교는 오늘 창 끝과 같은 시각까지 · 취소/반품은 initial > 0 && remain == 0 · 착불 제외 · 토큰은 호출마다 · 테스트 Qt::Network 링크)
+- **변경 내용**: infra/mall `SageNaverMallSalesSource`(ISageMallHourlySalesSource — 하루씩 24시간 창, page 1부터 hasNext까지, 오늘 창 끝 지금 − 5초, 「오늘」은 시간 칸으로 자르고 어제는 조회 `to`를 오늘 창 끝을 하루 앞으로 옮긴 시각으로, 배송비는 packageNumber당 한 번). 응답 · 금액 · 결제 시각(오프셋 없음 · 창 밖)이 예상과 다르면 오류로 끝냄. 공용화: 토큰 요청 `SageNaverConnectionChecker::requestAccessToken(host, …)`, 하루 합계 `daySum`(`SageSalesDayDto.h`), 테스트 로컬 서버 도구 `tests/infra/mall/SageTestMallServer.h`. 테스트 `SageNaverMallSalesSourceTest`(순수 함수 · 로컬 서버), cmake-targets.md 예외 · coding-design 문서, T23 결정 기록 · 확인한 사실. 앱 조립은 `feature/t23-mall-source-assembly`
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 3회차 — 1회차 통과 Minor 4 · 제안 3 모두 반영, 2회차 0 — 제안 S1-a · S1-b는 사용자 결정으로 고침, 3회차 0. 남긴 항목은 DEBT_LOG [2026-11-12] 네이버 주문 응답 가정)
+- **결과**: merged (develop, 2026-11-12, push 안 함)
+
 ## [2026-11-12] feature/t23-mall-credentials
 - **목적**: T23 PR5 두 번째 브랜치 — 연결 확인이 되면 몰 키 · CAFE24 refresh token을 sageremy.ini에 저장해 몰 소스(PR6 ~ PR8)가 쓰게 하고, 처음 만드는 ini는 미연동으로 시작 (사용자 결정 2026-11-12: 연결 확인 창에서 저장 · 데모는 수동만 · 저장 실패는 빈 줄로 나눈 문단, DEBT_LOG [2026-10-09] ini 자동 생성 항목 해결)
 - **변경 내용**: `SageMallSettingsRepository::credential` · `saveCredentials`(구체 저장소에만 — core 경계 인터페이스에서 뺌, 키 상수 `SAGE_MALL_KEY_*` · `SAGE_CAFE24_KEY_REFRESH_TOKEN*`), 세 checker가 구체 저장소를 받아 연결이 확인되면 측정 전에 저장(측정 중 창을 닫아도 refresh token을 버리지 않음)하고 `SageMallCredentialsSaveDto`로 결과를 돌려줌, 연결 확인 창이 저장 실패 문구 `SAGE_UI_MALL_CONNECT_CREDENTIALS_SAVE_FAILED`를 문단 구분 `SAGE_UI_MESSAGE_PARAGRAPH_BREAK`로 붙임. `sageremy.ini.example`에서 `demo_state`를 뺌. 테스트(저장소 읽기 · 쓰기 · 예시 파일, 연결 성공 문구 3개), T22 결정 · 연결 확인 가이드 · coding-design(threads-and-db · 폴더 구조도)

@@ -39,6 +39,9 @@ public:
     static QString ordersQuery(const QDate& payDate);
     static bool buildTokenRequestBody(const QString& clientId, const QString& clientSecret, QByteArray& outBody,
                                       QString& outError);
+    static bool requestAccessToken(const QString& host, const QString& clientId, const QString& clientSecret,
+                                   SageMallRequestLimiter& requestLimiter, const std::function<bool()>& isCanceled,
+                                   QByteArray& outTokenBody, QString& outAccessToken, QString& outError);
     static bool clientSecretSign(const QString& clientId, const QString& clientSecret, const QString& timestamp,
                                  QByteArray& outSign, QString& outError);
 

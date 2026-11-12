@@ -15,7 +15,7 @@ qt_add_executable(SageBcryptTest SageBcryptTest.cpp)
 target_link_libraries(SageBcryptTest PRIVATE sage_infra Qt::Test)
 add_test(NAME SageBcryptTest COMMAND SageBcryptTest)
 
-qt_add_executable(SageMallHttpTest SageMallHttpTest.cpp)
+qt_add_executable(SageMallHttpTest SageMallHttpTest.cpp SageTestMallServer.h)
 target_link_libraries(SageMallHttpTest PRIVATE sage_infra Qt::Network Qt::Test)
 add_test(NAME SageMallHttpTest COMMAND SageMallHttpTest)
 
@@ -54,3 +54,7 @@ add_test(NAME SageCafe24ApiProbeTest COMMAND SageCafe24ApiProbeTest)
 qt_add_executable(SageStoredMallSalesSourceTest SageStoredMallSalesSourceTest.cpp)
 target_link_libraries(SageStoredMallSalesSourceTest PRIVATE sage_infra Qt::Test)
 add_test(NAME SageStoredMallSalesSourceTest COMMAND SageStoredMallSalesSourceTest)
+
+qt_add_executable(SageNaverMallSalesSourceTest SageNaverMallSalesSourceTest.cpp SageTestMallServer.h)
+target_link_libraries(SageNaverMallSalesSourceTest PRIVATE sage_infra Qt::Network Qt::Test)
+add_test(NAME SageNaverMallSalesSourceTest COMMAND SageNaverMallSalesSourceTest)

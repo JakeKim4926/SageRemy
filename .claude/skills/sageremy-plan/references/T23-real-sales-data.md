@@ -33,6 +33,7 @@
 - **작업 순서 — 코드 먼저, 방문은 마지막 한 번** — PR2 ~ PR8을 공식 문서 근거로 먼저 만들고, 마지막에 고객 PC 방문 한 번으로 PR1 측정 · 세 몰 실제 테스트를 함께 한다. 방문 전 준비(TLS)도 그 방문 직전에 한다. 몰 소스의 미확인 값(페이지 크기 최대값 · 과거 조회 한도 · 필드 이름 등)은 방문 때 맞춘다 (사용자 결정 2026-11-11)
 - **PR2 결정** — 취소 · 반품 때 환불되는 배송비는 따로 다루지 않는다(배송비는 차감 대상 아님, 결제된 배송비를 그대로 더함). 데모 소스의 취소/반품액 · 취소 상품주문 수 · 배송비는 0 — 데모 숫자는 전환과 상관없이 지금 그대로 (사용자 결정 2026-11-11)
 - **PR5 결정** — 최근 7일(오늘 포함)은 매번 다시 받는다. 과거 데이터는 사용자가 고른 기간(+ 비교 기간) 중 저장되지 않은 날만 받는다 — 처음 연동 때 미리 받지 않음. 오늘은 저장하지 않는다(덜 찬 날이 7일 창을 지나 굳지 않게). 받다가 실패 · 취소되면 끝까지 받은 구간은 저장하고 그 구간만 버린다. 키 · 토큰은 연결 확인 창에서 연결이 되면 `sageremy.ini`에 저장한다(T22 「입력 값은 저장하지 않는다」를 바꿈). 데모는 ini에 `demo_state`를 직접 적은 몰만 — 자동 생성 ini에는 넣지 않는다 (사용자 결정 2026-11-12)
+- **PR6 결정** — 데모(`demo_state`)와 키가 둘 다 있으면 데모 우선. 끝이 「지금」인 오늘의 어제 비교는 오늘 창 끝(지금 − 5초)을 하루 앞으로 옮긴 시각까지(두 날이 같은 시:분:초에서 끝남). 취소/반품 상품주문은 `initialPaymentAmount > 0 && remainPaymentAmount == 0`. 착불 배송비는 더하지 않는다. 토큰은 호출마다 새로 받는다. 네이버 주문 소스 테스트는 로컬 `QTcpServer`를 띄우려고 `Qt::Network`를 링크한다(테스트 링크 예외) (사용자 결정 2026-11-12)
 
 ## SageSDI에서 옮길 것
 없음. SageSDI에 없는 기능이다.
@@ -67,8 +68,10 @@ PR마다 브랜치 하나. 순서는 아래와 같다 — PR2 ~ PR5는 몰 소�
 - [x] PR5 저장 — SQLite 저장소(몰 · 날짜 · 시간 구간), 다시 받을 범위, 키 · 토큰 ini 저장, ini 자동 생성 내용 다시 정하기 (DEBT_LOG [2026-10-09] ini 자동 생성 항목). 브랜치 둘로 나눈다
   - [x] `feature/t23-sales-store` — SQLite 매출 저장소 `SageMallSalesRepository`(`SageMallSalesHour` — 몰 · 날짜 · 시각, 스키마 버전 1, 0 ~ 23시 CHECK) · 공용 쿼리 `SageDbQuery`, 저장 소스 `SageStoredMallSalesSource`(저장된 날은 DB, 빠진 날 · 최근 7일만 요청, 오늘 저장 안 함, 끝까지 받은 구간은 저장), infra 인터페이스 `ISageMallHourlySalesSource`(같은 계층 인터페이스 예외, 사용자 결정 2026-11-12 — 몰 소스가 날마다 24칸을 돌려준다), 앱 시작 때 DB 준비 · verify-package의 sageremy.db 확인. 데모 소스는 감싸지 않음 — 저장 소스 조립은 PR6. 로컬 검증(빌드 경고 0, ctest 55개 통과, `check_rules.py` 위반 0), 리뷰 3회차 통과(1회차 반려 Major 1 · Minor 5, 2회차 Minor 3, 3회차 Minor 1 — 상한을 넘겨 고침, 사용자 결정), develop 로컬 squash merge (2026-11-12, push 안 함)
   - [x] `feature/t23-mall-credentials` — 연결이 확인되면 측정 전에 몰별 키 · CAFE24 refresh token(· 만료 시각)을 sageremy.ini 몰 섹션에 평문 저장(구체 설정 저장소 `SageMallSettingsRepository::credential` · `saveCredentials`, core 인터페이스에는 넣지 않음), 저장 실패는 결과 알림에 빈 줄로 나눈 문단(사용자 결정 2026-11-12), 처음 만드는 ini는 `demo_state` 없이 미연동으로 시작(DEBT [2026-10-09] 해결) — 데모는 수동만. 평문 저장 위험 · CAFE24 토큰 응답 형식은 DEBT_LOG [2026-11-12]. 로컬 검증(빌드 경고 0, ctest 55개 통과, `check_rules.py` 위반 0), 리뷰 2회차 통과(1회차 반려 Major 2 · Minor 3, 모두 반영), develop 로컬 squash merge (2026-11-12, push 안 함)
-- [ ] PR6 네이버 주문 소스 — `ISageMallHourlySalesSource`를 구현하고, `main.cpp`에서 몰 소스를 `SageStoredMallSalesSource`로 감싸 조립한다(데모 몰은 감싸지 않음). 몰 4곳 동시 DB 쓰기 확인(DEBT [2026-11-12])
-- [ ] PR7 쿠팡 주문 소스 (로켓그로스는 결정 대기에 따라)
+- [ ] PR6 네이버 주문 소스 — `ISageMallHourlySalesSource`를 구현하고, `main.cpp`에서 몰 소스를 `SageStoredMallSalesSource`로 감싸 조립한다(데모 몰은 감싸지 않음). 몰 4곳 동시 DB 쓰기 확인(DEBT [2026-11-12]). 브랜치 둘로 나눈다 (사용자 승인 2026-11-12)
+  - [x] `feature/t23-naver-orders` — 네이버 주문 소스 `SageNaverMallSalesSource`(조건형 상품주문 조회를 결제일 24시간 창 · 페이지별로 받아 시간 칸 매출로 합산, 어제 비교는 조회 `to`를 오늘 창 끝을 하루 앞으로 옮긴 시각으로, 토큰은 호출마다 새로 — 연결 확인과 같은 `SageNaverConnectionChecker::requestAccessToken`, 방문자 미제공), 테스트 `Qt::Network` 링크 · 로컬 서버 도구 `tests/infra/mall/SageTestMallServer.h`(사용자 결정 2026-11-12). 응답 · 금액 · 결제 시각이 예상과 다르면 0이나 다른 날로 두지 않고 오류로 끝냄(리뷰 반영, 확인한 사실). 로컬 검증(빌드 경고 0, ctest 56개 통과, `check_rules.py` 위반 0), 리뷰 3회차 통과(1회차 Minor 4, 2회차 0 — 제안 S1-a · S1-b는 사용자 결정으로 고침, 3회차 0), 가정은 DEBT_LOG [2026-11-12] 네이버 주문 응답 항목, develop 로컬 squash merge (2026-11-12, push 안 함)
+  - [ ] `feature/t23-mall-source-assembly` — 몰별 소스 고르기(라우터) · isLinked(`demo_state` 또는 필수 키) · `main.cpp`에서 저장 소스로 감싸 조립 · 몰 4곳 동시 `saveDays` 확인(DEBT [2026-11-12])
+- [ ] PR7 쿠팡 주문 소스 (로켓그로스는 결정 대기에 따라). 착수 때 몰 소스 공통부의 공용 자리를 먼저 정한다 — 「오늘」 시간 칸 자르기(`SageNaverMallSalesSource::todayHourBins`, 데모 소스와 같은 칸 개수 규칙) · 날짜 단위를 `fetchHourlySales`로 받아 현재 · 이전 구간으로 나누기 · 일별 칸 만들기(저장 소스 `dayBins`와 같음)는 몰마다 같아 쿠팡에 복사하지 않는다 (PR6 리뷰 2회차 제안 S2)
 - [ ] PR8 CAFE24 주문 소스 (방문자는 문의 답 뒤 — 답 전에는 「미제공」. 방문자를 받게 되면 방문자가 NULL로 저장된 날을 다시 받는 경로를 함께 둔다 — 7일보다 오래된 날은 다시 받지 않기 때문, PR5 리뷰 제안)
 - [ ] 방문 전 준비 — 배포 결과물(macOS .dmg · Windows)에 TLS 플러그인이 들어가는지 확인 (DEBT_LOG [2026-11-06] TLS 항목)
 - [ ] 실기 확인 — 고객 PC에서 PR1 측정 결과를 받아 조사 문서 5절 · 이 파일 *확인한 사실*에 적고, 몰 소스를 맞춘다. 세 몰 실제 값이 대시보드에 나오는지 확인
@@ -93,3 +96,20 @@ PR마다 브랜치 하나. 순서는 아래와 같다 — PR2 ~ PR5는 몰 소�
 ## 확인한 사실
 몰 API 사실은 `docs/research/MALL_SALES_API_RESEARCH.md`에 출처와 함께 있다. 여기에는 구현 · 실기 중 새로 확인한 것만 적는다.
 - 쿠팡 발주서 날짜를 T22 연결 확인은 `yyyy-MM-dd`, PR1 측정은 `yyyy-MM-dd+09:00`으로 보낸다. 어느 쪽을 쓸지는 PR7에서 측정 결과로 정한다 (DEBT_LOG [2026-11-11] 가정 항목)
+- 네이버 조건형 조회의 `page`는 1부터 센다 — 담당자 답의 응답 예시 `"pagination": {"page": 1, "size": 300, "hasNext": true}`와 「page를 순차적으로 증가」 (#3614, 2026-11-12 확인, PR6 `SAGE_NAVER_ORDERS_FIRST_PAGE`)
+- 네이버 `shippingFeeType`의 착불 값은 문자열 「착불」, 응답 경로는 `data.contents[n].content.productOrder` (#3641, 2026-11-12 확인). 결제 시각 필드 `content.order.paymentDate`는 #3641에도 없어 **가정**으로 둔다 — 실기 때 PR1 측정의 상품주문 필드 이름으로 맞춘다
+- `SageNaverMallSalesSourceTest`의 테스트 데이터 근거 (PR6)
+  - `addProductOrdersCountsPackageShippingFeeOnce` · `addProductOrdersSkipsShippingFeeOfPackageSeenOnEarlierPage` — 배송비 식 · 같은 `packageNumber` 한 번 (#3641). 결제 시각 필드는 가정
+  - `addProductOrdersSkipsCollectOnDeliveryShippingFee` — `shippingFeeType` 「착불」 (#3641, 결정 4)
+  - `addProductOrdersDeductsPartialRefundWithoutCountingOrder` · `addProductOrdersCountsFullyRefundedOrder` — `initialPaymentAmount` · `remainPaymentAmount` (#3641 · #1058 · #3022, 결정 3)
+  - `addProductOrdersPutsOrderInKstPaymentHour` · `addProductOrdersFailsWhenPaymentDateCannotBeRead` — 결제 시각 `content.order.paymentDate`(+09:00) **가정**
+  - `addProductOrdersFailsWhenPaymentDateHasNoOffset` · `addProductOrdersFailsWhenPaymentDateIsOutsideWindow` · `addProductOrdersAcceptsPaymentDateOnWindowEdges` — 결제 시각 문자열에 시간대 오프셋이 없거나(PC 로컬 시각으로 읽힌다) 그 요청의 창 `[from, to]`(경계 포함) 밖이면 그날 그 시 칸에 더하지 않고 「결제 시각을 읽을 수 없습니다」 오류(`Value=` 원문)로 끝낸다. 결제 시각 필드가 가정이라 실기에서 다른 시각을 읽으면 다른 날 매출이 저장 소스를 거쳐 굳을 수 있기 때문 — 창 밖 행을 걸러 버리지 않고 오류다 (구현 때 정함, PR6 리뷰 2회차 제안 S1-a)
+  - `addProductOrdersFailsWhenBodyIsNotJson` — 응답 형식만 본다 (근거 문서 없음, 구현 때 정함)
+  - `addProductOrdersFailsWhenDataIsMissing` — 응답에 `data` 객체 · `data.contents` 배열 · `data.pagination` 객체 중 하나라도 없으면 그날을 0인 24칸으로 두지 않고 「네이버 주문 응답을 읽을 수 없습니다」 오류로 끝낸다. 저장 소스가 7일 지난 날을 다시 받지 않아 형식이 다른 응답 하나가 「매출 0인 날」로 굳을 수 있기 때문 — 결제 시각을 못 읽으면 오류인 것과 같은 원칙. `contents`가 빈 배열이면 주문 0건으로 정상 (구현 때 정함, PR6 리뷰 R3)
+  - `addProductOrdersCountsShippingFeeOfEachOrderWithoutPackageNumber` — `packageNumber`가 빈 상품주문은 묶음으로 보지 않고 상품주문마다 배송비를 더한다 (구현 때 정함, PR6 리뷰 R3)
+  - `addProductOrdersFailsWhenAmountIsNotNumber` · `addProductOrdersReadsNoShippingFeeFieldsOfCollectOnDeliveryOrder` — `initialPaymentAmount` · `remainPaymentAmount` · 배송비 세 필드(`deliveryFeeAmount` · `sectionDeliveryFee` · `deliveryDiscountAmount`)가 숫자가 아니거나 없으면 0으로 두지 않고 오류. 착불이면 배송비 필드를 읽지 않는다. 배송비 필드가 착불 밖에서도 빠질 수 있는지는 확인 못 함 — 실기 때 맞춘다 (구현 때 정함, PR6 리뷰 제안 S2). 오류 문구는 필드 이름과 읽은 값을 함께 `Key=필드 Value=값`으로 보인다 — 값이 없거나 null이면 결제 시각 오류처럼 빈 값 (구현 때 정함, PR6 리뷰 2회차 제안 S1-b)
+  - `ordersQueryAsksPaymentWindowPage` — `from` · `to` +09:00 밀리초 표기 · `rangeType=PAYED_DATETIME` (#3614 · #2182 · #3272), `pageSize=300`은 #3614 예시 값 **가정**(최대값 미확인), `page`는 1부터 (#3614)
+  - `dayWindowEndIsFiveSecondsBeforeNowForToday` · `dayWindowEndIsDayEndForPastDay` · `dayWindowEndIsBeforeDayStartRightAfterMidnight` — 끝 시각은 현재보다 약 5초 전 (#10), 하루 창 23:59:59.999 (#3614 요청 예시). 창 끝이 그날 시작보다 앞이면(자정 직후) 요청하지 않고 0인 24칸 (구현 때 정함)
+  - `fetchHourlySalesRequestsPagesUntilHasNextIsFalse` — 받은 건수가 아니라 `pagination.hasNext`로 끝 판단, 빈 페이지에도 hasNext가 참일 수 있음 (#3614)
+  - `fetchHourlySalesReportsHttpFailure` · `fetchHourlySalesEndsWhenCanceled` · `fetchHourlySalesFailsWithoutKeys` — 기존 HTTP 실패 · 취소 · 미연동 문구 (근거 문서 없음)
+  - `todayHourBinsKeepHoursUpToCurrentHour` · `todayHourBinsKeepWholeHoursBeforeEndHour` · `comparisonWindowEndIsCurrentWindowEndOneDayEarlier` · `comparisonWindowEndKeepsWindowEndForWholeHours` · `fetchMallSalesTodayCountsPreviousDayUpToCurrentWindowEnd` · `fetchMallSalesSumsDaysForDayRange` — 데모 소스의 칸 개수 규칙 · 결정 2(끝이 「지금」이면 어제는 오늘 창 끝(지금 − 5초)을 하루 앞으로 옮긴 시각까지만 받는다 — 그 시각을 조회 `to`로 주고, 서버는 `to`와 같은 시각의 결제를 포함한다고 본다. 오늘과 같은 시:분:초에서 끝남. 끝 시각을 고른 시간 범위는 자르지 않음), 응답 데이터는 위 가정과 같음

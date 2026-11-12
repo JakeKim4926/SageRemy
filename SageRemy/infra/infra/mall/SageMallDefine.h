@@ -219,6 +219,28 @@ inline const QString SAGE_NAVER_KEY_HAS_NEXT = QStringLiteral("hasNext");
 inline const QString SAGE_NAVER_PROBE_LABEL_ORDERS = QStringLiteral("결제일 조회 %1=%2");
 inline const QString SAGE_NAVER_PROBE_PAGE_FORMAT = QStringLiteral("건수 %1 · %2 %3");
 inline const QString SAGE_NAVER_PROBE_LABEL_FIELDS = QStringLiteral("상품주문 필드 이름");
+inline constexpr int SAGE_NAVER_ORDERS_PAGE_SIZE = 300;
+inline constexpr int SAGE_NAVER_ORDERS_FIRST_PAGE = 1;
+inline constexpr int SAGE_NAVER_ORDERS_END_MARGIN_SECONDS = 5;
+inline const QString SAGE_NAVER_QUERY_PAGE = QStringLiteral("page");
+inline const QString SAGE_NAVER_KEY_CONTENT = QStringLiteral("content");
+inline const QString SAGE_NAVER_KEY_ORDER = QStringLiteral("order");
+inline const QString SAGE_NAVER_KEY_PAYMENT_DATE = QStringLiteral("paymentDate");
+inline const QString SAGE_NAVER_KEY_PRODUCT_ORDER = QStringLiteral("productOrder");
+inline const QString SAGE_NAVER_KEY_INITIAL_PAYMENT_AMOUNT = QStringLiteral("initialPaymentAmount");
+inline const QString SAGE_NAVER_KEY_REMAIN_PAYMENT_AMOUNT = QStringLiteral("remainPaymentAmount");
+inline const QString SAGE_NAVER_KEY_DELIVERY_FEE_AMOUNT = QStringLiteral("deliveryFeeAmount");
+inline const QString SAGE_NAVER_KEY_SECTION_DELIVERY_FEE = QStringLiteral("sectionDeliveryFee");
+inline const QString SAGE_NAVER_KEY_DELIVERY_DISCOUNT_AMOUNT = QStringLiteral("deliveryDiscountAmount");
+inline const QString SAGE_NAVER_KEY_PACKAGE_NUMBER = QStringLiteral("packageNumber");
+inline const QString SAGE_NAVER_KEY_SHIPPING_FEE_TYPE = QStringLiteral("shippingFeeType");
+inline const QString SAGE_NAVER_SHIPPING_FEE_TYPE_COLLECT = QStringLiteral("착불");
+inline const QString SAGE_NAVER_ERROR_ORDERS_RESPONSE = QStringLiteral("네이버 주문 응답을 읽을 수 없습니다. Body=%1");
+inline const QString SAGE_NAVER_ERROR_PAYMENT_DATE =
+    QStringLiteral("네이버 상품주문의 결제 시각을 읽을 수 없습니다. Value=%1");
+inline const QString SAGE_NAVER_ERROR_AMOUNT =
+    QStringLiteral("네이버 상품주문의 금액을 읽을 수 없습니다. Key=%1 Value=%2");
+inline constexpr double SAGE_MALL_ONE_PRODUCT_ORDER = 1.0;
 
 inline constexpr int SAGE_COUPANG_SINGLE_ROW_PAGE_SIZE = 1;
 inline constexpr int SAGE_COUPANG_PROBE_LARGE_PAGE_SIZE = 100;

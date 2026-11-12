@@ -5,6 +5,12 @@
 
 ## 열린 항목
 
+### [2026-11-12] 가정 — 네이버 주문 응답의 결제 시각 필드 · pageSize · 조회 경계를 실기에서 확인하지 않았다
+- 위치: SageRemy/infra/infra/mall/SageNaverMallSalesSource.cpp (`addProductOrders` · `readPaidAt` · `fetchDay`), SageMallDefine.h (결제 시각 키 · `SAGE_NAVER_ORDERS_PAGE_SIZE`)
+- 설명: 결제 시각 필드 `content.order.paymentDate`(+09:00)는 GitHub discussions에도 없어 가정했다. pageSize 300은 #3614 예시 값이고 최대값은 미확인이다. 서버가 `to` 경계 시각을 포함한다고 보고 어제 비교 창 끝을 정했다. 착불이 아닌 상품주문에서 배송비 세 필드가 빠질 수 있는지도 미확인이다. 형식이 다르면 조용히 틀리지 않고 결제 시각 · 금액 · 응답 오류로 끝나 네이버가 「연동 오류」로 보인다. 다만 창 밖 결제 시각도 「결제 시각을 읽을 수 없습니다」 문구로 나와, 형식 문제와 범위 문제를 Value 원문만으로 구분해야 한다(리뷰 3회차 제안)
+- 위험도: 중
+- 후속: 고객 PC 측정 파일(상품주문 필드 이름 · pageSize 300/1000 건수)로 확인해 T23 확인한 사실에 적고 상수를 맞춘다. 창 밖 오류가 실제로 나면 요청 창 From · To를 보이는 전용 문구로 나눈다
+
 ### [2026-11-12] 임시구현 — 몰 키 · CAFE24 refresh token을 sageremy.ini에 평문으로 저장한다
 - 위치: SageRemy/infra/infra/mall/SageMallSettingsRepository.cpp `saveCredentials`, Sage{Naver,Coupang,Cafe24}ConnectionChecker `saveCredentials`, docs/guides/MALL_CONNECTION_CHECK.md 안내
 - 설명: Client Secret · Secret Key · CAFE24 refresh token이 AppDataLocation의 sageremy.ini에 평문으로 남는다. 이 PC를 쓸 수 있는 사람은 읽을 수 있다(사용자 결정 2026-11-10 · 11-12로 받아들인 위험). macOS 파일 권한이 다른 OS 사용자에게도 읽기 가능한지는 확인하지 않았다
@@ -60,7 +66,7 @@
 - 후속: 다음 UI 확인 때 「직접 지정」 팝업(왼쪽 달 = 하한의 달)을 캡처하고 저장 폴더를 사용자에게 묻는다
 
 ### [2026-11-10] 검증누락 — CI(macOS) 없이 반영한 브랜치
-- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle` · `feature/t23-total-cell-title` · `feature/t23-request-pool` · `feature/t23-request-rate-limit` · `feature/t23-sales-store` · `feature/t23-mall-credentials`
+- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle` · `feature/t23-total-cell-title` · `feature/t23-request-pool` · `feature/t23-request-rate-limit` · `feature/t23-sales-store` · `feature/t23-mall-credentials` · `feature/t23-naver-orders`
 - 설명: push와 CI는 사용자가 빌드 확인을 지시할 때만 한다(사용자 결정 2026-11-10). 지시 없이 로컬 검증(Windows 빌드 · ctest · `check_rules.py`)만으로 develop에 반영한 브랜치를 위치에 덧붙인다. 이전 목록은 해결됨 [2026-10-08] 항목(93c10b8에서 macOS CI로 확인)
 - 위험도: 낮음 ~ 중 — 브랜치마다 다르다. macOS 컴파일러 경고 · 픽셀 차이 · clazy 위반이 다음 빌드 확인 때 드러날 수 있다
 - 후속: 다음 빌드 확인 지시 때 develop HEAD의 macOS CI가 모두 통과하면 위치를 비우고 그 run 번호를 경과로 적는다
