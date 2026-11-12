@@ -70,3 +70,7 @@ add_test(NAME SageMallSalesSourceRouterTest COMMAND SageMallSalesSourceRouterTes
 qt_add_executable(SageCoupangMallSalesSourceTest SageCoupangMallSalesSourceTest.cpp SageTestMallServer.h)
 target_link_libraries(SageCoupangMallSalesSourceTest PRIVATE sage_infra Qt::Network Qt::Test)
 add_test(NAME SageCoupangMallSalesSourceTest COMMAND SageCoupangMallSalesSourceTest)
+
+qt_add_executable(SageCafe24MallSalesSourceTest SageCafe24MallSalesSourceTest.cpp SageTestMallServer.h)
+target_link_libraries(SageCafe24MallSalesSourceTest PRIVATE sage_infra Qt::Network Qt::Test)
+add_test(NAME SageCafe24MallSalesSourceTest COMMAND SageCafe24MallSalesSourceTest)

@@ -31,7 +31,7 @@ bool readMoneyPart(const QJsonObject& money, const QString& moneyKey, const QStr
 {
     const QJsonValue value = money.value(partKey);
     if (!value.isDouble()) {
-        outError = SAGE_COUPANG_ERROR_AMOUNT.arg(SAGE_COUPANG_MONEY_FIELD_FORMAT.arg(moneyKey, partKey),
+        outError = SAGE_COUPANG_ERROR_AMOUNT.arg(SAGE_MALL_FIELD_PATH_FORMAT.arg(moneyKey, partKey),
                                                  value.toVariant().toString());
         return false;
     }
@@ -147,31 +147,6 @@ bool readPaidAt(const QJsonObject& orderSheet, QDateTime& outPaidAt, QString& ou
     return true;
 }
 
-qsizetype paidDayIndex(const QList<SageSalesDayDto>& days, const QDate& paidDate)
-{
-    if (days.isEmpty()) {
-        return SAGE_INDEX_NONE;
-    }
-    const qint64 index = days.constFirst().m_date.daysTo(paidDate);
-    if (index < SAGE_FIRST_INDEX || index >= days.size()) {
-        return SAGE_INDEX_NONE;
-    }
-    return index;
-}
-
-QList<SageSalesDayDto> emptyDays(const QDate& firstDate, const QDate& lastDate)
-{
-    QList<SageSalesDayDto> days;
-    for (QDate date = firstDate; date <= lastDate; date = date.addDays(SAGE_SALES_ONE_DAY)) {
-        SageSalesDayDto day;
-        day.m_date = date;
-        day.m_hourBins = QList<SageSalesBinDto>(SAGE_SALES_HOURS_PER_DAY);
-        day.m_isVisitorsProvided = false;
-        days.append(day);
-    }
-    return days;
-}
-
 }
 
 SageCoupangMallSalesSource::SageCoupangMallSalesSource(const QString& host, SageMallRequestLimiter& requestLimiter,
@@ -194,7 +169,7 @@ bool SageCoupangMallSalesSource::fetchHourlySales(const SageHourlySalesRequest& 
     if (!readCredentials(credentials, outError)) {
         return false;
     }
-    QList<SageSalesDayDto> days = emptyDays(request.m_firstDate, request.m_lastDate);
+    QList<SageSalesDayDto> days = emptySalesDays(request.m_firstDate, request.m_lastDate);
     const QDate lastPaidDate = std::min(request.m_lastDate, request.m_until.toTimeZone(kstTimeZone()).date());
     QSet<QString> seenShipmentBoxIds;
     const QList<SageCoupangCreatedDateRange> ranges = createdDateRanges(request.m_firstDate, lastPaidDate);
@@ -263,7 +238,7 @@ bool SageCoupangMallSalesSource::addOrderSheets(const QByteArray& body, const QD
             return false;
         }
         const QDateTime kstPaidAt = paidAt.toTimeZone(kstZone);
-        const qsizetype dayIndex = paidDayIndex(days, kstPaidAt.date());
+        const qsizetype dayIndex = salesDayIndex(days, kstPaidAt.date());
         if (dayIndex == SAGE_INDEX_NONE || paidAt > dayWindowEnd(kstPaidAt.date(), until)) {
             continue;
         }

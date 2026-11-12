@@ -180,10 +180,13 @@ void SageMallSettingsRepositoryTest::isLinkedFollowsDemoStateOrRequiredCredentia
         << true << true;
     QTest::newRow("coupang keys without secret key")
         << QByteArray("[coupang]\nvendor_id=A00012345\naccess_key=access-1\n") << SageMall::Coupang << false << false;
-    QTest::newRow("cafe24 keys only") << QByteArray(
-                                             "[cafe24]\nmall_id=myshop\nclient_id=client-1\nclient_secret=secret-1\n"
-                                             "refresh_token=refresh-1\n")
-                                      << SageMall::Cafe24 << false << false;
+    QTest::newRow("all cafe24 keys") << QByteArray(
+                                            "[cafe24]\nmall_id=myshop\nclient_id=client-1\nclient_secret=secret-1\n"
+                                            "refresh_token=refresh-1\n")
+                                     << SageMall::Cafe24 << true << true;
+    QTest::newRow("cafe24 keys without refresh token")
+        << QByteArray("[cafe24]\nmall_id=myshop\nclient_id=client-1\nclient_secret=secret-1\n") << SageMall::Cafe24
+        << false << false;
 }
 
 void SageMallSettingsRepositoryTest::isLinkedFollowsDemoStateOrRequiredCredentials()

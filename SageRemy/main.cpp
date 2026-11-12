@@ -4,7 +4,9 @@
 #include "infra/db/SageDbConfig.h"
 #include "infra/db/SageMallSalesRepository.h"
 #include "infra/db/SageSchemaInitializer.h"
+#include "infra/mall/SageCafe24AccessTokenSource.h"
 #include "infra/mall/SageCafe24ConnectionChecker.h"
+#include "infra/mall/SageCafe24MallSalesSource.h"
 #include "infra/mall/SageCoupangConnectionChecker.h"
 #include "infra/mall/SageCoupangMallSalesSource.h"
 #include "infra/mall/SageDemoMallSalesSource.h"
@@ -89,10 +91,17 @@ int main(int argc, char* argv[])
                                                             mallSettingsRepository);
     const SageStoredMallSalesSource coupangStoredMallSalesSource(coupangMallSalesSource, mallSalesRepository,
                                                                  currentDateTime);
-    const SageMallSalesSourceRouter mallSalesSource(
-        demoMallSalesSource,
-        {{SageMall::Naver, &naverStoredMallSalesSource}, {SageMall::Coupang, &coupangStoredMallSalesSource}},
-        mallSettingsRepository);
+    const SageCafe24AccessTokenSource cafe24AccessTokenSource(SageCafe24ConnectionChecker::apiUrl, mallRequestLimiter,
+                                                              mallSettingsRepository);
+    const SageCafe24MallSalesSource cafe24MallSalesSource(SageCafe24ConnectionChecker::apiUrl, mallRequestLimiter,
+                                                          cafe24AccessTokenSource);
+    const SageStoredMallSalesSource cafe24StoredMallSalesSource(cafe24MallSalesSource, mallSalesRepository,
+                                                                currentDateTime);
+    const SageMallSalesSourceRouter mallSalesSource(demoMallSalesSource,
+                                                    {{SageMall::Naver, &naverStoredMallSalesSource},
+                                                     {SageMall::Coupang, &coupangStoredMallSalesSource},
+                                                     {SageMall::Cafe24, &cafe24StoredMallSalesSource}},
+                                                    mallSettingsRepository);
     QThreadPool mallRequestPool;
     mallRequestPool.setMaxThreadCount(static_cast<int>(SAGE_MALLS.size()) +
                                       SAGE_MALL_REQUEST_POOL_CONNECTION_CHECK_THREADS +

@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-12] feature/t23-cafe24-orders
+- **목적**: T23 PR8 두 번째 브랜치 — CAFE24 결제일 기준 주문(조회만)으로 날마다 시간 24칸 매출을 만들어 키가 저장된 CAFE24도 대시보드에 실제 값으로 보임 (사용자 결정 2026-11-12: market_id self만, 완료 상태만 차감, 방문자 미제공)
+- **변경 내용**: infra/mall `SageCafe24MallSalesSource`(31일 이하 묶음, `date_type=pay_date` · `embed=items` · limit 1000 · offset 페이지(받은 건수 < limit이면 끝, 15000 넘으면 오류), Bearer · 기억한 토큰 401이면 한 번 다시, `payment_date`(KST)로 그날 · 창 끝 이하만, `order_id` 중복 제거, 품주 한 줄 = 상품주문 · 결제액 = 품주 `payment_amount`, 완료 상태(C40 ~ C43 · R40 ~ R43)만 claim 비율로 차감, 배송비 = shipping_fee − 할인 두 가지, 예상과 다른 응답은 오류). 필수 키 표 CAFE24 · `main.cpp` 조립(토큰 소스 → 주문 소스 → 저장 소스 → 라우터). 빈 날 · 날 순번을 `SageHourlySalesRequest.h` 공용 함수로, 필드 경로 형식 `SAGE_MALL_FIELD_PATH_FORMAT` 하나로. 테스트(응답 합산 · 쿼리 · 묶음 · 로컬 서버 페이지 · 401 · 실패 · 취소 · offset 한도), 연결 확인 가이드(CAFE24 실제 값 · 14일 재인증), 폴더 구조도 · threads-and-db · T23 확인한 사실
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차 — 1회차 통과 Minor 4(threads-and-db 한 줄 손상 · 라우터 테스트 약화 · 날짜 함수 중복 · DEBT) + 제안 S1 반영, 2회차 0. 남긴 항목은 DEBT_LOG [2026-11-12] CAFE24 주문 가정 · 빈 날 만들기 중복, 앱 실행 확인 항목에 경과)
+- **결과**: merged (develop, 2026-11-12, push 안 함)
+
 ## [2026-11-12] feature/t23-cafe24-token
 - **목적**: T23 PR8 첫 브랜치 — CAFE24 access token을 refresh token으로 받아 유효시간 동안 다시 쓰고, 바뀐 refresh token을 즉시 저장 (토큰 요청 2시간 15회 제한 · refresh token 한 번 쓰면 폐기, 사용자 결정 2026-11-12: 저장 실패는 오류, refresh_token 없는 응답은 저장 실패, 만료 문구, 토큰 테스트 링크 예외)
 - **변경 내용**: infra/mall `SageCafe24AccessTokenSource`(뮤텍스로 재발급 한 번에 하나 · 잠금 뒤 다시 확인, 유효시간 = expires_at − issued_at − 60초, 새 refresh token · 만료 시각 즉시 저장, 저장 실패 때 메모리에 두고 다음 호출에서 다시 저장, 보낸 재발급은 취소로 끊지 않음, `invalid_grant` → `SAGE_UI_MALL_CONNECT_CAFE24_AUTH_EXPIRED`, `renewAccessToken`). 연결 확인: `refreshTokenCredentials` · `basicAuthorizedRequest`, refresh_token 없으면 저장 실패 · 덮어쓰지 않음. QSettings 캐시 때문에 메모리 refresh token을 버리던 버그 수정. 흔들리던 PR7 `SageMallRequestLimiterTest` 순서를 세마포어로 고정(38fa63f). 테스트(순수 함수 · 로컬 서버 10개), cmake-targets.md 토큰 테스트 예외, threads-and-db *CAFE24 토큰*, T23 확인한 사실

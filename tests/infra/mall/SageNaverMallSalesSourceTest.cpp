@@ -1,5 +1,6 @@
 #include "infra/mall/SageNaverMallSalesSource.h"
 
+#include "SageDefine.h"
 #include "SageTestMallServer.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageSalesBinDto.h"
@@ -193,6 +194,10 @@ private slots:
     void dayWindowEndIsUntilForToday();
     void dayWindowEndIsDayEndForPastDay();
     void dayWindowEndIsBeforeDayStartRightAfterMidnight();
+    void emptySalesDaysHasZeroHourBinsForEveryDay();
+    void emptySalesDaysIsEmptyWhenLastDateIsBeforeFirstDate();
+    void salesDayIndexIsDaysFromFirstDay();
+    void salesDayIndexIsNoneOutsideDays();
     void fetchHourlySalesRequestsPagesUntilHasNextIsFalse();
     void fetchHourlySalesAsksUntilAsLastDayWindowEnd();
     void fetchHourlySalesReportsHttpFailure();
@@ -541,6 +546,43 @@ void SageNaverMallSalesSourceTest::dayWindowEndIsBeforeDayStartRightAfterMidnigh
     const QDateTime windowEnd = dayWindowEnd(QDate(2026, 10, 20), kstDateTime(QDate(2026, 10, 19), QTime(23, 59, 58)));
 
     QVERIFY(windowEnd < QDate(2026, 10, 20).startOfDay(kstTimeZone()));
+}
+
+void SageNaverMallSalesSourceTest::emptySalesDaysHasZeroHourBinsForEveryDay()
+{
+    const QList<SageSalesDayDto> days = emptySalesDays(QDate(2026, 10, 19), QDate(2026, 10, 21));
+
+    QCOMPARE(days.size(), 3);
+    QCOMPARE(days.at(0).m_date, QDate(2026, 10, 19));
+    QCOMPARE(days.at(2).m_date, QDate(2026, 10, 21));
+    for (const SageSalesDayDto& day : days) {
+        QCOMPARE(day.m_hourBins.size(), 24);
+        QCOMPARE(day.m_isVisitorsProvided, false);
+        QCOMPARE(daySum(day).m_productOrders, 0.0);
+        QCOMPARE(daySum(day).m_paidProductAmount, 0.0);
+    }
+}
+
+void SageNaverMallSalesSourceTest::emptySalesDaysIsEmptyWhenLastDateIsBeforeFirstDate()
+{
+    QVERIFY(emptySalesDays(QDate(2026, 10, 20), QDate(2026, 10, 19)).isEmpty());
+}
+
+void SageNaverMallSalesSourceTest::salesDayIndexIsDaysFromFirstDay()
+{
+    const QList<SageSalesDayDto> days = emptySalesDays(QDate(2026, 10, 19), QDate(2026, 10, 21));
+
+    QCOMPARE(salesDayIndex(days, QDate(2026, 10, 19)), 0);
+    QCOMPARE(salesDayIndex(days, QDate(2026, 10, 21)), 2);
+}
+
+void SageNaverMallSalesSourceTest::salesDayIndexIsNoneOutsideDays()
+{
+    const QList<SageSalesDayDto> days = emptySalesDays(QDate(2026, 10, 19), QDate(2026, 10, 21));
+
+    QCOMPARE(salesDayIndex(days, QDate(2026, 10, 18)), SAGE_INDEX_NONE);
+    QCOMPARE(salesDayIndex(days, QDate(2026, 10, 22)), SAGE_INDEX_NONE);
+    QCOMPARE(salesDayIndex({}, QDate(2026, 10, 19)), SAGE_INDEX_NONE);
 }
 
 void SageNaverMallSalesSourceTest::fetchHourlySalesRequestsPagesUntilHasNextIsFalse()

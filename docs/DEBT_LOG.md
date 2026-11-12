@@ -5,6 +5,18 @@
 
 ## 열린 항목
 
+### [2026-11-12] 가정 — CAFE24 주문 · 품주 필드 해석과 페이지 끝 판단을 실기에서 확인하지 않았다
+- 위치: SageRemy/infra/infra/mall/SageCafe24MallSalesSource.cpp (집계 · offset 페이지 · 요청 헤더), SageMallDefine.h (`SAGE_CAFE24_ORDERS_*`)
+- 설명: 품주 `payment_amount`를 수량을 포함한 줄 전체 금액(쿠폰 할인 뒤)으로 보고 적립금 · 예치금은 빼지 않는다. 배송비 세 필드(`shipping_fee` · `shipping_fee_discount_amount` · `coupon_shipping_fee_amount`)는 서로 겹치지 않는다고 본다. 페이지 끝은 「받은 건수 < limit(1000)」으로 판단한다 — 서버가 한 번에 1000건보다 적게 잘라 주면(문서 「요청제한 100건」 표기의 뜻이 미확인) 첫 페이지 뒤 주문이 조용히 빠진다. 완료 상태인데 `claim_quantity`가 0이면 차감이 0이라 매출이 많게 잡힌다. `shop_no`를 보내지 않아 멀티쇼핑몰이면 대표 쇼핑몰(1)만 받는다. `X-Cafe24-Api-Version`을 보내지 않아 응답 형식은 앱에 설정된 버전을 따른다 (`feature/t23-cafe24-orders` 리뷰 1회차 R4)
+- 위험도: 중
+- 후속: 고객 PC PR1 측정 파일(주문 필드 이름 · 건수)과 CAFE24 관리자 화면의 같은 기간 값으로 확인해 T23 확인한 사실에 적고 맞춘다
+
+### [2026-11-12] 중복로직 — 「0인 24칸 날」 만들기가 네이버 소스와 매출 저장소에 따로 있다
+- 위치: SageRemy/infra/infra/mall/SageNaverMallSalesSource.cpp `fetchDay`, SageRemy/infra/infra/db/SageMallSalesRepository.cpp (빈 날 만들기)
+- 설명: 쿠팡 · CAFE24는 T23 PR8에서 `SageHourlySalesRequest.h`의 `emptySalesDays`로 모았지만, 네이버 소스와 매출 저장소는 같은 일을 직접 한다 (`feature/t23-cafe24-orders` 리뷰 2회차 제안)
+- 위험도: 낮음
+- 후속: 다음에 그 코드를 고칠 때 `emptySalesDays`를 쓰게 한다
+
 ### [2026-11-12] 기존부채 — QSettings가 저장에 실패한 값을 프로그램 안 캐시에 남긴다
 - 위치: SageRemy/infra/infra/mall/SageMallSettingsRepository.cpp (`saveCredentials` · `credential` · `hasRequiredCredentials` · `saveLastSuccess` 등 QSettings 쓰기 전반)
 - 설명: Qt `QSettings`는 sync에 실패한 값도 같은 프로세스의 캐시에 남겨, 다음 읽기가 디스크에 없는 값을 돌려준다(T23 PR8 토큰 테스트에서 실측). 예를 들어 연결 확인의 연동 정보 저장이 실패해도 같은 실행 동안에는 그 몰이 연동된 것처럼 보이고 키를 읽는다. CAFE24 토큰 소스는 이 동작을 피하도록 고쳤지만(4315044), 설정 저장소 전체는 그대로다
@@ -64,6 +76,7 @@
 - 설명: 라우터 · isLinked · 저장 소스 · 네이버 소스는 단위 테스트가 있지만 조립 자체는 컴파일로만 확인했다. 앱 실행 확인은 이 PC의 실제 `sageremy.ini`를 고쳐야 해서 하지 않았다(사용자 결정 2026-11-12)
 - 위험도: 낮음
 - 후속: T23 *방문 전 준비* 때 결과물로 세 경우를 본다 — 키 · 데모 없음 → 네 곳 모두 미연동, `demo_state`를 적은 몰 → 데모, 네이버 가짜 키 둘 → 네이버 연동 오류(토큰 실패)
+- 경과: [2026-11-12] T23 PR7 · PR8에서 쿠팡(쿠팡 주문 소스 → 저장 소스)과 CAFE24(토큰 소스 → 주문 소스 → 저장 소스)도 같은 라우터에 조립했다 — 이것도 실행으로 확인하지 않았다. 방문 전 준비 때 세 몰 모두 가짜 키 → 각 몰 연동 오류(네이버 토큰 실패 · 쿠팡 401 · CAFE24 재발급 실패)까지 본다
 
 ### [2026-11-12] 가정 — 네이버 주문 응답의 결제 시각 필드 · pageSize · 조회 경계를 실기에서 확인하지 않았다
 - 위치: SageRemy/infra/infra/mall/SageNaverMallSalesSource.cpp (`addProductOrders` · `readPaidAt` · `fetchDay`), SageMallDefine.h (결제 시각 키 · `SAGE_NAVER_ORDERS_PAGE_SIZE`), SageRemy/infra/infra/mall/SageStoredMallSalesSource.cpp `previousDayUntil`(어제 비교 끝 — T23 PR7에서 옮김)
@@ -115,7 +128,7 @@
 - 후속: 다음 UI 확인 때 「직접 지정」 팝업(왼쪽 달 = 하한의 달)을 캡처하고 저장 폴더를 사용자에게 묻는다
 
 ### [2026-11-10] 검증누락 — CI(macOS) 없이 반영한 브랜치
-- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle` · `feature/t23-total-cell-title` · `feature/t23-request-pool` · `feature/t23-request-rate-limit` · `feature/t23-sales-store` · `feature/t23-mall-credentials` · `feature/t23-naver-orders` · `feature/t23-mall-source-assembly` · `refactor/t23-mall-source-common` · `feature/t23-limiter-hold` · `feature/t23-coupang-orders` · `feature/t23-cafe24-token`
+- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle` · `feature/t23-total-cell-title` · `feature/t23-request-pool` · `feature/t23-request-rate-limit` · `feature/t23-sales-store` · `feature/t23-mall-credentials` · `feature/t23-naver-orders` · `feature/t23-mall-source-assembly` · `refactor/t23-mall-source-common` · `feature/t23-limiter-hold` · `feature/t23-coupang-orders` · `feature/t23-cafe24-token` · `feature/t23-cafe24-orders`
 - 설명: push와 CI는 사용자가 빌드 확인을 지시할 때만 한다(사용자 결정 2026-11-10). 지시 없이 로컬 검증(Windows 빌드 · ctest · `check_rules.py`)만으로 develop에 반영한 브랜치를 위치에 덧붙인다. 이전 목록은 해결됨 [2026-10-08] 항목(93c10b8에서 macOS CI로 확인)
 - 위험도: 낮음 ~ 중 — 브랜치마다 다르다. macOS 컴파일러 경고 · 픽셀 차이 · clazy 위반이 다음 빌드 확인 때 드러날 수 있다
 - 후속: 다음 빌드 확인 지시 때 develop HEAD의 macOS CI가 모두 통과하면 위치를 비우고 그 run 번호를 경과로 적는다

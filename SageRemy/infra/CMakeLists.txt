@@ -26,6 +26,8 @@ qt_add_library(sage_infra STATIC
     infra/mall/SageCafe24ApiProbe.h
     infra/mall/SageCafe24ConnectionChecker.cpp
     infra/mall/SageCafe24ConnectionChecker.h
+    infra/mall/SageCafe24MallSalesSource.cpp
+    infra/mall/SageCafe24MallSalesSource.h
     infra/mall/SageCoupangApiProbe.cpp
     infra/mall/SageCoupangApiProbe.h
     infra/mall/SageCoupangConnectionChecker.cpp
