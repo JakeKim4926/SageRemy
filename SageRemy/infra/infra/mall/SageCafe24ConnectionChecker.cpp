@@ -14,6 +14,7 @@
 #include <QDateTime>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QJsonValue>
 #include <QMap>
 #include <QNetworkRequest>
 #include <QRegularExpression>
@@ -85,10 +86,7 @@ bool SageCafe24ConnectionChecker::check(const QStringList& values, const std::fu
     if (!apiUrl(mallId, SAGE_CAFE24_TOKEN_PATH, tokenUrl, outError)) {
         return false;
     }
-    QNetworkRequest tokenRequest(tokenUrl);
-    const QByteArray credential = SAGE_HTTP_BASIC_CREDENTIAL_FORMAT.arg(clientId, clientSecret).toUtf8().toBase64();
-    tokenRequest.setRawHeader(SAGE_HTTP_HEADER_AUTHORIZATION,
-                              SAGE_HTTP_BASIC_FORMAT.arg(QString::fromLatin1(credential)).toUtf8());
+    const QNetworkRequest tokenRequest = basicAuthorizedRequest(tokenUrl, clientId, clientSecret);
     const QByteArray body = SageMallHttp::formBody({{SAGE_OAUTH_KEY_GRANT_TYPE, SAGE_OAUTH_GRANT_AUTHORIZATION_CODE},
                                                     {SAGE_OAUTH_KEY_CODE, code},
                                                     {SAGE_OAUTH_KEY_REDIRECT_URI, redirectUri}});
@@ -144,15 +142,43 @@ bool SageCafe24ConnectionChecker::check(const QStringList& values, const std::fu
 bool SageCafe24ConnectionChecker::saveCredentials(const QStringList& values, const QByteArray& tokenBody,
                                                   QString& outError) const
 {
+    QMap<QString, QString> credentials;
+    if (!refreshTokenCredentials(tokenBody, credentials, outError)) {
+        return false;
+    }
+    credentials.insert(SAGE_MALL_KEY_MALL_ID, values.at(static_cast<int>(SageCafe24Field::MallId)));
+    credentials.insert(SAGE_MALL_KEY_CLIENT_ID, values.at(static_cast<int>(SageCafe24Field::ClientId)));
+    credentials.insert(SAGE_MALL_KEY_CLIENT_SECRET, values.at(static_cast<int>(SageCafe24Field::ClientSecret)));
+    return m_settingsRepository.saveCredentials(mall(), credentials, outError);
+}
+
+bool SageCafe24ConnectionChecker::refreshTokenCredentials(const QByteArray& tokenBody,
+                                                          QMap<QString, QString>& outCredentials, QString& outError)
+{
     const QJsonObject token = QJsonDocument::fromJson(tokenBody).object();
-    return m_settingsRepository.saveCredentials(
-        mall(),
-        {{SAGE_MALL_KEY_MALL_ID, values.at(static_cast<int>(SageCafe24Field::MallId))},
-         {SAGE_MALL_KEY_CLIENT_ID, values.at(static_cast<int>(SageCafe24Field::ClientId))},
-         {SAGE_MALL_KEY_CLIENT_SECRET, values.at(static_cast<int>(SageCafe24Field::ClientSecret))},
-         {SAGE_MALL_KEY_REFRESH_TOKEN, token.value(SAGE_CAFE24_KEY_REFRESH_TOKEN).toString()},
-         {SAGE_MALL_KEY_REFRESH_TOKEN_EXPIRES_AT, token.value(SAGE_CAFE24_KEY_REFRESH_TOKEN_EXPIRES_AT).toString()}},
-        outError);
+    const QJsonValue refreshToken = token.value(SAGE_CAFE24_KEY_REFRESH_TOKEN);
+    if (!refreshToken.isString() || refreshToken.toString().isEmpty()) {
+        outError = SAGE_UI_MALL_CONNECT_NO_ACCESS_TOKEN.arg(SAGE_CAFE24_KEY_REFRESH_TOKEN);
+        return false;
+    }
+    QMap<QString, QString> credentials;
+    credentials.insert(SAGE_MALL_KEY_REFRESH_TOKEN, refreshToken.toString());
+    const QJsonValue refreshTokenExpiresAt = token.value(SAGE_CAFE24_KEY_REFRESH_TOKEN_EXPIRES_AT);
+    if (refreshTokenExpiresAt.isString() && !refreshTokenExpiresAt.toString().isEmpty()) {
+        credentials.insert(SAGE_MALL_KEY_REFRESH_TOKEN_EXPIRES_AT, refreshTokenExpiresAt.toString());
+    }
+    outCredentials = credentials;
+    return true;
+}
+
+QNetworkRequest SageCafe24ConnectionChecker::basicAuthorizedRequest(const QUrl& url, const QString& clientId,
+                                                                    const QString& clientSecret)
+{
+    QNetworkRequest request(url);
+    const QByteArray credential = SAGE_HTTP_BASIC_CREDENTIAL_FORMAT.arg(clientId, clientSecret).toUtf8().toBase64();
+    request.setRawHeader(SAGE_HTTP_HEADER_AUTHORIZATION,
+                         SAGE_HTTP_BASIC_FORMAT.arg(QString::fromLatin1(credential)).toUtf8());
+    return request;
 }
 
 QString SageCafe24ConnectionChecker::authorizationCode(const QString& pastedText)

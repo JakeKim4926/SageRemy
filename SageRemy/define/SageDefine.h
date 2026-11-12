@@ -67,6 +67,8 @@ inline const QString SAGE_UI_MALL_CONNECT_BAD_MALL_ID =
     QStringLiteral("쇼핑몰 ID는 영문 · 숫자 · 하이픈(-)만 쓸 수 있습니다.");
 inline const QString SAGE_UI_MALL_CONNECT_BROWSER_FAILED = QStringLiteral("브라우저를 열 수 없습니다.");
 inline const QString SAGE_UI_MALL_CONNECT_NO_ACCESS_TOKEN = QStringLiteral("토큰 응답에 %1 값이 없습니다.");
+inline const QString SAGE_UI_MALL_CONNECT_CAFE24_AUTH_EXPIRED =
+    QStringLiteral("CAFE24 인증이 만료되었습니다. 연결 확인 창에서 다시 인증하세요.");
 inline const QString SAGE_UI_MALL_CONNECT_DETAIL = QStringLiteral("%1\n\n서버 응답: %2");
 inline const QString SAGE_UI_LOGIN_DLG_TITLE = QStringLiteral("로그인");
 inline const QString SAGE_UI_LOGIN_ID_LABEL = QStringLiteral("아이디");

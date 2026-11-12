@@ -4,12 +4,14 @@
 
 #include <QByteArray>
 #include <QList>
+#include <QMap>
 #include <QString>
 #include <QStringList>
 #include <QUrl>
 
 #include <functional>
 
+class QNetworkRequest;
 class SageMallRequestLimiter;
 class SageMallSettingsRepository;
 
@@ -38,6 +40,10 @@ public:
 
     bool saveCredentials(const QStringList& values, const QByteArray& tokenBody, QString& outError) const;
 
+    static bool refreshTokenCredentials(const QByteArray& tokenBody, QMap<QString, QString>& outCredentials,
+                                        QString& outError);
+    static QNetworkRequest basicAuthorizedRequest(const QUrl& url, const QString& clientId,
+                                                  const QString& clientSecret);
     static QString authorizationCode(const QString& pastedText);
     static bool apiUrl(const QString& mallId, const QString& path, QUrl& outUrl, QString& outError);
 

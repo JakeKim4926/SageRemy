@@ -27,6 +27,10 @@ qt_add_executable(SageCafe24ConnectionCheckerTest SageCafe24ConnectionCheckerTes
 target_link_libraries(SageCafe24ConnectionCheckerTest PRIVATE sage_infra Qt::Test)
 add_test(NAME SageCafe24ConnectionCheckerTest COMMAND SageCafe24ConnectionCheckerTest)
 
+qt_add_executable(SageCafe24AccessTokenSourceTest SageCafe24AccessTokenSourceTest.cpp SageTestMallServer.h)
+target_link_libraries(SageCafe24AccessTokenSourceTest PRIVATE sage_infra Qt::Network Qt::Test)
+add_test(NAME SageCafe24AccessTokenSourceTest COMMAND SageCafe24AccessTokenSourceTest)
+
 qt_add_executable(SageCoupangConnectionCheckerTest SageCoupangConnectionCheckerTest.cpp)
 target_link_libraries(SageCoupangConnectionCheckerTest PRIVATE sage_infra Qt::Test)
 add_test(NAME SageCoupangConnectionCheckerTest COMMAND SageCoupangConnectionCheckerTest)

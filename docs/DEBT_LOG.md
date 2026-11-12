@@ -5,6 +5,30 @@
 
 ## 열린 항목
 
+### [2026-11-12] 기존부채 — QSettings가 저장에 실패한 값을 프로그램 안 캐시에 남긴다
+- 위치: SageRemy/infra/infra/mall/SageMallSettingsRepository.cpp (`saveCredentials` · `credential` · `hasRequiredCredentials` · `saveLastSuccess` 등 QSettings 쓰기 전반)
+- 설명: Qt `QSettings`는 sync에 실패한 값도 같은 프로세스의 캐시에 남겨, 다음 읽기가 디스크에 없는 값을 돌려준다(T23 PR8 토큰 테스트에서 실측). 예를 들어 연결 확인의 연동 정보 저장이 실패해도 같은 실행 동안에는 그 몰이 연동된 것처럼 보이고 키를 읽는다. CAFE24 토큰 소스는 이 동작을 피하도록 고쳤지만(4315044), 설정 저장소 전체는 그대로다
+- 위험도: 중
+- 후속: 저장 실패 때 캐시를 되돌리는 방법(실패한 키를 되돌려 쓰기, 새 `QSettings`로 디스크 값을 다시 읽어 비교 등)을 찾아 설정 저장소에서 한 번에 막는다
+
+### [2026-11-12] 구조불일치 — 연결 확인과 CAFE24 토큰 재발급이 겹치면 연결 확인이 저장한 refresh token을 덮어쓸 수 있다
+- 위치: SageRemy/infra/infra/mall/SageCafe24AccessTokenSource.cpp (재발급 뒤 저장), SageCafe24ConnectionChecker.cpp `saveCredentials`
+- 설명: 대시보드 받기가 옛 refresh token으로 재발급하는 동안 연결 확인이 인증 코드로 새 refresh token을 저장하면, 재발급 결과가 그 값을 덮어쓴다. 두 refresh token이 모두 유효하다는 가정에 기댄다(미확인). 그 사이 쇼핑몰 ID가 바뀌었다면 키와 짝이 맞지 않는 refresh token이 남는다 (`feature/t23-cafe24-token` 리뷰 1회차)
+- 위험도: 낮음
+- 후속: 저장 직전에 ini의 refresh token이 재발급에 보낸 값과 같은지 다시 보고, 다르면 덮어쓰지 않는다
+
+### [2026-11-12] 임시구현 — CAFE24 재발급 요청을 보낸 뒤 응답을 잃으면 다시 인증해야 한다
+- 위치: SageRemy/infra/infra/mall/SageCafe24AccessTokenSource.cpp (재발급 요청)
+- 설명: refresh token은 한 번 쓰면 폐기된다. 요청을 보낸 뒤 네트워크 오류나 제한 시간 초과(`SAGE_MALL_CONNECTION_TIMEOUT_MS`)로 응답을 잃으면 이미 폐기된 옛 refresh token만 남아, 다음 받기가 「CAFE24 인증이 만료되었습니다」로 끝나고 연결 확인 창에서 다시 인증해야 한다. 보낸 요청은 취소로 끊지 않지만(응답을 받아 저장), 응답 자체를 잃는 경우는 앱이 막을 수 없다
+- 위험도: 중
+- 후속: 고객 PC 실기에서 빈도를 보고, 필요하면 안내 문구(연결 확인 가이드)를 더한다
+
+### [2026-11-12] 가정 — CAFE24 토큰 시각의 시간대 해석과 유효시간 여유 60초
+- 위치: SageRemy/infra/infra/mall/SageCafe24AccessTokenSource.cpp (`accessTokenReuseMs` · 시간대 없는 시각 읽기), SageMallDefine.h `SAGE_CAFE24_ACCESS_TOKEN_EXPIRY_MARGIN_SECONDS`
+- 설명: 문서는 「ISO_8601(yyyy-mm-ddThh:mm:ss.sssZ)」라고 하지만 예시 `expires_at` · `issued_at`에는 시간대가 없다. 시간대가 없으면 둘 다 UTC로 읽어 차이(유효시간)만 쓴다. PC가 일광 절약 시간을 쓰는 지역이면 경계 시각에서 어긋날 수 있다(한국은 해당 없음, 어긋나도 401 재발급 경로가 처리). 여유 60초는 문서 근거 없이 정했다(네이버와 같은 값)
+- 위험도: 낮음
+- 후속: 고객 PC PR1 측정 파일의 토큰 응답(`expires_at` · `issued_at` 형식)으로 확인해 T23 확인한 사실에 적는다
+
 ### [2026-11-12] 임시구현 — 쿠팡 반품완료로 발주서 목록에서 사라진 주문은 결제액 · 취소액에서 함께 빠진다
 - 위치: SageRemy/infra/infra/mall/SageCoupangMallSalesSource.cpp (발주서 목록만 조회)
 - 설명: 쿠팡 문서 「반품완료건은 발주서 목록에서 조회 불가」. 반품 · 취소 목록 API에는 금액이 없어, 발주서만 쓰기로 했다(사용자 결정 2026-11-12, PR7 결정 3). 반품이 끝난 주문은 결제액과 취소/반품액 양쪽에서 빠지므로 처음 값인 「차감 켬」 총매출은 맞고, 「차감 끔」 총매출 · 상품주문 수와 취소 건수는 작게 나온다. 부분 반품일 때 행이 통째로 사라지는지는 미확인
@@ -58,6 +82,7 @@
 - 설명: OAuth 표준 이름과 PR1 측정 키 목록 이름으로 정했다. 응답에 없거나 문자열이 아니면 빈 값으로 덮어쓰고 성공으로 둔다(구현 때 정함). 그래서 형식이 틀리면 저장돼 있던 refresh token이 알림 없이 지워진다
 - 위험도: 중
 - 후속: 고객 PC 측정 파일로 확인해 T23 확인한 사실에 적고, PR8에서 빈 값을 저장 실패로 볼지 정한다
+- 경과: [2026-11-12] T23 PR8 `feature/t23-cafe24-token` — 필드 이름 `refresh_token` · `refresh_token_expires_at`은 공식 문서(developers.cafe24.com 「액세스 토큰 재발급」)로 확인했다. 빈 값 처리는 「저장 실패로 알리고 저장된 값을 덮어쓰지 않음」으로 바뀌었다(8d2c721, 사용자 결정 2026-11-12) — 알림 없이 지워지는 위험은 없어졌다. 위치에 `SageCafe24ConnectionChecker::refreshTokenCredentials` · `SageCafe24AccessTokenSource`를 더한다. 남은 가정: 문서 예시 응답에 `refresh_token_expires_at`이 없고 시각에 시간대가 없어, 실제 응답에 이 값이 오는지와 형식은 실기 전에는 모른다(없으면 그 키만 저장하지 않음). 위험도는 낮음으로 본다
 
 ### [2026-11-12] 가정 — 최근 7일 창 밖에서 생긴 취소 · 반품은 저장된 값에 반영되지 않는다
 - 위치: SageRemy/infra/infra/mall/SageStoredMallSalesSource.cpp `dueRuns` (다시 받을 범위 = 오늘 포함 최근 `SAGE_SALES_REFUND_CHANGEABLE_RECENT_DAYS` 7일)
@@ -90,7 +115,7 @@
 - 후속: 다음 UI 확인 때 「직접 지정」 팝업(왼쪽 달 = 하한의 달)을 캡처하고 저장 폴더를 사용자에게 묻는다
 
 ### [2026-11-10] 검증누락 — CI(macOS) 없이 반영한 브랜치
-- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle` · `feature/t23-total-cell-title` · `feature/t23-request-pool` · `feature/t23-request-rate-limit` · `feature/t23-sales-store` · `feature/t23-mall-credentials` · `feature/t23-naver-orders` · `feature/t23-mall-source-assembly` · `refactor/t23-mall-source-common` · `feature/t23-limiter-hold` · `feature/t23-coupang-orders`
+- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle` · `feature/t23-total-cell-title` · `feature/t23-request-pool` · `feature/t23-request-rate-limit` · `feature/t23-sales-store` · `feature/t23-mall-credentials` · `feature/t23-naver-orders` · `feature/t23-mall-source-assembly` · `refactor/t23-mall-source-common` · `feature/t23-limiter-hold` · `feature/t23-coupang-orders` · `feature/t23-cafe24-token`
 - 설명: push와 CI는 사용자가 빌드 확인을 지시할 때만 한다(사용자 결정 2026-11-10). 지시 없이 로컬 검증(Windows 빌드 · ctest · `check_rules.py`)만으로 develop에 반영한 브랜치를 위치에 덧붙인다. 이전 목록은 해결됨 [2026-10-08] 항목(93c10b8에서 macOS CI로 확인)
 - 위험도: 낮음 ~ 중 — 브랜치마다 다르다. macOS 컴파일러 경고 · 픽셀 차이 · clazy 위반이 다음 빌드 확인 때 드러날 수 있다
 - 후속: 다음 빌드 확인 지시 때 develop HEAD의 macOS CI가 모두 통과하면 위치를 비우고 그 run 번호를 경과로 적는다
@@ -218,6 +243,7 @@
 - 설명: 차례는 뮤텍스 안에서 예약하고 잠금 밖에서 기다린다. 429로 몰을 멈추기 전에 다른 스레드가 이미 예약해 기다리던 차례는 미뤄지지 않아, 그 몰을 동시에 부르는 경로마다(지금 네이버는 대시보드 받기 · 연결 확인) 차단 중에 요청이 최대 1건 나갈 수 있다. 그 요청이 다시 429와 대기 시간을 받으면 멈춤을 max로 다시 미루므로 연쇄로 늘지는 않는다 (`feature/t23-mall-source-assembly` 리뷰 3회차 제안)
 - 위험도: 낮음 — 차단 중 호출로 차단이 길어지는 CAFE24는 아직 조립 전(PR8)
 - 후속: PR7(쿠팡 10분 멈춤) · PR8(CAFE24) 전에 `waitForTurn`이 예약한 차례까지 기다린 뒤 뮤텍스 안에서 그 뒤에 걸린 멈춤이 있는지 다시 보고, 있으면 다시 예약해 기다리게 한다
+- 경과: [2026-11-12] T23 PR8 `feature/t23-cafe24-token`(38fa63f) — `reservedTurnEndsHeldWhenHoldOverLimitIsPlacedWhileWaiting`이 시간 여유(남은 멈춤이 15초 기준을 수십 ms로만 넘음)로 흔들려, 두 테스트의 「예약 → 멈춤 → 확인」 순서를 세마포어로 고정하고 15초 넘는 멈춤을 대기 한도만큼 늘렸다(제품 코드 변경 없음)
 - 해결: [2026-11-12] `feature/t23-limiter-hold`(d9a903e) — `SageMallRequestLimiter::waitForTurn`이 예약한 차례까지 기다린 뒤 뮤텍스 안에서 그사이 걸린 멈춤을 다시 보고, 남은 멈춤이 15초를 넘으면 Held, 아니면 같은 대기열로 다시 예약해 기다린다(다시 확인 방식은 구현 때 정함). 테스트 `reservedTurnComesAfterHoldPlacedWhileWaiting` · `reservedTurnEndsHeldWhenHoldOverLimitIsPlacedWhileWaiting` (리뷰 2회차 통과)
 
 ### [2026-11-12] 검증누락 — 몰 4곳이 같은 DB 파일에 동시에 쓰는 경우를 시험하지 않았다

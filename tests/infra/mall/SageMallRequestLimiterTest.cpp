@@ -3,13 +3,13 @@
 #include "core/dashboard/SageDashboardDefine.h"
 #include "infra/mall/SageMallDefine.h"
 
-#include <QAtomicInt>
 #include <QDeadlineTimer>
 #include <QElapsedTimer>
 #include <QList>
 #include <QMap>
 #include <QMutex>
 #include <QMutexLocker>
+#include <QSemaphore>
 #include <QString>
 #include <QTest>
 #include <QThreadPool>
@@ -33,7 +33,10 @@ constexpr int SAGE_TEST_WAITING_TURN_INTERVAL_MS = 1000;
 constexpr int SAGE_TEST_HOLD_DURING_WAIT_MS = 1500;
 constexpr int SAGE_TEST_CANCEL_CHECKS_BEFORE_WAIT = 2;
 constexpr int SAGE_TEST_WAIT_STARTED_LIMIT_MS = 5000;
+constexpr int SAGE_TEST_HOLD_PLACED_LIMIT_MS = 5000;
+constexpr int SAGE_TEST_GATE_PERMIT_COUNT = 1;
 constexpr int SAGE_TEST_TURN_DONE_LIMIT_MS = 10000;
+constexpr int SAGE_TEST_OVER_LIMIT_HOLD_DURING_WAIT_MS = SAGE_MALL_RETRY_WAIT_MAX_MS + SAGE_TEST_TURN_DONE_LIMIT_MS;
 constexpr int SAGE_TEST_COUPANG_ALLOWED_ERRORS = 20;
 constexpr int SAGE_TEST_COUPANG_ERROR_WINDOW_MS = 5000;
 constexpr int SAGE_TEST_COUPANG_ERROR_HOLD_MS = 600000;
@@ -56,7 +59,9 @@ SageMallTurnResult turnOf(SageMallRequestLimiter& limiter, SageMall mall, const 
 
 struct SageTestWaitingTurn
 {
-    QAtomicInt m_cancelCheckCount{};
+    QSemaphore m_turnReserved{};
+    QSemaphore m_holdPlaced{};
+    int m_cancelCheckCount = 0;
     SageMallTurnResult m_result = SageMallTurnResult::Canceled;
     qint64 m_holdRemainingMs = 0;
     qint64 m_doneElapsedMs = 0;
@@ -69,8 +74,13 @@ void startWaitingTurn(QThreadPool& pool, SageMallRequestLimiter& limiter, SageMa
         waitingTurn.m_result = limiter.waitForTurn(
             mall,
             [&waitingTurn]() {
-                waitingTurn.m_cancelCheckCount.fetchAndAddRelease(1);
-                return false;
+                ++waitingTurn.m_cancelCheckCount;
+                if (waitingTurn.m_cancelCheckCount != SAGE_TEST_CANCEL_CHECKS_BEFORE_WAIT) {
+                    return false;
+                }
+                waitingTurn.m_turnReserved.release();
+                return !waitingTurn.m_holdPlaced.tryAcquire(SAGE_TEST_GATE_PERMIT_COUNT,
+                                                            SAGE_TEST_HOLD_PLACED_LIMIT_MS);
             },
             waitingTurn.m_holdRemainingMs);
         waitingTurn.m_doneElapsedMs = elapsed.elapsed();
@@ -84,13 +94,9 @@ void recordErrors(SageMallRequestLimiter& limiter, SageMall mall, int errorCount
     }
 }
 
-bool waitUntilTurnIsReserved(const SageTestWaitingTurn& waitingTurn)
+bool waitUntilTurnIsReserved(SageTestWaitingTurn& waitingTurn)
 {
-    return QTest::qWaitFor(
-        [&waitingTurn]() {
-            return waitingTurn.m_cancelCheckCount.loadAcquire() >= SAGE_TEST_CANCEL_CHECKS_BEFORE_WAIT;
-        },
-        SAGE_TEST_WAIT_STARTED_LIMIT_MS);
+    return waitingTurn.m_turnReserved.tryAcquire(SAGE_TEST_GATE_PERMIT_COUNT, SAGE_TEST_WAIT_STARTED_LIMIT_MS);
 }
 
 }
@@ -281,6 +287,7 @@ void SageMallRequestLimiterTest::reservedTurnComesAfterHoldPlacedWhileWaiting()
 
     const qint64 holdStartMs = elapsed.elapsed();
     limiter.holdTurnsUntil(SageMall::Coupang, QDeadlineTimer(SAGE_TEST_HOLD_DURING_WAIT_MS, Qt::PreciseTimer));
+    waitingTurn.m_holdPlaced.release();
     QVERIFY(pool.waitForDone(SAGE_TEST_TURN_DONE_LIMIT_MS));
 
     QCOMPARE(waitingTurn.m_result, SageMallTurnResult::Ready);
@@ -290,6 +297,7 @@ void SageMallRequestLimiterTest::reservedTurnComesAfterHoldPlacedWhileWaiting()
 
 void SageMallRequestLimiterTest::reservedTurnEndsHeldWhenHoldOverLimitIsPlacedWhileWaiting()
 {
+    static_assert(SAGE_TEST_WAITING_TURN_INTERVAL_MS < SAGE_TEST_TURN_DONE_LIMIT_MS);
     SageMallRequestLimiter limiter({{SageMall::Coupang, SAGE_TEST_WAITING_TURN_INTERVAL_MS}},
                                    SAGE_TEST_NO_ERROR_HOLD_RULES);
     QCOMPARE(turnOf(limiter, SageMall::Coupang, neverCanceled), SageMallTurnResult::Ready);
@@ -300,7 +308,9 @@ void SageMallRequestLimiterTest::reservedTurnEndsHeldWhenHoldOverLimitIsPlacedWh
     startWaitingTurn(pool, limiter, SageMall::Coupang, elapsed, waitingTurn);
     QVERIFY(waitUntilTurnIsReserved(waitingTurn));
 
-    limiter.holdTurnsUntil(SageMall::Coupang, QDeadlineTimer(SAGE_TEST_OVER_LIMIT_HOLD_MS, Qt::PreciseTimer));
+    limiter.holdTurnsUntil(SageMall::Coupang,
+                           QDeadlineTimer(SAGE_TEST_OVER_LIMIT_HOLD_DURING_WAIT_MS, Qt::PreciseTimer));
+    waitingTurn.m_holdPlaced.release();
     QVERIFY(pool.waitForDone(SAGE_TEST_TURN_DONE_LIMIT_MS));
 
     QCOMPARE(waitingTurn.m_result, SageMallTurnResult::Held);

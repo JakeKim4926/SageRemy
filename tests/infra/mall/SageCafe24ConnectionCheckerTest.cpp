@@ -5,6 +5,7 @@
 #include "infra/mall/SageMallRequestLimiter.h"
 #include "infra/mall/SageMallSettingsRepository.h"
 
+#include <QByteArray>
 #include <QDir>
 #include <QFile>
 #include <QString>
@@ -28,6 +29,10 @@ private slots:
     void authorizationCodeKeepsPlainCode();
     void saveCredentialsWritesFieldValuesAndRefreshToken();
     void saveCredentialsOverwritesRefreshTokenEveryTime();
+    void saveCredentialsKeepsStoredExpiryWhenResponseHasNone_data();
+    void saveCredentialsKeepsStoredExpiryWhenResponseHasNone();
+    void saveCredentialsFailsWithoutRefreshTokenAndKeepsStoredValues_data();
+    void saveCredentialsFailsWithoutRefreshTokenAndKeepsStoredValues();
     void saveCredentialsReportsUnwritableFile();
 
 private:
@@ -176,13 +181,97 @@ void SageCafe24ConnectionCheckerTest::saveCredentialsOverwritesRefreshTokenEvery
              qPrintable(error));
 
     QVERIFY2(checker.saveCredentials(values(QStringLiteral("myshop")),
-                                     "{\"access_token\":\"access-2\",\"refresh_token\":\"refresh-2\"}", error),
+                                     "{\"access_token\":\"access-2\",\"refresh_token\":\"refresh-2\","
+                                     "\"refresh_token_expires_at\":\"2026-11-27T09:30:00.000\"}",
+                                     error),
              qPrintable(error));
 
     QCOMPARE(settingsRepository.credential(SageMall::Cafe24, QStringLiteral("refresh_token")).value(),
              QStringLiteral("refresh-2"));
-    QCOMPARE(settingsRepository.credential(SageMall::Cafe24, QStringLiteral("refresh_token_expires_at")).has_value(),
-             false);
+    QCOMPARE(settingsRepository.credential(SageMall::Cafe24, QStringLiteral("refresh_token_expires_at")).value(),
+             QStringLiteral("2026-11-27T09:30:00.000"));
+}
+
+void SageCafe24ConnectionCheckerTest::saveCredentialsKeepsStoredExpiryWhenResponseHasNone_data()
+{
+    QTest::addColumn<QByteArray>("tokenBody");
+
+    QTest::newRow("missing") << QByteArray("{\"access_token\":\"access-2\",\"refresh_token\":\"refresh-2\"}");
+    QTest::newRow("empty") << QByteArray("{\"access_token\":\"access-2\",\"refresh_token\":\"refresh-2\","
+                                         "\"refresh_token_expires_at\":\"\"}");
+    QTest::newRow("number") << QByteArray("{\"access_token\":\"access-2\",\"refresh_token\":\"refresh-2\","
+                                          "\"refresh_token_expires_at\":1209600}");
+}
+
+void SageCafe24ConnectionCheckerTest::saveCredentialsKeepsStoredExpiryWhenResponseHasNone()
+{
+    QFETCH(QByteArray, tokenBody);
+    const QTemporaryDir tempDir;
+    QVERIFY(tempDir.isValid());
+    const SageMallSettingsRepository settingsRepository(tempDir.filePath(QStringLiteral("sageremy.ini")));
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS, SAGE_MALL_ERROR_HOLD_RULES);
+    const SageCafe24ConnectionChecker checker{QString(), limiter, settingsRepository};
+    QString error;
+    QVERIFY2(checker.saveCredentials(values(QStringLiteral("myshop")),
+                                     "{\"access_token\":\"access-1\",\"refresh_token\":\"refresh-1\","
+                                     "\"refresh_token_expires_at\":\"2026-11-26T12:00:00.000\"}",
+                                     error),
+             qPrintable(error));
+
+    QVERIFY2(checker.saveCredentials(values(QStringLiteral("myshop")), tokenBody, error), qPrintable(error));
+
+    QCOMPARE(settingsRepository.credential(SageMall::Cafe24, QStringLiteral("refresh_token")).value(),
+             QStringLiteral("refresh-2"));
+    QCOMPARE(settingsRepository.credential(SageMall::Cafe24, QStringLiteral("refresh_token_expires_at")).value(),
+             QStringLiteral("2026-11-26T12:00:00.000"));
+}
+
+void SageCafe24ConnectionCheckerTest::saveCredentialsFailsWithoutRefreshTokenAndKeepsStoredValues_data()
+{
+    QTest::addColumn<QByteArray>("tokenBody");
+
+    QTest::newRow("missing") << QByteArray("{\"access_token\":\"access-2\","
+                                           "\"refresh_token_expires_at\":\"2026-11-27T09:30:00.000\"}");
+    QTest::newRow("empty") << QByteArray("{\"access_token\":\"access-2\",\"refresh_token\":\"\","
+                                         "\"refresh_token_expires_at\":\"2026-11-27T09:30:00.000\"}");
+    QTest::newRow("null") << QByteArray("{\"access_token\":\"access-2\",\"refresh_token\":null,"
+                                        "\"refresh_token_expires_at\":\"2026-11-27T09:30:00.000\"}");
+    QTest::newRow("number") << QByteArray("{\"access_token\":\"access-2\",\"refresh_token\":12345,"
+                                          "\"refresh_token_expires_at\":\"2026-11-27T09:30:00.000\"}");
+    QTest::newRow("not json") << QByteArray("refresh_token=refresh-2");
+}
+
+void SageCafe24ConnectionCheckerTest::saveCredentialsFailsWithoutRefreshTokenAndKeepsStoredValues()
+{
+    QFETCH(QByteArray, tokenBody);
+    const QTemporaryDir tempDir;
+    QVERIFY(tempDir.isValid());
+    const SageMallSettingsRepository settingsRepository(tempDir.filePath(QStringLiteral("sageremy.ini")));
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS, SAGE_MALL_ERROR_HOLD_RULES);
+    const SageCafe24ConnectionChecker checker{QString(), limiter, settingsRepository};
+    QString error;
+    QVERIFY2(checker.saveCredentials(values(QStringLiteral("myshop")),
+                                     "{\"access_token\":\"access-1\",\"refresh_token\":\"refresh-1\","
+                                     "\"refresh_token_expires_at\":\"2026-11-26T12:00:00.000\"}",
+                                     error),
+             qPrintable(error));
+
+    QVERIFY(
+        !checker.saveCredentials({QStringLiteral("othershop"), QStringLiteral("client-2"), QStringLiteral("secret-2"),
+                                  QStringLiteral("https://example.com/cb"), QStringLiteral("code-2")},
+                                 tokenBody, error));
+
+    QCOMPARE(error, QStringLiteral("토큰 응답에 refresh_token 값이 없습니다."));
+    QCOMPARE(settingsRepository.credential(SageMall::Cafe24, QStringLiteral("mall_id")).value(),
+             QStringLiteral("myshop"));
+    QCOMPARE(settingsRepository.credential(SageMall::Cafe24, QStringLiteral("client_id")).value(),
+             QStringLiteral("client-1"));
+    QCOMPARE(settingsRepository.credential(SageMall::Cafe24, QStringLiteral("client_secret")).value(),
+             QStringLiteral("secret-1"));
+    QCOMPARE(settingsRepository.credential(SageMall::Cafe24, QStringLiteral("refresh_token")).value(),
+             QStringLiteral("refresh-1"));
+    QCOMPARE(settingsRepository.credential(SageMall::Cafe24, QStringLiteral("refresh_token_expires_at")).value(),
+             QStringLiteral("2026-11-26T12:00:00.000"));
 }
 
 void SageCafe24ConnectionCheckerTest::saveCredentialsReportsUnwritableFile()

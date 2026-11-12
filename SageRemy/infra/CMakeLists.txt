@@ -20,6 +20,8 @@ qt_add_library(sage_infra STATIC
     infra/mall/SageBcrypt.h
     infra/mall/SageBcryptDefine.h
     infra/mall/SageBlowfishTables.h
+    infra/mall/SageCafe24AccessTokenSource.cpp
+    infra/mall/SageCafe24AccessTokenSource.h
     infra/mall/SageCafe24ApiProbe.cpp
     infra/mall/SageCafe24ApiProbe.h
     infra/mall/SageCafe24ConnectionChecker.cpp

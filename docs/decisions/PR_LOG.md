@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-12] feature/t23-cafe24-token
+- **목적**: T23 PR8 첫 브랜치 — CAFE24 access token을 refresh token으로 받아 유효시간 동안 다시 쓰고, 바뀐 refresh token을 즉시 저장 (토큰 요청 2시간 15회 제한 · refresh token 한 번 쓰면 폐기, 사용자 결정 2026-11-12: 저장 실패는 오류, refresh_token 없는 응답은 저장 실패, 만료 문구, 토큰 테스트 링크 예외)
+- **변경 내용**: infra/mall `SageCafe24AccessTokenSource`(뮤텍스로 재발급 한 번에 하나 · 잠금 뒤 다시 확인, 유효시간 = expires_at − issued_at − 60초, 새 refresh token · 만료 시각 즉시 저장, 저장 실패 때 메모리에 두고 다음 호출에서 다시 저장, 보낸 재발급은 취소로 끊지 않음, `invalid_grant` → `SAGE_UI_MALL_CONNECT_CAFE24_AUTH_EXPIRED`, `renewAccessToken`). 연결 확인: `refreshTokenCredentials` · `basicAuthorizedRequest`, refresh_token 없으면 저장 실패 · 덮어쓰지 않음. QSettings 캐시 때문에 메모리 refresh token을 버리던 버그 수정. 흔들리던 PR7 `SageMallRequestLimiterTest` 순서를 세마포어로 고정(38fa63f). 테스트(순수 함수 · 로컬 서버 10개), cmake-targets.md 토큰 테스트 예외, threads-and-db *CAFE24 토큰*, T23 확인한 사실
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차 — 1회차 통과 Minor 2(DEBT 기록 — 기존 CAFE24 토큰 응답 항목 갱신, 남긴 위험 4건), 2회차(제한기 테스트 수정) 0. 남긴 항목은 DEBT_LOG [2026-11-12] QSettings 캐시 · 재발급 덮어쓰기 · 응답 잃음 · 토큰 시각 가정)
+- **결과**: merged (develop, 2026-11-12, push 안 함)
+
 ## [2026-11-12] feature/t23-coupang-orders
 - **목적**: T23 PR7 세 번째 브랜치 — 쿠팡 발주서(조회만)로 날마다 시간 24칸 매출을 만들어 키가 저장된 쿠팡도 대시보드에 실제 값으로 보임 (사용자 결정 2026-11-12: 결제액 = orderPrice − discountPrice, 반품완료 건 안 다룸, 로켓그로스 안 함, 테스트 Qt::Network 예외 확대)
 - **변경 내용**: infra/mall `SageCoupangMallSalesSource`(31일 이하 묶음 × 상태 6개 × nextToken, 조회 날짜를 하루 앞으로 넓혀 받고 `paidAt`(KST)으로 그날 · 창 끝 이하만, `shipmentBoxId` 중복 제거, 배송비 = shippingPrice + remotePrice, 취소/반품액 = 결제액 × (cancelCount + holdCountForCancel) / shippingCount, 예상과 다른 응답은 오류), 서명은 연결 확인과 같은 `signedRequest`, 필수 키 표 쿠팡 한 줄 · `main.cpp` 조립. 그날 창 끝 `dayWindowEnd`를 `SageHourlySalesRequest.h` 하나로(네이버와 공용). 테스트(응답 합산 · 쿼리 · 묶음 · 로컬 서버로 상태 순서 · 페이지 · 서명 값 · 실패 · 취소), cmake-targets.md 테스트 예외를 「몰 주문 조회 테스트」로, 연결 확인 가이드 · 폴더 구조도 · threads-and-db · T23 확인한 사실

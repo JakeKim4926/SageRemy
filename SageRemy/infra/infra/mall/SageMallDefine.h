@@ -157,6 +157,10 @@ inline const QString SAGE_OAUTH_KEY_STATE = QStringLiteral("state");
 inline const QString SAGE_OAUTH_KEY_SCOPE = QStringLiteral("scope");
 inline const QString SAGE_OAUTH_GRANT_CLIENT_CREDENTIALS = QStringLiteral("client_credentials");
 inline const QString SAGE_OAUTH_GRANT_AUTHORIZATION_CODE = QStringLiteral("authorization_code");
+inline const QString SAGE_OAUTH_GRANT_REFRESH_TOKEN = QStringLiteral("refresh_token");
+inline const QString SAGE_OAUTH_KEY_REFRESH_TOKEN = QStringLiteral("refresh_token");
+inline const QString SAGE_OAUTH_KEY_ERROR = QStringLiteral("error");
+inline const QString SAGE_OAUTH_ERROR_INVALID_GRANT = QStringLiteral("invalid_grant");
 inline const QString SAGE_OAUTH_RESPONSE_TYPE_CODE = QStringLiteral("code");
 inline constexpr char SAGE_COUPANG_HEADER_REQUESTED_BY[] = "X-Requested-By";
 inline const QList<QByteArray> SAGE_MALL_RATE_LIMIT_HEADERS = {QByteArrayLiteral("GNCP-GW-RateLimit-Remaining"),
@@ -343,8 +347,11 @@ inline const QString SAGE_CAFE24_EMBED_ITEMS = QStringLiteral("items");
 inline const QTime SAGE_CAFE24_PROBE_HALF_DAY_END_TIME = QTime(11, 59, 59);
 inline const QString SAGE_CAFE24_KEY_REFRESH_TOKEN = QStringLiteral("refresh_token");
 inline const QString SAGE_CAFE24_KEY_REFRESH_TOKEN_EXPIRES_AT = QStringLiteral("refresh_token_expires_at");
+inline const QString SAGE_CAFE24_KEY_EXPIRES_AT = QStringLiteral("expires_at");
+inline const QString SAGE_CAFE24_KEY_ISSUED_AT = QStringLiteral("issued_at");
+inline constexpr int SAGE_CAFE24_ACCESS_TOKEN_EXPIRY_MARGIN_SECONDS = 60;
 inline const QStringList SAGE_CAFE24_PROBE_TOKEN_KEYS = {
-    QStringLiteral("expires_at"), SAGE_CAFE24_KEY_REFRESH_TOKEN_EXPIRES_AT, QStringLiteral("scopes")};
+    SAGE_CAFE24_KEY_EXPIRES_AT, SAGE_CAFE24_KEY_REFRESH_TOKEN_EXPIRES_AT, QStringLiteral("scopes")};
 inline const QString SAGE_CAFE24_KEY_COUNT = QStringLiteral("count");
 inline const QString SAGE_CAFE24_KEY_ORDERS = QStringLiteral("orders");
 inline const QString SAGE_CAFE24_PROBE_LABEL_COUNT = QStringLiteral("orders/count 하루");
