@@ -1,12 +1,15 @@
 #include "infra/mall/SageNaverConnectionChecker.h"
 
+#include "core/dashboard/SageDashboardDefine.h"
 #include "infra/mall/SageBcrypt.h"
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallRequestLimiter.h"
+#include "infra/mall/SageMallSettingsRepository.h"
 
 #include <QByteArray>
 #include <QDate>
 #include <QString>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QUrl>
 #include <QUrlQuery>
@@ -23,6 +26,7 @@ private slots:
     void buildTokenRequestBodyRejectsSecretThatIsNotBcryptSalt();
     void checkReportsBadSecretBeforeRequest();
     void checkReportsCancelWithoutRequest();
+    void saveCredentialsWritesFieldValuesToMallSection();
 };
 
 void SageNaverConnectionCheckerTest::ordersQueryAsksOnePageFromPaymentDayStart()
@@ -92,28 +96,55 @@ void SageNaverConnectionCheckerTest::buildTokenRequestBodyRejectsSecretThatIsNot
 void SageNaverConnectionCheckerTest::checkReportsBadSecretBeforeRequest()
 {
     SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
-    const SageNaverConnectionChecker checker{QString(), limiter};
+    const SageMallSettingsRepository settingsRepository{QString()};
+    const SageNaverConnectionChecker checker{QString(), limiter, settingsRepository};
     SageMallProbeFileDto probeFile;
+    SageMallCredentialsSaveDto credentialsSave;
     QString error;
 
     QVERIFY(!checker.check(
-        {QStringLiteral("client-1"), QStringLiteral("plain-secret")}, []() { return false; }, probeFile, error));
+        {QStringLiteral("client-1"), QStringLiteral("plain-secret")}, []() { return false; }, probeFile,
+        credentialsSave, error));
     QVERIFY(error.startsWith(QStringLiteral("Client Secret 형식이 올바르지 않습니다.")));
     QVERIFY(!probeFile.m_isSaved);
+    QVERIFY(!credentialsSave.m_isSaved);
 }
 
 void SageNaverConnectionCheckerTest::checkReportsCancelWithoutRequest()
 {
     SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
-    const SageNaverConnectionChecker checker{QString(), limiter};
+    const SageMallSettingsRepository settingsRepository{QString()};
+    const SageNaverConnectionChecker checker{QString(), limiter, settingsRepository};
     SageMallProbeFileDto probeFile;
+    SageMallCredentialsSaveDto credentialsSave;
     QString error;
 
     QVERIFY(!checker.check(
         {QStringLiteral("client-1"), QStringLiteral("$2a$04$CCCCCCCCCCCCCCCCCCCCC.")}, []() { return true; }, probeFile,
-        error));
+        credentialsSave, error));
     QCOMPARE(error, QStringLiteral("요청이 취소되었습니다. Mall=naver"));
     QVERIFY(!probeFile.m_isSaved);
+    QVERIFY(!credentialsSave.m_isSaved);
+}
+
+void SageNaverConnectionCheckerTest::saveCredentialsWritesFieldValuesToMallSection()
+{
+    const QTemporaryDir tempDir;
+    QVERIFY(tempDir.isValid());
+    const SageMallSettingsRepository settingsRepository(tempDir.filePath(QStringLiteral("sageremy.ini")));
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    const SageNaverConnectionChecker checker{QString(), limiter, settingsRepository};
+    QString error;
+
+    QVERIFY2(
+        checker.saveCredentials({QStringLiteral("client-1"), QStringLiteral("$2a$04$CCCCCCCCCCCCCCCCCCCCC.")}, error),
+        qPrintable(error));
+
+    QCOMPARE(settingsRepository.credential(SageMall::Naver, QStringLiteral("client_id")).value(),
+             QStringLiteral("client-1"));
+    QCOMPARE(settingsRepository.credential(SageMall::Naver, QStringLiteral("client_secret")).value(),
+             QStringLiteral("$2a$04$CCCCCCCCCCCCCCCCCCCCC."));
+    QCOMPARE(settingsRepository.isLinked(SageMall::Naver), false);
 }
 
 QTEST_APPLESS_MAIN(SageNaverConnectionCheckerTest)

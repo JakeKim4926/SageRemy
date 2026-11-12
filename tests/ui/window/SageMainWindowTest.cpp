@@ -74,11 +74,12 @@ public:
     }
 
     bool check(const QStringList& values, const std::function<bool()>& isCanceled, SageMallProbeFileDto& outProbeFile,
-               QString& outError) const override
+               SageMallCredentialsSaveDto& outCredentialsSave, QString& outError) const override
     {
         Q_UNUSED(values)
         Q_UNUSED(isCanceled)
         Q_UNUSED(outProbeFile)
+        Q_UNUSED(outCredentialsSave)
         Q_UNUSED(outError)
         return false;
     }

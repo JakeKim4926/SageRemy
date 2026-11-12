@@ -6,11 +6,15 @@
 #include "infra/mall/SageMallHttp.h"
 #include "infra/mall/SageMallProbeReport.h"
 #include "infra/mall/SageMallRequestLimiter.h"
+#include "infra/mall/SageMallSettingsRepository.h"
 
 #include <QByteArray>
 #include <QCoreApplication>
 #include <QDate>
 #include <QDateTime>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QMap>
 #include <QNetworkRequest>
 #include <QRegularExpression>
 #include <QString>
@@ -20,9 +24,11 @@
 #include <functional>
 
 SageCafe24ConnectionChecker::SageCafe24ConnectionChecker(const QString& probeDirectory,
-                                                         SageMallRequestLimiter& requestLimiter)
+                                                         SageMallRequestLimiter& requestLimiter,
+                                                         const SageMallSettingsRepository& settingsRepository)
     : m_probeDirectory(probeDirectory)
     , m_requestLimiter(requestLimiter)
+    , m_settingsRepository(settingsRepository)
 {
 }
 
@@ -66,7 +72,8 @@ bool SageCafe24ConnectionChecker::authorizationUrl(const QStringList& values, QU
 }
 
 bool SageCafe24ConnectionChecker::check(const QStringList& values, const std::function<bool()>& isCanceled,
-                                        SageMallProbeFileDto& outProbeFile, QString& outError) const
+                                        SageMallProbeFileDto& outProbeFile,
+                                        SageMallCredentialsSaveDto& outCredentialsSave, QString& outError) const
 {
     const QString& mallId = values.at(static_cast<int>(SageCafe24Field::MallId));
     const QString& clientId = values.at(static_cast<int>(SageCafe24Field::ClientId));
@@ -122,6 +129,8 @@ bool SageCafe24ConnectionChecker::check(const QStringList& values, const std::fu
         return false;
     }
 
+    outCredentialsSave.m_isSaved = saveCredentials(values, tokenReply.m_body, outCredentialsSave.m_error);
+
     SageMallProbeReport report(mall(), QDateTime::currentDateTime(), QCoreApplication::applicationVersion());
     if (!SageCafe24ApiProbe::run(mallId, accessToken, tokenReply.m_body, QDate::currentDate(), m_requestLimiter,
                                  isCanceled, report)) {
@@ -130,6 +139,20 @@ bool SageCafe24ConnectionChecker::check(const QStringList& values, const std::fu
     }
     outProbeFile.m_isSaved = report.save(m_probeDirectory, outProbeFile.m_fileName, outProbeFile.m_error);
     return true;
+}
+
+bool SageCafe24ConnectionChecker::saveCredentials(const QStringList& values, const QByteArray& tokenBody,
+                                                  QString& outError) const
+{
+    const QJsonObject token = QJsonDocument::fromJson(tokenBody).object();
+    return m_settingsRepository.saveCredentials(
+        mall(),
+        {{SAGE_MALL_KEY_MALL_ID, values.at(static_cast<int>(SageCafe24Field::MallId))},
+         {SAGE_MALL_KEY_CLIENT_ID, values.at(static_cast<int>(SageCafe24Field::ClientId))},
+         {SAGE_MALL_KEY_CLIENT_SECRET, values.at(static_cast<int>(SageCafe24Field::ClientSecret))},
+         {SAGE_MALL_KEY_REFRESH_TOKEN, token.value(SAGE_CAFE24_KEY_REFRESH_TOKEN).toString()},
+         {SAGE_MALL_KEY_REFRESH_TOKEN_EXPIRES_AT, token.value(SAGE_CAFE24_KEY_REFRESH_TOKEN_EXPIRES_AT).toString()}},
+        outError);
 }
 
 QString SageCafe24ConnectionChecker::authorizationCode(const QString& pastedText)

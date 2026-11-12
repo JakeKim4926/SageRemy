@@ -14,6 +14,7 @@
 
 class QNetworkRequest;
 class SageMallRequestLimiter;
+class SageMallSettingsRepository;
 
 enum class SageCoupangField
 {
@@ -38,7 +39,8 @@ struct SageCoupangSignedRequestParts
 class SageCoupangConnectionChecker : public ISageMallConnectionChecker
 {
 public:
-    SageCoupangConnectionChecker(const QString& probeDirectory, SageMallRequestLimiter& requestLimiter);
+    SageCoupangConnectionChecker(const QString& probeDirectory, SageMallRequestLimiter& requestLimiter,
+                                 const SageMallSettingsRepository& settingsRepository);
 
     SageMall mall() const override;
     QString title() const override;
@@ -46,7 +48,9 @@ public:
     bool hasAuthorizationStep() const override;
     bool authorizationUrl(const QStringList& values, QUrl& outUrl, QString& outError) const override;
     bool check(const QStringList& values, const std::function<bool()>& isCanceled, SageMallProbeFileDto& outProbeFile,
-               QString& outError) const override;
+               SageMallCredentialsSaveDto& outCredentialsSave, QString& outError) const override;
+
+    bool saveCredentials(const QStringList& values, QString& outError) const;
 
     static QString ordersPath(const QString& vendorId);
     static QString ordersQuery(const QDate& createdDate);
@@ -61,4 +65,5 @@ public:
 private:
     QString m_probeDirectory{};
     SageMallRequestLimiter& m_requestLimiter;
+    const SageMallSettingsRepository& m_settingsRepository;
 };

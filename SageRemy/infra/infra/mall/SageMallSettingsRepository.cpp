@@ -7,6 +7,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QMap>
 #include <QSaveFile>
 #include <QSettings>
 #include <QStandardPaths>
@@ -128,6 +129,33 @@ SageMallDemoState SageMallSettingsRepository::demoState(SageMall mall) const
         return SageMallDemoState::Error;
     }
     return SageMallDemoState::Unlinked;
+}
+
+std::optional<QString> SageMallSettingsRepository::credential(SageMall mall, const QString& key) const
+{
+    const QString value = readValue(mall, key);
+    if (value.isEmpty()) {
+        return std::nullopt;
+    }
+    return value;
+}
+
+bool SageMallSettingsRepository::saveCredentials(SageMall mall, const QMap<QString, QString>& credentials,
+                                                 QString& outError) const
+{
+    QSettings settings(m_filePath, QSettings::IniFormat);
+    settings.beginGroup(mallSectionName(mall));
+    for (QMap<QString, QString>::const_iterator entry = credentials.cbegin(); entry != credentials.cend(); ++entry) {
+        settings.setValue(entry.key(), entry.value());
+    }
+    settings.endGroup();
+    settings.sync();
+
+    if (settings.status() != QSettings::NoError) {
+        outError = SAGE_MALL_ERROR_SAVE.arg(m_filePath);
+        return false;
+    }
+    return true;
 }
 
 QString SageMallSettingsRepository::readValue(SageMall mall, const QString& key) const

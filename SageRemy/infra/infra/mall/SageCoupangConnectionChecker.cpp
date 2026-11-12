@@ -6,12 +6,14 @@
 #include "infra/mall/SageMallHttp.h"
 #include "infra/mall/SageMallProbeReport.h"
 #include "infra/mall/SageMallRequestLimiter.h"
+#include "infra/mall/SageMallSettingsRepository.h"
 
 #include <QByteArray>
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDate>
 #include <QDateTime>
+#include <QMap>
 #include <QMessageAuthenticationCode>
 #include <QNetworkRequest>
 #include <QString>
@@ -21,9 +23,11 @@
 #include <utility>
 
 SageCoupangConnectionChecker::SageCoupangConnectionChecker(const QString& probeDirectory,
-                                                           SageMallRequestLimiter& requestLimiter)
+                                                           SageMallRequestLimiter& requestLimiter,
+                                                           const SageMallSettingsRepository& settingsRepository)
     : m_probeDirectory(probeDirectory)
     , m_requestLimiter(requestLimiter)
+    , m_settingsRepository(settingsRepository)
 {
 }
 
@@ -58,7 +62,8 @@ bool SageCoupangConnectionChecker::authorizationUrl(const QStringList& values, Q
 }
 
 bool SageCoupangConnectionChecker::check(const QStringList& values, const std::function<bool()>& isCanceled,
-                                         SageMallProbeFileDto& outProbeFile, QString& outError) const
+                                         SageMallProbeFileDto& outProbeFile,
+                                         SageMallCredentialsSaveDto& outCredentialsSave, QString& outError) const
 {
     const SageCoupangCredentials credentials{values.at(static_cast<int>(SageCoupangField::VendorId)),
                                              values.at(static_cast<int>(SageCoupangField::AccessKey)),
@@ -78,6 +83,8 @@ bool SageCoupangConnectionChecker::check(const QStringList& values, const std::f
         return false;
     }
 
+    outCredentialsSave.m_isSaved = saveCredentials(values, outCredentialsSave.m_error);
+
     SageMallProbeReport report(mall(), QDateTime::currentDateTime(), QCoreApplication::applicationVersion());
     if (!SageCoupangApiProbe::run(credentials, QDate::currentDate(), m_requestLimiter, isCanceled, report)) {
         outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(mall()));
@@ -85,6 +92,16 @@ bool SageCoupangConnectionChecker::check(const QStringList& values, const std::f
     }
     outProbeFile.m_isSaved = report.save(m_probeDirectory, outProbeFile.m_fileName, outProbeFile.m_error);
     return true;
+}
+
+bool SageCoupangConnectionChecker::saveCredentials(const QStringList& values, QString& outError) const
+{
+    return m_settingsRepository.saveCredentials(
+        mall(),
+        {{SAGE_MALL_KEY_VENDOR_ID, values.at(static_cast<int>(SageCoupangField::VendorId))},
+         {SAGE_MALL_KEY_ACCESS_KEY, values.at(static_cast<int>(SageCoupangField::AccessKey))},
+         {SAGE_MALL_KEY_SECRET_KEY, values.at(static_cast<int>(SageCoupangField::SecretKey))}},
+        outError);
 }
 
 QString SageCoupangConnectionChecker::ordersPath(const QString& vendorId)

@@ -92,7 +92,12 @@ void SageMallConnectionDlg::onCheckWatcherFinished()
         const QString& messageFormat =
             probeFile.m_isSaved ? SAGE_UI_MALL_CONNECT_PROBE_SAVED : SAGE_UI_MALL_CONNECT_PROBE_SAVE_FAILED;
         const QString& probeDetail = probeFile.m_isSaved ? probeFile.m_fileName : probeFile.m_error;
-        const QString connectedMessage = messageFormat.arg(SAGE_UI_MALL_CONNECT_CONNECTED, probeDetail);
+        QString connectedMessage = messageFormat.arg(SAGE_UI_MALL_CONNECT_CONNECTED, probeDetail);
+        const SageMallCredentialsSaveDto& credentialsSave = attempt.m_credentialsSave;
+        if (!credentialsSave.m_isSaved) {
+            connectedMessage += SAGE_UI_MESSAGE_PARAGRAPH_BREAK +
+                                SAGE_UI_MALL_CONNECT_CREDENTIALS_SAVE_FAILED.arg(credentialsSave.m_error);
+        }
         SageMessageBoxDlg connectedDialog(SageMessageIcon::Info, connectedMessage, this);
         connectedDialog.exec();
         return;
@@ -107,7 +112,8 @@ void SageMallConnectionDlg::checkConnection(QPromise<SageMallConnectionAttempt>&
 {
     SageMallConnectionAttempt attempt;
     attempt.m_isConnected = connectionChecker.check(
-        values, [&promise]() { return promise.isCanceled(); }, attempt.m_probeFile, attempt.m_error);
+        values, [&promise]() { return promise.isCanceled(); }, attempt.m_probeFile, attempt.m_credentialsSave,
+        attempt.m_error);
     if (promise.isCanceled()) {
         return;
     }

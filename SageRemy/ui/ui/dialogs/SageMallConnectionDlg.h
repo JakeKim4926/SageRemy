@@ -21,6 +21,7 @@ struct SageMallConnectionAttempt
     bool m_isConnected = false;
     QString m_error{};
     SageMallProbeFileDto m_probeFile{};
+    SageMallCredentialsSaveDto m_credentialsSave{};
 };
 
 class SageMallConnectionDlg : public SageFramelessDlg

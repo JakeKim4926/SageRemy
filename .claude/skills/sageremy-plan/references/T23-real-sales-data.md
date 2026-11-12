@@ -50,7 +50,7 @@
 - **CAFE24 OAuth `state`는 요청마다 임의 값으로 바꾸고 응답과 비교한다** (지금 연결 확인 창은 고정값 `sageremy`). 대표 운영자 계정이 아니면 `access_denied`
 - **429 · 차단 대응** — 쿠팡은 짧은 시간에 오류가 많으면 IP가 막힌다(5초에 오류 20건이 넘으면 10분 멈춤 권장). CAFE24는 Remain 시간 전에 다시 부르면 차단이 길어진다. 재시도는 몰별 규칙으로
 - **세 몰 집계 기준을 섞지 않는다** — CAFE24 Analytics의 매출(`sales/times`)은 결제완료 기준 · 마켓 주문 제외라 Admin 주문 합산과 다르다. 매출은 주문 API로만 만든다
-- **실제 응답은 고객 PC에서만 받을 수 있다** — 몰별 소스는 공식 문서의 응답 형식으로 만든 테스트 데이터로 검증하고, 실기에서 맞춘다. 테스트 데이터가 문서 예시를 근거로 했다는 것을 테스트에 적는다
+- **실제 응답은 고객 PC에서만 받을 수 있다** — 몰별 소스는 공식 문서의 응답 형식으로 만든 테스트 데이터로 검증하고, 실기에서 맞춘다. 테스트 데이터가 문서 예시를 근거로 했다는 것은 *확인한 사실*에 테스트 함수 이름과 함께 적는다(테스트 안 주석 금지 — `coding-rules`, PR5 리뷰 R5)
 
 ## 작업
 PR마다 브랜치 하나. 순서는 아래와 같다 — PR2 ~ PR5는 몰 소스(PR6 ~ PR8)가 쓰는 바탕이라 먼저 한다.
@@ -64,9 +64,9 @@ PR마다 브랜치 하나. 순서는 아래와 같다 — PR2 ~ PR5는 몰 소�
 - [x] PR4 요청 기반 — `main.cpp` 소유 몰 요청 풀(크기 6 = 몰 4곳 + 연결 확인 1 + 저장 1), 요청 취소(`QNetworkReply::abort`), 몰별 요청 간격 · 429. 연결 확인 · 전환 값 저장도 그 풀로 옮긴다 (사용자 결정 2026-11-11 — 컨트롤러 소유에서 바꿈. 429는 서버가 알려 준 대기 시간이 15초 이하일 때만 한 번 기다렸다 다시 보내고, 아니면 그 몰을 연동 오류로 끝낸다). 브랜치 둘로 나눈다
   - [x] `feature/t23-request-pool` — 전용 풀 · HTTP 취소(`SAGE_MALL_CANCEL_POLL_MS`) · 연결 확인 창 닫기 취소 · 측정 간격 대기 취소(취소된 측정 파일은 저장 안 함), `SageMallHttpTest`에 `Qt::Network` 링크(사용자 승인 2026-11-11). 로컬 검증(빌드 경고 0, ctest 51개 통과, `check_rules.py` 위반 0), 리뷰 2회차 통과(1회차 Minor 4 반영), DEBT_LOG [2026-10-08] 전역 스레드 풀 항목 해결, develop 로컬 squash merge (2026-11-11, push 안 함)
   - [x] `feature/t23-request-rate-limit` — 몰별 요청 간격 `SageMallRequestLimiter`(`main.cpp` 소유, 네이버 · CAFE24 500ms · 쿠팡 250ms — PR1 측정 값을 공용 `SAGE_*_REQUEST_INTERVAL_MS`로), `SageMallHttp` get · postForm이 차례 · 429 재시도를 한 곳에서 처리. 429는 Retry-After · X-Cafe24-Call-Remain · X-Cafe24-Time-Remain 중 가장 긴 대기가 15초 이하면 한 번 다시(0초는 바로), 다시 보낼 때 요청을 새로 만들어 서명 시각을 새로 찍음(사용자 결정 2026-11-11). 쿠팡 「5초에 오류 20건 → 10분 멈춤」은 PR7. 로컬 검증(빌드 경고 0, ctest 52개 통과, `check_rules.py` 위반 0), 리뷰 3회차 통과(1회차 반려 Major 1 · Minor 3, 2회차 Minor 1, 모두 반영), DEBT_LOG [2026-11-12] 429 대기 · 제한기 항목, develop 로컬 squash merge (2026-11-12, push 안 함)
-- [ ] PR5 저장 — SQLite 저장소(몰 · 날짜 · 시간 구간), 다시 받을 범위, 키 · 토큰 ini 저장, ini 자동 생성 내용 다시 정하기 (DEBT_LOG [2026-10-09] ini 자동 생성 항목). 브랜치 둘로 나눈다
+- [x] PR5 저장 — SQLite 저장소(몰 · 날짜 · 시간 구간), 다시 받을 범위, 키 · 토큰 ini 저장, ini 자동 생성 내용 다시 정하기 (DEBT_LOG [2026-10-09] ini 자동 생성 항목). 브랜치 둘로 나눈다
   - [x] `feature/t23-sales-store` — SQLite 매출 저장소 `SageMallSalesRepository`(`SageMallSalesHour` — 몰 · 날짜 · 시각, 스키마 버전 1, 0 ~ 23시 CHECK) · 공용 쿼리 `SageDbQuery`, 저장 소스 `SageStoredMallSalesSource`(저장된 날은 DB, 빠진 날 · 최근 7일만 요청, 오늘 저장 안 함, 끝까지 받은 구간은 저장), infra 인터페이스 `ISageMallHourlySalesSource`(같은 계층 인터페이스 예외, 사용자 결정 2026-11-12 — 몰 소스가 날마다 24칸을 돌려준다), 앱 시작 때 DB 준비 · verify-package의 sageremy.db 확인. 데모 소스는 감싸지 않음 — 저장 소스 조립은 PR6. 로컬 검증(빌드 경고 0, ctest 55개 통과, `check_rules.py` 위반 0), 리뷰 3회차 통과(1회차 반려 Major 1 · Minor 5, 2회차 Minor 3, 3회차 Minor 1 — 상한을 넘겨 고침, 사용자 결정), develop 로컬 squash merge (2026-11-12, push 안 함)
-  - [ ] `feature/t23-mall-credentials` — 연결 확인 창에서 키 · 토큰을 ini에 저장, ini 자동 생성 내용 다시 정하기(DEBT [2026-10-09]), 데모는 수동만, 평문 저장 위험 DEBT 기록
+  - [x] `feature/t23-mall-credentials` — 연결이 확인되면 측정 전에 몰별 키 · CAFE24 refresh token(· 만료 시각)을 sageremy.ini 몰 섹션에 평문 저장(구체 설정 저장소 `SageMallSettingsRepository::credential` · `saveCredentials`, core 인터페이스에는 넣지 않음), 저장 실패는 결과 알림에 빈 줄로 나눈 문단(사용자 결정 2026-11-12), 처음 만드는 ini는 `demo_state` 없이 미연동으로 시작(DEBT [2026-10-09] 해결) — 데모는 수동만. 평문 저장 위험 · CAFE24 토큰 응답 형식은 DEBT_LOG [2026-11-12]. 로컬 검증(빌드 경고 0, ctest 55개 통과, `check_rules.py` 위반 0), 리뷰 2회차 통과(1회차 반려 Major 2 · Minor 3, 모두 반영), develop 로컬 squash merge (2026-11-12, push 안 함)
 - [ ] PR6 네이버 주문 소스 — `ISageMallHourlySalesSource`를 구현하고, `main.cpp`에서 몰 소스를 `SageStoredMallSalesSource`로 감싸 조립한다(데모 몰은 감싸지 않음). 몰 4곳 동시 DB 쓰기 확인(DEBT [2026-11-12])
 - [ ] PR7 쿠팡 주문 소스 (로켓그로스는 결정 대기에 따라)
 - [ ] PR8 CAFE24 주문 소스 (방문자는 문의 답 뒤 — 답 전에는 「미제공」. 방문자를 받게 되면 방문자가 NULL로 저장된 날을 다시 받는 경로를 함께 둔다 — 7일보다 오래된 날은 다시 받지 않기 때문, PR5 리뷰 제안)

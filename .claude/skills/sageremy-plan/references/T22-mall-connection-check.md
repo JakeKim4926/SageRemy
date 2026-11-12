@@ -14,7 +14,7 @@
 
 ## 결정 기록
 - **범위는 연결 확인까지** (사용자 결정 2026-11-05). 실제 매출 데이터 받기 · `.ini` 연동 항목 · 키 저장은 하지 않는다 → *범위 밖*
-- **입력 값은 저장하지 않는다.** 창을 닫으면 사라진다
+- ~~**입력 값은 저장하지 않는다.** 창을 닫으면 사라진다~~ → T23 PR5(2026-11-12)에서 바뀜: 연결이 되면 저장
 - **브랜치 이름** `feature/t22-coupang-connection-check` → `feature/t22-mall-connection-check` (네이버 · CAFE24가 함께 들어가 범위에 맞춤, 사용자 결정 2026-11-05, push 전이라 로컬에서만 바꿈)
 - **CI 없음** — GitHub Actions는 사용자가 빌드 확인을 지시할 때만 쓴다 (사용자 결정 2026-11-05). push도 Actions를 돌리므로 develop 반영은 로컬 squash merge까지
 - ~~**사이드바 「기타」 순서** — 비밀번호 변경 → 네이버 연결 확인 → 쿠팡 연결 확인 → CAFE24 연결 확인 (사용자 결정 2026-11-06)~~ → T21 PR6(2026-11-09)에서 바뀜: 「기타」는 네이버 → 쿠팡 → CAFE24, 고정 테스트 `SageSidebarPanelTest::mallConnectionRequestsAndRestores` · `SageMainWindowTest::mallConnectionOpensCheckerDialog`

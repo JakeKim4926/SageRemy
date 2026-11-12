@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-12] feature/t23-mall-credentials
+- **목적**: T23 PR5 두 번째 브랜치 — 연결 확인이 되면 몰 키 · CAFE24 refresh token을 sageremy.ini에 저장해 몰 소스(PR6 ~ PR8)가 쓰게 하고, 처음 만드는 ini는 미연동으로 시작 (사용자 결정 2026-11-12: 연결 확인 창에서 저장 · 데모는 수동만 · 저장 실패는 빈 줄로 나눈 문단, DEBT_LOG [2026-10-09] ini 자동 생성 항목 해결)
+- **변경 내용**: `SageMallSettingsRepository::credential` · `saveCredentials`(구체 저장소에만 — core 경계 인터페이스에서 뺌, 키 상수 `SAGE_MALL_KEY_*` · `SAGE_CAFE24_KEY_REFRESH_TOKEN*`), 세 checker가 구체 저장소를 받아 연결이 확인되면 측정 전에 저장(측정 중 창을 닫아도 refresh token을 버리지 않음)하고 `SageMallCredentialsSaveDto`로 결과를 돌려줌, 연결 확인 창이 저장 실패 문구 `SAGE_UI_MALL_CONNECT_CREDENTIALS_SAVE_FAILED`를 문단 구분 `SAGE_UI_MESSAGE_PARAGRAPH_BREAK`로 붙임. `sageremy.ini.example`에서 `demo_state`를 뺌. 테스트(저장소 읽기 · 쓰기 · 예시 파일, 연결 성공 문구 3개), T22 결정 · 연결 확인 가이드 · coding-design(threads-and-db · 폴더 구조도)
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차 — 1회차 반려 Major 2 · Minor 3, 모두 반영. R5는 T23 함정 문장으로 반영. 남긴 항목은 DEBT_LOG [2026-11-12] 평문 저장 · CAFE24 토큰 응답 형식)
+- **결과**: merged (develop, 2026-11-12, push 안 함)
+
 ## [2026-11-12] feature/t23-sales-store
 - **목적**: T23 PR5 첫 브랜치 — 몰에서 받은 구간 값을 SQLite에 저장해 이미 받은 날은 다시 요청하지 않고 최근 7일만 다시 받음 (조사 문서 3절 요청량, 사용자 결정 2026-11-12: 최근 7일 · 고른 기간만 · 오늘 저장 안 함 · 끝까지 받은 구간 저장)
 - **변경 내용**: infra/db `SageMallSalesRepository`(테이블 `SageMallSalesHour` — PRIMARY KEY 몰 · 날짜 · 시각, 값 6개, 방문자 미제공은 NULL, 0 ~ 23시 CHECK, 24칸 검사, 트랜잭션) · 공용 쿼리 `SageDbQuery`(SageUserRepository도 씀) · 스키마 버전 `PRAGMA user_version` 1(낮을 때만 씀). infra/mall `ISageMallHourlySalesSource`(같은 계층 인터페이스 예외 — cmake-targets.md, 사용자 결정) · `SageHourlySalesRequest` · `SageSalesDayDto`, 저장 소스 `SageStoredMallSalesSource`(빠진 날 · 최근 7일을 연속 구간으로 요청, 오늘 구간은 그대로 넘김). `main.cpp`가 시작 때 DB 준비, verify-package가 sageremy.db 확인(CI 미실행). 테스트(저장소 · 스키마 · SageDbQuery · 저장 소스 — 저장된 기간은 요청 0, 롤백 트리거), coding-design 문서

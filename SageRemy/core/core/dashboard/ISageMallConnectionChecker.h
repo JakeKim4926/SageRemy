@@ -23,6 +23,12 @@ struct SageMallProbeFileDto
     bool m_isSaved = false;
 };
 
+struct SageMallCredentialsSaveDto
+{
+    QString m_error{};
+    bool m_isSaved = false;
+};
+
 class ISageMallConnectionChecker
 {
 public:
@@ -34,5 +40,6 @@ public:
     virtual bool hasAuthorizationStep() const = 0;
     virtual bool authorizationUrl(const QStringList& values, QUrl& outUrl, QString& outError) const = 0;
     virtual bool check(const QStringList& values, const std::function<bool()>& isCanceled,
-                       SageMallProbeFileDto& outProbeFile, QString& outError) const = 0;
+                       SageMallProbeFileDto& outProbeFile, SageMallCredentialsSaveDto& outCredentialsSave,
+                       QString& outError) const = 0;
 };

@@ -5,6 +5,18 @@
 
 ## 열린 항목
 
+### [2026-11-12] 임시구현 — 몰 키 · CAFE24 refresh token을 sageremy.ini에 평문으로 저장한다
+- 위치: SageRemy/infra/infra/mall/SageMallSettingsRepository.cpp `saveCredentials`, Sage{Naver,Coupang,Cafe24}ConnectionChecker `saveCredentials`, docs/guides/MALL_CONNECTION_CHECK.md 안내
+- 설명: Client Secret · Secret Key · CAFE24 refresh token이 AppDataLocation의 sageremy.ini에 평문으로 남는다. 이 PC를 쓸 수 있는 사람은 읽을 수 있다(사용자 결정 2026-11-10 · 11-12로 받아들인 위험). macOS 파일 권한이 다른 OS 사용자에게도 읽기 가능한지는 확인하지 않았다
+- 위험도: 높음
+- 후속: OS 키 저장소 또는 암호화 저장을 새 주제로 검토(T23 범위 밖). 그 전에 파일 권한을 실측한다
+
+### [2026-11-12] 가정 — CAFE24 토큰 응답의 refresh_token · refresh_token_expires_at 이름과 형식을 실기에서 확인하지 않았다
+- 위치: SageRemy/infra/infra/mall/SageCafe24ConnectionChecker.cpp `saveCredentials`, SageMallDefine.h `SAGE_CAFE24_KEY_REFRESH_TOKEN*`
+- 설명: OAuth 표준 이름과 PR1 측정 키 목록 이름으로 정했다. 응답에 없거나 문자열이 아니면 빈 값으로 덮어쓰고 성공으로 둔다(구현 때 정함). 그래서 형식이 틀리면 저장돼 있던 refresh token이 알림 없이 지워진다
+- 위험도: 중
+- 후속: 고객 PC 측정 파일로 확인해 T23 확인한 사실에 적고, PR8에서 빈 값을 저장 실패로 볼지 정한다
+
 ### [2026-11-12] 가정 — 최근 7일 창 밖에서 생긴 취소 · 반품은 저장된 값에 반영되지 않는다
 - 위치: SageRemy/infra/infra/mall/SageStoredMallSalesSource.cpp `dueRuns` (다시 받을 범위 = 오늘 포함 최근 `SAGE_SALES_REFUND_CHANGEABLE_RECENT_DAYS` 7일)
 - 설명: 저장된 날은 최근 7일 안에서만 다시 받는다(사용자 결정 2026-11-12). 받은 시각을 저장하지 않으므로, 8일 이상 지난 날에 생긴 취소 · 반품이나 앱을 7일 넘게 열지 않은 사이의 변경은 그 날의 저장 값에 들어가지 않고 다시 받을 경로(전체 다시 받기 등)도 없다
@@ -30,8 +42,8 @@
 - 후속: 실제 몰 소스(T23 PR6 ~ PR8)가 연결 확인과 겹쳐 돌기 시작할 때, 쿠팡 「오류 20건 → 10분 멈춤」(PR7)과 함께 제한기에 몰별 멈춤 시각을 두는 안을 검토
 
 ### [2026-11-11] 검증누락 — 연결 확인이 측정 중 취소되면 측정 파일을 저장하지 않는 분기에 단위 테스트가 없다
-- 위치: SageRemy/infra/infra/mall/SageNaverConnectionChecker.cpp · SageCoupangConnectionChecker.cpp · SageCafe24ConnectionChecker.cpp `check` (측정 run이 false면 저장하지 않고 취소 문구로 끝남)
-- 설명: 이 분기는 토큰 · 확인 요청이 실제 몰에서 성공해야 닿는다. 몰 주소가 상수라 로컬 서버로 돌릴 수 없어 코드 리뷰로만 확인했다. 그 앞의 측정 run이 취소되면 false를 돌려준다는 것은 측정 테스트 3개(`runSkipsRemainingStepsWhenCanceled`)가, 요청 전 취소는 checker 테스트 3개(`checkReportsCancelWithoutRequest`)가 확인한다
+- 위치: SageRemy/infra/infra/mall/SageNaverConnectionChecker.cpp · SageCoupangConnectionChecker.cpp · SageCafe24ConnectionChecker.cpp `check` (측정 run이 false면 저장하지 않고 취소 문구로 끝남), 같은 함수의 「연결 성공 → 연동 정보 저장 → 측정」 경로 (T23 PR5 `feature/t23-mall-credentials`)
+- 설명: 이 분기는 토큰 · 확인 요청이 실제 몰에서 성공해야 닿는다. 몰 주소가 상수라 로컬 서버로 돌릴 수 없어 코드 리뷰로만 확인했다. 그 앞의 측정 run이 취소되면 false를 돌려준다는 것은 측정 테스트 3개(`runSkipsRemainingStepsWhenCanceled`)가, 요청 전 취소는 checker 테스트 3개(`checkReportsCancelWithoutRequest`)가 확인한다. 연결이 되면 측정 전에 연동 정보를 저장하는 경로도 같은 이유로 테스트가 없다 — 저장소 읽기 · 쓰기는 `SageMallSettingsRepositoryTest`가, 저장 실패 문구는 `SageMallConnectionDlgTest`가 확인한다
 - 위험도: 낮음 — 취소된 결과는 창이 버리므로 화면에 나오지 않는다. 틀리면 일부만 찬 측정 파일이 바탕화면에 남는다
 - 후속: 몰 소스(T23 PR6 ~ PR8)에서 요청 주소를 바꿔 넣을 수 있게 만들 때 로컬 서버로 이 분기를 시험한다
 
@@ -48,7 +60,7 @@
 - 후속: 다음 UI 확인 때 「직접 지정」 팝업(왼쪽 달 = 하한의 달)을 캡처하고 저장 폴더를 사용자에게 묻는다
 
 ### [2026-11-10] 검증누락 — CI(macOS) 없이 반영한 브랜치
-- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle` · `feature/t23-total-cell-title` · `feature/t23-request-pool` · `feature/t23-request-rate-limit` · `feature/t23-sales-store`
+- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle` · `feature/t23-total-cell-title` · `feature/t23-request-pool` · `feature/t23-request-rate-limit` · `feature/t23-sales-store` · `feature/t23-mall-credentials`
 - 설명: push와 CI는 사용자가 빌드 확인을 지시할 때만 한다(사용자 결정 2026-11-10). 지시 없이 로컬 검증(Windows 빌드 · ctest · `check_rules.py`)만으로 develop에 반영한 브랜치를 위치에 덧붙인다. 이전 목록은 해결됨 [2026-10-08] 항목(93c10b8에서 macOS CI로 확인)
 - 위험도: 낮음 ~ 중 — 브랜치마다 다르다. macOS 컴파일러 경고 · 픽셀 차이 · clazy 위반이 다음 빌드 확인 때 드러날 수 있다
 - 후속: 다음 빌드 확인 지시 때 develop HEAD의 macOS CI가 모두 통과하면 위치를 비우고 그 run 번호를 경과로 적는다
@@ -76,6 +88,7 @@
 - 설명: 빈 칸 · 인증 코드 칸 제외 검사, 인라인 오류(쇼핑몰 ID · 브라우저 열기 실패), 확인 중 버튼 끄기, true면 「연결되었습니다.」 · false면 오류 문구를 띄우는 흐름을 테스트하지 않았다. checker 쪽(infra)과 사이드바 · 메인 창에서 창이 열리는 것까지만 시험했다 (재리뷰 S5)
 - 위험도: 낮음 — 창 코드가 짧고 checker는 시험했다
 - 후속: 연결 확인 창 폭 · 배치를 Claude Design 답으로 고칠 때 `SageMallConnectionDlgTest`를 가짜 checker로 만들어 위 흐름을 시험한다
+- 결정: [2026-11-12] 일부 해소 — T23 PR5 `feature/t23-mall-credentials`에서 `SageMallConnectionDlgTest`에 연결 성공 문구 테스트 3개(`connectedMessageHasNoCredentialsNoteWhenSaved` · `connectedMessageTellsCredentialsSaveFailure` · `connectedMessageKeepsProbeAndCredentialsFailuresApart`)가 생겼다. 빈 칸 검사 · 인라인 오류 · 확인 중 버튼 끄기는 아직 테스트가 없다
 
 ### [2026-11-06] 가정 — IP 미등록 판정이 대문자 「IP」만 찾는다
 - 위치: SageRemy/infra/infra/mall/SageMallDefine.h `SAGE_HTTP_IP_WORD_PATTERN`, SageRemy/infra/infra/mall/SageMallHttp.cpp `failureMessage`
@@ -88,12 +101,6 @@
 - 설명: T22 몰 연결 확인은 세 몰 API에 HTTPS로 요청한다. Qt 6의 HTTPS는 `tls` 플러그인(Windows `qschannelbackend` · `qopensslbackend`, macOS `qsecuretransportbackend` 등)이 실행 파일 옆에 있어야 된다. 로컬 빌드 폴더에서 테스트를 돌렸지만, 네트워크 테스트는 없고(실제 요청은 하지 않음) 설치 · 패키징 결과물(`cmake --install`, .dmg · .zip · tar.gz)에 `tls` 플러그인이 들어가는지 보지 않았다. 빠지면 연결 확인이 「네트워크 오류: TLS initialization failed」 같은 문구로 실패한다
 - 위험도: 중 — 고객 실기 확인(T22 완료 기준)에서 바로 드러나지만, 원인이 판매자 설정 문제로 오해될 수 있다
 - 후속: macOS 결과물(CI)의 번들 `PlugIns/tls`와 Windows 로컬 결과물의 `plugins/tls`를 확인하고, 결과물로 연결 확인 창에서 실제 요청 한 번(키가 틀려도 HTTP 401이 오면 TLS는 된 것)을 해 본다 — T23 *방문 전 준비* 줄에서 한다 (2026-11-11)
-
-### [2026-10-09] 임시구현 — ini 자동 생성 내용이 데모(demo_state=normal)라 실제 API 연동 때 다시 정해야 한다
-- 위치: SageRemy/infra/infra/mall/SageMallSettingsRepository.cpp `writeExampleFileIfMissing` · SageRemy/main.cpp (저장소 조립 직후 호출) · sageremy.ini.example
-- 설명: 고객 맥 데모 배포를 위해 `sageremy.ini`가 없으면 예시 파일 내용(4곳 모두 `demo_state=normal`)으로 만든다(사용자 결정 2026-10-09). 실제 API를 연결하면 연동 키가 없는데도 데모가 켜져 4곳이 정상으로 보이는 문제가 된다
-- 위험도: 중
-- 후속: T23 PR5(실제 API 연결 주제)에서 자동 생성 내용(또는 생성 여부)을 다시 정하고, 예시 파일 · 테스트 `missingFileIsCreatedFromExample`를 함께 고친다
 
 ### [2026-10-09] 검증누락 — 차트 보관 그림(눈금 · 선 겹)을 소수 배율(125% · 150%)과 배율 2(macOS 레티나)에서 확인하지 않았다
 - 위치: SageRemy/ui/ui/widgets/SageSalesTrendChart.cpp `rebuildPaintCache` · `hasCurrentPaintCache` · `paintEvent`
@@ -175,6 +182,13 @@
 - 후속: aqtinstall 3.4.0 이상이 릴리스되면 aqtsource를 지우고 aqtversion으로 되돌린다
 
 ## 해결됨
+
+### [2026-10-09] 임시구현 — ini 자동 생성 내용이 데모(demo_state=normal)라 실제 API 연동 때 다시 정해야 한다
+- 위치: SageRemy/infra/infra/mall/SageMallSettingsRepository.cpp `writeExampleFileIfMissing` · SageRemy/main.cpp (저장소 조립 직후 호출) · sageremy.ini.example
+- 설명: 고객 맥 데모 배포를 위해 `sageremy.ini`가 없으면 예시 파일 내용(4곳 모두 `demo_state=normal`)으로 만든다(사용자 결정 2026-10-09). 실제 API를 연결하면 연동 키가 없는데도 데모가 켜져 4곳이 정상으로 보이는 문제가 된다
+- 위험도: 중
+- 후속: T23 PR5(실제 API 연결 주제)에서 자동 생성 내용(또는 생성 여부)을 다시 정하고, 예시 파일 · 테스트 `missingFileIsCreatedFromExample`를 함께 고친다
+- 해결: [2026-11-12] `feature/t23-mall-credentials`(052bbd6) — 처음 만드는 sageremy.ini(예시 파일)에서 `demo_state`를 빼 네 곳 모두 미연동으로 시작한다. 예시 파일은 몰 섹션과 `last_success=`만 두고, 데모는 ini에 `demo_state`를 직접 적은 몰만 켠다(사용자 결정 2026-11-12). 테스트 `missingFileIsCreatedFromExample`을 새 내용에 맞게 고쳤다 (리뷰 2회차 통과)
 
 ### [2026-10-08] 임시구현 — 대시보드 몰 요청이 전역 스레드 풀을 임시로 쓰고, 데모 「불러오는 중」 몰은 취소될 때까지 스레드를 잡는다
 - 위치: SageRemy/ui/ui/dashboard/SageDashboardController.cpp `requestMall`(`QtConcurrent::run` — `QThreadPool::globalInstance()`), SageRemy/infra/infra/mall/SageDemoMallSalesSource.cpp `fetchMallSales` · `waitForCancel`, tests/ui/dashboard/SageDashboardControllerTest.cpp `initTestCase`, (T22) SageRemy/ui/ui/dialogs/SageMallConnectionDlg.cpp `onCheckButtonClicked` · SageRemy/infra/infra/mall/SageMallHttp.cpp `sendAndWait` · SageRemy/main.cpp `QThreadPool::globalInstance()->waitForDone()`, (T23 PR3) SageRemy/ui/ui/dashboard/SageDashboardController.cpp `saveSalesBasis`(전환 값 저장 — 전역 풀 `QtConcurrent::run` · `QFuture::then(QtFuture::Launch::Async)`)

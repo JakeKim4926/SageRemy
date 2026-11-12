@@ -1,7 +1,9 @@
 #include "infra/mall/SageCoupangConnectionChecker.h"
 
+#include "core/dashboard/SageDashboardDefine.h"
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallRequestLimiter.h"
+#include "infra/mall/SageMallSettingsRepository.h"
 
 #include <QByteArray>
 #include <QDate>
@@ -10,6 +12,7 @@
 #include <QRegularExpressionMatch>
 #include <QString>
 #include <QStringList>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QUrl>
 
@@ -25,6 +28,7 @@ private slots:
     void authorizationUsesHmacSha256Hex();
     void signedRequestPartsSendSignedQueryAndHeaders();
     void checkReportsCancelWithoutRequest();
+    void saveCredentialsWritesFieldValuesToMallSection();
 };
 
 void SageCoupangConnectionCheckerTest::buildsOrdersPathAndQuery()
@@ -87,15 +91,39 @@ void SageCoupangConnectionCheckerTest::signedRequestPartsSendSignedQueryAndHeade
 void SageCoupangConnectionCheckerTest::checkReportsCancelWithoutRequest()
 {
     SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
-    const SageCoupangConnectionChecker checker{QString(), limiter};
+    const SageMallSettingsRepository settingsRepository{QString()};
+    const SageCoupangConnectionChecker checker{QString(), limiter, settingsRepository};
     SageMallProbeFileDto probeFile;
+    SageMallCredentialsSaveDto credentialsSave;
     QString error;
 
     QVERIFY(!checker.check(
         {QStringLiteral("A00012345"), QStringLiteral("access-1"), QStringLiteral("secret-1")}, []() { return true; },
-        probeFile, error));
+        probeFile, credentialsSave, error));
     QCOMPARE(error, QStringLiteral("요청이 취소되었습니다. Mall=coupang"));
     QVERIFY(!probeFile.m_isSaved);
+    QVERIFY(!credentialsSave.m_isSaved);
+}
+
+void SageCoupangConnectionCheckerTest::saveCredentialsWritesFieldValuesToMallSection()
+{
+    const QTemporaryDir tempDir;
+    QVERIFY(tempDir.isValid());
+    const SageMallSettingsRepository settingsRepository(tempDir.filePath(QStringLiteral("sageremy.ini")));
+    SageMallRequestLimiter limiter(SAGE_MALL_REQUEST_INTERVALS_MS);
+    const SageCoupangConnectionChecker checker{QString(), limiter, settingsRepository};
+    QString error;
+
+    QVERIFY2(checker.saveCredentials(
+                 {QStringLiteral("A00012345"), QStringLiteral("access-1"), QStringLiteral("secret-1")}, error),
+             qPrintable(error));
+
+    QCOMPARE(settingsRepository.credential(SageMall::Coupang, QStringLiteral("vendor_id")).value(),
+             QStringLiteral("A00012345"));
+    QCOMPARE(settingsRepository.credential(SageMall::Coupang, QStringLiteral("access_key")).value(),
+             QStringLiteral("access-1"));
+    QCOMPARE(settingsRepository.credential(SageMall::Coupang, QStringLiteral("secret_key")).value(),
+             QStringLiteral("secret-1"));
 }
 
 QTEST_APPLESS_MAIN(SageCoupangConnectionCheckerTest)

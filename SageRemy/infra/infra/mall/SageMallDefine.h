@@ -22,6 +22,14 @@ inline const QString SAGE_MALL_SETTINGS_FILE_NAME = QStringLiteral("sageremy.ini
 inline const QString SAGE_MALL_SETTINGS_EXAMPLE_RESOURCE = QStringLiteral(":/settings/sageremy.ini.example");
 inline const QString SAGE_MALL_KEY_DEMO_STATE = QStringLiteral("demo_state");
 inline const QString SAGE_MALL_KEY_LAST_SUCCESS = QStringLiteral("last_success");
+inline const QString SAGE_MALL_KEY_CLIENT_ID = QStringLiteral("client_id");
+inline const QString SAGE_MALL_KEY_CLIENT_SECRET = QStringLiteral("client_secret");
+inline const QString SAGE_MALL_KEY_VENDOR_ID = QStringLiteral("vendor_id");
+inline const QString SAGE_MALL_KEY_ACCESS_KEY = QStringLiteral("access_key");
+inline const QString SAGE_MALL_KEY_SECRET_KEY = QStringLiteral("secret_key");
+inline const QString SAGE_MALL_KEY_MALL_ID = QStringLiteral("mall_id");
+inline const QString SAGE_MALL_KEY_REFRESH_TOKEN = QStringLiteral("refresh_token");
+inline const QString SAGE_MALL_KEY_REFRESH_TOKEN_EXPIRES_AT = QStringLiteral("refresh_token_expires_at");
 inline const QString SAGE_SALES_BASIS_SECTION = QStringLiteral("sales_basis");
 inline const QString SAGE_SALES_BASIS_KEY_REFUND_DEDUCTED = QStringLiteral("refund_deducted");
 inline const QString SAGE_SALES_BASIS_KEY_SHIPPING_FEE_INCLUDED = QStringLiteral("shipping_fee_included");
@@ -244,8 +252,10 @@ inline const QString SAGE_CAFE24_QUERY_LIMIT = QStringLiteral("limit");
 inline const QString SAGE_CAFE24_QUERY_EMBED = QStringLiteral("embed");
 inline const QString SAGE_CAFE24_EMBED_ITEMS = QStringLiteral("items");
 inline const QTime SAGE_CAFE24_PROBE_HALF_DAY_END_TIME = QTime(11, 59, 59);
+inline const QString SAGE_CAFE24_KEY_REFRESH_TOKEN = QStringLiteral("refresh_token");
+inline const QString SAGE_CAFE24_KEY_REFRESH_TOKEN_EXPIRES_AT = QStringLiteral("refresh_token_expires_at");
 inline const QStringList SAGE_CAFE24_PROBE_TOKEN_KEYS = {
-    QStringLiteral("expires_at"), QStringLiteral("refresh_token_expires_at"), QStringLiteral("scopes")};
+    QStringLiteral("expires_at"), SAGE_CAFE24_KEY_REFRESH_TOKEN_EXPIRES_AT, QStringLiteral("scopes")};
 inline const QString SAGE_CAFE24_KEY_COUNT = QStringLiteral("count");
 inline const QString SAGE_CAFE24_KEY_ORDERS = QStringLiteral("orders");
 inline const QString SAGE_CAFE24_PROBE_LABEL_COUNT = QStringLiteral("orders/count 하루");

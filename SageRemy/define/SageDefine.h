@@ -49,6 +49,8 @@ inline const QString SAGE_UI_MALL_CONNECT_CONNECTED = QStringLiteral("연결되�
 inline const QString SAGE_UI_MALL_CONNECT_PROBE_SAVED = QStringLiteral("%1 측정 결과를 저장했습니다: %2");
 inline const QString SAGE_UI_MALL_CONNECT_PROBE_SAVE_FAILED =
     QStringLiteral("%1 측정 결과를 저장하지 못했습니다.\n\n사유: %2");
+inline const QString SAGE_UI_MALL_CONNECT_CREDENTIALS_SAVE_FAILED =
+    QStringLiteral("연동 정보를 저장하지 못했습니다.\n\n사유: %1");
 inline const QString SAGE_UI_MALL_CONNECT_PROBE_WRITE_FAILED = QStringLiteral("측정 파일을 쓰지 못했습니다. (%1 — %2)");
 inline const QString SAGE_UI_MALL_CONNECT_PROBE_NO_DESKTOP = QStringLiteral("바탕화면 폴더를 찾을 수 없습니다.");
 inline const QString SAGE_UI_MALL_CONNECT_BAD_KEY = QStringLiteral("키 또는 인증 정보가 올바르지 않습니다.");
@@ -94,6 +96,7 @@ inline const QString SAGE_UI_MSGBOX_TITLE_INFO = QStringLiteral("알림");
 inline const QString SAGE_UI_MSGBOX_TITLE_WARNING = QStringLiteral("경고");
 inline const QString SAGE_UI_MSGBOX_TITLE_ERROR = QStringLiteral("오류");
 inline const QString SAGE_UI_MSGBOX_OK = QStringLiteral("확인");
+inline const QString SAGE_UI_MESSAGE_PARAGRAPH_BREAK = QStringLiteral("\n\n");
 inline const QString SAGE_LOG_WINDOW_MOVE_UNSUPPORTED =
     QStringLiteral("창 끌어서 이동을 시작할 수 없습니다. Platform=%1");
 

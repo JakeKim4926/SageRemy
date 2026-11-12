@@ -6,12 +6,14 @@
 #include "infra/mall/SageMallHttp.h"
 #include "infra/mall/SageMallProbeReport.h"
 #include "infra/mall/SageMallRequestLimiter.h"
+#include "infra/mall/SageMallSettingsRepository.h"
 #include "infra/mall/SageNaverApiProbe.h"
 
 #include <QByteArray>
 #include <QCoreApplication>
 #include <QDate>
 #include <QDateTime>
+#include <QMap>
 #include <QNetworkRequest>
 #include <QString>
 #include <QTimeZone>
@@ -20,9 +22,11 @@
 #include <functional>
 
 SageNaverConnectionChecker::SageNaverConnectionChecker(const QString& probeDirectory,
-                                                       SageMallRequestLimiter& requestLimiter)
+                                                       SageMallRequestLimiter& requestLimiter,
+                                                       const SageMallSettingsRepository& settingsRepository)
     : m_probeDirectory(probeDirectory)
     , m_requestLimiter(requestLimiter)
+    , m_settingsRepository(settingsRepository)
 {
 }
 
@@ -55,7 +59,8 @@ bool SageNaverConnectionChecker::authorizationUrl(const QStringList& values, QUr
 }
 
 bool SageNaverConnectionChecker::check(const QStringList& values, const std::function<bool()>& isCanceled,
-                                       SageMallProbeFileDto& outProbeFile, QString& outError) const
+                                       SageMallProbeFileDto& outProbeFile,
+                                       SageMallCredentialsSaveDto& outCredentialsSave, QString& outError) const
 {
     const QString& clientId = values.at(static_cast<int>(SageNaverField::ClientId));
     const QString& clientSecret = values.at(static_cast<int>(SageNaverField::ClientSecret));
@@ -105,6 +110,8 @@ bool SageNaverConnectionChecker::check(const QStringList& values, const std::fun
         return false;
     }
 
+    outCredentialsSave.m_isSaved = saveCredentials(values, outCredentialsSave.m_error);
+
     SageMallProbeReport report(mall(), QDateTime::currentDateTime(), QCoreApplication::applicationVersion());
     if (!SageNaverApiProbe::run(accessToken, tokenReply.m_body, QDate::currentDate(), m_requestLimiter, isCanceled,
                                 report)) {
@@ -113,6 +120,15 @@ bool SageNaverConnectionChecker::check(const QStringList& values, const std::fun
     }
     outProbeFile.m_isSaved = report.save(m_probeDirectory, outProbeFile.m_fileName, outProbeFile.m_error);
     return true;
+}
+
+bool SageNaverConnectionChecker::saveCredentials(const QStringList& values, QString& outError) const
+{
+    return m_settingsRepository.saveCredentials(
+        mall(),
+        {{SAGE_MALL_KEY_CLIENT_ID, values.at(static_cast<int>(SageNaverField::ClientId))},
+         {SAGE_MALL_KEY_CLIENT_SECRET, values.at(static_cast<int>(SageNaverField::ClientSecret))}},
+        outError);
 }
 
 QString SageNaverConnectionChecker::ordersQuery(const QDate& payDate)

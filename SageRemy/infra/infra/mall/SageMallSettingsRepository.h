@@ -5,6 +5,7 @@
 #include "infra/mall/SageMallDefine.h"
 
 #include <QDateTime>
+#include <QMap>
 #include <QString>
 
 #include <optional>
@@ -26,6 +27,8 @@ public:
     bool saveSalesBasis(const SageSalesBasis& basis, QString& outError) const override;
 
     SageMallDemoState demoState(SageMall mall) const;
+    std::optional<QString> credential(SageMall mall, const QString& key) const;
+    bool saveCredentials(SageMall mall, const QMap<QString, QString>& credentials, QString& outError) const;
 
 private:
     QString readValue(SageMall mall, const QString& key) const;
