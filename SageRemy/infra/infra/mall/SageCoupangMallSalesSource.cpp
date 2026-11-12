@@ -157,6 +157,11 @@ SageCoupangMallSalesSource::SageCoupangMallSalesSource(const QString& host, Sage
 {
 }
 
+bool SageCoupangMallSalesSource::canProvideVisitors() const
+{
+    return false;
+}
+
 bool SageCoupangMallSalesSource::fetchHourlySales(const SageHourlySalesRequest& request,
                                                   const std::function<bool()>& isCanceled,
                                                   QList<SageSalesDayDto>& outDays, QString& outError) const

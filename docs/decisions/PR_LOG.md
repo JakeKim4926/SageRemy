@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-13] feature/t23-cafe24-visitors
+- **목적**: T23 PR9 두 번째 브랜치 — CAFE24 방문고객수 · 구매전환율을 대시보드에 보임 (사용자 결정 2026-11-12: 403이면 매출만 · 방문자 미제공, 하루 = 시간별 합, 방문자를 줄 수 있는 몰은 NULL 저장 날도 다시 받음, 「오늘」 현재 시 방문자 기울기는 지금대로)
+- **변경 내용**: `SageCafe24MallSalesSource`가 주문 뒤 같은 31일 묶음으로 Analytics `visitors/view?mall_id&shop_no=1&start_date&end_date&format_type=hour&device_type=total&limit=1000&offset`(Bearer, 같은 토큰, 401이면 한 번 재발급)을 받아 시간 칸 `m_visitors`, 응답은 배열 키가 정확히 하나 · `date` yyyy-MM-dd · `hour` 0 ~ 23 · 중복 오류, 403이면 그 실행의 방문자 미제공. Analytics 주소 함수 `analyticsApiUrl`(측정도 사용), 요청 경로 일반화(`sendRequest` · `requestPage`). `ISageMallHourlySalesSource::canProvideVisitors`(CAFE24만 참), 저장 소스가 그 몰이면 고른 기간의 NULL 방문자 날을 다시 받음(`runsOfDates`). 테스트(방문자 응답 · 질의 · 로컬 서버 주문 + 방문자 · 403 · 401 · 취소 · 저장 소스 다시 받기), threads-and-db · 폴더 구조도 · 연결 확인 가이드 · T23
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차 — 1회차 통과 Minor 3(저장된 지난 기간 NULL 날 · 「오늘」 현재 시 기울기 — 사용자 결정, Analytics 주소 중복) + 제안 테스트 보강 반영, 2회차 Minor 1(완료 기준 예외 표기)은 반영 기록에서 고침. 남긴 항목은 DEBT_LOG [2026-11-13] CAFE24 방문자 응답 형식 · 미이용 · 과거 한도 · 「오늘」 현재 시 가정, 측정 방문자 흐름 항목 429 문장 갱신)
+- **결과**: merged (develop, 2026-11-13, push 안 함)
+
 ## [2026-11-12] feature/t23-cafe24-analytics-scope
 - **목적**: T23 PR9 첫 브랜치 — CAFE24 문의 회신을 기록하고, 방문자(Analytics) 권한을 받으며 실기에서 방문자 응답 형식을 잴 수 있게 함 (사용자 결정 2026-11-12: Redirect URI 지금 방식 유지 · 방문 전에 방문자를 붙임)
 - **변경 내용**: 문의 회신 원문 · 정리(MALL_API_INQUIRY_DRAFTS.md 2-1). 연결 확인 인증 scope를 `SAGE_CAFE24_SCOPES`(`mall.read_order mall.read_analytics`, 공백 구분 — 공식 OAuth 문서)로. CAFE24 측정에 Analytics `visitors/view`(hour, device_type total, shop_no=1, limit 50) 단계 — 응답 최상위 키 · 배열 키 · 건수 · 필드 이름 · hour 범위와 JSON 형 · `X-RateLimit-*` 헤더 · 과거 날짜, 403이면 방문자 단계만 끝냄. `SAGE_MALL_RATE_LIMIT_HEADERS`에 X-RateLimit-* 추가(429 판단 목록은 그대로). 현장 · 연결 확인 가이드(접속통계 권한 · 애널리틱스 이용 확인 · 없으면 멈춤 규칙 · 오류 화면 캡처 · 다시 인증), T23 PR9 결정 · 작업 목록 · 확인한 사실, 조사 문서 2-3 미확인 갱신, T22 scope 줄

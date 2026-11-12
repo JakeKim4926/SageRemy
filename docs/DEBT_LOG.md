@@ -5,6 +5,24 @@
 
 ## 열린 항목
 
+### [2026-11-13] 가정 — CAFE24 방문자 응답 형식을 실기에서 확인하지 않았다
+- 위치: SageRemy/infra/infra/mall/SageCafe24MallSalesSource.cpp (`addVisitors` · 방문자 페이지 받기)
+- 설명: Analytics `visitors/view` 응답을 감싸는 배열 키가 하나뿐이고, 항목마다 `date`(yyyy-MM-dd) · `hour`(0 ~ 23) · `visit_count`가 있으며, `format_type=hour` · `device_type=total`이면 날 · 시마다 한 행이 온다고 가정했다(문서 예시가 보이지 않음). 형식이 다르면 403이 아닌 오류라 결정 1에 따라 CAFE24 매출까지 「연동 오류」로 가려진다
+- 위험도: 높음
+- 후속: 고객 PC 측정 파일의 방문자 단계(배열 키 · 필드 · hour 범위와 형)로 확인해 T23 확인한 사실에 적고 맞춘다
+
+### [2026-11-13] 가정 — CAFE24 애널리틱스 미이용 · 과거 조회 한도 · 당일 반영 때의 방문자 응답을 모른다
+- 위치: SageRemy/infra/infra/mall/SageCafe24MallSalesSource.cpp (403 처리 · 방문자 페이지 받기), SageStoredMallSalesSource.cpp (방문자를 줄 수 있는 몰의 NULL 날 다시 받기)
+- 설명: 애널리틱스를 쓰지 않는 몰이 403이 아닌 오류를 주면 긴 기간 매출까지 실패한다. 조회 한도 밖 과거 날짜나 당일 실시간 반영 여부도 모른다(측정은 1 · 365 · 1095 · 3650일 전만 잼). 200 빈 배열이면 방문자 0을 「제공」으로 저장하고, 7일 밖 날은 다시 받지 않는다. 403이 이어지면 방문자가 NULL인 날이 있는 기간을 고를 때마다 주문까지 다시 받는다(사용자가 받아들인 대가, 2026-11-12)
+- 위험도: 중
+- 후속: 고객 PC 실기에서 애널리틱스 이용 여부 · 측정 파일의 과거 날짜 결과를 보고 403 처리 · 빈 배열 처리를 맞춘다
+
+### [2026-11-13] 가정 — 「오늘」 비교에서 현재 시 방문자는 오늘은 지금까지, 어제는 한 시간 전체다
+- 위치: SageRemy/infra/infra/mall/SageStoredMallSalesSource.cpp (「오늘」 시간 칸 자르기), SageCafe24MallSalesSource.cpp (방문자 시 단위)
+- 설명: 주문은 어제를 지금과 같은 시:분:초에서 자르지만 방문자는 시 단위라 자르지 않는다. 그래서 매 시 초반에 방문고객수 증감 · 구매전환율 비교가 어제 쪽으로 기운다. 지금대로 두기로 했다(사용자 결정 2026-11-12, `feature/t23-cafe24-visitors` 리뷰 1회차 R2)
+- 위험도: 낮음
+- 후속: 실기에서 고객이 비교를 헷갈려 하면 현재 시 방문자를 두 날 모두 빼는 방식을 다시 검토한다
+
 ### [2026-11-12] 임시구현 — CAFE24 Redirect URI를 쇼핑몰 주소로 두고 인증 코드를 손으로 복사한다
 - 위치: SageRemy/infra/infra/mall/SageCafe24ConnectionChecker.cpp (`authorizationUrl` · `authorizationCode`), docs/guides/MALL_CONNECTION_CHECK.md 3-1 · 3-2
 - 설명: CAFE24 회신(2026-11-12, docs/research/MALL_API_INQUIRY_DRAFTS.md 2-1)은 이 방식을 「권장하지 않음」이라고 답했고, 귀사가 관리하는 HTTPS 콜백 주소와 서버에서 시크릿 · 토큰을 관리하라고 했다. 정책에는 「통제되지 않은 환경에서 인증 코드가 유출되면 즉시 사용 차단」 조항이 있다. client_secret과 토큰은 PC의 sageremy.ini에 있다. 금지는 아니어서 지금 방식을 유지한다(사용자 결정 2026-11-12)
@@ -19,7 +37,7 @@
 
 ### [2026-11-12] 검증누락 — CAFE24 측정의 방문자 요청 흐름을 테스트하지 않았다
 - 위치: SageRemy/infra/infra/mall/SageCafe24ApiProbe.cpp `run` · `probeVisitors`
-- 설명: 측정 테스트(`SageCafe24ApiProbeTest`)는 Qt::Network 테스트 링크 예외 밖이라 순수 함수(질의 · 측정 줄)만 테스트했다. 403에서 방문자 단계를 멈추는 처리, 과거 날짜 반복, Analytics 호스트가 CAFE24 제한기(500ms)를 함께 쓰는 점은 실행으로 확인하지 않았다. Analytics API의 429에는 기존 재시도 판단 헤더가 없어 기다리지 않고 실패로 끝난다(측정 1회라 영향 낮음)
+- 설명: 측정 테스트(`SageCafe24ApiProbeTest`)는 Qt::Network 테스트 링크 예외 밖이라 순수 함수(질의 · 측정 줄)만 테스트했다. 403에서 방문자 단계를 멈추는 처리, 과거 날짜 반복, Analytics 호스트가 CAFE24 제한기(500ms)를 함께 쓰는 점은 실행으로 확인하지 않았다. Analytics API의 429에는 기존 재시도 판단 헤더가 없어 기다리지 않고 실패로 끝난다 — T23 PR9 `feature/t23-cafe24-visitors`부터는 새로고침마다 Analytics를 부르므로 429면 CAFE24 받기 전체가 실패한다(요청 간격 500ms가 Analytics 보충 속도 초당 2회와 같아 가능성은 낮음)
 - 위험도: 낮음
 - 후속: 고객 PC 측정 파일로 방문자 단계가 끝까지 기록되는지 확인한다
 
@@ -146,7 +164,7 @@
 - 후속: 다음 UI 확인 때 「직접 지정」 팝업(왼쪽 달 = 하한의 달)을 캡처하고 저장 폴더를 사용자에게 묻는다
 
 ### [2026-11-10] 검증누락 — CI(macOS) 없이 반영한 브랜치
-- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle` · `feature/t23-total-cell-title` · `feature/t23-request-pool` · `feature/t23-request-rate-limit` · `feature/t23-sales-store` · `feature/t23-mall-credentials` · `feature/t23-naver-orders` · `feature/t23-mall-source-assembly` · `refactor/t23-mall-source-common` · `feature/t23-limiter-hold` · `feature/t23-coupang-orders` · `feature/t23-cafe24-token` · `feature/t23-cafe24-orders` · `feature/t23-cafe24-analytics-scope`
+- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle` · `feature/t23-total-cell-title` · `feature/t23-request-pool` · `feature/t23-request-rate-limit` · `feature/t23-sales-store` · `feature/t23-mall-credentials` · `feature/t23-naver-orders` · `feature/t23-mall-source-assembly` · `refactor/t23-mall-source-common` · `feature/t23-limiter-hold` · `feature/t23-coupang-orders` · `feature/t23-cafe24-token` · `feature/t23-cafe24-orders` · `feature/t23-cafe24-analytics-scope` · `feature/t23-cafe24-visitors`
 - 설명: push와 CI는 사용자가 빌드 확인을 지시할 때만 한다(사용자 결정 2026-11-10). 지시 없이 로컬 검증(Windows 빌드 · ctest · `check_rules.py`)만으로 develop에 반영한 브랜치를 위치에 덧붙인다. 이전 목록은 해결됨 [2026-10-08] 항목(93c10b8에서 macOS CI로 확인)
 - 위험도: 낮음 ~ 중 — 브랜치마다 다르다. macOS 컴파일러 경고 · 픽셀 차이 · clazy 위반이 다음 빌드 확인 때 드러날 수 있다
 - 후속: 다음 빌드 확인 지시 때 develop HEAD의 macOS CI가 모두 통과하면 위치를 비우고 그 run 번호를 경과로 적는다

@@ -2,6 +2,7 @@
 
 #include "core/dashboard/SageDashboardDefine.h"
 #include "infra/mall/SageCafe24ConnectionChecker.h"
+#include "infra/mall/SageCafe24MallSalesSource.h"
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallHttp.h"
 #include "infra/mall/SageMallProbeReport.h"
@@ -126,10 +127,7 @@ bool probeVisitors(const QString& mallId, const QString& accessToken, const QDat
                    SageMallRequestLimiter& limiter, const std::function<bool()>& isCanceled,
                    SageMallProbeReport& report)
 {
-    QUrl url;
-    url.setScheme(SAGE_HTTPS_SCHEME);
-    url.setHost(SAGE_CAFE24_ANALYTICS_API_HOST);
-    url.setPath(SAGE_CAFE24_VISITORS_VIEW_PATH);
+    QUrl url = SageCafe24MallSalesSource::analyticsApiUrl(SAGE_CAFE24_VISITORS_VIEW_PATH);
     const QString visitorsLabel = SAGE_CAFE24_PROBE_LABEL_VISITORS.arg(
         SAGE_CAFE24_QUERY_FORMAT_TYPE, SAGE_CAFE24_FORMAT_TYPE_HOUR, SAGE_CAFE24_QUERY_DEVICE_TYPE,
         SAGE_CAFE24_DEVICE_TYPE_TOTAL, SAGE_CAFE24_QUERY_LIMIT, QString::number(SAGE_CAFE24_PROBE_VISITORS_LIMIT));

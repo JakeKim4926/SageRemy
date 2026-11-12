@@ -24,6 +24,7 @@
 #include <QTime>
 
 #include <functional>
+#include <utility>
 
 namespace {
 
@@ -54,6 +55,11 @@ SageSalesDayDto hourlyDay(const QDate& date, bool isVisitorsProvided)
 class SageTestHourlySalesSource final : public ISageMallHourlySalesSource
 {
 public:
+    bool canProvideVisitors() const override
+    {
+        return m_canProvideVisitors;
+    }
+
     bool fetchHourlySales(const SageHourlySalesRequest& request, const std::function<bool()>& isCanceled,
                           QList<SageSalesDayDto>& outDays, QString& outError) const override
     {
@@ -130,6 +136,11 @@ public:
         m_isVisitorsProvided = isVisitorsProvided;
     }
 
+    void setCanProvideVisitors(bool canProvideVisitors)
+    {
+        m_canProvideVisitors = canProvideVisitors;
+    }
+
 private:
     mutable QList<SageHourlySalesRequest> m_requests{};
     int m_failingRequestNumber = 0;
@@ -139,6 +150,7 @@ private:
     int m_missingLastDayRequestNumber = 0;
     int m_wrongLastDateRequestNumber = 0;
     bool m_isVisitorsProvided = true;
+    bool m_canProvideVisitors = true;
 };
 
 SageSalesRequest makeRequest(const SageSalesPeriodRange& range)
@@ -179,7 +191,12 @@ private slots:
     void saveErrorWinsWhenFetchAndSaveBothFail();
     void dayRunFailsWhenMallSourceDoesNotReturnEachRequestedDay_data();
     void dayRunFailsWhenMallSourceDoesNotReturnEachRequestedDay();
-    void visitorsNotProvidedIsRestoredFromStore();
+    void visitorsNotProvidedIsRestoredFromStoreWhenMallCannotProvideVisitors();
+    void visitorsMissingStoredDaysAreRequestedAfterDueDaysWhenMallCanProvideVisitors();
+    void visitorsMissingStoredDaysAreRequestedWithoutDueDaysWhenMallCanProvideVisitors();
+    void visitorsMissingStoredDaysAreRequestedEveryTimeWhileVisitorsAreNotProvided();
+    void visitorsMissingStoredDaysAreNotRequestedWhenMallCannotProvideVisitors();
+    void visitorsMissingDaysFetchedInThisRunAreNotRequestedAgain();
     void dayRangeRequestsUntilFiveSecondsBeforeNow();
     void todayRangeRequestsPreviousDayUntilSameTimeOneDayEarlier();
     void todayRangeKeepsHoursUpToCurrentHour();
@@ -520,9 +537,10 @@ void SageStoredMallSalesSourceTest::dayRunFailsWhenMallSourceDoesNotReturnEachRe
     QCOMPARE(storedDays.at(4).m_date, QDate(2026, 9, 4));
 }
 
-void SageStoredMallSalesSourceTest::visitorsNotProvidedIsRestoredFromStore()
+void SageStoredMallSalesSourceTest::visitorsNotProvidedIsRestoredFromStoreWhenMallCannotProvideVisitors()
 {
     SageTestHourlySalesSource mallSource;
+    mallSource.setCanProvideVisitors(false);
     mallSource.setVisitorsProvided(false);
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
@@ -540,6 +558,153 @@ void SageStoredMallSalesSourceTest::visitorsNotProvidedIsRestoredFromStore()
         QCOMPARE(sales.m_currentBins.at(0).m_paidProductAmount, 747600.0);
     }
     QCOMPARE(mallSource.requests().size(), 1);
+}
+
+void SageStoredMallSalesSourceTest::visitorsMissingStoredDaysAreRequestedAfterDueDaysWhenMallCanProvideVisitors()
+{
+    SageTestHourlySalesSource mallSource;
+    mallSource.setVisitorsProvided(false);
+    const SageMallSalesRepository repository(m_config);
+    const SageStoredMallSalesSource source(mallSource, repository,
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+    SageMallSalesDto sales;
+    QString error;
+    QVERIFY2(
+        source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 4))),
+                              notCanceled(), sales, error),
+        qPrintable(error));
+    mallSource.setVisitorsProvided(true);
+
+    QVERIFY2(
+        source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 6))),
+                              notCanceled(), sales, error),
+        qPrintable(error));
+
+    QCOMPARE(mallSource.requests().size(), 4);
+    QCOMPARE(mallSource.requests().at(1).m_firstDate, QDate(2026, 8, 30));
+    QCOMPARE(mallSource.requests().at(1).m_lastDate, QDate(2026, 8, 31));
+    QCOMPARE(mallSource.requests().at(2).m_firstDate, QDate(2026, 9, 5));
+    QCOMPARE(mallSource.requests().at(2).m_lastDate, QDate(2026, 9, 6));
+    QCOMPARE(mallSource.requests().at(3).m_firstDate, QDate(2026, 9, 1));
+    QCOMPARE(mallSource.requests().at(3).m_lastDate, QDate(2026, 9, 4));
+    QVERIFY(sales.m_isVisitorsProvided);
+    QCOMPARE(sales.m_currentBins.at(0).m_visitors, 1476.0);
+    QList<SageSalesDayDto> storedDays;
+    QVERIFY2(repository.selectDays(SageMall::Cafe24, QDate(2026, 8, 30), QDate(2026, 9, 6), storedDays, error),
+             qPrintable(error));
+    QCOMPARE(storedDays.size(), 8);
+    for (const SageSalesDayDto& day : std::as_const(storedDays)) {
+        QVERIFY2(day.m_isVisitorsProvided, qPrintable(day.m_date.toString(Qt::ISODate)));
+    }
+}
+
+void SageStoredMallSalesSourceTest::visitorsMissingStoredDaysAreRequestedWithoutDueDaysWhenMallCanProvideVisitors()
+{
+    SageTestHourlySalesSource mallSource;
+    mallSource.setVisitorsProvided(false);
+    const SageMallSalesRepository repository(m_config);
+    const SageStoredMallSalesSource source(mallSource, repository,
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+    const SageSalesRequest request =
+        makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 4)));
+    SageMallSalesDto sales;
+    QString error;
+    QVERIFY2(source.fetchMallSales(request, notCanceled(), sales, error), qPrintable(error));
+    mallSource.setVisitorsProvided(true);
+
+    QVERIFY2(source.fetchMallSales(request, notCanceled(), sales, error), qPrintable(error));
+
+    QCOMPARE(mallSource.requests().size(), 2);
+    QCOMPARE(mallSource.requests().at(1).m_firstDate, QDate(2026, 9, 1));
+    QCOMPARE(mallSource.requests().at(1).m_lastDate, QDate(2026, 9, 4));
+    QVERIFY(sales.m_isVisitorsProvided);
+    QCOMPARE(sales.m_currentBins.at(0).m_visitors, 1476.0);
+    QList<SageSalesDayDto> storedDays;
+    QVERIFY2(repository.selectDays(SageMall::Cafe24, QDate(2026, 9, 1), QDate(2026, 9, 4), storedDays, error),
+             qPrintable(error));
+    QCOMPARE(storedDays.size(), 4);
+    for (const SageSalesDayDto& day : std::as_const(storedDays)) {
+        QVERIFY2(day.m_isVisitorsProvided, qPrintable(day.m_date.toString(Qt::ISODate)));
+    }
+}
+
+void SageStoredMallSalesSourceTest::visitorsMissingStoredDaysAreRequestedEveryTimeWhileVisitorsAreNotProvided()
+{
+    SageTestHourlySalesSource mallSource;
+    mallSource.setVisitorsProvided(false);
+    const SageMallSalesRepository repository(m_config);
+    const SageStoredMallSalesSource source(mallSource, repository,
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+    const SageSalesRequest request =
+        makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 4)));
+    QString error;
+
+    for (int pass = 0; pass < 3; ++pass) {
+        SageMallSalesDto sales;
+        QVERIFY2(source.fetchMallSales(request, notCanceled(), sales, error), qPrintable(error));
+
+        QCOMPARE(sales.m_isVisitorsProvided, false);
+        QCOMPARE(sales.m_currentBins.at(0).m_visitors, 0.0);
+        QCOMPARE(sales.m_currentBins.at(0).m_paidProductAmount, 747600.0);
+    }
+    const QList<SageHourlySalesRequest> mallRequests = mallSource.requests();
+    QCOMPARE(mallRequests.size(), 3);
+    for (const SageHourlySalesRequest& mallRequest : mallRequests) {
+        QCOMPARE(mallRequest.m_firstDate, QDate(2026, 9, 1));
+        QCOMPARE(mallRequest.m_lastDate, QDate(2026, 9, 4));
+    }
+}
+
+void SageStoredMallSalesSourceTest::visitorsMissingStoredDaysAreNotRequestedWhenMallCannotProvideVisitors()
+{
+    SageTestHourlySalesSource mallSource;
+    mallSource.setCanProvideVisitors(false);
+    mallSource.setVisitorsProvided(false);
+    const SageMallSalesRepository repository(m_config);
+    const SageStoredMallSalesSource source(mallSource, repository,
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+    SageMallSalesDto sales;
+    QString error;
+    QVERIFY2(
+        source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 4))),
+                              notCanceled(), sales, error),
+        qPrintable(error));
+
+    QVERIFY2(
+        source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 6))),
+                              notCanceled(), sales, error),
+        qPrintable(error));
+
+    QCOMPARE(mallSource.requests().size(), 3);
+    QCOMPARE(mallSource.requests().at(2).m_firstDate, QDate(2026, 9, 5));
+    QCOMPARE(mallSource.requests().at(2).m_lastDate, QDate(2026, 9, 6));
+    QVERIFY(!sales.m_isVisitorsProvided);
+}
+
+void SageStoredMallSalesSourceTest::visitorsMissingDaysFetchedInThisRunAreNotRequestedAgain()
+{
+    SageTestHourlySalesSource mallSource;
+    mallSource.setVisitorsProvided(false);
+    const SageMallSalesRepository repository(m_config);
+    const SageStoredMallSalesSource source(mallSource, repository,
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+    const SageSalesRequest request =
+        makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 10, 15), QDate(2026, 10, 16)));
+    SageMallSalesDto sales;
+    QString error;
+    QVERIFY2(source.fetchMallSales(request, notCanceled(), sales, error), qPrintable(error));
+    mallSource.setVisitorsProvided(true);
+
+    QVERIFY2(source.fetchMallSales(request, notCanceled(), sales, error), qPrintable(error));
+
+    QCOMPARE(mallSource.requests().size(), 3);
+    QCOMPARE(mallSource.requests().at(0).m_firstDate, QDate(2026, 10, 13));
+    QCOMPARE(mallSource.requests().at(0).m_lastDate, QDate(2026, 10, 16));
+    QCOMPARE(mallSource.requests().at(1).m_firstDate, QDate(2026, 10, 14));
+    QCOMPARE(mallSource.requests().at(1).m_lastDate, QDate(2026, 10, 16));
+    QCOMPARE(mallSource.requests().at(2).m_firstDate, QDate(2026, 10, 13));
+    QCOMPARE(mallSource.requests().at(2).m_lastDate, QDate(2026, 10, 13));
+    QVERIFY(sales.m_isVisitorsProvided);
 }
 
 void SageStoredMallSalesSourceTest::dayRangeRequestsUntilFiveSecondsBeforeNow()

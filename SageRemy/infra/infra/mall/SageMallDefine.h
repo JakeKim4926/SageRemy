@@ -443,6 +443,22 @@ inline const QString SAGE_CAFE24_ERROR_CLAIM_QUANTITY =
     QStringLiteral("CAFE24 품주의 클레임 수량이 주문 수량보다 많습니다. Key=%1 Value=%2 %3=%4");
 inline const QString SAGE_CAFE24_ERROR_ORDERS_OFFSET =
     QStringLiteral("CAFE24 주문이 너무 많아 한 조회 구간에서 다 받을 수 없습니다. Key=%1 Value=%2");
+inline constexpr int SAGE_CAFE24_VISITORS_PAGE_SIZE = 1000;
+inline constexpr int SAGE_CAFE24_VISITORS_FIRST_OFFSET = 0;
+inline constexpr qsizetype SAGE_CAFE24_VISITORS_COUNT_NONE = 0;
+inline constexpr qsizetype SAGE_CAFE24_VISITORS_ARRAY_KEY_COUNT = 1;
+inline constexpr double SAGE_CAFE24_MIN_VISIT_COUNT = 0.0;
+inline const QString SAGE_CAFE24_KEY_DATE = QStringLiteral("date");
+inline const QString SAGE_CAFE24_VISITORS_DATE_FORMAT = QStringLiteral("yyyy-MM-dd");
+inline const QString SAGE_CAFE24_KEY_VISIT_COUNT = QStringLiteral("visit_count");
+inline const QString SAGE_CAFE24_ERROR_VISITORS_RESPONSE =
+    QStringLiteral("CAFE24 방문자 응답을 읽을 수 없습니다. Body=%1");
+inline const QString SAGE_CAFE24_ERROR_VISITORS_VALUE =
+    QStringLiteral("CAFE24 방문자 값을 읽을 수 없습니다. Key=%1 Value=%2");
+inline const QString SAGE_CAFE24_ERROR_VISITORS_DUPLICATE_HOUR =
+    QStringLiteral("CAFE24 방문자 응답에 같은 시간이 두 번 있습니다. Date=%1 Hour=%2");
+inline const QString SAGE_CAFE24_ERROR_VISITORS_OFFSET =
+    QStringLiteral("CAFE24 방문자 응답이 한 조회 구간의 시간 수보다 많습니다. Key=%1 Value=%2");
 
 inline const QList<double> SAGE_DEMO_HOUR_WEIGHTS = {1.0, 0.6, 0.4, 0.3, 0.3, 0.4, 0.8, 1.4, 2.0, 2.6, 3.0, 3.2,
                                                      3.6, 3.3, 3.1, 3.0, 3.2, 3.6, 4.0, 4.6, 5.2, 5.0, 3.6, 2.0};

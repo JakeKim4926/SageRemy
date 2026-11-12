@@ -98,6 +98,11 @@ SageNaverMallSalesSource::SageNaverMallSalesSource(const QString& host, SageMall
 {
 }
 
+bool SageNaverMallSalesSource::canProvideVisitors() const
+{
+    return false;
+}
+
 bool SageNaverMallSalesSource::fetchHourlySales(const SageHourlySalesRequest& request,
                                                 const std::function<bool()>& isCanceled,
                                                 QList<SageSalesDayDto>& outDays, QString& outError) const

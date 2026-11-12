@@ -93,8 +93,9 @@ int main(int argc, char* argv[])
                                                                  currentDateTime);
     const SageCafe24AccessTokenSource cafe24AccessTokenSource(SageCafe24ConnectionChecker::apiUrl, mallRequestLimiter,
                                                               mallSettingsRepository);
-    const SageCafe24MallSalesSource cafe24MallSalesSource(SageCafe24ConnectionChecker::apiUrl, mallRequestLimiter,
-                                                          cafe24AccessTokenSource);
+    const SageCafe24MallSalesSource cafe24MallSalesSource(SageCafe24ConnectionChecker::apiUrl,
+                                                          SageCafe24MallSalesSource::analyticsApiUrl,
+                                                          mallRequestLimiter, cafe24AccessTokenSource);
     const SageStoredMallSalesSource cafe24StoredMallSalesSource(cafe24MallSalesSource, mallSalesRepository,
                                                                 currentDateTime);
     const SageMallSalesSourceRouter mallSalesSource(demoMallSalesSource,

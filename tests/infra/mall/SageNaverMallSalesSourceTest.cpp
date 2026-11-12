@@ -214,6 +214,7 @@ private slots:
     void fetchHourlySalesRequestsAccessTokenAgainWhenKeysChange();
     void fetchHourlySalesRenewsRememberedAccessTokenOnceWhenUnauthorized();
     void fetchHourlySalesFailsWhenRenewedAccessTokenIsAlsoUnauthorized();
+    void visitorsCannotBeProvided();
 };
 
 void SageNaverMallSalesSourceTest::addProductOrdersCountsPackageShippingFeeOnce()
@@ -965,6 +966,17 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesFailsWhenRenewedAccessTokenIs
     QVERIFY2(error.startsWith(QStringLiteral("키 또는 인증 정보가 올바르지 않습니다.")), qPrintable(error));
     QCOMPARE(served.m_connectionCount, 5);
     QCOMPARE(tokenRequestCount(served), 2);
+}
+
+void SageNaverMallSalesSourceTest::visitorsCannotBeProvided()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageNaverMallSalesSource source(QStringLiteral("http://127.0.0.1:1"), limiter, settings);
+
+    QVERIFY(!source.canProvideVisitors());
 }
 
 QTEST_GUILESS_MAIN(SageNaverMallSalesSourceTest)

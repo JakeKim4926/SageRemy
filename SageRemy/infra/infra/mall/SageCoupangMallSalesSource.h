@@ -30,6 +30,7 @@ public:
     SageCoupangMallSalesSource(const QString& host, SageMallRequestLimiter& requestLimiter,
                                const SageMallSettingsRepository& settingsRepository);
 
+    bool canProvideVisitors() const override;
     bool fetchHourlySales(const SageHourlySalesRequest& request, const std::function<bool()>& isCanceled,
                           QList<SageSalesDayDto>& outDays, QString& outError) const override;
 

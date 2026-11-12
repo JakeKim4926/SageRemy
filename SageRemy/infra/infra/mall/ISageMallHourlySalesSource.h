@@ -13,6 +13,7 @@ class ISageMallHourlySalesSource
 public:
     virtual ~ISageMallHourlySalesSource() = default;
 
+    virtual bool canProvideVisitors() const = 0;
     virtual bool fetchHourlySales(const SageHourlySalesRequest& request, const std::function<bool()>& isCanceled,
                                   QList<SageSalesDayDto>& outDays, QString& outError) const = 0;
 };

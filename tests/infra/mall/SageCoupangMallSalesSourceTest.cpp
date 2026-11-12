@@ -239,6 +239,7 @@ private slots:
     void fetchHourlySalesReportsHttpFailure_data();
     void fetchHourlySalesReportsHttpFailure();
     void fetchHourlySalesEndsWhenCanceled();
+    void visitorsCannotBeProvided();
 };
 
 void SageCoupangMallSalesSourceTest::addOrderSheetsSumsOrderItemsOfDocsShapedOrderSheet()
@@ -994,6 +995,17 @@ void SageCoupangMallSalesSourceTest::fetchHourlySalesEndsWhenCanceled()
     QCOMPARE(error, QStringLiteral("요청이 취소되었습니다. Mall=coupang"));
     QCOMPARE(served.m_connectionCount, 1);
     QVERIFY(days.isEmpty());
+}
+
+void SageCoupangMallSalesSourceTest::visitorsCannotBeProvided()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageCoupangMallSalesSource source(SAGE_TEST_UNUSED_HOST, limiter, settings);
+
+    QVERIFY(!source.canProvideVisitors());
 }
 
 QTEST_GUILESS_MAIN(SageCoupangMallSalesSourceTest)
