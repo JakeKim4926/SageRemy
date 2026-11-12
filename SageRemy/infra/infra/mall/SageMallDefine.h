@@ -173,6 +173,10 @@ inline const QList<QByteArray> SAGE_MALL_RATE_LIMIT_HEADERS = {QByteArrayLiteral
                                                                QByteArrayLiteral("X-Cafe24-Time-Usage"),
                                                                QByteArray(SAGE_CAFE24_HEADER_CALL_REMAIN),
                                                                QByteArray(SAGE_CAFE24_HEADER_TIME_REMAIN),
+                                                               QByteArrayLiteral("X-RateLimit-Remaining"),
+                                                               QByteArrayLiteral("X-RateLimit-Requested-Tokens"),
+                                                               QByteArrayLiteral("X-RateLimit-Burst-Capacity"),
+                                                               QByteArrayLiteral("X-RateLimit-Replenish-Rate"),
                                                                QByteArray(SAGE_HTTP_HEADER_RETRY_AFTER)};
 inline const QList<QByteArray> SAGE_MALL_RETRY_WAIT_HEADERS = {QByteArray(SAGE_HTTP_HEADER_RETRY_AFTER),
                                                                QByteArray(SAGE_CAFE24_HEADER_CALL_REMAIN),
@@ -198,7 +202,10 @@ inline const QString SAGE_CAFE24_TOKEN_PATH = QStringLiteral("/api/v2/oauth/toke
 inline const QString SAGE_CAFE24_ORDERS_COUNT_PATH = QStringLiteral("/api/v2/admin/orders/count");
 inline const QString SAGE_CAFE24_QUERY_START_DATE = QStringLiteral("start_date");
 inline const QString SAGE_CAFE24_QUERY_END_DATE = QStringLiteral("end_date");
-inline const QString SAGE_CAFE24_SCOPE = QStringLiteral("mall.read_order");
+inline const QString SAGE_CAFE24_SCOPE_READ_ORDER = QStringLiteral("mall.read_order");
+inline const QString SAGE_CAFE24_SCOPE_READ_ANALYTICS = QStringLiteral("mall.read_analytics");
+inline const QStringList SAGE_CAFE24_SCOPES = {SAGE_CAFE24_SCOPE_READ_ORDER, SAGE_CAFE24_SCOPE_READ_ANALYTICS};
+inline const QString SAGE_CAFE24_SCOPE_SEPARATOR = QStringLiteral(" ");
 inline const QString SAGE_CAFE24_STATE = QStringLiteral("sageremy");
 
 inline constexpr int SAGE_HTTP_SUCCESS_FIRST = 200;
@@ -234,6 +241,12 @@ inline const QString SAGE_MALL_PROBE_NONE = QStringLiteral("없음");
 inline const QString SAGE_MALL_PROBE_PRESENT = QStringLiteral("있음");
 inline const QString SAGE_MALL_PROBE_TRUE = QStringLiteral("true");
 inline const QString SAGE_MALL_PROBE_FALSE = QStringLiteral("false");
+inline const QString SAGE_MALL_PROBE_JSON_TYPE_NULL = QStringLiteral("null");
+inline const QString SAGE_MALL_PROBE_JSON_TYPE_BOOLEAN = QStringLiteral("boolean");
+inline const QString SAGE_MALL_PROBE_JSON_TYPE_NUMBER = QStringLiteral("number");
+inline const QString SAGE_MALL_PROBE_JSON_TYPE_STRING = QStringLiteral("string");
+inline const QString SAGE_MALL_PROBE_JSON_TYPE_ARRAY = QStringLiteral("array");
+inline const QString SAGE_MALL_PROBE_JSON_TYPE_OBJECT = QStringLiteral("object");
 inline const QString SAGE_MALL_ERROR_PROBE_DIRECTORY_NOT_FOUND =
     QStringLiteral("측정 결과를 저장할 바탕화면 경로를 찾을 수 없습니다.");
 
@@ -366,6 +379,27 @@ inline const QString SAGE_CAFE24_PROBE_NOT_COMPARABLE = QStringLiteral("비교 �
 inline const QString SAGE_CAFE24_PROBE_EMPTY_DAY_FORMAT = QStringLiteral("%1 (하루 %2건)");
 inline const QString SAGE_CAFE24_PROBE_LABEL_ORDERS = QStringLiteral("orders %1일 전 ~ 어제 %2=%3 %4=%5");
 inline const QString SAGE_CAFE24_PROBE_LABEL_FIELDS = QStringLiteral("주문 필드 이름 (%1=%2)");
+inline const QString SAGE_CAFE24_ANALYTICS_API_HOST = QStringLiteral("ca-api.cafe24data.com");
+inline const QString SAGE_CAFE24_VISITORS_VIEW_PATH = QStringLiteral("/visitors/view");
+inline const QString SAGE_CAFE24_QUERY_MALL_ID = QStringLiteral("mall_id");
+inline const QString SAGE_CAFE24_QUERY_SHOP_NO = QStringLiteral("shop_no");
+inline constexpr int SAGE_CAFE24_DEFAULT_SHOP_NO = 1;
+inline const QString SAGE_CAFE24_QUERY_FORMAT_TYPE = QStringLiteral("format_type");
+inline const QString SAGE_CAFE24_FORMAT_TYPE_HOUR = QStringLiteral("hour");
+inline const QString SAGE_CAFE24_QUERY_DEVICE_TYPE = QStringLiteral("device_type");
+inline const QString SAGE_CAFE24_DEVICE_TYPE_TOTAL = QStringLiteral("total");
+inline constexpr int SAGE_CAFE24_PROBE_VISITORS_LIMIT = 50;
+inline const QString SAGE_CAFE24_KEY_HOUR = QStringLiteral("hour");
+inline const QString SAGE_CAFE24_PROBE_LABEL_VISITORS = QStringLiteral("visitors/view %1=%2 %3=%4 %5=%6");
+inline const QString SAGE_CAFE24_PROBE_VISITORS_SUMMARY_FORMAT = QStringLiteral("최상위 키 %1 · %2");
+inline const QString SAGE_CAFE24_PROBE_VISITORS_ARRAY_FORMAT = QStringLiteral("배열 %1 건수 %2");
+inline const QString SAGE_CAFE24_PROBE_VISITORS_NO_ARRAY = QStringLiteral("배열 없음");
+inline const QString SAGE_CAFE24_PROBE_VISITORS_FORBIDDEN_FORMAT =
+    QStringLiteral("HTTP %1 · 권한 없음 또는 애널리틱스 미이용 · 오류 응답 %2");
+inline const QString SAGE_CAFE24_PROBE_LABEL_VISITORS_FIELDS = QStringLiteral("visitors/view 항목 필드 이름");
+inline const QString SAGE_CAFE24_PROBE_LABEL_VISITORS_HOUR_RANGE = QStringLiteral("visitors/view %1 최소 ~ 최대");
+inline const QString SAGE_CAFE24_PROBE_RANGE_FORMAT = QStringLiteral("%1 ~ %2");
+inline const QString SAGE_CAFE24_PROBE_HOUR_RANGE_TYPE_FORMAT = QStringLiteral("%1 · 첫 항목 JSON 형 %2");
 inline const QString SAGE_CAFE24_QUERY_DATE_TYPE = QStringLiteral("date_type");
 inline const QString SAGE_CAFE24_DATE_TYPE_PAY_DATE = QStringLiteral("pay_date");
 inline const QString SAGE_CAFE24_QUERY_OFFSET = QStringLiteral("offset");

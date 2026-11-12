@@ -5,6 +5,24 @@
 
 ## 열린 항목
 
+### [2026-11-12] 임시구현 — CAFE24 Redirect URI를 쇼핑몰 주소로 두고 인증 코드를 손으로 복사한다
+- 위치: SageRemy/infra/infra/mall/SageCafe24ConnectionChecker.cpp (`authorizationUrl` · `authorizationCode`), docs/guides/MALL_CONNECTION_CHECK.md 3-1 · 3-2
+- 설명: CAFE24 회신(2026-11-12, docs/research/MALL_API_INQUIRY_DRAFTS.md 2-1)은 이 방식을 「권장하지 않음」이라고 답했고, 귀사가 관리하는 HTTPS 콜백 주소와 서버에서 시크릿 · 토큰을 관리하라고 했다. 정책에는 「통제되지 않은 환경에서 인증 코드가 유출되면 즉시 사용 차단」 조항이 있다. client_secret과 토큰은 PC의 sageremy.ini에 있다. 금지는 아니어서 지금 방식을 유지한다(사용자 결정 2026-11-12)
+- 위험도: 중
+- 후속: 필요해지면 자체 HTTPS 콜백 · 토큰 서버를 새 주제로 만든다
+
+### [2026-11-12] 검증누락 — 앱 권한에 접속통계가 없을 때 analytics 권한을 요청하면 CAFE24가 어떻게 응답하는지 모른다
+- 위치: SageRemy/infra/infra/mall/SageMallDefine.h `SAGE_CAFE24_SCOPES`, SageCafe24ConnectionChecker.cpp `authorizationUrl`
+- 설명: T23 PR9부터 인증 요청이 늘 `mall.read_order mall.read_analytics`를 요청한다. 앱 권한관리에 접속통계 읽기가 없거나 켜지 않은 채 인증하면 인증 자체가 실패해 주문 연결 확인까지 막힐 수 있다(문서로 미확인). 현장 가이드는 이 경우 「멈춤 규칙」으로 맞췄다 (`feature/t23-cafe24-analytics-scope` 리뷰 1회차 R1)
+- 위험도: 중
+- 후속: 방문 전에 개발자 계정의 제작중 앱 권한관리에서 `mall.read_analytics`가 보이는지 확인한다. 막히는 것이 확인되면 주문만 받는 인증 경로를 만들지 정한다
+
+### [2026-11-12] 검증누락 — CAFE24 측정의 방문자 요청 흐름을 테스트하지 않았다
+- 위치: SageRemy/infra/infra/mall/SageCafe24ApiProbe.cpp `run` · `probeVisitors`
+- 설명: 측정 테스트(`SageCafe24ApiProbeTest`)는 Qt::Network 테스트 링크 예외 밖이라 순수 함수(질의 · 측정 줄)만 테스트했다. 403에서 방문자 단계를 멈추는 처리, 과거 날짜 반복, Analytics 호스트가 CAFE24 제한기(500ms)를 함께 쓰는 점은 실행으로 확인하지 않았다. Analytics API의 429에는 기존 재시도 판단 헤더가 없어 기다리지 않고 실패로 끝난다(측정 1회라 영향 낮음)
+- 위험도: 낮음
+- 후속: 고객 PC 측정 파일로 방문자 단계가 끝까지 기록되는지 확인한다
+
 ### [2026-11-12] 가정 — CAFE24 주문 · 품주 필드 해석과 페이지 끝 판단을 실기에서 확인하지 않았다
 - 위치: SageRemy/infra/infra/mall/SageCafe24MallSalesSource.cpp (집계 · offset 페이지 · 요청 헤더), SageMallDefine.h (`SAGE_CAFE24_ORDERS_*`)
 - 설명: 품주 `payment_amount`를 수량을 포함한 줄 전체 금액(쿠폰 할인 뒤)으로 보고 적립금 · 예치금은 빼지 않는다. 배송비 세 필드(`shipping_fee` · `shipping_fee_discount_amount` · `coupon_shipping_fee_amount`)는 서로 겹치지 않는다고 본다. 페이지 끝은 「받은 건수 < limit(1000)」으로 판단한다 — 서버가 한 번에 1000건보다 적게 잘라 주면(문서 「요청제한 100건」 표기의 뜻이 미확인) 첫 페이지 뒤 주문이 조용히 빠진다. 완료 상태인데 `claim_quantity`가 0이면 차감이 0이라 매출이 많게 잡힌다. `shop_no`를 보내지 않아 멀티쇼핑몰이면 대표 쇼핑몰(1)만 받는다. `X-Cafe24-Api-Version`을 보내지 않아 응답 형식은 앱에 설정된 버전을 따른다 (`feature/t23-cafe24-orders` 리뷰 1회차 R4)
@@ -128,7 +146,7 @@
 - 후속: 다음 UI 확인 때 「직접 지정」 팝업(왼쪽 달 = 하한의 달)을 캡처하고 저장 폴더를 사용자에게 묻는다
 
 ### [2026-11-10] 검증누락 — CI(macOS) 없이 반영한 브랜치
-- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle` · `feature/t23-total-cell-title` · `feature/t23-request-pool` · `feature/t23-request-rate-limit` · `feature/t23-sales-store` · `feature/t23-mall-credentials` · `feature/t23-naver-orders` · `feature/t23-mall-source-assembly` · `refactor/t23-mall-source-common` · `feature/t23-limiter-hold` · `feature/t23-coupang-orders` · `feature/t23-cafe24-token` · `feature/t23-cafe24-orders`
+- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle` · `feature/t23-total-cell-title` · `feature/t23-request-pool` · `feature/t23-request-rate-limit` · `feature/t23-sales-store` · `feature/t23-mall-credentials` · `feature/t23-naver-orders` · `feature/t23-mall-source-assembly` · `refactor/t23-mall-source-common` · `feature/t23-limiter-hold` · `feature/t23-coupang-orders` · `feature/t23-cafe24-token` · `feature/t23-cafe24-orders` · `feature/t23-cafe24-analytics-scope`
 - 설명: push와 CI는 사용자가 빌드 확인을 지시할 때만 한다(사용자 결정 2026-11-10). 지시 없이 로컬 검증(Windows 빌드 · ctest · `check_rules.py`)만으로 develop에 반영한 브랜치를 위치에 덧붙인다. 이전 목록은 해결됨 [2026-10-08] 항목(93c10b8에서 macOS CI로 확인)
 - 위험도: 낮음 ~ 중 — 브랜치마다 다르다. macOS 컴파일러 경고 · 픽셀 차이 · clazy 위반이 다음 빌드 확인 때 드러날 수 있다
 - 후속: 다음 빌드 확인 지시 때 develop HEAD의 macOS CI가 모두 통과하면 위치를 비우고 그 run 번호를 경과로 적는다

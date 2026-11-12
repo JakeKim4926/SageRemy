@@ -64,7 +64,9 @@ void SageCafe24ConnectionCheckerTest::authorizationUrlBuildsCafe24Request()
     QCOMPARE(query.queryItemValue(QStringLiteral("state")), QStringLiteral("sageremy"));
     QCOMPARE(query.queryItemValue(QStringLiteral("redirect_uri"), QUrl::FullyDecoded),
              QStringLiteral("https://example.com/cb"));
-    QCOMPARE(query.queryItemValue(QStringLiteral("scope")), QStringLiteral("mall.read_order"));
+    QCOMPARE(query.queryItemValue(QStringLiteral("scope"), QUrl::FullyDecoded),
+             QStringLiteral("mall.read_order mall.read_analytics"));
+    QVERIFY(url.toString(QUrl::FullyEncoded).contains(QStringLiteral("scope=mall.read_order%20mall.read_analytics")));
     QVERIFY(error.isEmpty());
 }
 

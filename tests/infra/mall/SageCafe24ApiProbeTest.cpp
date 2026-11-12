@@ -2,6 +2,7 @@
 
 #include "core/dashboard/SageDashboardDefine.h"
 #include "infra/mall/SageMallDefine.h"
+#include "infra/mall/SageMallHttp.h"
 #include "infra/mall/SageMallProbeReport.h"
 #include "infra/mall/SageMallRequestLimiter.h"
 
@@ -40,9 +41,16 @@ private slots:
     void countComparisonNeedsBothCounts();
     void countComparisonIsNotComparableWhenDayHasNoOrders();
     void runSkipsRemainingStepsWhenCanceled();
+    void visitorsQueryAsksOneDayByHour();
+    void addVisitorsReplyListsTopKeysArrayCountAndLimitHeaders();
+    void addVisitorsItemsListsFieldNamesAndHourRange();
+    void addVisitorsItemsWritesStringHourType();
+    void addVisitorsReplyWritesOnlyForbiddenLineFor403();
+    void addVisitorsReplyReportsMissingArrayKey();
 
 private:
     static QByteArray ordersShapedLikeApidocsGetOrders();
+    static QByteArray visitorsShapedLikeDocsVisitorsView();
 };
 
 QByteArray SageCafe24ApiProbeTest::ordersShapedLikeApidocsGetOrders()
@@ -58,6 +66,17 @@ QByteArray SageCafe24ApiProbeTest::ordersShapedLikeApidocsGetOrders()
             "initial_order_amount": {"order_price_amount": "12000.00", "shipping_fee": "2500.00"},
             "items": [{"item_no": 1, "product_name": "상품A", "product_price": "12000.00"}]
         }]
+    })");
+}
+
+QByteArray SageCafe24ApiProbeTest::visitorsShapedLikeDocsVisitorsView()
+{
+    return QByteArray(R"({
+        "view": [
+            {"date": "2026-11-11", "hour": 1, "visit_count": 32, "first_visit_count": 20, "re_visit_count": 12},
+            {"date": "2026-11-11", "hour": 23, "visit_count": 5, "first_visit_count": 3, "re_visit_count": 2},
+            {"date": "2026-11-11", "hour": 0, "visit_count": 7, "first_visit_count": 4, "re_visit_count": 3}
+        ]
     })");
 }
 
@@ -137,6 +156,97 @@ void SageCafe24ApiProbeTest::runSkipsRemainingStepsWhenCanceled()
     QVERIFY(!isCompleted);
     QVERIFY(elapsed.elapsed() < SAGE_TEST_CANCELED_PROBE_LIMIT_MS);
     QCOMPARE(report.lines().size(), headerLineCount + SAGE_CAFE24_PROBE_TOKEN_KEYS.size());
+}
+
+void SageCafe24ApiProbeTest::visitorsQueryAsksOneDayByHour()
+{
+    QCOMPARE(SageCafe24ApiProbe::visitorsQuery(QStringLiteral("myshop"), QDate(2026, 11, 11)),
+             QStringLiteral("mall_id=myshop&shop_no=1&start_date=2026-11-11&end_date=2026-11-11&format_type=hour&"
+                            "device_type=total&limit=50"));
+}
+
+void SageCafe24ApiProbeTest::addVisitorsReplyListsTopKeysArrayCountAndLimitHeaders()
+{
+    SageMallProbeReport report = makeReport(SageMall::Cafe24);
+    const qsizetype headerLineCount = report.lines().size();
+    SageMallHttpReply reply;
+    reply.m_status = 200;
+    reply.m_body = visitorsShapedLikeDocsVisitorsView();
+    reply.m_rateLimitHeaders = {{QByteArray("X-RateLimit-Remaining"), QByteArray("39")},
+                                {QByteArray("X-RateLimit-Burst-Capacity"), QByteArray("40")}};
+
+    SageCafe24ApiProbe::addVisitorsReply(QStringLiteral("visitors"), reply, report);
+
+    QCOMPARE(report.lines().mid(headerLineCount),
+             QStringList({QStringLiteral("visitors: HTTP 200 · 최상위 키 view · 배열 view 건수 3"),
+                          QStringLiteral("visitors · 헤더 X-RateLimit-Remaining: 39"),
+                          QStringLiteral("visitors · 헤더 X-RateLimit-Burst-Capacity: 40")}));
+}
+
+void SageCafe24ApiProbeTest::addVisitorsItemsListsFieldNamesAndHourRange()
+{
+    SageMallProbeReport report = makeReport(SageMall::Cafe24);
+    const qsizetype headerLineCount = report.lines().size();
+
+    SageCafe24ApiProbe::addVisitorsItems(visitorsShapedLikeDocsVisitorsView(), report);
+
+    QCOMPARE(report.lines().mid(headerLineCount),
+             QStringList({QStringLiteral("visitors/view 항목 필드 이름: date, first_visit_count, hour, "
+                                         "re_visit_count, visit_count"),
+                          QStringLiteral("visitors/view hour 최소 ~ 최대: 0 ~ 23 · 첫 항목 JSON 형 number")}));
+    const QString joined = report.lines().mid(headerLineCount).join(QStringLiteral("\n"));
+    QVERIFY(!joined.contains(QStringLiteral("32")));
+    QVERIFY(!joined.contains(QStringLiteral("2026-11-11")));
+}
+
+void SageCafe24ApiProbeTest::addVisitorsItemsWritesStringHourType()
+{
+    SageMallProbeReport report = makeReport(SageMall::Cafe24);
+    const qsizetype headerLineCount = report.lines().size();
+
+    SageCafe24ApiProbe::addVisitorsItems(QByteArray(R"({"view": [{"hour": "09"}, {"hour": "17"}]})"), report);
+
+    QCOMPARE(report.lines().mid(headerLineCount),
+             QStringList({QStringLiteral("visitors/view 항목 필드 이름: hour"),
+                          QStringLiteral("visitors/view hour 최소 ~ 최대: 9 ~ 17 · 첫 항목 JSON 형 string")}));
+}
+
+void SageCafe24ApiProbeTest::addVisitorsReplyWritesOnlyForbiddenLineFor403()
+{
+    SageMallProbeReport report = makeReport(SageMall::Cafe24);
+    const qsizetype headerLineCount = report.lines().size();
+    SageMallHttpReply reply;
+    reply.m_status = 403;
+    reply.m_body = QByteArray(R"({"error": {"code": 403, "message": "scope denied", "more_info": {}}})");
+    reply.m_rateLimitHeaders = {{QByteArray("X-RateLimit-Remaining"), QByteArray("39")}};
+
+    SageCafe24ApiProbe::addVisitorsReply(QStringLiteral("visitors"), reply, report);
+
+    QCOMPARE(report.lines().mid(headerLineCount),
+             QStringList({QStringLiteral("visitors: HTTP 403 · 권한 없음 또는 애널리틱스 미이용 · 오류 응답 "
+                                         R"({"error": {"code": 403, "message": "scope denied", "more_info": {}}})")}));
+}
+
+void SageCafe24ApiProbeTest::addVisitorsReplyReportsMissingArrayKey()
+{
+    SageMallProbeReport report = makeReport(SageMall::Cafe24);
+    const qsizetype headerLineCount = report.lines().size();
+    SageMallHttpReply reply;
+    reply.m_status = 200;
+    reply.m_body = QByteArray(R"({"mall_id": "myshop", "count": 0})");
+    SageMallHttpReply notJsonReply;
+    notJsonReply.m_status = 200;
+    notJsonReply.m_body = QByteArray("ok");
+
+    SageCafe24ApiProbe::addVisitorsReply(QStringLiteral("visitors"), reply, report);
+    SageCafe24ApiProbe::addVisitorsItems(reply.m_body, report);
+    SageCafe24ApiProbe::addVisitorsReply(QStringLiteral("not json"), notJsonReply, report);
+
+    QCOMPARE(report.lines().mid(headerLineCount),
+             QStringList({QStringLiteral("visitors: HTTP 200 · 최상위 키 count, mall_id · 배열 없음"),
+                          QStringLiteral("visitors/view 항목 필드 이름: 없음"),
+                          QStringLiteral("visitors/view hour 최소 ~ 최대: 없음 · 첫 항목 JSON 형 없음"),
+                          QStringLiteral("not json: HTTP 200 · 최상위 키 없음 · 배열 없음")}));
 }
 
 QTEST_APPLESS_MAIN(SageCafe24ApiProbeTest)

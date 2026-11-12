@@ -67,7 +67,7 @@ bool SageCafe24ConnectionChecker::authorizationUrl(const QStringList& values, QU
     query.addQueryItem(SAGE_OAUTH_KEY_CLIENT_ID, values.at(static_cast<int>(SageCafe24Field::ClientId)));
     query.addQueryItem(SAGE_OAUTH_KEY_STATE, SAGE_CAFE24_STATE);
     query.addQueryItem(SAGE_OAUTH_KEY_REDIRECT_URI, values.at(static_cast<int>(SageCafe24Field::RedirectUri)));
-    query.addQueryItem(SAGE_OAUTH_KEY_SCOPE, SAGE_CAFE24_SCOPE);
+    query.addQueryItem(SAGE_OAUTH_KEY_SCOPE, SAGE_CAFE24_SCOPES.join(SAGE_CAFE24_SCOPE_SEPARATOR));
     outUrl.setQuery(query);
     return true;
 }

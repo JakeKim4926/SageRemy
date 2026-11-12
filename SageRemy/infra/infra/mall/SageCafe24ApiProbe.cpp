@@ -7,18 +7,34 @@
 #include "infra/mall/SageMallProbeReport.h"
 #include "infra/mall/SageMallRequestLimiter.h"
 
+#include <QByteArray>
 #include <QDateTime>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QJsonValue>
 #include <QNetworkRequest>
+#include <QString>
+#include <QStringList>
 #include <QTime>
 #include <QTimeZone>
 #include <QUrl>
+#include <QVariant>
 
+#include <algorithm>
 #include <functional>
+#include <optional>
 
 namespace {
+
+SageMallHttpReply sendBearerRequest(const QUrl& url, const QString& accessToken, SageMallRequestLimiter& limiter,
+                                    const std::function<bool()>& isCanceled)
+{
+    QNetworkRequest request(url);
+    request.setRawHeader(SAGE_HTTP_HEADER_AUTHORIZATION, SAGE_MALL_BEARER_FORMAT.arg(accessToken).toUtf8());
+    request.setRawHeader(SAGE_HTTP_HEADER_CONTENT_TYPE, SAGE_HTTP_JSON_CONTENT_TYPE);
+    return SageMallHttp::get([&request]() { return request; }, SageMall::Cafe24, limiter, isCanceled);
+}
 
 SageMallHttpReply sendProbeRequest(const QString& mallId, const QString& accessToken, const QString& path,
                                    const QString& query, SageMallRequestLimiter& limiter,
@@ -29,10 +45,112 @@ SageMallHttpReply sendProbeRequest(const QString& mallId, const QString& accessT
         return {};
     }
     url.setQuery(query);
-    QNetworkRequest request(url);
-    request.setRawHeader(SAGE_HTTP_HEADER_AUTHORIZATION, SAGE_MALL_BEARER_FORMAT.arg(accessToken).toUtf8());
-    request.setRawHeader(SAGE_HTTP_HEADER_CONTENT_TYPE, SAGE_HTTP_JSON_CONTENT_TYPE);
-    return SageMallHttp::get([&request]() { return request; }, SageMall::Cafe24, limiter, isCanceled);
+    return sendBearerRequest(url, accessToken, limiter, isCanceled);
+}
+
+std::optional<QString> visitorsArrayKey(const QJsonObject& response)
+{
+    const QStringList keys = response.keys();
+    for (const QString& key : keys) {
+        if (response.value(key).isArray()) {
+            return key;
+        }
+    }
+    return std::nullopt;
+}
+
+QJsonArray visitorsItems(const QJsonObject& response)
+{
+    const std::optional<QString> arrayKey = visitorsArrayKey(response);
+    if (!arrayKey.has_value()) {
+        return QJsonArray();
+    }
+    return response.value(arrayKey.value()).toArray();
+}
+
+QString visitorsSummary(const QByteArray& body)
+{
+    const QJsonObject response = QJsonDocument::fromJson(body).object();
+    const QStringList keys = response.keys();
+    const QString keysText = keys.isEmpty() ? SAGE_MALL_PROBE_NONE : keys.join(SAGE_MALL_PROBE_LIST_SEPARATOR);
+    const std::optional<QString> arrayKey = visitorsArrayKey(response);
+    if (!arrayKey.has_value()) {
+        return SAGE_CAFE24_PROBE_VISITORS_SUMMARY_FORMAT.arg(keysText, SAGE_CAFE24_PROBE_VISITORS_NO_ARRAY);
+    }
+    const QString arrayText = SAGE_CAFE24_PROBE_VISITORS_ARRAY_FORMAT.arg(
+        arrayKey.value(), QString::number(response.value(arrayKey.value()).toArray().size()));
+    return SAGE_CAFE24_PROBE_VISITORS_SUMMARY_FORMAT.arg(keysText, arrayText);
+}
+
+QString hourRange(const QJsonArray& items)
+{
+    std::optional<int> minHour;
+    std::optional<int> maxHour;
+    for (const QJsonValue& item : items) {
+        bool isNumber = false;
+        const int hour = item.toObject().value(SAGE_CAFE24_KEY_HOUR).toVariant().toString().toInt(&isNumber);
+        if (!isNumber) {
+            continue;
+        }
+        minHour = std::min(minHour.value_or(hour), hour);
+        maxHour = std::max(maxHour.value_or(hour), hour);
+    }
+    if (!minHour.has_value() || !maxHour.has_value()) {
+        return SAGE_MALL_PROBE_NONE;
+    }
+    return SAGE_CAFE24_PROBE_RANGE_FORMAT.arg(QString::number(minHour.value()), QString::number(maxHour.value()));
+}
+
+QString jsonTypeName(const QJsonValue& value)
+{
+    switch (value.type()) {
+    case QJsonValue::Null:
+        return SAGE_MALL_PROBE_JSON_TYPE_NULL;
+    case QJsonValue::Bool:
+        return SAGE_MALL_PROBE_JSON_TYPE_BOOLEAN;
+    case QJsonValue::Double:
+        return SAGE_MALL_PROBE_JSON_TYPE_NUMBER;
+    case QJsonValue::String:
+        return SAGE_MALL_PROBE_JSON_TYPE_STRING;
+    case QJsonValue::Array:
+        return SAGE_MALL_PROBE_JSON_TYPE_ARRAY;
+    case QJsonValue::Object:
+        return SAGE_MALL_PROBE_JSON_TYPE_OBJECT;
+    case QJsonValue::Undefined:
+        break;
+    }
+    return SAGE_MALL_PROBE_NONE;
+}
+
+bool probeVisitors(const QString& mallId, const QString& accessToken, const QDate& today,
+                   SageMallRequestLimiter& limiter, const std::function<bool()>& isCanceled,
+                   SageMallProbeReport& report)
+{
+    QUrl url;
+    url.setScheme(SAGE_HTTPS_SCHEME);
+    url.setHost(SAGE_CAFE24_ANALYTICS_API_HOST);
+    url.setPath(SAGE_CAFE24_VISITORS_VIEW_PATH);
+    const QString visitorsLabel = SAGE_CAFE24_PROBE_LABEL_VISITORS.arg(
+        SAGE_CAFE24_QUERY_FORMAT_TYPE, SAGE_CAFE24_FORMAT_TYPE_HOUR, SAGE_CAFE24_QUERY_DEVICE_TYPE,
+        SAGE_CAFE24_DEVICE_TYPE_TOTAL, SAGE_CAFE24_QUERY_LIMIT, QString::number(SAGE_CAFE24_PROBE_VISITORS_LIMIT));
+    for (const int daysAgo : SAGE_MALL_PROBE_DAYS_AGO) {
+        const QDate day = today.addDays(-daysAgo);
+        url.setQuery(SageCafe24ApiProbe::visitorsQuery(mallId, day));
+        const SageMallHttpReply reply = sendBearerRequest(url, accessToken, limiter, isCanceled);
+        if (reply.m_isCanceled) {
+            return false;
+        }
+        const QString label =
+            SAGE_MALL_PROBE_DAY_LABEL_FORMAT.arg(visitorsLabel, QString::number(daysAgo), day.toString(Qt::ISODate));
+        SageCafe24ApiProbe::addVisitorsReply(label, reply, report);
+        if (reply.m_status == SAGE_HTTP_FORBIDDEN) {
+            return true;
+        }
+        if (daysAgo == SAGE_SALES_ONE_DAY && SageMallHttp::isSuccessStatus(reply.m_status)) {
+            SageCafe24ApiProbe::addVisitorsItems(reply.m_body, report);
+        }
+    }
+    return true;
 }
 
 bool probeOrderCount(const QString& mallId, const QString& accessToken, const QString& startDate,
@@ -127,7 +245,10 @@ bool SageCafe24ApiProbe::run(const QString& mallId, const QString& accessToken, 
     report.addLine(SAGE_CAFE24_PROBE_LABEL_HALF_DAY_COMPARE.arg(SAGE_CAFE24_KEY_COUNT),
                    countComparison(yesterdayCount, halfDayCount));
 
-    return probeOrderFields(mallId, accessToken, today, limiter, isCanceled, report);
+    if (!probeOrderFields(mallId, accessToken, today, limiter, isCanceled, report)) {
+        return false;
+    }
+    return probeVisitors(mallId, accessToken, today, limiter, isCanceled, report);
 }
 
 SageCafe24ProbeTimeRange SageCafe24ApiProbe::halfDayRange(const QDate& day)
@@ -179,4 +300,40 @@ QString SageCafe24ApiProbe::countComparison(const std::optional<int>& dayCount, 
                                                       QString::number(SAGE_MALL_PROBE_COUNT_NONE));
     }
     return dayCount.value() == halfDayCount.value() ? SAGE_CAFE24_PROBE_SAME : SAGE_CAFE24_PROBE_DIFFERENT;
+}
+
+QString SageCafe24ApiProbe::visitorsQuery(const QString& mallId, const QDate& day)
+{
+    const QString date = day.toString(Qt::ISODate);
+    return QString::fromLatin1(
+        SageMallHttp::formBody({{SAGE_CAFE24_QUERY_MALL_ID, mallId},
+                                {SAGE_CAFE24_QUERY_SHOP_NO, QString::number(SAGE_CAFE24_DEFAULT_SHOP_NO)},
+                                {SAGE_CAFE24_QUERY_START_DATE, date},
+                                {SAGE_CAFE24_QUERY_END_DATE, date},
+                                {SAGE_CAFE24_QUERY_FORMAT_TYPE, SAGE_CAFE24_FORMAT_TYPE_HOUR},
+                                {SAGE_CAFE24_QUERY_DEVICE_TYPE, SAGE_CAFE24_DEVICE_TYPE_TOTAL},
+                                {SAGE_CAFE24_QUERY_LIMIT, QString::number(SAGE_CAFE24_PROBE_VISITORS_LIMIT)}}));
+}
+
+void SageCafe24ApiProbe::addVisitorsReply(const QString& label, const SageMallHttpReply& reply,
+                                          SageMallProbeReport& report)
+{
+    if (reply.m_status == SAGE_HTTP_FORBIDDEN) {
+        const QString errorPreview =
+            QString::fromUtf8(reply.m_body).left(SAGE_MALL_CONNECTION_BODY_PREVIEW).simplified();
+        report.addLine(label,
+                       SAGE_CAFE24_PROBE_VISITORS_FORBIDDEN_FORMAT.arg(QString::number(reply.m_status), errorPreview));
+        return;
+    }
+    report.addReply(label, reply, visitorsSummary(reply.m_body));
+}
+
+void SageCafe24ApiProbe::addVisitorsItems(const QByteArray& body, SageMallProbeReport& report)
+{
+    const QJsonArray items = visitorsItems(QJsonDocument::fromJson(body).object());
+    report.addFieldNames(SAGE_CAFE24_PROBE_LABEL_VISITORS_FIELDS, items.isEmpty() ? QJsonValue() : items.first());
+    const QJsonValue firstHour =
+        items.isEmpty() ? QJsonValue(QJsonValue::Undefined) : items.first().toObject().value(SAGE_CAFE24_KEY_HOUR);
+    report.addLine(SAGE_CAFE24_PROBE_LABEL_VISITORS_HOUR_RANGE.arg(SAGE_CAFE24_KEY_HOUR),
+                   SAGE_CAFE24_PROBE_HOUR_RANGE_TYPE_FORMAT.arg(hourRange(items), jsonTypeName(firstHour)));
 }

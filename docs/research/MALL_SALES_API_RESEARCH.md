@@ -124,13 +124,15 @@ Admin API 문서가 **`apidocs.cafe24.com`** 으로 옮겨졌다 (최신 버전 
 **방문자 — Analytics API** (API 명세 `developers.cafe24.com/docs/ko/api/cafe24data/`, 가이드 `developers.cafe24.com/resources/front/cafe24dataapi/*`)
 - 호스트 `ca-api.cafe24data.com`, 스코프 `mall.read_analytics`(읽기만)
 - **앱 등록 · OAuth는 Admin API와 같다** — 같은 개발자 어드민 「ADD PRODUCT」, 같은 `{mall_id}.cafe24api.com/api/v2/oauth/authorize` · `/token`, 토큰 2시간 · refresh 14일 (`cafe24dataapi/create`, `cafe24dataapi/oauth/oauthcode`, `cafe24dataapi/oauth/token`). 가이드에 **유료 · 별도 신청 안내는 없다.** 다만 지금 앱의 「권한관리」에서 `mall.read_analytics`를 고를 수 있는지는 개발자 어드민에서 확인해야 한다 — **미확인**
+  - **회신 2026-11-12로 확인** — 기존 앱에 `mall.read_analytics` 권한을 설정하고 쇼핑몰 운영자가 동의하면 쓸 수 있다(Analytics 전용 앱 불필요). **쇼핑몰이 카페24 애널리틱스 서비스를 이용 중이어야 한다** — 이용 요금은 쇼핑몰 서비스 플랜에 따름 (`MALL_API_INQUIRY_DRAFTS.md` 2-1의 3)
 - 모든 요청에 `mall_id` · `shop_no` · `start_date` · `end_date` 필수 (`cafe24dataapi/guide/searchapi`)
 - `visitors/view` — `format_type=day|hour`, visit_count · first_visit_count · re_visit_count, 기본 시간대 Asia/Seoul. **시간 · 일 단위 모두 제공**
 - **문서끼리 다른 값**
   - 페이지 크기: 가이드 「limit는 100으로 고정」(`guide/searchapi`) vs API 명세 50 ~ 1000
   - 요청 제한: 가이드 「1분에 최대 40회」, 같은 IP에서 같은 API 동시 40회 이상이면 429, 헤더 `X-Api-Call-Limit`(`guide/operation`) vs API 명세 Token Bucket 40 · 초당 2
   - 인증 헤더: 가이드 예시 `Authorization: Basic {access_token}`(`guide/operation`) — Admin API는 `Bearer`
-- 과거 조회 기간 · 한 번에 조회할 수 있는 기간 — **미확인**
+  - **회신 2026-11-12로 확인** — limit은 API 문서대로 기본 100 · 최소 50 · 최대 1000, 호출 제한은 토큰 버킷 40 · 초당 2 보충, 인증 헤더는 `Authorization: Bearer {access_token}`. 오래된 가이드의 「100 고정」 · 「분당 40회」 · Basic 예시보다 현재 API 문서와 OAuth 가이드를 따른다 (`MALL_API_INQUIRY_DRAFTS.md` 2-1의 3)
+- 과거 조회 기간 · 한 번에 조회할 수 있는 기간 — **미확인** (회신 2026-11-12: 공개 수치 없음, 수집된 데이터 범위 안에서 구간을 나눠 조회하라는 안내 — 실기 측정으로 잰다)
 - Analytics 매출(`sales/times`)은 결제완료 기준 · 마켓 주문 제외라 Admin 주문 합산과 숫자가 맞지 않는다 → 섞어 쓰지 않는다
 
 **OAuth** (개발가이드 `developers.cafe24.com/app/front/app/develop/oauth/*`)
@@ -156,6 +158,7 @@ Admin API 문서가 **`apidocs.cafe24.com`** 으로 옮겨졌다 (최신 버전 
 - 「카페24에서 공식적으로 가이드하지 않거나 임의의 방법으로 앱을 등록하여 사용하는 경우 안내없이 삭제」, 「일정 기간 사용하지 않은 경우 … 임의 삭제」
 - 테스트는 「반드시 실제 운영하고 있지 않은 쇼핑몰」에서 — 운영 몰에서 테스트하다 장애가 나면 카페24가 중재하지 않는다. 심사 전 개발 중 앱은 **최대 5개 몰**에 설치
 - 심사는 카페24 스토어 **판매용** 절차로 적혀 있다(판매정보 관리에서 요청, 서버 보안 · SSL 기준). 판매하지 않는 자사 전용 앱이 운영 몰에서 심사 없이 계속 써도 되는지 — **미확인, 문의 필요**
+  - **회신 2026-11-12로 확인** — 자사 쇼핑몰에서만 쓰는 앱은 판매 · 공개 심사 없이 「제작중」 상태로 그 쇼핑몰에 설치해 쓸 수 있다. 운영자의 OAuth 동의는 필요하고, 일부 접근제한 API는 별도 이용 승인이 필요하다 (`MALL_API_INQUIRY_DRAFTS.md` 2-1의 1)
 - Data Bridge(웹훅)는 「24시간 가동되는 고정 엔드포인트」가 필요해 데스크톱 앱에는 맞지 않는다 (`app/front/cafe24bridge`)
 - `shop_no`(멀티쇼핑몰, 쇼핑몰 ID당 최대 6개, 기본 1), API 버전 헤더 `X-Cafe24-Api-Version`(버전마다 최대 1년 지원)
 

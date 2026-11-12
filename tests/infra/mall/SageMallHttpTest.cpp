@@ -90,6 +90,7 @@ private slots:
     void readAccessTokenFailsWithoutToken();
     void formBodyPercentEncodesKeysAndValues();
     void rateLimitHeadersKeepOnlyLimitHeadersInDefinedOrder();
+    void rateLimitHeadersKeepCafe24AnalyticsTokenBucketHeaders();
     void retryDecisionFollowsRateLimitRule_data();
     void retryDecisionFollowsRateLimitRule();
     void retryDecisionWaitsLongerOfBothHeaders();
@@ -227,6 +228,23 @@ void SageMallHttpTest::rateLimitHeadersKeepOnlyLimitHeadersInDefinedOrder()
     QCOMPARE(headers.at(2), std::make_pair(QByteArray("X-Cafe24-Call-Usage"), QByteArray("12")));
 }
 
+void SageMallHttpTest::rateLimitHeadersKeepCafe24AnalyticsTokenBucketHeaders()
+{
+    const QList<std::pair<QByteArray, QByteArray>> rawHeaders = {
+        {QByteArray("x-ratelimit-replenish-rate"), QByteArray("2")},
+        {QByteArray("X-RateLimit-Burst-Capacity"), QByteArray("40")},
+        {QByteArray("X-RateLimit-Requested-Tokens"), QByteArray("1")},
+        {QByteArray("X-RateLimit-Remaining"), QByteArray("39")}};
+
+    const QList<std::pair<QByteArray, QByteArray>> headers = SageMallHttp::rateLimitHeaders(rawHeaders);
+
+    QCOMPARE(headers.size(), 4);
+    QCOMPARE(headers.at(0), std::make_pair(QByteArray("X-RateLimit-Remaining"), QByteArray("39")));
+    QCOMPARE(headers.at(1), std::make_pair(QByteArray("X-RateLimit-Requested-Tokens"), QByteArray("1")));
+    QCOMPARE(headers.at(2), std::make_pair(QByteArray("X-RateLimit-Burst-Capacity"), QByteArray("40")));
+    QCOMPARE(headers.at(3), std::make_pair(QByteArray("X-RateLimit-Replenish-Rate"), QByteArray("2")));
+}
+
 void SageMallHttpTest::retryDecisionFollowsRateLimitRule_data()
 {
     QTest::addColumn<int>("status");
@@ -253,6 +271,8 @@ void SageMallHttpTest::retryDecisionFollowsRateLimitRule_data()
     QTest::newRow("no header") << 429 << QByteArray() << QByteArray() << true << SAGE_TEST_NO_WAIT << false;
     QTest::newRow("other limit header only")
         << 429 << QByteArray("X-Api-Call-Limit") << QByteArray("40/40") << true << SAGE_TEST_NO_WAIT << false;
+    QTest::newRow("analytics token bucket header only")
+        << 429 << QByteArray("X-RateLimit-Remaining") << QByteArray("0") << true << SAGE_TEST_NO_WAIT << false;
     QTest::newRow("date instead of seconds")
         << 429 << QByteArray("Retry-After") << QByteArray("Wed, 11 Nov 2026 09:00:00 GMT") << true << SAGE_TEST_NO_WAIT
         << false;

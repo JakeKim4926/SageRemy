@@ -11,6 +11,7 @@
 
 class SageMallProbeReport;
 class SageMallRequestLimiter;
+struct SageMallHttpReply;
 
 struct SageCafe24ProbeTimeRange
 {
@@ -30,4 +31,7 @@ public:
     static std::optional<int> orderCount(const QByteArray& body);
     static QJsonValue firstOrder(const QByteArray& body);
     static QString countComparison(const std::optional<int>& dayCount, const std::optional<int>& halfDayCount);
+    static QString visitorsQuery(const QString& mallId, const QDate& day);
+    static void addVisitorsReply(const QString& label, const SageMallHttpReply& reply, SageMallProbeReport& report);
+    static void addVisitorsItems(const QByteArray& body, SageMallProbeReport& report);
 };

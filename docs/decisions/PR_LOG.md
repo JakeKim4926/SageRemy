@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-12] feature/t23-cafe24-analytics-scope
+- **목적**: T23 PR9 첫 브랜치 — CAFE24 문의 회신을 기록하고, 방문자(Analytics) 권한을 받으며 실기에서 방문자 응답 형식을 잴 수 있게 함 (사용자 결정 2026-11-12: Redirect URI 지금 방식 유지 · 방문 전에 방문자를 붙임)
+- **변경 내용**: 문의 회신 원문 · 정리(MALL_API_INQUIRY_DRAFTS.md 2-1). 연결 확인 인증 scope를 `SAGE_CAFE24_SCOPES`(`mall.read_order mall.read_analytics`, 공백 구분 — 공식 OAuth 문서)로. CAFE24 측정에 Analytics `visitors/view`(hour, device_type total, shop_no=1, limit 50) 단계 — 응답 최상위 키 · 배열 키 · 건수 · 필드 이름 · hour 범위와 JSON 형 · `X-RateLimit-*` 헤더 · 과거 날짜, 403이면 방문자 단계만 끝냄. `SAGE_MALL_RATE_LIMIT_HEADERS`에 X-RateLimit-* 추가(429 판단 목록은 그대로). 현장 · 연결 확인 가이드(접속통계 권한 · 애널리틱스 이용 확인 · 없으면 멈춤 규칙 · 오류 화면 캡처 · 다시 인증), T23 PR9 결정 · 작업 목록 · 확인한 사실, 조사 문서 2-3 미확인 갱신, T22 scope 줄
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 1 (리뷰 2회차 — 1회차 반려 Major 2(가이드가 항상 요청하는 analytics scope와 어긋남 · visitors 질의 shop_no 없음) · Minor 2(결정 표기 · 주제 목록), 모두 반영. 2회차 Minor 1은 커밋 하나에 두 목적 — squash로 남지 않아 그대로. 남긴 항목은 DEBT_LOG [2026-11-12] Redirect URI · analytics scope 인증 · 측정 방문자 흐름 미테스트)
+- **결과**: merged (develop, 2026-11-12, push 안 함)
+
 ## [2026-11-12] feature/t23-cafe24-orders
 - **목적**: T23 PR8 두 번째 브랜치 — CAFE24 결제일 기준 주문(조회만)으로 날마다 시간 24칸 매출을 만들어 키가 저장된 CAFE24도 대시보드에 실제 값으로 보임 (사용자 결정 2026-11-12: market_id self만, 완료 상태만 차감, 방문자 미제공)
 - **변경 내용**: infra/mall `SageCafe24MallSalesSource`(31일 이하 묶음, `date_type=pay_date` · `embed=items` · limit 1000 · offset 페이지(받은 건수 < limit이면 끝, 15000 넘으면 오류), Bearer · 기억한 토큰 401이면 한 번 다시, `payment_date`(KST)로 그날 · 창 끝 이하만, `order_id` 중복 제거, 품주 한 줄 = 상품주문 · 결제액 = 품주 `payment_amount`, 완료 상태(C40 ~ C43 · R40 ~ R43)만 claim 비율로 차감, 배송비 = shipping_fee − 할인 두 가지, 예상과 다른 응답은 오류). 필수 키 표 CAFE24 · `main.cpp` 조립(토큰 소스 → 주문 소스 → 저장 소스 → 라우터). 빈 날 · 날 순번을 `SageHourlySalesRequest.h` 공용 함수로, 필드 경로 형식 `SAGE_MALL_FIELD_PATH_FORMAT` 하나로. 테스트(응답 합산 · 쿼리 · 묶음 · 로컬 서버 페이지 · 401 · 실패 · 취소 · offset 한도), 연결 확인 가이드(CAFE24 실제 값 · 14일 재인증), 폴더 구조도 · threads-and-db · T23 확인한 사실

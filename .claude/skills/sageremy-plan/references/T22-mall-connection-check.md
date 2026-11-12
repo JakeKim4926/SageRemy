@@ -63,6 +63,6 @@
 ## 확인한 사실
 - 쿠팡: `https://api-gateway.coupang.com` + `/v2/providers/openapi/apis/api/v5/vendors/{업체코드}/ordersheets`, 질의 `createdAtFrom=어제&createdAtTo=어제&status=ACCEPT&maxPerPage=1`, 헤더 `CEA algorithm=HmacSHA256, access-key=…, signed-date=…, signature=…` (`SageMallDefine.h`)
 - 네이버: `https://api.commerce.naver.com/external` + 토큰 `/v1/oauth2/token`(`grant_type=client_credentials&type=SELF`), 확인 `/v1/pay-order/seller/product-orders?from=어제T00:00:00.000+09:00&rangeType=PAYED_DATETIME&pageSize=1`
-- CAFE24: 호스트 `{쇼핑몰ID}.cafe24api.com`(https) + `/api/v2/oauth/authorize` · `/api/v2/oauth/token` · `/api/v2/admin/orders/count?start_date=어제&end_date=어제`, 스코프 `mall.read_order`, state `sageremy`
+- CAFE24: 호스트 `{쇼핑몰ID}.cafe24api.com`(https) + `/api/v2/oauth/authorize` · `/api/v2/oauth/token` · `/api/v2/admin/orders/count?start_date=어제&end_date=어제`, 스코프 `mall.read_order`(→ T23 PR9에서 `mall.read_order mall.read_analytics`(공백 구분)), state `sageremy`
 - 요청 제한 시간 15000ms(`SAGE_MALL_CONNECTION_TIMEOUT_MS`), 실패 알림에 서버 응답 앞 300자(`SAGE_MALL_CONNECTION_BODY_PREVIEW`)
 - 브랜치 diff: 46파일, +2220 / -20 (develop 6c2d005 기준, 재리뷰 수정 뒤 2026-11-06)

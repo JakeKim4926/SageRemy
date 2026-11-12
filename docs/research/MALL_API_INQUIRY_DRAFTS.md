@@ -81,3 +81,49 @@
 5. **주문 조회 범위** — `/api/v2/admin/orders`, `/orders/count`로 몇 년 전 주문까지 조회할 수 있는지 알려 주세요. `orders/count`의 `end_date`에 시각까지 넣어 시간 단위 구간을 셀 수 있는지도 알려 주세요
 
 감사합니다.
+
+### 2-1. CAFE24 앱스토어 기술지원팀 회신 (2026-11-12 받음)
+
+사용자가 받은 답변 원문이다. 이 답에 따른 결정은 T23 주제 파일 *결정 기록* 「PR9 결정」에 있다.
+
+> 안녕하세요, 카페24 앱스토어 기술지원팀입니다.
+>
+> 문의하신 자사 쇼핑몰 전용 프로그램의 API 이용 방법을 안내드립니다.
+>
+> 1. 앱 심사와 운영 쇼핑몰 설치
+>
+> 자사 쇼핑몰에서만 사용하는 앱은 앱스토어에 판매하거나 공개 심사를 받지 않아도, '제작중' 상태로 해당 쇼핑몰에 설치하여 이용할 수 있습니다. 쇼핑몰 운영자의 OAuth 권한 동의는 필요하며, 일부 접근제한 API는 별도 이용 승인을 받아야 합니다.
+>
+> 2. 데스크톱 프로그램의 Redirect URI
+>
+> 쇼핑몰 주소를 Redirect URI로 등록한 뒤 주소창의 인증 코드를 수동으로 복사하는 방식은 권장하지 않습니다. Redirect URI는 귀사가 관리하는 HTTPS 콜백 주소로 등록하고, 그 주소에서 인증 코드를 받아 토큰을 발급받도록 구현해 주세요. 현재 Admin API의 데스크톱 앱용 Native/PKCE 인증 절차는 별도로 안내되고 있지 않습니다. 클라이언트 시크릿과 토큰이 데스크톱 프로그램에 노출되지 않도록 귀사 서버에서 관리해 주세요.
+>
+> 3. 카페24 애널리틱스 API
+>
+> 기존 앱에 mall.read_analytics 권한을 설정하고 쇼핑몰 운영자가 동의하면 http://ca-api.cafe24data.com의 Analytics API를 이용할 수 있습니다. Analytics 전용 앱을 별도로 만들 필요는 없습니다. 쇼핑몰에서는 카페24 애널리틱스 서비스를 이용 중이어야 합니다.
+>
+> GET /visitors/view 문서의 limit은 기본 100건, 최소 50건, 최대 1,000건으로 안내돼 있습니다. 호출 제한은 토큰 버킷 용량 40건에 초당 2건이 보충되는 방식이며, 인증 헤더는 Authorization: Bearer {access_token}을 사용해 주세요. 오래된 가이드의 '100건 고정', '분당 40회', Basic 인증 예시보다 현재 API 문서와 OAuth 인증 가이드를 기준으로 구현해 주시기 바랍니다.
+>
+> 조회 가능한 과거 데이터의 고정 연수와 요청 한 건의 최대 조회 기간은 공개 API 문서에 별도 수치가 안내돼 있지 않습니다. 실제 수집된 데이터 범위 내에서 날짜 구간을 나누어 조회해 주세요. 카페24 애널리틱스 서비스의 이용 요금은 쇼핑몰의 서비스 플랜에 따라 달라집니다.
+>
+> 4. 매출 리포트 API
+>
+> /reports/hourlysales, /financials/dailysales, /reports/productsales는 접근제한 API이므로 mall.read_salesreport 권한 설정 외에 앱별 이용 승인이 필요합니다. 사용을 원하시면 앱의 Client ID, 이용할 쇼핑몰 ID, 필요한 API와 이용 목적을 보내주시기 바랍니다. /reports/salesvolume은 별도 접근 승인 대상이 아닌 일반 API입니다.
+>
+> 5. 주문 조회 범위
+>
+> GET /api/v2/admin/orders와 /orders/count의 start_date~end_date는 요청당 최대 6개월입니다. 이는 과거 주문을 6개월 전까지만 조회할 수 있다는 뜻이 아니므로, 더 오래된 주문은 검색 구간을 나누어 조회해 주세요. /orders/count의 end_date에는 시각을 포함해 시간 단위 구간을 지정할 수 있습니다.
+>
+> 참고 문서:
+> - Analytics API: https://developers.cafe24.com/docs/ko/api/cafe24data/
+> - OAuth 인증: https://apidocs.cafe24.com/docs/guide/oauth2-authentication
+> - 주문 수 조회: https://apidocs.cafe24.com/docs/admin/get-orders-count
+>
+> 감사합니다.
+
+**정리** (2026-11-12)
+- 1 — 「제작중」 앱을 운영 몰에 설치해 써도 된다(심사 불필요). 조사 문서 2-3 *앱 운영 정책*의 미확인이 풀렸다
+- 2 — 지금 방식(쇼핑몰 주소 Redirect URI + 인증 코드 수동 복사)은 금지가 아니라 「권장하지 않음」. 그대로 두고 위험을 DEBT_LOG에 남긴다(사용자 결정 2026-11-12)
+- 3 — 방문자는 `mall.read_analytics` 권한 + 운영자 동의 + 쇼핑몰의 카페24 애널리틱스 서비스 이용이 조건. 인증 `Bearer`, limit 50 ~ 1000(기본 100), 토큰 버킷 40 · 초당 2. 과거 조회 한도 · 한 요청 최대 기간은 공개 수치 없음. 답변에는 `http://`로 적혔지만 API 문서는 「HTTPS 프로토콜만 지원」 — https로 부른다
+- 4 — 매출 리포트 API는 승인 필요. 매출은 주문 API로 만들므로 쓰지 않는다(`/reports/salesvolume`은 일반 API)
+- 5 — 주문 조회는 요청당 최대 6개월(그보다 오래된 주문도 구간을 나누면 조회됨). `/orders/count`의 `end_date`에 시각을 넣을 수 있다
