@@ -16,7 +16,7 @@
 - 문서 처리
 - 데이터 파싱 및 변환
 
-예외 (T21 사용자 결정 2026-10-08): 작은 설정 파일 조회(`QSettings` ini — 요청을 시작할 때 몰 연동 여부, `SageDashboardController::requestAll`의 `isLinked`)는 UI 스레드에서 해도 된다.
+예외 (T21 사용자 결정 2026-10-08): 작은 설정 파일 조회(`QSettings` ini — 요청을 시작할 때 몰 연동 여부, `SageDashboardController::requestAll`의 `isLinked` — `demo_state`와 필수 키를 읽는다, T23 PR6)는 UI 스레드에서 해도 된다.
 
 ### 결과 전달 구조
 
@@ -61,10 +61,13 @@ UI 스레드 — SageDashboardController
 
 - **몰별 요청 간격** — 같은 몰의 요청은 몰 받기 · 연결 확인 · 측정이 여러 스레드에서 함께 보내도 앞 요청과 몰별 간격 이상 떨어져 나간다. 간격은 `SAGE_MALL_REQUEST_INTERVALS_MS`(네이버 `SAGE_NAVER_REQUEST_INTERVAL_MS` 500 · 쿠팡 `SAGE_COUPANG_REQUEST_INTERVAL_MS` 250 · CAFE24 `SAGE_CAFE24_REQUEST_INTERVAL_MS` 500, PR1 측정 값을 공용으로 올림 — `infra/mall/SageMallDefine.h`). 표에 없는 몰은 기다리지 않는다
 - 간격은 **`SageMallRequestLimiter`**(`infra/mall`)가 지킨다. 몰마다 다음 차례 시각(`QDeadlineTimer`)을 `QMutex` 안에서 예약만 하고, 기다리기는 잠금 밖에서 `SageMallHttp::waitForDeadline`으로 `SAGE_MALL_CANCEL_POLL_MS`마다 취소를 확인하며 한다. 취소되면 바로 끝나고, 예약한 차례는 돌려받지 않는다
+  - **429 멈춤** (DEBT_LOG [2026-11-12] 반영, 사용자 결정 2026-11-12 — 네이버 대시보드 받기와 연결 확인이 같은 제한기로 동시에 돌 수 있게 되어) — `holdTurnsUntil(몰, 시각)`이 그 몰의 다음 차례와 **멈춤 끝 시각**을 따로 그 시각 뒤로 미룬다(`QMutex` 안에서 각각 지금 값과 그 시각 중 늦은 쪽 — 이미 더 뒤면 앞당기지 않는다). 그 뒤 차례를 잡는 요청은 어느 스레드든 `waitForTurn`에서 결과 셋(`SageMallTurnResult` — 차례 옴 `Ready` · 취소 `Canceled` · 멈춤 `Held`) 가운데 하나를 받는다. 미루기 전에 이미 잡아 기다리고 있던 차례는 그대로다
+    - **15초 넘는 멈춤은 기다리지 않는다** (사용자 결정 2026-11-12, 리뷰 3회차 S2 — 대기 시간이 비정상적으로 크면(`Retry-After: 86400`) 그 몰의 요청이 앱을 다시 켤 때까지 「받는 중」으로 남았다) — `waitForTurn`은 차례를 예약하기 전에(`QMutex` 안에서) 그 몰의 멈춤이 `SAGE_MALL_RETRY_WAIT_MAX_MS`(= `SAGE_MALL_CONNECTION_TIMEOUT_MS`, 15초 — 아래 429 재시도 상한과 같은 상수)보다 길게 남았으면 예약하지 않고 바로 `Held`와 남은 ms(`outHoldRemainingMs`)를 돌려준다. 15초 이하면 예약하고 그 시각까지 취소를 받으며 기다린다
   - 소유 · 수명: 상태(예약 시각)를 가진 앱 공통 객체라 *전역 상태* 규칙대로 **`main.cpp`가 몰 요청 풀보다 먼저 만들어 소유**하고(풀 · 작업보다 늦게 파괴), checker 생성자에 참조로 넘긴다. checker는 측정(`Sage*ApiProbe::run`)에 넘긴다. 앞으로의 몰 소스(PR6 ~ PR8)도 생성자로 받는다
 - **HTTP 경로가 처리한다** — `SageMallHttp::get` · `postForm`이 몰과 제한을 받아 보내기 전에 차례를 기다리고, 아래 429 재시도도 그 안에서 한다. 호출하는 쪽(checker · 측정 · 몰 소스)은 간격 · 재시도를 따로 다루지 않는다
   - 요청은 값이 아니라 **만드는 함수**(`std::function<QNetworkRequest()>`, `postForm`은 본문을 만드는 `std::function<QByteArray()>`도)로 넘긴다. 차례가 온 뒤 보낼 때마다 새로 만들어, 다시 보낼 때도 서명 시각(쿠팡 signed-date · 네이버 토큰 timestamp)이 새로 찍힌다 (사용자 결정 2026-11-11). 서명이 없는 요청도 같은 경로다
-- **429 — 사용자 결정 A** — 응답이 429이면 서버가 알려 준 대기 시간(초)이 있을 때만 그 시간을 기다린 뒤 **한 번** 다시 보낸다(다시 보낼 때도 요청 간격을 지난다). 대기 시간은 `Retry-After` · CAFE24 `X-Cafe24-Call-Remain` · `X-Cafe24-Time-Remain`(둘 다 「재개까지 초」) 헤더의 0 이상 정수(초)이고, 여럿 있으면 가장 긴 것을 쓴다. 0초는 「바로 풀림」으로 보고 다시 보낸다 — 다른 헤더가 더 길면 긴 쪽이 이긴다 (세 헤더 · 긴 쪽 · 0초, 사용자 결정 2026-11-11 — CAFE24는 차단 중에 부르면 차단이 길어진다). 음수는 잘못된 값이라 대기 시간이 없는 것으로 본다 (구현 때 정함, T23 PR4). 대기 시간이 없거나(헤더 없음 · 숫자가 아님 · 음수 — `Retry-After`의 날짜 형식 포함) `SAGE_MALL_CONNECTION_TIMEOUT_MS`(15초)보다 길면 다시 보내지 않고, 다시 보낸 요청도 429면 그대로 실패로 끝낸다 — 문구는 기존 실패 경로(`SageMallHttp::failureMessage`, 「연결 실패 (HTTP 429)」). 재시도 대기도 취소를 받는다
+- **429 — 사용자 결정 A** — 응답이 429이고 서버가 알려 준 대기 시간(초)이 있으면, 먼저 제한기에서 그 몰을 「지금 + 대기 시간」까지 미룬다(위 *429 멈춤* — 다시 보내든 않든, 같은 몰의 다른 요청도 그때까지 나가지 않는다). 그리고 대기 시간이 `SAGE_MALL_RETRY_WAIT_MAX_MS`(15초) 이하일 때만 **한 번** 다시 보낸다 — 따로 기다리지 않고 제한기 차례(미룬 시각 뒤, 요청 간격도 지난다)를 기다려 보내므로 대기는 제한기 한 곳에서만 일어난다. 대기 시간은 `Retry-After` · CAFE24 `X-Cafe24-Call-Remain` · `X-Cafe24-Time-Remain`(둘 다 「재개까지 초」) 헤더의 0 이상 정수(초)이고, 여럿 있으면 가장 긴 것을 쓴다. 0초는 「바로 풀림」으로 보고 다시 보낸다 — 다른 헤더가 더 길면 긴 쪽이 이긴다 (세 헤더 · 긴 쪽 · 0초, 사용자 결정 2026-11-11 — CAFE24는 차단 중에 부르면 차단이 길어진다). 음수는 잘못된 값이라 대기 시간이 없는 것으로 본다 (구현 때 정함, T23 PR4). 대기 시간이 없으면(헤더 없음 · 숫자가 아님 · 음수 — `Retry-After`의 날짜 형식 포함) 미루지도 다시 보내지도 않는다. 15초보다 길면 미루기만 하고 다시 보내지 않는다. 다시 보낸 요청도 429면 그대로 실패로 끝낸다(대기 시간이 있으면 그만큼 다시 미룬다) (구현 때 정함, T23 PR6) — 문구는 기존 실패 경로(`SageMallHttp::failureMessage`, 「연결 실패 (HTTP 429)」). 재시도 대기(제한기 차례 대기)도 취소를 받는다
+  - **멈춤이 15초 넘게 남은 동안의 요청** (사용자 결정 2026-11-12, 리뷰 3회차 S2) — 제한기가 `Held`를 돌려주면 `SageMallHttp::get` · `postForm`은 요청을 보내지 않고 남은 ms를 `SageMallHttpReply::m_rateLimitHoldRemainingMs`에 담은 실패 응답을 바로 돌려준다(상태 `SAGE_HTTP_STATUS_NONE`, 취소 아님). `failureMessage`는 그 응답에 「요청 제한으로 %1초 뒤에 다시 요청할 수 있습니다.」(`SAGE_UI_MALL_CONNECT_RATE_LIMIT_HELD`, 초는 올림)를 내고 서버 응답 미리보기는 붙이지 않는다 — 보낸 요청이 없다. 몰 소스 · 연결 확인은 지금처럼 `failureMessage`를 쓰므로 이 문구가 그대로 보인다. 다시 보내는 경로(대기 15초 이하)는 멈춤도 15초 이하라 기다려서 보낸다
   - 판단은 응답만 받는 순수 함수 `SageMallHttp::retryDecision`(429 여부 · 대기 ms · 재시도 여부)에 있고, 표로 테스트한다
   - 쿠팡 「5초에 오류 20건 → 10분 멈춤」은 쿠팡 소스(PR7)에서 정한다
 
@@ -90,6 +93,9 @@ T23 PR5. 사용자 결정은 날짜를 적고, 구현 때 정한 것은 「구�
   - 「오늘」(시간 단위 구간)은 저장 없이 감싼 소스의 `fetchMallSales`에 그대로 넘긴다 — 오늘 · 어제가 늘 다시 받는 범위이고, 비교의 「어제 같은 시각」은 시간 칸보다 잘게 잘라야 하기 때문이다 (구현 때 정함, T23 PR5)
   - 과거 데이터는 사용자가 고른 기간(+ 비교 기간)만 받아 저장한다. 처음 연동 때 미리 받지 않는다 (사용자 결정 2026-11-12)
 - **데모 소스는 감싸지 않는다** — 데모 값이 실제 저장소에 쌓이면 실제 몰로 바꾼 뒤에도 7일보다 오래된 날은 데모 값이 그대로 그려진다. `SageDemoMallSalesSource`는 `ISageMallSalesSource`만 구현한다 (구현 때 정함, T23 PR5)
+- **조립 — 몰 소스 라우터** (T23 PR6) — `main.cpp`가 매출 저장소 `SageMallSalesRepository` → 몰 소스(네이버 `SageNaverMallSalesSource`) → 저장 소스 → 몰 소스 라우터 `SageMallSalesSourceRouter`(데모 소스 · {몰 → 저장 소스} 목록 · 설정 저장소, 모두 비소유 참조) 순서로 만들어 컨트롤러에 넘긴다. 모두 몰 요청 풀보다 먼저 만들어 풀의 `waitForDone` 뒤에 파괴된다(위 *종료 대기*). 라우터는 몰마다 고른다 — `demo_state`가 있으면 데모 소스(데모와 키가 둘 다 있으면 데모 우선, 사용자 결정 2026-11-12), 아니면 그 몰의 실제 소스가 조립돼 있고 필수 키가 모두 있으면 그 소스, 나머지는 미연동 오류(`SAGE_MALL_ERROR_UNLINKED`)
+  - 「필수 키가 모두 있음」은 `SageMallSettingsRepository::hasRequiredCredentials` 한 곳이 판정한다 — 몰별 필수 키 표 `SAGE_MALL_REQUIRED_CREDENTIAL_KEYS`(`infra/mall/SageMallDefine.h`, 지금은 네이버 `client_id` · `client_secret`)의 키가 ini에 모두 있고 비어 있지 않음. 연동 여부 `isLinked`(= `demo_state` 또는 필수 키)와 라우터가 같은 함수를 쓴다. 표에 없는 몰(쿠팡 · CAFE24 — PR7 · PR8에서 한 줄씩 더함)은 키가 저장돼 있어도 미연동이다
+  - 몰 4곳 받기가 같은 `sageremy.db`에 동시에 쓰는 경우는 `SageMallSalesRepositoryTest::saveDaysFromFourMallsAtOnceSavesEveryDay`(스레드 4개가 시작을 맞춰 31일씩 `saveDays`)가 확인한다 — 연결마다 busy timeout(`SAGE_DB_BUSY_TIMEOUT_MS`) 안에 기다린다
 
 ### 전역 상태
 

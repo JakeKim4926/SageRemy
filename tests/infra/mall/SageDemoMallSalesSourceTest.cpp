@@ -97,6 +97,7 @@ private slots:
     void historyDaysStayPositiveForTwoYears();
     void demoValuesDoNotDependOnBasis();
     void responseDelaySkipsUnlinkedMalls();
+    void responseDelaySkipsMallsLinkedOnlyByCredentials();
     void normalStateRespondsAfterDelay();
     void errorStateFailsWithCause();
     void loadingStateWaitsUntilCanceled();
@@ -694,6 +695,18 @@ void SageDemoMallSalesSourceTest::responseDelaySkipsUnlinkedMalls()
     QCOMPARE(source.responseDelayMs(SageMall::Naver), 600);
     QCOMPARE(source.responseDelayMs(SageMall::Cafe24), 950);
     QCOMPARE(source.responseDelayMs(SageMall::Kurly), 1300);
+}
+
+void SageDemoMallSalesSourceTest::responseDelaySkipsMallsLinkedOnlyByCredentials()
+{
+    QVERIFY(writeIni(iniPath(), "[naver]\nclient_id=client-1\nclient_secret=secret-1\n\n"
+                                "[coupang]\ndemo_state=normal\n\n[cafe24]\ndemo_state=normal\n"));
+    const SageMallSettingsRepository settingsRepository(iniPath());
+    const SageDemoMallSalesSource source(settingsRepository, designNow);
+
+    QVERIFY(settingsRepository.isLinked(SageMall::Naver));
+    QCOMPARE(source.responseDelayMs(SageMall::Coupang), 600);
+    QCOMPARE(source.responseDelayMs(SageMall::Cafe24), 950);
 }
 
 void SageDemoMallSalesSourceTest::normalStateRespondsAfterDelay()

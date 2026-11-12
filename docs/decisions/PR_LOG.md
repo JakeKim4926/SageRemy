@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-12] feature/t23-mall-source-assembly
+- **목적**: T23 PR6 두 번째 브랜치 — 키가 저장된 네이버는 실제 값(저장 소스로 감쌈), `demo_state`를 적은 몰은 데모, 나머지는 미연동으로 대시보드에 조립 (사용자 결정 2026-11-12: 데모 우선, 429 멈춤을 이 브랜치에서 처리, 15초 넘는 멈춤은 바로 실패, 앱 실행 확인은 DEBT)
+- **변경 내용**: infra/mall `SageMallSalesSourceRouter`, `SageMallSettingsRepository::hasRequiredCredentials` · `isLinked` = demo_state 또는 필수 키(`SAGE_MALL_REQUIRED_CREDENTIAL_KEYS`, 네이버만), `main.cpp` 조립(매출 저장소 → 네이버 주문 소스 → 저장 소스 → 라우터 → 컨트롤러), 데모 응답 지연은 데모 몰만 셈. 429: `SageMallRequestLimiter::holdTurnsUntil` · 몰별 멈춤 끝 시각 · `SageMallTurnResult`, 멈춤이 15초 넘게 남으면 보내지 않고 `SAGE_UI_MALL_CONNECT_RATE_LIMIT_HELD` 실패, 측정 파일도 같은 문구. 테스트(라우터 · isLinked 표 · 몰 4곳 동시 saveDays · 데모 지연 · 제한기 멈춤 · HTTP 멈춤/즉시 실패 · 측정 파일), threads-and-db · ui-composition D · 폴더 구조도, 연결 확인 가이드(네이버 실제 값 · demo_state 우선 안내)
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 5회차 — 1회차 Minor 1 clang-format, 2회차 0, 3회차 Minor 2 문서 · 제안 S2(15초 넘는 멈춤) 사용자 결정으로 고침, 4회차 Minor 2(측정 파일 멈춤 표기 · DEBT 정리), 5회차 0 — 3회차부터 사용자 결정으로 상한 넘김. 첫 테스트 실패 1회(테스트 리터럴 안 실제 줄바꿈 · PR5 isLinked 기대값) 고침. 남긴 항목은 DEBT_LOG [2026-11-12] 이미 잡아 둔 차례 · 앱 실행 확인)
+- **결과**: merged (develop, 2026-11-12, push 안 함)
+
 ## [2026-11-12] feature/t23-naver-orders
 - **목적**: T23 PR6 첫 브랜치 — 네이버 커머스API 조건형 상품주문 조회(결제일 기준)로 날마다 시간 24칸 매출(상품 결제액 · 취소/반품액 · 배송비 · 상품주문 수 · 취소/반품 상품주문 수, 방문자 미제공)을 만드는 주문 소스 (사용자 결정 2026-11-12: 데모 우선 · 어제 비교는 오늘 창 끝과 같은 시각까지 · 취소/반품은 initial > 0 && remain == 0 · 착불 제외 · 토큰은 호출마다 · 테스트 Qt::Network 링크)
 - **변경 내용**: infra/mall `SageNaverMallSalesSource`(ISageMallHourlySalesSource — 하루씩 24시간 창, page 1부터 hasNext까지, 오늘 창 끝 지금 − 5초, 「오늘」은 시간 칸으로 자르고 어제는 조회 `to`를 오늘 창 끝을 하루 앞으로 옮긴 시각으로, 배송비는 packageNumber당 한 번). 응답 · 금액 · 결제 시각(오프셋 없음 · 창 밖)이 예상과 다르면 오류로 끝냄. 공용화: 토큰 요청 `SageNaverConnectionChecker::requestAccessToken(host, …)`, 하루 합계 `daySum`(`SageSalesDayDto.h`), 테스트 로컬 서버 도구 `tests/infra/mall/SageTestMallServer.h`. 테스트 `SageNaverMallSalesSourceTest`(순수 함수 · 로컬 서버), cmake-targets.md 예외 · coding-design 문서, T23 결정 기록 · 확인한 사실. 앱 조립은 `feature/t23-mall-source-assembly`

@@ -15,7 +15,7 @@ target_link_libraries(SageUserRepositoryTest PRIVATE sage_infra Qt::Sql Qt::Test
 add_test(NAME SageUserRepositoryTest COMMAND SageUserRepositoryTest)
 
 qt_add_executable(SageMallSalesRepositoryTest SageMallSalesRepositoryTest.cpp)
-target_link_libraries(SageMallSalesRepositoryTest PRIVATE sage_infra Qt::Sql Qt::Test)
+target_link_libraries(SageMallSalesRepositoryTest PRIVATE sage_infra Qt::Concurrent Qt::Sql Qt::Test)
 add_test(NAME SageMallSalesRepositoryTest COMMAND SageMallSalesRepositoryTest)
 
 qt_add_executable(SageDbQueryTest SageDbQueryTest.cpp)

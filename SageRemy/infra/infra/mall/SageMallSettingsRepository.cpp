@@ -11,6 +11,7 @@
 #include <QSaveFile>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QStringList>
 #include <QVariant>
 
 SageMallSettingsRepository::SageMallSettingsRepository(const QString& filePath)
@@ -60,7 +61,7 @@ QString SageMallSettingsRepository::filePath() const
 
 bool SageMallSettingsRepository::isLinked(SageMall mall) const
 {
-    return demoState(mall) != SageMallDemoState::Unlinked;
+    return demoState(mall) != SageMallDemoState::Unlinked || hasRequiredCredentials(mall);
 }
 
 std::optional<QDateTime> SageMallSettingsRepository::lastSuccess(SageMall mall) const
@@ -129,6 +130,20 @@ SageMallDemoState SageMallSettingsRepository::demoState(SageMall mall) const
         return SageMallDemoState::Error;
     }
     return SageMallDemoState::Unlinked;
+}
+
+bool SageMallSettingsRepository::hasRequiredCredentials(SageMall mall) const
+{
+    const QStringList requiredKeys = SAGE_MALL_REQUIRED_CREDENTIAL_KEYS.value(mall);
+    if (requiredKeys.isEmpty()) {
+        return false;
+    }
+    for (const QString& key : requiredKeys) {
+        if (!credential(mall, key).has_value()) {
+            return false;
+        }
+    }
+    return true;
 }
 
 std::optional<QString> SageMallSettingsRepository::credential(SageMall mall, const QString& key) const

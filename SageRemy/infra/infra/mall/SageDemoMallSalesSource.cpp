@@ -221,11 +221,11 @@ SageMallSalesDto SageDemoMallSalesSource::demoSales(const SageSalesRequest& requ
 int SageDemoMallSalesSource::responseDelayMs(SageMall mall) const
 {
     int responseOrder = SAGE_FIRST_INDEX;
-    for (const SageMall linkedMall : SAGE_MALLS) {
-        if (linkedMall == mall) {
+    for (const SageMall precedingMall : SAGE_MALLS) {
+        if (precedingMall == mall) {
             break;
         }
-        if (m_settingsRepository.isLinked(linkedMall)) {
+        if (m_settingsRepository.demoState(precedingMall) != SageMallDemoState::Unlinked) {
             ++responseOrder;
         }
     }

@@ -31,6 +31,7 @@ private slots:
     void failureReplyWritesErrorPreviewOnOneLine();
     void failureReplyCutsErrorPreviewAfter300Characters();
     void networkFailureWritesNetworkError();
+    void heldReplyWritesRateLimitHoldInsteadOfNetworkError();
     void replyWritesRateLimitHeaders();
     void fieldPathsListNestedAndArrayNamesWithoutValues();
     void fieldNamesLineLeaksNoValues();
@@ -137,6 +138,17 @@ void SageMallProbeReportTest::networkFailureWritesNetworkError()
     report.addReply(QStringLiteral("발주서"), reply, QStringLiteral("건수 0"));
 
     QCOMPARE(report.lines().last(), QStringLiteral("발주서: 네트워크 오류 · host not found"));
+}
+
+void SageMallProbeReportTest::heldReplyWritesRateLimitHoldInsteadOfNetworkError()
+{
+    SageMallProbeReport report(SageMall::Naver, measuredAt(), QString());
+    SageMallHttpReply reply;
+    reply.m_rateLimitHoldRemainingMs = 15500;
+
+    report.addReply(QStringLiteral("주문"), reply, QStringLiteral("건수 0"));
+
+    QCOMPARE(report.lines().last(), QStringLiteral("주문: 요청 제한으로 16초 뒤에 다시 요청할 수 있습니다."));
 }
 
 void SageMallProbeReportTest::replyWritesRateLimitHeaders()

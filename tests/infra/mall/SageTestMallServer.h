@@ -14,6 +14,7 @@ struct SageTestServedRequests
     int m_connectionCount = 0;
     QElapsedTimer m_sinceFirstResponse{};
     QList<QByteArray> m_requests{};
+    QList<qint64> m_requestTimesMs{};
 };
 
 inline void serveResponses(QTcpServer& server, const QList<QByteArray>& responses, SageTestServedRequests& served)
@@ -36,6 +37,8 @@ inline void serveResponses(QTcpServer& server, const QList<QByteArray>& response
                                  if (!servedRequests->m_sinceFirstResponse.isValid()) {
                                      servedRequests->m_sinceFirstResponse.start();
                                  }
+                                 servedRequests->m_requestTimesMs.append(
+                                     servedRequests->m_sinceFirstResponse.elapsed());
                                  socket->write(response);
                                  socket->disconnectFromHost();
                              });

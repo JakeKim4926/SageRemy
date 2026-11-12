@@ -5,6 +5,7 @@
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallRequestLimiter.h"
 
+#include <QAtomicInt>
 #include <QByteArray>
 #include <QDeadlineTimer>
 #include <QElapsedTimer>
@@ -17,6 +18,7 @@
 #include <QString>
 #include <QTcpServer>
 #include <QTest>
+#include <QThreadPool>
 #include <QUrl>
 
 #include <utility>
@@ -33,11 +35,18 @@ constexpr qint64 SAGE_TEST_CANCELED_WAIT_LIMIT_MS = SAGE_MALL_CANCEL_POLL_MS * 6
 constexpr qint64 SAGE_TEST_RETRY_AFTER_ONE_SECOND_MS = 1000;
 constexpr int SAGE_TEST_REQUEST_INTERVAL_MS = 2000;
 constexpr qint64 SAGE_TEST_NO_WAIT = -1;
+constexpr int SAGE_TEST_OTHER_REQUEST_DELAY_MS = 200;
+constexpr int SAGE_TEST_GETS_DONE_LIMIT_MS = 10000;
+constexpr int SAGE_TEST_CONCURRENT_GET_COUNT = 2;
+constexpr int SAGE_TEST_HELD_TURN_CHECK_MS = 300;
+constexpr qint64 SAGE_TEST_HELD_GET_LIMIT_MS = 1000;
 
 const QByteArray SAGE_TEST_RATE_LIMITED_RETRY_AFTER_ONE =
     QByteArray("HTTP/1.1 429 Too Many Requests\r\nRetry-After: 1\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
 const QByteArray SAGE_TEST_RATE_LIMITED_RETRY_AFTER_TEN =
     QByteArray("HTTP/1.1 429 Too Many Requests\r\nRetry-After: 10\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+const QByteArray SAGE_TEST_RATE_LIMITED_RETRY_AFTER_SIXTEEN =
+    QByteArray("HTTP/1.1 429 Too Many Requests\r\nRetry-After: 16\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
 const QByteArray SAGE_TEST_RATE_LIMITED_WITHOUT_WAIT =
     QByteArray("HTTP/1.1 429 Too Many Requests\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
 const QByteArray SAGE_TEST_OK = QByteArray("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
@@ -59,6 +68,7 @@ private slots:
     void failureMessageExplainsStatus();
     void failureMessageFindsIpBeyondPreview();
     void failureMessageShowsBodyPreviewOnly();
+    void failureMessageShowsHeldTimeRoundedUpWithoutBody();
     void readAccessTokenReadsTokenField();
     void readAccessTokenFailsWithoutToken();
     void formBodyPercentEncodesKeysAndValues();
@@ -73,6 +83,11 @@ private slots:
     void getDoesNotRetryWithoutWaitHeader();
     void getEndsSoonWhenCanceledDuringRetryWait();
     void getRetryWaitsRequestIntervalAgain();
+    void rateLimitedReplyHoldsOtherRequestOfSameMall();
+    void getHoldsMallWithoutRetryWhenWaitIsOverLimit();
+    void getHoldsMallAgainWhenRetryIsAlsoRateLimited();
+    void getWithoutWaitHeaderDoesNotHoldMall();
+    void getOfMallHeldOverLimitFailsAtOnceWithoutSending();
     void postFormRetriesOnceWithNewBodyAndSucceeds();
     void getEndsSoonAfterCancelWhileServerDoesNotRespond();
     void alreadyCanceledPostEndsWithoutConnecting();
@@ -131,6 +146,15 @@ void SageMallHttpTest::failureMessageShowsBodyPreviewOnly()
 
     QVERIFY(message.endsWith(QString(300, QLatin1Char('a'))));
     QVERIFY(!message.contains(QLatin1Char('b')));
+}
+
+void SageMallHttpTest::failureMessageShowsHeldTimeRoundedUpWithoutBody()
+{
+    SageMallHttpReply reply;
+    reply.m_rateLimitHoldRemainingMs = 15001;
+    reply.m_body = QByteArray("{\"message\":\"too many\"}");
+
+    QCOMPARE(SageMallHttp::failureMessage(reply), QStringLiteral("요청 제한으로 16초 뒤에 다시 요청할 수 있습니다."));
 }
 
 void SageMallHttpTest::readAccessTokenReadsTokenField()
@@ -373,6 +397,138 @@ void SageMallHttpTest::getRetryWaitsRequestIntervalAgain()
     QCOMPARE(reply.m_status, 200);
     QCOMPARE(served.m_connectionCount, 2);
     QVERIFY2(elapsed.elapsed() >= SAGE_TEST_REQUEST_INTERVAL_MS, qPrintable(QString::number(elapsed.elapsed())));
+}
+
+void SageMallHttpTest::rateLimitedReplyHoldsOtherRequestOfSameMall()
+{
+    static_assert(SAGE_TEST_OTHER_REQUEST_DELAY_MS < SAGE_TEST_RETRY_AFTER_ONE_SECOND_MS);
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    serveResponses(server, {SAGE_TEST_RATE_LIMITED_RETRY_AFTER_ONE, SAGE_TEST_OK, SAGE_TEST_OK}, served);
+    const QNetworkRequest request = localServerRequest(server);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>()};
+    SageMallHttpReply rateLimitedGetReply;
+    SageMallHttpReply otherGetReply;
+    QAtomicInt finishedGetCount;
+    QThreadPool pool;
+    pool.setMaxThreadCount(SAGE_TEST_CONCURRENT_GET_COUNT);
+
+    pool.start([&rateLimitedGetReply, &finishedGetCount, &limiter, request]() {
+        rateLimitedGetReply =
+            SageMallHttp::get([request]() { return request; }, SageMall::Cafe24, limiter, []() { return false; });
+        finishedGetCount.fetchAndAddRelease(1);
+    });
+    QVERIFY(
+        QTest::qWaitFor([&served]() { return served.m_sinceFirstResponse.isValid(); }, SAGE_TEST_GETS_DONE_LIMIT_MS));
+    QTest::qWait(SAGE_TEST_OTHER_REQUEST_DELAY_MS);
+    pool.start([&otherGetReply, &finishedGetCount, &limiter, request]() {
+        otherGetReply =
+            SageMallHttp::get([request]() { return request; }, SageMall::Cafe24, limiter, []() { return false; });
+        finishedGetCount.fetchAndAddRelease(1);
+    });
+    QVERIFY(QTest::qWaitFor(
+        [&finishedGetCount]() { return finishedGetCount.loadAcquire() == SAGE_TEST_CONCURRENT_GET_COUNT; },
+        SAGE_TEST_GETS_DONE_LIMIT_MS));
+    pool.waitForDone();
+
+    QCOMPARE(rateLimitedGetReply.m_status, 200);
+    QCOMPARE(otherGetReply.m_status, 200);
+    QCOMPARE(served.m_requestTimesMs.size(), 3);
+    QVERIFY2(served.m_requestTimesMs.at(1) >= SAGE_TEST_RETRY_AFTER_ONE_SECOND_MS,
+             qPrintable(QString::number(served.m_requestTimesMs.at(1))));
+    QVERIFY2(served.m_requestTimesMs.at(2) >= SAGE_TEST_RETRY_AFTER_ONE_SECOND_MS,
+             qPrintable(QString::number(served.m_requestTimesMs.at(2))));
+}
+
+void SageMallHttpTest::getHoldsMallWithoutRetryWhenWaitIsOverLimit()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    serveResponses(server, {SAGE_TEST_RATE_LIMITED_RETRY_AFTER_SIXTEEN, SAGE_TEST_OK}, served);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>()};
+
+    const SageMallHttpReply reply = SageMallHttp::get([&server]() { return localServerRequest(server); },
+                                                      SageMall::Cafe24, limiter, []() { return false; });
+    const QDeadlineTimer cancelDeadline(SAGE_TEST_HELD_TURN_CHECK_MS);
+    qint64 holdRemainingMs = 0;
+    const SageMallTurnResult turn = limiter.waitForTurn(
+        SageMall::Cafe24, [&cancelDeadline]() { return cancelDeadline.hasExpired(); }, holdRemainingMs);
+
+    QVERIFY(!reply.m_isCanceled);
+    QCOMPARE(reply.m_status, 429);
+    QVERIFY(!reply.m_rateLimitHoldRemainingMs.has_value());
+    QCOMPARE(served.m_connectionCount, 1);
+    QCOMPARE(turn, SageMallTurnResult::Held);
+    QVERIFY2(holdRemainingMs > SAGE_MALL_RETRY_WAIT_MAX_MS, qPrintable(QString::number(holdRemainingMs)));
+}
+
+void SageMallHttpTest::getHoldsMallAgainWhenRetryIsAlsoRateLimited()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    serveResponses(server, {SAGE_TEST_RATE_LIMITED_RETRY_AFTER_ONE, SAGE_TEST_RATE_LIMITED_RETRY_AFTER_ONE}, served);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>()};
+
+    const SageMallHttpReply reply = SageMallHttp::get([&server]() { return localServerRequest(server); },
+                                                      SageMall::Cafe24, limiter, []() { return false; });
+    const QDeadlineTimer cancelDeadline(SAGE_TEST_HELD_TURN_CHECK_MS);
+    qint64 holdRemainingMs = 0;
+    const SageMallTurnResult turn = limiter.waitForTurn(
+        SageMall::Cafe24, [&cancelDeadline]() { return cancelDeadline.hasExpired(); }, holdRemainingMs);
+
+    QCOMPARE(reply.m_status, 429);
+    QCOMPARE(served.m_connectionCount, 2);
+    QCOMPARE(turn, SageMallTurnResult::Canceled);
+}
+
+void SageMallHttpTest::getWithoutWaitHeaderDoesNotHoldMall()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    serveResponses(server, {SAGE_TEST_RATE_LIMITED_WITHOUT_WAIT, SAGE_TEST_OK}, served);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>()};
+
+    const SageMallHttpReply reply = SageMallHttp::get([&server]() { return localServerRequest(server); },
+                                                      SageMall::Cafe24, limiter, []() { return false; });
+    const QDeadlineTimer cancelDeadline(SAGE_TEST_HELD_TURN_CHECK_MS);
+    qint64 holdRemainingMs = 0;
+    const SageMallTurnResult turn = limiter.waitForTurn(
+        SageMall::Cafe24, [&cancelDeadline]() { return cancelDeadline.hasExpired(); }, holdRemainingMs);
+
+    QCOMPARE(reply.m_status, 429);
+    QCOMPARE(served.m_connectionCount, 1);
+    QCOMPARE(turn, SageMallTurnResult::Ready);
+}
+
+void SageMallHttpTest::getOfMallHeldOverLimitFailsAtOnceWithoutSending()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    serveResponses(server, {SAGE_TEST_RATE_LIMITED_RETRY_AFTER_SIXTEEN, SAGE_TEST_OK}, served);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>()};
+    const SageMallHttpReply rateLimitedReply = SageMallHttp::get([&server]() { return localServerRequest(server); },
+                                                                 SageMall::Cafe24, limiter, []() { return false; });
+    QCOMPARE(rateLimitedReply.m_status, 429);
+    QElapsedTimer elapsed;
+    elapsed.start();
+
+    const SageMallHttpReply heldReply = SageMallHttp::get([&server]() { return localServerRequest(server); },
+                                                          SageMall::Cafe24, limiter, []() { return false; });
+
+    QVERIFY2(elapsed.elapsed() < SAGE_TEST_HELD_GET_LIMIT_MS, qPrintable(QString::number(elapsed.elapsed())));
+    QVERIFY(!heldReply.m_isCanceled);
+    QCOMPARE(heldReply.m_status, 0);
+    QVERIFY(heldReply.m_rateLimitHoldRemainingMs.has_value());
+    QVERIFY2(heldReply.m_rateLimitHoldRemainingMs.value() > SAGE_MALL_RETRY_WAIT_MAX_MS,
+             qPrintable(QString::number(heldReply.m_rateLimitHoldRemainingMs.value())));
+    QCOMPARE(served.m_connectionCount, 1);
+    QCOMPARE(SageMallHttp::failureMessage(heldReply),
+             QStringLiteral("요청 제한으로 16초 뒤에 다시 요청할 수 있습니다."));
 }
 
 void SageMallHttpTest::postFormRetriesOnceWithNewBodyAndSucceeds()

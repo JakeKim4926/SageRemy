@@ -61,6 +61,8 @@ inline const QString SAGE_UI_MALL_CONNECT_BAD_IP =
 inline const QString SAGE_UI_MALL_CONNECT_FORBIDDEN = QStringLiteral("권한이 없습니다. API 사용 권한을 확인하세요.");
 inline const QString SAGE_UI_MALL_CONNECT_NETWORK = QStringLiteral("네트워크 오류: %1");
 inline const QString SAGE_UI_MALL_CONNECT_FAILED = QStringLiteral("연결 실패 (HTTP %1)");
+inline const QString SAGE_UI_MALL_CONNECT_RATE_LIMIT_HELD =
+    QStringLiteral("요청 제한으로 %1초 뒤에 다시 요청할 수 있습니다.");
 inline const QString SAGE_UI_MALL_CONNECT_BAD_MALL_ID =
     QStringLiteral("쇼핑몰 ID는 영문 · 숫자 · 하이픈(-)만 쓸 수 있습니다.");
 inline const QString SAGE_UI_MALL_CONNECT_BROWSER_FAILED = QStringLiteral("브라우저를 열 수 없습니다.");

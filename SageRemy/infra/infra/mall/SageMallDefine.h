@@ -30,6 +30,8 @@ inline const QString SAGE_MALL_KEY_SECRET_KEY = QStringLiteral("secret_key");
 inline const QString SAGE_MALL_KEY_MALL_ID = QStringLiteral("mall_id");
 inline const QString SAGE_MALL_KEY_REFRESH_TOKEN = QStringLiteral("refresh_token");
 inline const QString SAGE_MALL_KEY_REFRESH_TOKEN_EXPIRES_AT = QStringLiteral("refresh_token_expires_at");
+inline const QMap<SageMall, QStringList> SAGE_MALL_REQUIRED_CREDENTIAL_KEYS = {
+    {SageMall::Naver, {SAGE_MALL_KEY_CLIENT_ID, SAGE_MALL_KEY_CLIENT_SECRET}}};
 inline const QString SAGE_SALES_BASIS_SECTION = QStringLiteral("sales_basis");
 inline const QString SAGE_SALES_BASIS_KEY_REFUND_DEDUCTED = QStringLiteral("refund_deducted");
 inline const QString SAGE_SALES_BASIS_KEY_SHIPPING_FEE_INCLUDED = QStringLiteral("shipping_fee_included");
@@ -147,6 +149,8 @@ inline const QList<QByteArray> SAGE_MALL_RETRY_WAIT_HEADERS = {QByteArray(SAGE_H
                                                                QByteArray(SAGE_CAFE24_HEADER_CALL_REMAIN),
                                                                QByteArray(SAGE_CAFE24_HEADER_TIME_REMAIN)};
 inline constexpr int SAGE_MALL_RETRY_WAIT_MIN_SECONDS = 0;
+inline constexpr int SAGE_MALL_RETRY_WAIT_MAX_MS = SAGE_MALL_CONNECTION_TIMEOUT_MS;
+inline constexpr qint64 SAGE_MALL_RATE_LIMIT_HOLD_NONE_MS = 0;
 
 inline const QString SAGE_NAVER_API_HOST = QStringLiteral("https://api.commerce.naver.com/external");
 inline const QString SAGE_NAVER_TOKEN_PATH = QStringLiteral("/v1/oauth2/token");

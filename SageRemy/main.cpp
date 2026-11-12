@@ -2,6 +2,7 @@
 #include "SageDefine.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "infra/db/SageDbConfig.h"
+#include "infra/db/SageMallSalesRepository.h"
 #include "infra/db/SageSchemaInitializer.h"
 #include "infra/mall/SageCafe24ConnectionChecker.h"
 #include "infra/mall/SageCoupangConnectionChecker.h"
@@ -9,8 +10,11 @@
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallProbeReport.h"
 #include "infra/mall/SageMallRequestLimiter.h"
+#include "infra/mall/SageMallSalesSourceRouter.h"
 #include "infra/mall/SageMallSettingsRepository.h"
 #include "infra/mall/SageNaverConnectionChecker.h"
+#include "infra/mall/SageNaverMallSalesSource.h"
+#include "infra/mall/SageStoredMallSalesSource.h"
 #include "ui/dashboard/SageDashboardController.h"
 #include "ui/dialogs/SageMessageBoxDlg.h"
 #include "ui/style/SageFontCatalog.h"
@@ -28,6 +32,7 @@
 #include <QThreadPool>
 
 #include <cstdlib>
+#include <functional>
 
 Q_STATIC_LOGGING_CATEGORY(sageAppLog, SAGE_LOG_CATEGORY_APP)
 
@@ -72,8 +77,15 @@ int main(int argc, char* argv[])
         qCWarning(sageAppLog).noquote() << error;
     }
     SageMallRequestLimiter mallRequestLimiter(SAGE_MALL_REQUEST_INTERVALS_MS);
-    const SageDemoMallSalesSource mallSalesSource(mallSettingsRepository,
-                                                  []() { return QDateTime::currentDateTime(); });
+    const std::function<QDateTime()> currentDateTime = []() { return QDateTime::currentDateTime(); };
+    const SageMallSalesRepository mallSalesRepository(dbConfig);
+    const SageDemoMallSalesSource demoMallSalesSource(mallSettingsRepository, currentDateTime);
+    const SageNaverMallSalesSource naverMallSalesSource(SAGE_NAVER_API_HOST, mallRequestLimiter, mallSettingsRepository,
+                                                        currentDateTime);
+    const SageStoredMallSalesSource naverStoredMallSalesSource(naverMallSalesSource, mallSalesRepository,
+                                                               currentDateTime);
+    const SageMallSalesSourceRouter mallSalesSource(
+        demoMallSalesSource, {{SageMall::Naver, &naverStoredMallSalesSource}}, mallSettingsRepository);
     QThreadPool mallRequestPool;
     mallRequestPool.setMaxThreadCount(static_cast<int>(SAGE_MALLS.size()) +
                                       SAGE_MALL_REQUEST_POOL_CONNECTION_CHECK_THREADS +

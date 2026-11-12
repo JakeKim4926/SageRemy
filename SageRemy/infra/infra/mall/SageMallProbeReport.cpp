@@ -57,7 +57,9 @@ void SageMallProbeReport::addLine(const QString& label, const QString& value)
 void SageMallProbeReport::addReply(const QString& label, const SageMallHttpReply& reply, const QString& summary)
 {
     const QString status = QString::number(reply.m_status);
-    if (reply.m_status == SAGE_HTTP_STATUS_NONE) {
+    if (reply.m_rateLimitHoldRemainingMs.has_value()) {
+        addLine(label, SageMallHttp::failureMessage(reply));
+    } else if (reply.m_status == SAGE_HTTP_STATUS_NONE) {
         addLine(label, SAGE_MALL_PROBE_NETWORK_FORMAT.arg(reply.m_networkError));
     } else if (isSuccess(reply.m_status)) {
         addLine(label, SAGE_MALL_PROBE_SUCCESS_FORMAT.arg(status, summary));

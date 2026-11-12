@@ -8,14 +8,28 @@
 #include "infra/mall/SageSalesDayDto.h"
 
 #include <QDate>
+#include <QFuture>
 #include <QList>
 #include <QObject>
+#include <QSemaphore>
 #include <QSqlQuery>
 #include <QString>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QThreadPool>
+#include <QtConcurrentRun>
+
+#include <utility>
 
 namespace {
+
+const int SAGE_TEST_CONCURRENT_DAY_COUNT = 31;
+
+struct SageTestSaveResult
+{
+    bool m_isSaved = false;
+    QString m_error{};
+};
 
 SageSalesDayDto makeDay(const QDate& date, double base, bool isVisitorsProvided)
 {
@@ -55,6 +69,15 @@ void compareDays(const SageSalesDayDto& actual, const SageSalesDayDto& expected)
     }
 }
 
+QList<SageSalesDayDto> makeMallDays(int mallIndex, int dayCount)
+{
+    QList<SageSalesDayDto> days;
+    for (int dayIndex = 0; dayIndex < dayCount; ++dayIndex) {
+        days.append(makeDay(QDate(2026, 8, 1).addDays(dayIndex), (mallIndex + 1) * 100000.0 + dayIndex * 1000.0, true));
+    }
+    return days;
+}
+
 }
 
 class SageMallSalesRepositoryTest : public QObject
@@ -71,6 +94,7 @@ private slots:
     void saveDaysFailsWithoutSchema();
     void saveDaysRejectsDayWithoutTwentyFourHourBins();
     void saveDaysRollsBackWhenLaterDayFails();
+    void saveDaysFromFourMallsAtOnceSavesEveryDay();
 
 private:
     QTemporaryDir m_temporaryDirectory{};
@@ -232,6 +256,49 @@ void SageMallSalesRepositoryTest::saveDaysRollsBackWhenLaterDayFails()
              qPrintable(error));
     QCOMPARE(selected.size(), 1);
     compareDays(selected.at(0), storedDay);
+}
+
+void SageMallSalesRepositoryTest::saveDaysFromFourMallsAtOnceSavesEveryDay()
+{
+    const SageMallSalesRepository repository(m_config);
+    const QList<SageMall> malls = {SageMall::Naver, SageMall::Coupang, SageMall::Cafe24, SageMall::Kurly};
+    const int mallCount = static_cast<int>(malls.size());
+    QSemaphore readyMalls;
+    QSemaphore startSaving;
+    QThreadPool savePool;
+    savePool.setMaxThreadCount(mallCount);
+
+    QList<QFuture<SageTestSaveResult>> saves;
+    for (int mallIndex = 0; mallIndex < mallCount; ++mallIndex) {
+        const SageMall mall = malls.at(mallIndex);
+        saves.append(QtConcurrent::run(&savePool, [&repository, &readyMalls, &startSaving, mall, mallIndex]() {
+            const QList<SageSalesDayDto> days = makeMallDays(mallIndex, SAGE_TEST_CONCURRENT_DAY_COUNT);
+            readyMalls.release();
+            startSaving.acquire();
+            SageTestSaveResult result;
+            result.m_isSaved = repository.saveDays(mall, days, result.m_error);
+            return result;
+        }));
+    }
+    readyMalls.acquire(mallCount);
+    startSaving.release(mallCount);
+
+    for (const QFuture<SageTestSaveResult>& save : std::as_const(saves)) {
+        const SageTestSaveResult result = save.result();
+        QVERIFY2(result.m_isSaved, qPrintable(result.m_error));
+    }
+    for (int mallIndex = 0; mallIndex < mallCount; ++mallIndex) {
+        const QList<SageSalesDayDto> expectedDays = makeMallDays(mallIndex, SAGE_TEST_CONCURRENT_DAY_COUNT);
+        QList<SageSalesDayDto> selected;
+        QString error;
+        QVERIFY2(repository.selectDays(malls.at(mallIndex), expectedDays.first().m_date, expectedDays.last().m_date,
+                                       selected, error),
+                 qPrintable(error));
+        QCOMPARE(selected.size(), SAGE_TEST_CONCURRENT_DAY_COUNT);
+        for (int dayIndex = 0; dayIndex < SAGE_TEST_CONCURRENT_DAY_COUNT; ++dayIndex) {
+            compareDays(selected.at(dayIndex), expectedDays.at(dayIndex));
+        }
+    }
 }
 
 QTEST_GUILESS_MAIN(SageMallSalesRepositoryTest)

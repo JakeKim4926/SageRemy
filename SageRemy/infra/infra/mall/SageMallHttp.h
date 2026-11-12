@@ -22,6 +22,7 @@ struct SageMallHttpReply
     QString m_networkError{};
     QList<std::pair<QByteArray, QByteArray>> m_rateLimitHeaders{};
     bool m_isCanceled = false;
+    std::optional<qint64> m_rateLimitHoldRemainingMs{};
 };
 
 struct SageMallRetryDecision

@@ -144,7 +144,7 @@ void SageNaverConnectionCheckerTest::saveCredentialsWritesFieldValuesToMallSecti
              QStringLiteral("client-1"));
     QCOMPARE(settingsRepository.credential(SageMall::Naver, QStringLiteral("client_secret")).value(),
              QStringLiteral("$2a$04$CCCCCCCCCCCCCCCCCCCCC."));
-    QCOMPARE(settingsRepository.isLinked(SageMall::Naver), false);
+    QCOMPARE(settingsRepository.isLinked(SageMall::Naver), true);
 }
 
 QTEST_APPLESS_MAIN(SageNaverConnectionCheckerTest)

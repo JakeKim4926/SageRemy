@@ -55,6 +55,8 @@ private slots:
     void missingDemoStateMeansUnlinkedState();
     void unknownDemoStateMeansUnlinkedState();
     void unlinkedMallIsNotLinked();
+    void isLinkedFollowsDemoStateOrRequiredCredentials_data();
+    void isLinkedFollowsDemoStateOrRequiredCredentials();
     void emptyLastSuccessIsMissing();
     void saveLastSuccessWritesMallSection();
     void saveLastSuccessKeepsOtherValues();
@@ -152,6 +154,47 @@ void SageMallSettingsRepositoryTest::unlinkedMallIsNotLinked()
 
     QCOMPARE(repository.isLinked(SageMall::Coupang), false);
     QCOMPARE(repository.isLinked(SageMall::Cafe24), true);
+}
+
+void SageMallSettingsRepositoryTest::isLinkedFollowsDemoStateOrRequiredCredentials_data()
+{
+    QTest::addColumn<QByteArray>("content");
+    QTest::addColumn<SageMall>("mall");
+    QTest::addColumn<bool>("hasRequiredCredentials");
+    QTest::addColumn<bool>("isLinked");
+
+    QTest::newRow("demo state only") << QByteArray("[naver]\ndemo_state=normal\n") << SageMall::Naver << false << true;
+    QTest::newRow("both naver keys") << QByteArray("[naver]\nclient_id=client-1\nclient_secret=secret-1\n")
+                                     << SageMall::Naver << true << true;
+    QTest::newRow("demo state and both keys")
+        << QByteArray("[naver]\ndemo_state=error\nclient_id=client-1\nclient_secret=secret-1\n") << SageMall::Naver
+        << true << true;
+    QTest::newRow("one naver key only") << QByteArray("[naver]\nclient_id=client-1\n") << SageMall::Naver << false
+                                        << false;
+    QTest::newRow("empty naver key") << QByteArray("[naver]\nclient_id=client-1\nclient_secret=\n") << SageMall::Naver
+                                     << false << false;
+    QTest::newRow("naver keys in other mall")
+        << QByteArray("[kurly]\nclient_id=client-1\nclient_secret=secret-1\n") << SageMall::Kurly << false << false;
+    QTest::newRow("coupang keys only")
+        << QByteArray("[coupang]\nvendor_id=A00012345\naccess_key=access-1\nsecret_key=secret-1\n") << SageMall::Coupang
+        << false << false;
+    QTest::newRow("cafe24 keys only") << QByteArray(
+                                             "[cafe24]\nmall_id=myshop\nclient_id=client-1\nclient_secret=secret-1\n"
+                                             "refresh_token=refresh-1\n")
+                                      << SageMall::Cafe24 << false << false;
+}
+
+void SageMallSettingsRepositoryTest::isLinkedFollowsDemoStateOrRequiredCredentials()
+{
+    QFETCH(QByteArray, content);
+    QFETCH(SageMall, mall);
+    QFETCH(bool, hasRequiredCredentials);
+    QFETCH(bool, isLinked);
+    QVERIFY(writeIni(iniPath(), content));
+    const SageMallSettingsRepository repository(iniPath());
+
+    QCOMPARE(repository.hasRequiredCredentials(mall), hasRequiredCredentials);
+    QCOMPARE(repository.isLinked(mall), isLinked);
 }
 
 void SageMallSettingsRepositoryTest::emptyLastSuccessIsMissing()

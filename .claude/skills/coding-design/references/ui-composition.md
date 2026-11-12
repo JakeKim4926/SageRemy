@@ -168,6 +168,10 @@ void SageSamplePanel::onRunButtonClicked()
   2. `SAGE_MALL_CONNECTION_CHECK_MALLS`(`core/dashboard/SageDashboardDefine.h`)에 그 몰
   3. 사이드바 문구 `SAGE_UI_MALL_CONNECT_<몰>_MENU`(`SageDefine.h`)와 그것을 고르는 `SageSidebarModel::mallConnectionLabel`의 분기 1개
   4. `main.cpp` 조립 목록에 checker 1개
+- 이미 있는 몰(`SageMall`)에 실제 몰 소스 1곳 추가 = 아래뿐 (창 · 컨트롤러 · 몰 소스 라우터 `SageMallSalesSourceRouter` · 저장 소스 · 설정 저장소는 수정 없음, T23 PR6)
+  1. `infra/mall/`에 `ISageMallHourlySalesSource` 구현 파일 1쌍과 `SageRemy/infra/CMakeLists.txt` 소스 목록
+  2. 몰별 필수 키 표 `SAGE_MALL_REQUIRED_CREDENTIAL_KEYS`(`infra/mall/SageMallDefine.h`)에 그 몰 한 줄 — 연동 여부 `isLinked`와 라우터가 함께 쓴다
+  3. `main.cpp` — 몰 소스 1개와 그것을 감싼 저장 소스 `SageStoredMallSalesSource` 1개, 라우터 목록에 {몰 → 저장 소스} 1개
 - 지표 1종 추가 = 아래뿐 (창 · 사이드바 패널 · `SageSidebarModel` · 대시보드 패널 · 차트 · 카드 위젯은 수정 없음 — 사이드바 항목은 `SAGE_SALES_METRICS`에서 만들어지고, 화면은 이름 · 표기를 `SageSalesFormatter`에, 지표 성격을 `SageSalesSummary`에 묻는다. 2026-11-09 코드에서 센 목록)
   1. `core/dashboard/SageDashboardDefine.h` — `SageSalesMetric`에 값 1개, `SAGE_SALES_METRICS`에 그 값(사이드바 순서), 화면 이름 `SAGE_UI_METRIC_<지표>`
   2. `SageSalesFormatter`(`core/dashboard/`) — `metricLabel`의 case 1개, 계산 기준 펼친 창의 배송비 칸 설명 `shippingFeeBasisNote`(상품결제단가만 「늘 배송비를 빼고 계산」, 그 밖에 배송비를 쓰지 않는 지표는 「{지표}에는 적용되지 않습니다」 — 문구가 다르면 비교 추가), 원 단위가 아니면 `metricUnit`(새 단위면 `SageSalesUnit` 값과 `unitLabel`도). 소수 · %p로 표기하는 비율 지표면 `formatValue` · `formatNumber` · `formatDifference` · `formatDelta` · `deltaDirection` · `formatAxisTick`의 `ConversionRate` 비교, 축을 만 · 억으로 줄이는 금액 지표면 `formatAxisTick`의 `Revenue` · `AverageOrderValue` 비교

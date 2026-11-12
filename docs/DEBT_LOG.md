@@ -5,6 +5,18 @@
 
 ## 열린 항목
 
+### [2026-11-12] 구조불일치 — 429 멈춤 전에 이미 잡아 둔 차례는 멈춤을 지나 나간다
+- 위치: SageRemy/infra/infra/mall/SageMallRequestLimiter.cpp `waitForTurn` · `reserveTurn` · `holdTurnsUntil`
+- 설명: 차례는 뮤텍스 안에서 예약하고 잠금 밖에서 기다린다. 429로 몰을 멈추기 전에 다른 스레드가 이미 예약해 기다리던 차례는 미뤄지지 않아, 그 몰을 동시에 부르는 경로마다(지금 네이버는 대시보드 받기 · 연결 확인) 차단 중에 요청이 최대 1건 나갈 수 있다. 그 요청이 다시 429와 대기 시간을 받으면 멈춤을 max로 다시 미루므로 연쇄로 늘지는 않는다 (`feature/t23-mall-source-assembly` 리뷰 3회차 제안)
+- 위험도: 낮음 — 차단 중 호출로 차단이 길어지는 CAFE24는 아직 조립 전(PR8)
+- 후속: PR7(쿠팡 10분 멈춤) · PR8(CAFE24) 전에 `waitForTurn`이 예약한 차례까지 기다린 뒤 뮤텍스 안에서 그 뒤에 걸린 멈춤이 있는지 다시 보고, 있으면 다시 예약해 기다리게 한다
+
+### [2026-11-12] 검증누락 — `main.cpp` 몰 소스 조립을 앱 실행으로 확인하지 않았다
+- 위치: SageRemy/main.cpp (몰 매출 저장소 → 네이버 주문 소스 → 저장 소스 → 몰 소스 라우터 → 대시보드 컨트롤러)
+- 설명: 라우터 · isLinked · 저장 소스 · 네이버 소스는 단위 테스트가 있지만 조립 자체는 컴파일로만 확인했다. 앱 실행 확인은 이 PC의 실제 `sageremy.ini`를 고쳐야 해서 하지 않았다(사용자 결정 2026-11-12)
+- 위험도: 낮음
+- 후속: T23 *방문 전 준비* 때 결과물로 세 경우를 본다 — 키 · 데모 없음 → 네 곳 모두 미연동, `demo_state`를 적은 몰 → 데모, 네이버 가짜 키 둘 → 네이버 연동 오류(토큰 실패)
+
 ### [2026-11-12] 가정 — 네이버 주문 응답의 결제 시각 필드 · pageSize · 조회 경계를 실기에서 확인하지 않았다
 - 위치: SageRemy/infra/infra/mall/SageNaverMallSalesSource.cpp (`addProductOrders` · `readPaidAt` · `fetchDay`), SageMallDefine.h (결제 시각 키 · `SAGE_NAVER_ORDERS_PAGE_SIZE`)
 - 설명: 결제 시각 필드 `content.order.paymentDate`(+09:00)는 GitHub discussions에도 없어 가정했다. pageSize 300은 #3614 예시 값이고 최대값은 미확인이다. 서버가 `to` 경계 시각을 포함한다고 보고 어제 비교 창 끝을 정했다. 착불이 아닌 상품주문에서 배송비 세 필드가 빠질 수 있는지도 미확인이다. 형식이 다르면 조용히 틀리지 않고 결제 시각 · 금액 · 응답 오류로 끝나 네이버가 「연동 오류」로 보인다. 다만 창 밖 결제 시각도 「결제 시각을 읽을 수 없습니다」 문구로 나와, 형식 문제와 범위 문제를 Value 원문만으로 구분해야 한다(리뷰 3회차 제안)
@@ -29,23 +41,11 @@
 - 위험도: 중 — 총매출 · 상품결제단가 · 구매전환율이 실제보다 클 수 있다(차감 켬일 때)
 - 후속: 고객 PC 실기 확인 때 몰별로 늦은 취소 · 반품이 얼마나 되는지 보고 창 길이 · 날짜별 받은 시각 저장 · 다시 받기 경로를 정한다
 
-### [2026-11-12] 검증누락 — 몰 4곳이 같은 DB 파일에 동시에 쓰는 경우를 시험하지 않았다
-- 위치: SageRemy/infra/infra/db/SageMallSalesRepository.cpp `saveDays`, SageRemy/infra/infra/db/SageDbConnection.cpp (busy timeout `SAGE_DB_BUSY_TIMEOUT_MS` 5000)
-- 설명: 몰 4곳 받기 작업이 각자 연결을 열고 같은 `sageremy.db`에 쓰기 트랜잭션을 동시에 열 수 있다. 연결을 따로 여는 것은 시험했지만, 쓰기가 겹칠 때 busy timeout 안에 끝나는지는 시험하지 않았다. 저장 소스는 앱에 아직 조립되지 않아(T23 PR6) 실행으로도 보지 못했다
-- 위험도: 중 — 겹친 쓰기가 5초를 넘기면 그 몰의 저장이 실패해 다음에 다시 받는다(값은 그대로 그려짐)
-- 후속: T23 PR6에서 저장 소스를 조립할 때 동시 saveDays 테스트를 넣거나 실행으로 확인한다
-
 ### [2026-11-12] 가정 — 스키마 버전이 앱보다 높은 DB를 열어도 막지 않는다
 - 위치: SageRemy/infra/infra/db/SageSchemaInitializer.cpp `prepare` (`PRAGMA user_version`, `SAGE_DB_SCHEMA_VERSION` 1)
 - 설명: 지금 버전보다 낮으면 1로 올리고, 높으면 그대로 둔다(낮추지 않음). 더 새 앱이 바꾼 스키마를 낮은 버전 앱이 그대로 읽고 쓴다
 - 위험도: 낮음 — 지금 버전 2는 없다. 앱을 낮은 버전으로 되돌려 설치한 PC에서만 생긴다
 - 후속: 다음 스키마 변경(버전 2) 때 높은 버전 DB를 막을지와 옮기기 단계를 함께 정한다
-
-### [2026-11-12] 구조불일치 — 429 대기가 요청 간격 제한기에 반영되지 않는다
-- 위치: SageRemy/infra/infra/mall/SageMallHttp.cpp `sendWithRetry`, SageRemy/infra/infra/mall/SageMallRequestLimiter.cpp `reserveTurn`
-- 설명: 429를 받으면 그 요청을 보낸 스레드만 기다리고, 제한기의 몰별 다음 차례는 그대로다. 같은 몰을 다른 스레드가 동시에 부르면 CAFE24 차단 중에 요청이 나가 차단이 길어질 수 있다. 지금은 몰 소스가 데모(HTTP 없음)이고 연결 확인 · 측정이 한 스레드에서 차례로 돌아 같은 몰 동시 요청 경로가 없다 (`feature/t23-request-rate-limit` 리뷰 1회차 제안)
-- 위험도: 중
-- 후속: 실제 몰 소스(T23 PR6 ~ PR8)가 연결 확인과 겹쳐 돌기 시작할 때, 쿠팡 「오류 20건 → 10분 멈춤」(PR7)과 함께 제한기에 몰별 멈춤 시각을 두는 안을 검토
 
 ### [2026-11-11] 검증누락 — 연결 확인이 측정 중 취소되면 측정 파일을 저장하지 않는 분기에 단위 테스트가 없다
 - 위치: SageRemy/infra/infra/mall/SageNaverConnectionChecker.cpp · SageCoupangConnectionChecker.cpp · SageCafe24ConnectionChecker.cpp `check` (측정 run이 false면 저장하지 않고 취소 문구로 끝남), 같은 함수의 「연결 성공 → 연동 정보 저장 → 측정」 경로 (T23 PR5 `feature/t23-mall-credentials`)
@@ -66,7 +66,7 @@
 - 후속: 다음 UI 확인 때 「직접 지정」 팝업(왼쪽 달 = 하한의 달)을 캡처하고 저장 폴더를 사용자에게 묻는다
 
 ### [2026-11-10] 검증누락 — CI(macOS) 없이 반영한 브랜치
-- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle` · `feature/t23-total-cell-title` · `feature/t23-request-pool` · `feature/t23-request-rate-limit` · `feature/t23-sales-store` · `feature/t23-mall-credentials` · `feature/t23-naver-orders`
+- 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle` · `feature/t23-total-cell-title` · `feature/t23-request-pool` · `feature/t23-request-rate-limit` · `feature/t23-sales-store` · `feature/t23-mall-credentials` · `feature/t23-naver-orders` · `feature/t23-mall-source-assembly`
 - 설명: push와 CI는 사용자가 빌드 확인을 지시할 때만 한다(사용자 결정 2026-11-10). 지시 없이 로컬 검증(Windows 빌드 · ctest · `check_rules.py`)만으로 develop에 반영한 브랜치를 위치에 덧붙인다. 이전 목록은 해결됨 [2026-10-08] 항목(93c10b8에서 macOS CI로 확인)
 - 위험도: 낮음 ~ 중 — 브랜치마다 다르다. macOS 컴파일러 경고 · 픽셀 차이 · clazy 위반이 다음 빌드 확인 때 드러날 수 있다
 - 후속: 다음 빌드 확인 지시 때 develop HEAD의 macOS CI가 모두 통과하면 위치를 비우고 그 run 번호를 경과로 적는다
@@ -188,6 +188,20 @@
 - 후속: aqtinstall 3.4.0 이상이 릴리스되면 aqtsource를 지우고 aqtversion으로 되돌린다
 
 ## 해결됨
+
+### [2026-11-12] 검증누락 — 몰 4곳이 같은 DB 파일에 동시에 쓰는 경우를 시험하지 않았다
+- 위치: SageRemy/infra/infra/db/SageMallSalesRepository.cpp `saveDays`, SageRemy/infra/infra/db/SageDbConnection.cpp (busy timeout `SAGE_DB_BUSY_TIMEOUT_MS` 5000)
+- 설명: 몰 4곳 받기 작업이 각자 연결을 열고 같은 `sageremy.db`에 쓰기 트랜잭션을 동시에 열 수 있다. 연결을 따로 여는 것은 시험했지만, 쓰기가 겹칠 때 busy timeout 안에 끝나는지는 시험하지 않았다. 저장 소스는 앱에 아직 조립되지 않아(T23 PR6) 실행으로도 보지 못했다
+- 위험도: 중 — 겹친 쓰기가 5초를 넘기면 그 몰의 저장이 실패해 다음에 다시 받는다(값은 그대로 그려짐)
+- 후속: T23 PR6에서 저장 소스를 조립할 때 동시 saveDays 테스트를 넣거나 실행으로 확인한다
+- 해결: [2026-11-12] `feature/t23-mall-source-assembly` — `SageMallSalesRepositoryTest::saveDaysFromFourMallsAtOnceSavesEveryDay`(스레드 4개가 시작을 맞춰 몰마다 31일 × 24칸을 같은 DB 파일에 동시에 저장 → 모두 성공, 저장 값 대조)를 넣었고 3번 반복 실행 모두 통과했다. 저장 소스는 같은 브랜치에서 `main.cpp`에 조립됐다
+
+### [2026-11-12] 구조불일치 — 429 대기가 요청 간격 제한기에 반영되지 않는다
+- 위치: SageRemy/infra/infra/mall/SageMallHttp.cpp `sendWithRetry`, SageRemy/infra/infra/mall/SageMallRequestLimiter.cpp `reserveTurn`
+- 설명: 429를 받으면 그 요청을 보낸 스레드만 기다리고, 제한기의 몰별 다음 차례는 그대로다. 같은 몰을 다른 스레드가 동시에 부르면 CAFE24 차단 중에 요청이 나가 차단이 길어질 수 있다. 지금은 몰 소스가 데모(HTTP 없음)이고 연결 확인 · 측정이 한 스레드에서 차례로 돌아 같은 몰 동시 요청 경로가 없다 (`feature/t23-request-rate-limit` 리뷰 1회차 제안)
+- 위험도: 중
+- 후속: 실제 몰 소스(T23 PR6 ~ PR8)가 연결 확인과 겹쳐 돌기 시작할 때, 쿠팡 「오류 20건 → 10분 멈춤」(PR7)과 함께 제한기에 몰별 멈춤 시각을 두는 안을 검토
+- 해결: [2026-11-12] `feature/t23-mall-source-assembly`(84aa50c · 2134ff2, 사용자 결정 2026-11-12) — 429에 대기 시간이 오면 `SageMallRequestLimiter::holdTurnsUntil`이 그 몰의 다음 차례와 멈춤 끝 시각을 미뤄 같은 몰의 다른 요청도 그때까지 기다린다. 멈춤이 15초(`SAGE_MALL_RETRY_WAIT_MAX_MS`) 넘게 남았으면 기다리지 않고 「요청 제한으로 %1초 뒤에 다시 요청할 수 있습니다.」로 바로 실패한다. 다시 보내는 규칙(15초 이하만 한 번)은 그대로. 미루기 전에 이미 잡아 둔 차례는 새 항목으로 남김 (리뷰 5회차 통과)
 
 ### [2026-10-09] 임시구현 — ini 자동 생성 내용이 데모(demo_state=normal)라 실제 API 연동 때 다시 정해야 한다
 - 위치: SageRemy/infra/infra/mall/SageMallSettingsRepository.cpp `writeExampleFileIfMissing` · SageRemy/main.cpp (저장소 조립 직후 호출) · sageremy.ini.example

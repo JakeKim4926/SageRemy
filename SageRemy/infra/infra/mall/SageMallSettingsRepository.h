@@ -27,6 +27,7 @@ public:
     bool saveSalesBasis(const SageSalesBasis& basis, QString& outError) const override;
 
     SageMallDemoState demoState(SageMall mall) const;
+    bool hasRequiredCredentials(SageMall mall) const;
     std::optional<QString> credential(SageMall mall, const QString& key) const;
     bool saveCredentials(SageMall mall, const QMap<QString, QString>& credentials, QString& outError) const;
 

@@ -38,6 +38,8 @@ qt_add_library(sage_infra STATIC
     infra/mall/SageMallProbeReport.h
     infra/mall/SageMallRequestLimiter.cpp
     infra/mall/SageMallRequestLimiter.h
+    infra/mall/SageMallSalesSourceRouter.cpp
+    infra/mall/SageMallSalesSourceRouter.h
     infra/mall/SageMallSettingsRepository.cpp
     infra/mall/SageMallSettingsRepository.h
     infra/mall/SageNaverApiProbe.cpp
