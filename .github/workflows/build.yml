@@ -164,6 +164,10 @@ jobs:
               hdiutil detach /Volumes/SageRemyPackage -quiet
               exe=app/SageRemy.app/Contents/MacOS/SageRemy
               data_dir="$HOME/Library/Application Support/Sage/SageRemy"
+              tls_dir=app/SageRemy.app/Contents/PlugIns/tls
+              echo "--- tls plugins"
+              find "$tls_dir" -name '*.dylib' -print || true
+              test -n "$(find "$tls_dir" -name '*.dylib' 2>/dev/null)"
               ;;
             Linux)
               tar -xzf package/SageRemy-*.tar.gz -C app

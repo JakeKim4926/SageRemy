@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-13] ci/t23-verify-tls
+- **목적**: T23 방문 전 준비 — macOS 패키지(.dmg)에 HTTPS용 TLS 플러그인이 들어가는지 CI에서 확인 (DEBT_LOG [2026-11-06] TLS 항목, 사용자 지시 2026-11-13 「확인을 넣고 push」)
+- **변경 내용**: `build.yml` verify-package의 macOS 분기에서 `SageRemy.app/Contents/PlugIns/tls`의 `.dylib`를 출력하고 하나도 없으면 실패. 실제 HTTPS 요청은 하지 않는다(키 없이 앱만 띄움)
+- **PR 링크**: 없음
+- **규칙 점검**: CI 설정만 변경, 리뷰 에이전트 없이 메인 세션 점검(YAML 파싱 확인). 결과는 push 뒤 macOS CI로 확인
+- **결과**: merged (develop, 2026-11-13)
+
 ## [2026-11-13] feature/t23-cafe24-visitors
 - **목적**: T23 PR9 두 번째 브랜치 — CAFE24 방문고객수 · 구매전환율을 대시보드에 보임 (사용자 결정 2026-11-12: 403이면 매출만 · 방문자 미제공, 하루 = 시간별 합, 방문자를 줄 수 있는 몰은 NULL 저장 날도 다시 받음, 「오늘」 현재 시 방문자 기울기는 지금대로)
 - **변경 내용**: `SageCafe24MallSalesSource`가 주문 뒤 같은 31일 묶음으로 Analytics `visitors/view?mall_id&shop_no=1&start_date&end_date&format_type=hour&device_type=total&limit=1000&offset`(Bearer, 같은 토큰, 401이면 한 번 재발급)을 받아 시간 칸 `m_visitors`, 응답은 배열 키가 정확히 하나 · `date` yyyy-MM-dd · `hour` 0 ~ 23 · 중복 오류, 403이면 그 실행의 방문자 미제공. Analytics 주소 함수 `analyticsApiUrl`(측정도 사용), 요청 경로 일반화(`sendRequest` · `requestPage`). `ISageMallHourlySalesSource::canProvideVisitors`(CAFE24만 참), 저장 소스가 그 몰이면 고른 기간의 NULL 방문자 날을 다시 받음(`runsOfDates`). 테스트(방문자 응답 · 질의 · 로컬 서버 주문 + 방문자 · 403 · 401 · 취소 · 저장 소스 다시 받기), threads-and-db · 폴더 구조도 · 연결 확인 가이드 · T23
