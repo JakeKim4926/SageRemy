@@ -161,6 +161,7 @@ void SageDashboardPanelTest::firstLoadShowsCaptionAndBusyRefreshButton()
     QCOMPARE(cells.at(1).m_badgeState, SageMallSalesState::Loading);
 
     controller.cancelRequests();
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 
 void SageDashboardPanelTest::noLinkedMallKeepsRefreshButtonEnabled()
@@ -209,6 +210,7 @@ void SageDashboardPanelTest::refreshKeepsValuesAsRefreshing()
     }
 
     controller.cancelRequests();
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 
 void SageDashboardPanelTest::periodChangeShowsRefetchCaptionAndClearsValues()
@@ -232,6 +234,7 @@ void SageDashboardPanelTest::periodChangeShowsRefetchCaptionAndClearsValues()
     QCOMPARE(source.requests().constLast().m_range.dayCount(), 7);
 
     controller.cancelRequests();
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 
 void SageDashboardPanelTest::emptyRangeShowsCurrentTimeInCompareCard()
@@ -320,6 +323,7 @@ void SageDashboardPanelTest::refreshOnNextDayClearsValuesAndRefetches()
     QCOMPARE(source.requests().constLast().m_range.endTime(), QTime(0, 5));
 
     controller.cancelRequests();
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 
 void SageDashboardPanelTest::refreshAfterEmptyRangeRequestsNextMinute()

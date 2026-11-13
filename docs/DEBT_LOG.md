@@ -89,12 +89,6 @@
 - 위험도: 중
 - 후속: 고객 PC PR1 측정 파일(발주서 「창 안」 여부 · 필드 이름)과 판매자 센터 값으로 확인해 T23 확인한 사실에 적고 맞춘다
 
-### [2026-11-12] 검증누락 — 테스트의 지역 QRegularExpression이 CI clazy에 걸릴 수 있다
-- 위치: tests/infra/mall/SageCoupangMallSalesSourceTest.cpp (`fetchHourlySalesSignsEachRequest`의 지역 `QRegularExpression` 둘), tests/infra/mall/SageCoupangConnectionCheckerTest.cpp:84 (임시 객체)
-- 설명: CI 정적 분석은 테스트 .cpp까지 clazy level1을 `-Werror`로 돌린다. 상수 패턴의 지역 비-static `QRegularExpression`을 `match`에 쓰면 `use-static-qregularexpression`에 걸릴 수 있다 — 로컬에서 clazy를 돌릴 수 없어 확인하지 못한 가정이다 (`feature/t23-coupang-orders` 리뷰 2회차 제안)
-- 위험도: 낮음
-- 후속: 다음 빌드 확인 때 clazy 결과를 보고 걸리면 `static thread_local const`로 바꾼다
-
 ### [2026-11-12] 가정 — 쿠팡 오류 폭주 멈춤의 「오류」 정의와 기준을 실기에서 확인하지 않았다
 - 위치: SageRemy/infra/infra/mall/SageMallHttp.cpp `isErrorReply` · `sendInTurn`, SageRemy/infra/infra/mall/SageMallRequestLimiter.cpp `recordError`, SageMallDefine.h `SAGE_COUPANG_ERROR_HOLD_*` · `SAGE_MALL_ERROR_HOLD_RULES`
 - 설명: 쿠팡은 「짧은 시간에 오류가 많으면 IP 차단 403 — 5초에 오류 20건이 넘으면 10분 멈춤 권장」이라고만 안내한다. 「오류」는 2xx가 아닌 응답과 네트워크 오류로 보고 취소 · 보내지 않은 요청(Held)은 세지 않는다고 가정했다(사용자 승인 계획 2026-11-12). 쿠팡이 실제로 막는 기준이 같은지는 모른다. 멈춘 뒤에도 오류 기록을 비우지 않아, 이미 나가 있던 요청이 창 안에서 오류로 돌아오면 멈춤이 그 시각 + 10분으로 늘어난다(구현 때 정함). 쿠팡 요청 간격이 250ms라 이 멈춤은 응답이 몰릴 때만 걸리는 안전망이다
@@ -286,6 +280,13 @@
 - 후속: aqtinstall 3.4.0 이상이 릴리스되면 aqtsource를 지우고 aqtversion으로 되돌린다
 
 ## 해결됨
+
+### [2026-11-12] 검증누락 — 테스트의 지역 QRegularExpression이 CI clazy에 걸릴 수 있다
+- 위치: tests/infra/mall/SageCoupangMallSalesSourceTest.cpp (`fetchHourlySalesSignsEachRequest`의 지역 `QRegularExpression` 둘), tests/infra/mall/SageCoupangConnectionCheckerTest.cpp:84 (임시 객체)
+- 설명: CI 정적 분석은 테스트 .cpp까지 clazy level1을 `-Werror`로 돌린다. 상수 패턴의 지역 비-static `QRegularExpression`을 `match`에 쓰면 `use-static-qregularexpression`에 걸릴 수 있다 — 로컬에서 clazy를 돌릴 수 없어 확인하지 못한 가정이다 (`feature/t23-coupang-orders` 리뷰 2회차 제안)
+- 위험도: 낮음
+- 후속: 다음 빌드 확인 때 clazy 결과를 보고 걸리면 `static thread_local const`로 바꾼다
+- 해결: [2026-11-13] `test/t23-macos-ci-2` — CI 43341181528 clazy가 실제로 3곳을 지적해 `static thread_local const QRegularExpression`으로 바꿈. 다음 CI로 확인
 
 ### [2026-11-12] 구조불일치 — 429 멈춤 전에 이미 잡아 둔 차례는 멈춤을 지나 나간다
 - 위치: SageRemy/infra/infra/mall/SageMallRequestLimiter.cpp `waitForTurn` · `reserveTurn` · `holdTurnsUntil`

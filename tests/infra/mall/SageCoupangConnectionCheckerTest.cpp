@@ -80,8 +80,8 @@ void SageCoupangConnectionCheckerTest::signedRequestPartsSendSignedQueryAndHeade
     QCOMPARE(headers.at(1), std::make_pair(QByteArray("Content-Type"), QByteArray("application/json;charset=UTF-8")));
     QCOMPARE(headers.at(2), std::make_pair(QByteArray("X-Requested-By"), QByteArray("A00012345")));
 
-    const QRegularExpressionMatch signedDateMatch =
-        QRegularExpression(QStringLiteral("signed-date=([^,]+),")).match(QString::fromLatin1(headers.at(0).second));
+    static thread_local const QRegularExpression signedDatePattern(QStringLiteral("signed-date=([^,]+),"));
+    const QRegularExpressionMatch signedDateMatch = signedDatePattern.match(QString::fromLatin1(headers.at(0).second));
     QVERIFY(signedDateMatch.hasMatch());
     QCOMPARE(headers.at(0).second,
              SageCoupangConnectionChecker::authorization(QStringLiteral("access-key-1"), QStringLiteral("secret-key-1"),

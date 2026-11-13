@@ -250,6 +250,7 @@ void SageMainWindowTest::headerShowsSavedSalesBasisAtStart()
     SageMainWindow window(controller, m_mallRequestPool, {});
 
     QCOMPARE(window.findChild<SageHeaderPanel*>()->basisField().text(), QStringLiteral("취소·반품 포함 · 배송비 포함"));
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 
 void SageMainWindowTest::basisCheckInHeaderRecalculatesDashboard()

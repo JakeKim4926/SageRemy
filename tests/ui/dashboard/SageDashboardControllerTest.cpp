@@ -133,6 +133,7 @@ void SageDashboardControllerTest::firstLoadRequestsLinkedMallsOnly()
     }
 
     controller.cancelRequests();
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 
 void SageDashboardControllerTest::firstLoadCompletesWithDenominatorOfLinkedMalls()
@@ -221,6 +222,7 @@ void SageDashboardControllerTest::refreshKeepsPreviousValuesAsRefreshing()
     QVERIFY(controller.isBusy());
 
     controller.cancelRequests();
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 
 void SageDashboardControllerTest::periodChangeClearsValuesAndDropsOldResults()
@@ -290,6 +292,7 @@ void SageDashboardControllerTest::knownNotProvidedMallStaysNotProvidedOnErrorAnd
 
     QCOMPARE(controller.statuses().at(3).m_state, SageMallSalesState::NotProvided);
     controller.cancelRequests();
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 
 void SageDashboardControllerTest::notProvidedIsUnknownBeforeFirstResponse()
@@ -305,6 +308,7 @@ void SageDashboardControllerTest::notProvidedIsUnknownBeforeFirstResponse()
 
     QCOMPARE(controller.statuses().at(3).m_state, SageMallSalesState::Loading);
     controller.cancelRequests();
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 
 void SageDashboardControllerTest::emptyRangeSkipsRequests()

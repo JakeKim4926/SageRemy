@@ -78,7 +78,7 @@ void SageMallProbeReportTest::headerShowsMissingVersionAsNone()
 {
     const SageMallProbeReport report(SageMall::Naver, measuredAt(), QString());
 
-    QCOMPARE(report.lines().last(), QStringLiteral("앱 버전: 없음"));
+    QCOMPARE(report.lines().constLast(), QStringLiteral("앱 버전: 없음"));
 }
 
 void SageMallProbeReportTest::fileNameUsesMallSectionAndMeasuredTime()
@@ -97,7 +97,7 @@ void SageMallProbeReportTest::successReplyWritesSummaryWithoutBody()
 
     report.addReply(QStringLiteral("주문"), reply, QStringLiteral("건수 1"));
 
-    QCOMPARE(report.lines().last(), QStringLiteral("주문: HTTP 200 · 건수 1"));
+    QCOMPARE(report.lines().constLast(), QStringLiteral("주문: HTTP 200 · 건수 1"));
     QVERIFY(!report.lines().join(QStringLiteral("\n")).contains(QStringLiteral("홍길동")));
     QVERIFY(!report.lines().join(QStringLiteral("\n")).contains(QStringLiteral("25000")));
 }
@@ -111,7 +111,7 @@ void SageMallProbeReportTest::failureReplyWritesErrorPreviewOnOneLine()
 
     report.addReply(QStringLiteral("주문"), reply, QStringLiteral("건수 0"));
 
-    QCOMPARE(report.lines().last(),
+    QCOMPARE(report.lines().constLast(),
              QStringLiteral("주문: HTTP 400 · 오류 응답 {\"code\":\"104105\", \"message\":\"range\"}"));
 }
 
@@ -124,7 +124,7 @@ void SageMallProbeReportTest::failureReplyCutsErrorPreviewAfter300Characters()
 
     report.addReply(QStringLiteral("발주서"), reply, QStringLiteral("건수 0"));
 
-    const QString failureLine = report.lines().last();
+    const QString failureLine = report.lines().constLast();
     QCOMPARE(failureLine, QStringLiteral("발주서: HTTP 500 · 오류 응답 ") + QString(300, QLatin1Char('a')));
     QVERIFY(!failureLine.contains(QStringLiteral("AFTER_LIMIT")));
 }
@@ -137,7 +137,7 @@ void SageMallProbeReportTest::networkFailureWritesNetworkError()
 
     report.addReply(QStringLiteral("발주서"), reply, QStringLiteral("건수 0"));
 
-    QCOMPARE(report.lines().last(), QStringLiteral("발주서: 네트워크 오류 · host not found"));
+    QCOMPARE(report.lines().constLast(), QStringLiteral("발주서: 네트워크 오류 · host not found"));
 }
 
 void SageMallProbeReportTest::heldReplyWritesRateLimitHoldInsteadOfNetworkError()
@@ -148,7 +148,7 @@ void SageMallProbeReportTest::heldReplyWritesRateLimitHoldInsteadOfNetworkError(
 
     report.addReply(QStringLiteral("주문"), reply, QStringLiteral("건수 0"));
 
-    QCOMPARE(report.lines().last(), QStringLiteral("주문: 요청 제한으로 16초 뒤에 다시 요청할 수 있습니다."));
+    QCOMPARE(report.lines().constLast(), QStringLiteral("주문: 요청 제한으로 16초 뒤에 다시 요청할 수 있습니다."));
 }
 
 void SageMallProbeReportTest::replyWritesRateLimitHeaders()
@@ -182,7 +182,7 @@ void SageMallProbeReportTest::fieldNamesLineLeaksNoValues()
 
     report.addFieldNames(QStringLiteral("필드"), orderWithPersonalValues());
 
-    const QString fieldLine = report.lines().last();
+    const QString fieldLine = report.lines().constLast();
     QVERIFY(fieldLine.startsWith(QStringLiteral("필드: extra, items[].name")));
     for (const QString& value :
          {QStringLiteral("2024110500000001"), QStringLiteral("홍길동"), QStringLiteral("010-1234-5678"),
@@ -197,7 +197,7 @@ void SageMallProbeReportTest::emptyFieldNamesShowNone()
 
     report.addFieldNames(QStringLiteral("필드"), QJsonValue());
 
-    QCOMPARE(report.lines().last(), QStringLiteral("필드: 없음"));
+    QCOMPARE(report.lines().constLast(), QStringLiteral("필드: 없음"));
 }
 
 void SageMallProbeReportTest::valueTextReadsTokenMetadata()

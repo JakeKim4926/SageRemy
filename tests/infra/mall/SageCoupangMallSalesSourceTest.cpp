@@ -913,10 +913,11 @@ void SageCoupangMallSalesSourceTest::fetchHourlySalesSignsEachRequest()
                                      notCanceled(), days, error),
              qPrintable(error));
 
-    const QRegularExpression authorizationPattern(
+    static thread_local const QRegularExpression authorizationPattern(
         QStringLiteral("\r\nAuthorization: (CEA algorithm=HmacSHA256, access-key=access-1, "
                        "signed-date=([0-9]{6}T[0-9]{6}Z), signature=[0-9a-f]{64})\r\n"));
-    const QRegularExpression requestLinePattern(QStringLiteral("^GET ([^? ]+)[?]([^ ]+) HTTP/1[.]1\r\n"));
+    static thread_local const QRegularExpression requestLinePattern(
+        QStringLiteral("^GET ([^? ]+)[?]([^ ]+) HTTP/1[.]1\r\n"));
     QCOMPARE(served.m_requests.size(), 6);
     for (const QByteArray& request : std::as_const(served.m_requests)) {
         const QString requestText = QString::fromLatin1(request);

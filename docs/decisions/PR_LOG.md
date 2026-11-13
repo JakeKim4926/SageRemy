@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-13] test/t23-macos-ci-2
+- **목적**: T23 두 번째 macOS CI(실행 43341181528) 실패 수정 — debug 테스트 충돌 · clazy, 테스트 코드만 (사용자 승인 2026-11-13, 리뷰 1회차 뒤 범위 확대 승인)
+- **변경 내용**: 취소 뒤 바로 끝나거나 요청만 띄우고 끝나는 테스트가 지역 가짜 소스 · 설정이 사라지기 전에 풀을 기다리게 함 — `SageDashboardControllerTest` 4곳 · `SageDashboardPanelTest` 4곳 · `SageMainWindowTest` 1곳에 `waitForDone(5000)`. clazy: 정규식 3곳 `static thread_local const`, `SageMallProbeReportTest` 임시 목록 `last()` 8곳 `constLast()`. 앱은 `main.cpp`가 이벤트 루프 뒤 `cancelRequests()` · `waitForDone()`을 불러 바꿀 것 없음
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차 — 1회차 반려 Major 2(같은 원인의 메인 창 · 패널 테스트) · Minor 2(`static thread_local`, 브랜치 · 커밋 타입 test), 모두 반영. DEBT [2026-11-12] 지역 QRegularExpression 항목 해결)
+- **결과**: merged (develop, 2026-11-13)
+
 ## [2026-11-13] fix/t23-macos-ci
 - **목적**: T23 push 뒤 첫 macOS CI(실행 43336391631) 실패 수정 — 테스트 1개 · clang-tidy 9건 (사용자 승인 2026-11-13)
 - **변경 내용**: `SageSalesKpiStrip::fittedLabel`이 정수 폭으로 들어가는 후보를 찾으면 그대로 돌려주고, 어느 후보도 안 들어갈 때만 마지막 후보를 말줄임(맥에서 소수 폭 `elidedText`가 다시 자르던 문제). 테스트 3개 파일 `qint64(x)` → `static_cast<qint64>(x)`, `SageStoredMallSalesSourceTest::cleanup` const
