@@ -88,6 +88,7 @@ PR마다 브랜치 하나. 순서는 아래와 같다 — PR2 ~ PR5는 몰 소�
   - [x] `ci/t23-verify-tls` — CI verify-package macOS에서 앱 번들 `PlugIns/tls`의 `.dylib`가 없으면 실패 (develop 39deda1, push 2026-11-13 — 첫 CI 43336391631은 테스트 · clang-tidy 실패로 이 단계까지 못 감)
   - [x] `fix/t23-macos-ci` — 첫 CI 실패 수정: 합계 칸 제목이 macOS에서 들어가는 후보인데도 말줄임되던 문제(`SageSalesKpiStrip::fittedLabel`), 테스트 clang-tidy 9건. 로컬 검증(ctest 60개 통과, `check_rules.py` 0, clang-format 통과, 로컬 clang-tidy 22.1.3로 T23 변경 cpp 76개 오류 0), 리뷰 1회차 통과(Minor 3 — 커밋 분리 · 늦게 바뀐 파일 재검증 반영, clazy 미검증은 다음 CI로 확인)
   - [x] `test/t23-macos-ci-2` — 두 번째 CI(43341181528) 실패 수정: 대시보드 컨트롤러 테스트 macOS debug SIGBUS(취소 뒤 바로 끝나 지역 가짜 소스 · 설정이 풀 작업보다 먼저 사라짐) — 컨트롤러 · 패널 · 메인 창 테스트 9곳에 풀 대기, clazy 테스트 11건(정규식 `static thread_local const` · `constLast`). 로컬 검증(ctest 60개 통과, 세 UI 테스트 5회 반복, `check_rules.py` 0, clang-tidy · clang-format 통과), 리뷰 2회차 통과(1회차 반려 Major 2 — 같은 원인 테스트 2개 파일, 사용자 결정으로 범위 넓힘 · Minor 2 반영)
+  - macOS CI 통과 — develop `5a2f8b9`, 실행 43348989036 (빌드 · 테스트 · 정적 분석 · 패키지 실행), .dmg `PlugIns/tls`에 TLS 플러그인 3개(secure transport · openssl · cert only). 남은 것: Windows 결과물 확인, 방문 점검표
 - [ ] 실기 확인 — 고객 PC에서 PR1 측정 결과를 받아 조사 문서 5절 · 이 파일 *확인한 사실*에 적고, 몰 소스를 맞춘다. 세 몰 실제 값이 대시보드에 나오는지 확인
 
 ## 완료 기준
