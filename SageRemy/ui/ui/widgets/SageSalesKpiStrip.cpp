@@ -279,7 +279,7 @@ QString SageSalesKpiStrip::fittedLabel(const SageSalesKpiCell& cell, const QFont
     for (const QString& form : cell.m_labelForms) {
         label = form;
         if (metrics.horizontalAdvance(form) <= width) {
-            break;
+            return form;
         }
     }
     return metrics.elidedText(label, Qt::ElideRight, width);

@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-13] fix/t23-macos-ci
+- **목적**: T23 push 뒤 첫 macOS CI(실행 43336391631) 실패 수정 — 테스트 1개 · clang-tidy 9건 (사용자 승인 2026-11-13)
+- **변경 내용**: `SageSalesKpiStrip::fittedLabel`이 정수 폭으로 들어가는 후보를 찾으면 그대로 돌려주고, 어느 후보도 안 들어갈 때만 마지막 후보를 말줄임(맥에서 소수 폭 `elidedText`가 다시 자르던 문제). 테스트 3개 파일 `qint64(x)` → `static_cast<qint64>(x)`, `SageStoredMallSalesSourceTest::cleanup` const
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 3 (리뷰 1회차 통과 — R1 커밋 분리 · R2 늦게 바뀐 네이버 테스트 재빌드 · 재검증 반영, R3 clazy 등 CI에서 못 돈 정적 분석은 이번 push의 CI로 확인)
+- **결과**: merged (develop, 2026-11-13)
+
 ## [2026-11-13] ci/t23-verify-tls
 - **목적**: T23 방문 전 준비 — macOS 패키지(.dmg)에 HTTPS용 TLS 플러그인이 들어가는지 CI에서 확인 (DEBT_LOG [2026-11-06] TLS 항목, 사용자 지시 2026-11-13 「확인을 넣고 push」)
 - **변경 내용**: `build.yml` verify-package의 macOS 분기에서 `SageRemy.app/Contents/PlugIns/tls`의 `.dylib`를 출력하고 하나도 없으면 실패. 실제 HTTPS 요청은 하지 않는다(키 없이 앱만 띄움)

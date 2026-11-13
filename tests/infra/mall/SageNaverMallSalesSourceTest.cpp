@@ -772,8 +772,10 @@ void SageNaverMallSalesSourceTest::accessTokenReuseMsIsExpiresInMinusMargin_data
 {
     QTest::addColumn<QByteArray>("tokenBody");
     QTest::addColumn<qint64>("reuseMs");
-    QTest::newRow("three hours") << QByteArray("{\"access_token\":\"t\",\"expires_in\":10800}") << qint64(10740000);
-    QTest::newRow("one second over margin") << QByteArray("{\"access_token\":\"t\",\"expires_in\":61}") << qint64(1000);
+    QTest::newRow("three hours") << QByteArray("{\"access_token\":\"t\",\"expires_in\":10800}")
+                                 << static_cast<qint64>(10740000);
+    QTest::newRow("one second over margin")
+        << QByteArray("{\"access_token\":\"t\",\"expires_in\":61}") << static_cast<qint64>(1000);
 }
 
 void SageNaverMallSalesSourceTest::accessTokenReuseMsIsExpiresInMinusMargin()

@@ -179,7 +179,7 @@ class SageStoredMallSalesSourceTest : public QObject
 
 private slots:
     void init();
-    void cleanup();
+    void cleanup() const;
     void storedRangeIsDrawnWithoutMallRequests();
     void dayBinsAreSumsOfHourBins();
     void recentSevenDaysAndTodayAreRequestedAgain();
@@ -222,7 +222,7 @@ void SageStoredMallSalesSourceTest::init()
     QVERIFY2(SageSchemaInitializer(m_config).prepare(error), qPrintable(error));
 }
 
-void SageStoredMallSalesSourceTest::cleanup()
+void SageStoredMallSalesSourceTest::cleanup() const
 {
     QVERIFY(QFile::setPermissions(m_config.m_databasePath,
                                   QFile::permissions(m_config.m_databasePath) | SAGE_TEST_WRITE_PERMISSIONS));

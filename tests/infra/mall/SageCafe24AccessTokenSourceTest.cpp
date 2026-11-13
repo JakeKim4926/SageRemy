@@ -196,13 +196,13 @@ void SageCafe24AccessTokenSourceTest::accessTokenReuseMsIsLifetimeLessOneMinute_
     QTest::newRow("docs example without zone")
         << QByteArray("{\"access_token\":\"access-1\",\"expires_at\":\"2018-01-08T19:15:21.981\","
                       "\"issued_at\":\"2018-01-08T17:15:22.083\"}")
-        << qint64(7139898);
+        << static_cast<qint64>(7139898);
     QTest::newRow("utc") << QByteArray("{\"expires_at\":\"2026-11-12T05:00:00.000Z\","
                                        "\"issued_at\":\"2026-11-12T03:00:00.000Z\"}")
-                         << qint64(7140000);
+                         << static_cast<qint64>(7140000);
     QTest::newRow("kst offset") << QByteArray("{\"expires_at\":\"2026-11-12T14:00:00.000+09:00\","
                                               "\"issued_at\":\"2026-11-12T12:00:00.000+09:00\"}")
-                                << qint64(7140000);
+                                << static_cast<qint64>(7140000);
 }
 
 void SageCafe24AccessTokenSourceTest::accessTokenReuseMsIsLifetimeLessOneMinute()

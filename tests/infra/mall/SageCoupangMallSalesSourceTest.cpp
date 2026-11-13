@@ -55,7 +55,7 @@ QJsonObject money(double units, double nanos = 0)
 
 QJsonObject orderItem(double salesPrice, int shippingCount, int cancelCount, int holdCountForCancel)
 {
-    return QJsonObject{{QStringLiteral("vendorItemId"), qint64(3000014527)},
+    return QJsonObject{{QStringLiteral("vendorItemId"), static_cast<qint64>(3000014527)},
                        {QStringLiteral("vendorItemName"), QStringLiteral("상품A")},
                        {QStringLiteral("shippingCount"), shippingCount},
                        {QStringLiteral("salesPrice"), money(salesPrice)},
@@ -73,7 +73,7 @@ QJsonObject orderSheet(const QJsonValue& shipmentBoxId, const QString& paidAt, c
         orderItemArray.append(item);
     }
     return QJsonObject{{QStringLiteral("shipmentBoxId"), shipmentBoxId},
-                       {QStringLiteral("orderId"), qint64(9100041863244)},
+                       {QStringLiteral("orderId"), static_cast<qint64>(9100041863244)},
                        {QStringLiteral("orderedAt"), paidAt},
                        {QStringLiteral("paidAt"), paidAt},
                        {QStringLiteral("status"), QStringLiteral("ACCEPT")},
@@ -352,8 +352,8 @@ void SageCoupangMallSalesSourceTest::addOrderSheetsDeductsCanceledQuantity()
 void SageCoupangMallSalesSourceTest::addOrderSheetsCountsShipmentBoxOnce()
 {
     const QByteArray body = orderSheetsPage(
-        {paidOrderSheet(QJsonValue(qint64(642538970006401429)), QStringLiteral("2026-10-20T14:00:00.000000+09:00"),
-                        10000),
+        {paidOrderSheet(QJsonValue(static_cast<qint64>(642538970006401429)),
+                        QStringLiteral("2026-10-20T14:00:00.000000+09:00"), 10000),
          paidOrderSheet(SAGE_TEST_SHIPMENT_BOX_ID, QStringLiteral("2026-10-20T14:00:00.000000+09:00"), 10000),
          paidOrderSheet(QStringLiteral("642538970006401430"), QStringLiteral("2026-10-20T14:05:00.000000+09:00"),
                         7000)},
