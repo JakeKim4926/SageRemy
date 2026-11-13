@@ -15,7 +15,9 @@ SageSidebarModel::SageSidebarModel(QObject* parent)
     }
 
     QStandardItem* etcGroup = addGroup(SAGE_UI_SIDEBAR_GROUP_ETC);
-    addChangePassword(*etcGroup);
+    for (const SageMall mall : SAGE_MALL_CONNECTION_CHECK_MALLS) {
+        addMallConnection(*etcGroup, mall);
+    }
 }
 
 QModelIndex SageSidebarModel::firstMetricIndex() const
@@ -51,12 +53,27 @@ void SageSidebarModel::addMetric(QStandardItem& group, SageSalesMetric metric)
     metricItem->setData(QVariant::fromValue(metric), static_cast<int>(SageSidebarRole::Metric));
 }
 
-void SageSidebarModel::addChangePassword(QStandardItem& group)
+void SageSidebarModel::addMallConnection(QStandardItem& group, SageMall mall)
 {
-    QStandardItem* changePassword = new QStandardItem(SAGE_UI_CHANGE_PW_MENU);
-    group.appendRow(changePassword);
-    changePassword->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
-    changePassword->setData(QVariant::fromValue(SageSidebarItemKind::ChangePassword),
+    QStandardItem* mallConnection = new QStandardItem(mallConnectionLabel(mall));
+    group.appendRow(mallConnection);
+    mallConnection->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
+    mallConnection->setData(QVariant::fromValue(SageSidebarItemKind::MallConnection),
                             static_cast<int>(SageSidebarRole::ItemKind));
-    changePassword->setData(true, static_cast<int>(SageSidebarRole::LoginRequired));
+    mallConnection->setData(QVariant::fromValue(mall), static_cast<int>(SageSidebarRole::Mall));
+}
+
+QString SageSidebarModel::mallConnectionLabel(SageMall mall)
+{
+    switch (mall) {
+    case SageMall::Naver:
+        return SAGE_UI_MALL_CONNECT_NAVER_MENU;
+    case SageMall::Coupang:
+        return SAGE_UI_MALL_CONNECT_COUPANG_MENU;
+    case SageMall::Cafe24:
+        return SAGE_UI_MALL_CONNECT_CAFE24_MENU;
+    case SageMall::Kurly:
+        break;
+    }
+    return QString();
 }

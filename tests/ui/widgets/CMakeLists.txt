@@ -112,3 +112,13 @@ qt_add_resources(SageElidedLabelTest "sage_test_fonts"
 target_link_libraries(SageElidedLabelTest PRIVATE sage_ui Qt::Test)
 add_test(NAME SageElidedLabelTest COMMAND SageElidedLabelTest)
 set_tests_properties(SageElidedLabelTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+qt_add_executable(SageSalesBasisPopupTest SageSalesBasisPopupTest.cpp)
+qt_add_resources(SageSalesBasisPopupTest "sage_test_fonts"
+    PREFIX "/fonts"
+    BASE ${SAGE_FONT_RESOURCE_DIR}
+    FILES ${SAGE_FONT_RESOURCES}
+)
+target_link_libraries(SageSalesBasisPopupTest PRIVATE sage_ui Qt::Test)
+add_test(NAME SageSalesBasisPopupTest COMMAND SageSalesBasisPopupTest)
+set_tests_properties(SageSalesBasisPopupTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)

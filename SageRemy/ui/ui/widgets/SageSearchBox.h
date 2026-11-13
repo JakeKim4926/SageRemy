@@ -1,7 +1,5 @@
 #pragma once
 
-#include "core/workflow/SageWorkflowResultTable.h"
-
 #include <QList>
 #include <QRect>
 #include <QSize>
@@ -15,6 +13,12 @@ class QLineEdit;
 class QMouseEvent;
 class QPaintEvent;
 
+struct SageSearchCriteria
+{
+    int m_criteria = 0;
+    QString m_label{};
+};
+
 class SageSearchBox : public QWidget
 {
     Q_OBJECT
@@ -22,7 +26,7 @@ class SageSearchBox : public QWidget
 public:
     explicit SageSearchBox(QWidget* parent = nullptr);
 
-    void setCriteria(const QList<SageWorkflowFilterCriteria>& criteria, int selectedCriteria);
+    void setCriteria(const QList<SageSearchCriteria>& criteria, int selectedCriteria);
     std::optional<int> selectedCriteria() const;
     QString keyword() const;
     void setKeyword(const QString& keyword);

@@ -30,21 +30,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: windows-2025
-            qt-host: windows
-            qt-arch: win64_msvc2022_64
-            preset: windows-x64-release
-            app-path: out/build/windows-x64-release/SageRemy/SageRemy.exe
           - os: macos-15
             qt-host: mac
             qt-arch: clang_64
             preset: macos-arm64-release
             app-path: out/build/macos-arm64-release/SageRemy/SageRemy.app/Contents/MacOS/SageRemy
-          - os: ubuntu-24.04
-            qt-host: linux
-            qt-arch: linux_gcc_64
-            preset: linux-x64-release
-            app-path: out/build/linux-x64-release/SageRemy/SageRemy
 
     steps:
       - name: Checkout (actions/checkout v7.0.1)

@@ -1,14 +1,14 @@
 #pragma once
 
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageSalesBasis.h"
 
 #include <QWidget>
 
 class QFrame;
-class SageAuthSession;
-class SageBadge;
-class SageButton;
 class SageLabel;
+class SagePeriodField;
+class SageSalesBasisPopup;
 class SageSurface;
 
 class SageHeaderPanel : public QWidget
@@ -16,33 +16,37 @@ class SageHeaderPanel : public QWidget
     Q_OBJECT
 
 public:
-    explicit SageHeaderPanel(SageAuthSession& authSession, QWidget* parent = nullptr);
+    explicit SageHeaderPanel(QWidget* parent = nullptr);
+
+    void setSalesBasis(const SageSalesBasis& basis);
+    SagePeriodField& basisField();
+    SageSalesBasisPopup& basisPopup();
 
 signals:
-    void loginRequested();
+    void salesBasisChanged(const SageSalesBasis& basis);
 
 public slots:
     void showMetric(SageSalesMetric metric);
 
 private slots:
-    void onLogoutButtonClicked();
-    void onAuthSessionStateChanged();
+    void onBasisFieldClicked();
+    void onBasisPopupBasisChanged(const SageSalesBasis& basis);
+    void onBasisPopupClosed();
 
 private:
     void createWidgets();
     void createLayout();
     void connectSignals();
-    void updateAuthState();
+    void syncBasisField();
 
 private:
-    SageAuthSession& m_authSession;
     SageSurface* m_surface = nullptr;
     QWidget* m_row = nullptr;
     SageLabel* m_titleLabel = nullptr;
     SageLabel* m_categoryLabel = nullptr;
-    SageLabel* m_userLabel = nullptr;
-    SageBadge* m_roleBadge = nullptr;
-    SageButton* m_loginButton = nullptr;
-    SageButton* m_logoutButton = nullptr;
+    SagePeriodField* m_basisField = nullptr;
+    SageSalesBasisPopup* m_basisPopup = nullptr;
     QFrame* m_bottomLine = nullptr;
+    SageSalesMetric m_metric = SageSalesMetric::Revenue;
+    SageSalesBasis m_basis{};
 };

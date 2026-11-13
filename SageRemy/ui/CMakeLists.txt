@@ -8,40 +8,24 @@ qt_add_library(sage_ui STATIC
     ui/dialogs/SageMessageBoxDlg.cpp
     ui/dialogs/SageLoginDlg.cpp
     ui/dialogs/SageLoginDlg.h
+    ui/dialogs/SageMallConnectionDlg.cpp
+    ui/dialogs/SageMallConnectionDlg.h
     ui/dialogs/SageMessageBoxDlg.h
     ui/dialogs/SagePasswordChangeDlg.cpp
     ui/dialogs/SagePasswordChangeDlg.h
-    ui/models/SageHistoryFilterProxyModel.cpp
-    ui/models/SageHistoryFilterProxyModel.h
-    ui/models/SageHistoryModel.cpp
-    ui/models/SageHistoryModel.h
     ui/models/SageMallSalesTableModel.cpp
     ui/models/SageMallSalesTableModel.h
-    ui/models/SageResultFilterProxyModel.cpp
-    ui/models/SageResultFilterProxyModel.h
-    ui/models/SageResultTableModel.cpp
-    ui/models/SageResultTableModel.h
+    ui/models/SageResultTotalCell.h
     ui/models/SageSidebarModel.cpp
     ui/models/SageSidebarModel.h
-    ui/models/SageTableRole.h
     ui/panels/SageDashboardPanel.cpp
     ui/panels/SageDashboardPanel.h
     ui/panels/SageHeaderPanel.cpp
     ui/panels/SageHeaderPanel.h
     ui/panels/SageMallSalesTablePanel.cpp
     ui/panels/SageMallSalesTablePanel.h
-    ui/panels/SageResultTablePanel.cpp
-    ui/panels/SageResultTablePanel.h
     ui/panels/SageSidebarPanel.cpp
     ui/panels/SageSidebarPanel.h
-    ui/panels/SageWorkflowHistoryPanel.cpp
-    ui/panels/SageWorkflowHistoryPanel.h
-    ui/panels/SageWorkflowInputPanel.cpp
-    ui/panels/SageWorkflowInputPanel.h
-    ui/panels/SageWorkflowResultPanel.cpp
-    ui/panels/SageWorkflowResultPanel.h
-    ui/panels/SageWorkspacePanel.cpp
-    ui/panels/SageWorkspacePanel.h
     ui/style/SageBadgePainter.cpp
     ui/style/SageBadgePainter.h
     ui/style/SageComboArrowPainter.cpp
@@ -66,6 +50,8 @@ qt_add_library(sage_ui STATIC
     ui/widgets/SageBadge.h
     ui/widgets/SageButton.cpp
     ui/widgets/SageButton.h
+    ui/widgets/SageCheckBox.cpp
+    ui/widgets/SageCheckBox.h
     ui/widgets/SageComboItemDelegate.cpp
     ui/widgets/SageComboItemDelegate.h
     ui/widgets/SageDateRangeCalendar.cpp
@@ -94,8 +80,8 @@ qt_add_library(sage_ui STATIC
     ui/widgets/SageMallSalesTableDelegate.h
     ui/widgets/SagePeriodField.cpp
     ui/widgets/SagePeriodField.h
-    ui/widgets/SageResultTableDelegate.cpp
-    ui/widgets/SageResultTableDelegate.h
+    ui/widgets/SageSalesBasisPopup.cpp
+    ui/widgets/SageSalesBasisPopup.h
     ui/widgets/SageSalesChartLegend.cpp
     ui/widgets/SageSalesChartLegend.h
     ui/widgets/SageSalesChartTooltip.cpp
@@ -128,12 +114,8 @@ qt_add_library(sage_ui STATIC
     ui/widgets/SageTitledCard.h
     ui/widgets/SageSurface.cpp
     ui/widgets/SageSurface.h
-    ui/window/SageFileDropFilter.cpp
-    ui/window/SageFileDropFilter.h
     ui/window/SageMainWindow.cpp
     ui/window/SageMainWindow.h
-    ui/workflow/SageWorkflowController.cpp
-    ui/workflow/SageWorkflowController.h
 )
 
 target_include_directories(sage_ui

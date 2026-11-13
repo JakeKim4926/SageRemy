@@ -7,15 +7,56 @@ qt_add_library(sage_infra STATIC
     infra/db/SageDbConnection.cpp
     infra/db/SageDbConnection.h
     infra/db/SageDbDefine.h
+    infra/db/SageDbQuery.cpp
+    infra/db/SageDbQuery.h
+    infra/db/SageMallSalesRepository.cpp
+    infra/db/SageMallSalesRepository.h
     infra/db/SageSchemaInitializer.cpp
     infra/db/SageSchemaInitializer.h
     infra/db/SageUserRepository.cpp
     infra/db/SageUserRepository.h
+    infra/mall/ISageMallHourlySalesSource.h
+    infra/mall/SageBcrypt.cpp
+    infra/mall/SageBcrypt.h
+    infra/mall/SageBcryptDefine.h
+    infra/mall/SageBlowfishTables.h
+    infra/mall/SageCafe24AccessTokenSource.cpp
+    infra/mall/SageCafe24AccessTokenSource.h
+    infra/mall/SageCafe24ApiProbe.cpp
+    infra/mall/SageCafe24ApiProbe.h
+    infra/mall/SageCafe24ConnectionChecker.cpp
+    infra/mall/SageCafe24ConnectionChecker.h
+    infra/mall/SageCafe24MallSalesSource.cpp
+    infra/mall/SageCafe24MallSalesSource.h
+    infra/mall/SageCoupangApiProbe.cpp
+    infra/mall/SageCoupangApiProbe.h
+    infra/mall/SageCoupangConnectionChecker.cpp
+    infra/mall/SageCoupangConnectionChecker.h
+    infra/mall/SageCoupangMallSalesSource.cpp
+    infra/mall/SageCoupangMallSalesSource.h
     infra/mall/SageDemoMallSalesSource.cpp
     infra/mall/SageDemoMallSalesSource.h
+    infra/mall/SageHourlySalesRequest.h
     infra/mall/SageMallDefine.h
+    infra/mall/SageMallHttp.cpp
+    infra/mall/SageMallHttp.h
+    infra/mall/SageMallProbeReport.cpp
+    infra/mall/SageMallProbeReport.h
+    infra/mall/SageMallRequestLimiter.cpp
+    infra/mall/SageMallRequestLimiter.h
+    infra/mall/SageMallSalesSourceRouter.cpp
+    infra/mall/SageMallSalesSourceRouter.h
     infra/mall/SageMallSettingsRepository.cpp
     infra/mall/SageMallSettingsRepository.h
+    infra/mall/SageNaverApiProbe.cpp
+    infra/mall/SageNaverApiProbe.h
+    infra/mall/SageNaverConnectionChecker.cpp
+    infra/mall/SageNaverConnectionChecker.h
+    infra/mall/SageNaverMallSalesSource.cpp
+    infra/mall/SageNaverMallSalesSource.h
+    infra/mall/SageSalesDayDto.h
+    infra/mall/SageStoredMallSalesSource.cpp
+    infra/mall/SageStoredMallSalesSource.h
 )
 
 target_include_directories(sage_infra

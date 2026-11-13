@@ -1,9 +1,9 @@
 #include "ui/window/SageMainWindow.h"
 
 #include "SageDefine.h"
+#include "core/dashboard/ISageMallConnectionChecker.h"
 #include "ui/dashboard/SageDashboardController.h"
-#include "ui/dialogs/SageLoginDlg.h"
-#include "ui/dialogs/SagePasswordChangeDlg.h"
+#include "ui/dialogs/SageMallConnectionDlg.h"
 #include "ui/panels/SageDashboardPanel.h"
 #include "ui/panels/SageHeaderPanel.h"
 #include "ui/panels/SageSidebarPanel.h"
@@ -25,17 +25,17 @@
 
 #include <algorithm>
 
-SageMainWindow::SageMainWindow(const SageUserService& userService, SageAuthSession& authSession,
-                               SageDashboardController& dashboardController, QWidget* parent)
+SageMainWindow::SageMainWindow(SageDashboardController& dashboardController, QThreadPool& mallRequestPool,
+                               const QList<const ISageMallConnectionChecker*>& mallConnectionCheckers, QWidget* parent)
     : QMainWindow(parent)
-    , m_userService(userService)
-    , m_authSession(authSession)
     , m_dashboardController(dashboardController)
+    , m_mallRequestPool(mallRequestPool)
+    , m_mallConnectionCheckers(mallConnectionCheckers)
 {
     setWindowTitle(SAGE_UI_MAIN_WINDOW_TITLE);
     setMinimumSize(SAGE_MAIN_WINDOW_MIN_WIDTH, SAGE_MAIN_WINDOW_MIN_HEIGHT);
     resize(SAGE_MAIN_WINDOW_WIDTH, SAGE_MAIN_WINDOW_HEIGHT);
-    createWidgets(authSession);
+    createWidgets();
     createLayout();
     connectSignals();
 }
@@ -50,7 +50,6 @@ QRect SageMainWindow::fittedClientGeometry(const QRect& clientGeometry, const QM
                                  .boundedTo(availableGeometry.size().shrunkBy(frameMargins))
                                  .expandedTo(QSize(SAGE_MAIN_WINDOW_MIN_WIDTH, SAGE_MAIN_WINDOW_MIN_HEIGHT));
     const QSize frameSize = clientSize.grownBy(frameMargins);
-    // 남는 공간이 없으면 위 · 왼쪽 끝에 맞춰 제목줄을 화면 안에 둔다 — 넘치는 쪽은 아래 · 오른쪽뿐
     const QPoint frameTopLeft(
         availableGeometry.left() +
             std::max((availableGeometry.width() - frameSize.width()) / SAGE_CENTER_DIVISOR, SAGE_NO_MARGIN),
@@ -68,27 +67,25 @@ void SageMainWindow::fitToAvailableScreen()
     setGeometry(fittedClientGeometry(client, frameMargins, screen()->availableGeometry()));
 }
 
-void SageMainWindow::onHeaderPanelLoginRequested()
+void SageMainWindow::onSidebarPanelMallConnectionRequested(SageMall mall)
 {
-    SageLoginDlg loginDialog(m_userService, m_authSession, this);
-    loginDialog.exec();
+    const ISageMallConnectionChecker* connectionChecker = findMallConnectionChecker(mall);
+    if (connectionChecker == nullptr) {
+        return;
+    }
+    SageMallConnectionDlg connectionDialog(*connectionChecker, m_mallRequestPool, this);
+    connectionDialog.exec();
 }
 
-void SageMainWindow::onSidebarPanelPasswordChangeRequested()
-{
-    SagePasswordChangeDlg passwordDialog(m_userService, m_authSession, this);
-    passwordDialog.exec();
-}
-
-void SageMainWindow::createWidgets(SageAuthSession& authSession)
+void SageMainWindow::createWidgets()
 {
     m_centralWidget = new QWidget(this);
-    m_sidebarPanel = new SageSidebarPanel(authSession, m_centralWidget);
+    m_sidebarPanel = new SageSidebarPanel(m_centralWidget);
     m_sidebarDivider = new QFrame(m_centralWidget);
     m_sidebarDivider->setFrameShape(QFrame::VLine);
     m_sidebarDivider->setFixedWidth(SAGE_BORDER_THICKNESS);
     m_contentArea = new QWidget(m_centralWidget);
-    m_headerPanel = new SageHeaderPanel(authSession, m_contentArea);
+    m_headerPanel = new SageHeaderPanel(m_contentArea);
     m_dashboardPanel = new SageDashboardPanel(m_dashboardController, m_contentArea);
     setCentralWidget(m_centralWidget);
     statusBar()->setSizeGripEnabled(false);
@@ -122,11 +119,23 @@ void SageMainWindow::connectSignals()
     connect(m_sidebarPanel, &SageSidebarPanel::metricSelected, m_headerPanel, &SageHeaderPanel::showMetric);
     connect(m_sidebarPanel, &SageSidebarPanel::metricSelected, &m_dashboardController,
             &SageDashboardController::setMetric);
-    connect(m_headerPanel, &SageHeaderPanel::loginRequested, this, &SageMainWindow::onHeaderPanelLoginRequested);
-    connect(m_sidebarPanel, &SageSidebarPanel::passwordChangeRequested, this,
-            &SageMainWindow::onSidebarPanelPasswordChangeRequested);
+    connect(m_sidebarPanel, &SageSidebarPanel::mallConnectionRequested, this,
+            &SageMainWindow::onSidebarPanelMallConnectionRequested);
     connect(&m_dashboardController, &SageDashboardController::statusTextChanged, m_statusLabel,
             &SageElidedLabel::setText);
+    connect(m_headerPanel, &SageHeaderPanel::salesBasisChanged, &m_dashboardController,
+            &SageDashboardController::setSalesBasis);
+    m_headerPanel->setSalesBasis(m_dashboardController.salesBasis());
     m_headerPanel->showMetric(m_sidebarPanel->selectedMetric());
     m_dashboardController.setMetric(m_sidebarPanel->selectedMetric());
+}
+
+const ISageMallConnectionChecker* SageMainWindow::findMallConnectionChecker(SageMall mall) const
+{
+    for (const ISageMallConnectionChecker* connectionChecker : m_mallConnectionCheckers) {
+        if (connectionChecker->mall() == mall) {
+            return connectionChecker;
+        }
+    }
+    return nullptr;
 }

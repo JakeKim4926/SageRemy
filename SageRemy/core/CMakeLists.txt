@@ -6,6 +6,7 @@ qt_add_library(sage_core STATIC
     core/auth/SageUserDto.h
     core/auth/SageUserService.cpp
     core/auth/SageUserService.h
+    core/dashboard/ISageMallConnectionChecker.h
     core/dashboard/ISageMallSalesSource.h
     core/dashboard/ISageMallSettingsRepository.h
     core/dashboard/SageDashboardDefine.h
@@ -13,6 +14,7 @@ qt_add_library(sage_core STATIC
     core/dashboard/SageMallSalesBoard.h
     core/dashboard/SageMallSalesDto.h
     core/dashboard/SageMallSalesStatusDto.h
+    core/dashboard/SageSalesBasis.h
     core/dashboard/SageSalesBinDto.h
     core/dashboard/SageSalesFormatter.cpp
     core/dashboard/SageSalesFormatter.h
@@ -21,25 +23,6 @@ qt_add_library(sage_core STATIC
     core/dashboard/SageSalesRequest.h
     core/dashboard/SageSalesSummary.cpp
     core/dashboard/SageSalesSummary.h
-    core/workflow/ISageWorkflowHandler.h
-    core/workflow/SageResultRow.h
-    core/workflow/SageWorkflowRegistry.cpp
-    core/workflow/SageWorkflowRegistry.h
-    core/workflow/SageWorkflowResponse.cpp
-    core/workflow/SageWorkflowResponse.h
-    core/workflow/SageWorkflowResultPresenter.cpp
-    core/workflow/SageWorkflowResultPresenter.h
-    core/workflow/SageWorkflowResultTable.cpp
-    core/workflow/SageWorkflowResultTable.h
-    core/workflow/SageWorkflowHistory.cpp
-    core/workflow/SageWorkflowHistory.h
-    core/workflow/SageWorkflowRunRequest.h
-    core/workflow/SageWorkflowRunResult.h
-    core/workflow/SageWorkflowRunner.cpp
-    core/workflow/SageWorkflowRunner.h
-    core/workflow/SageWorkflowTab.h
-    core/workflow/handlers/SageSampleWorkflowHandler.cpp
-    core/workflow/handlers/SageSampleWorkflowHandler.h
 )
 
 target_include_directories(sage_core

@@ -18,6 +18,7 @@ public:
 
     QString title() const;
     void setTitle(const QString& title);
+    int titleSpareWidth() const;
     QString note() const;
     void setNote(const QString& note);
     void addTitleWidget(QWidget* widget);

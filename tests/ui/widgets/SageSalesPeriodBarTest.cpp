@@ -7,6 +7,7 @@
 #include "ui/style/SageStyle.h"
 #include "ui/widgets/SageDateRangeCalendar.h"
 #include "ui/widgets/SageDateRangePopup.h"
+#include "ui/widgets/SageElidedLabel.h"
 #include "ui/widgets/SageFilterPillBar.h"
 #include "ui/widgets/SageHourRangePopup.h"
 #include "ui/widgets/SageLabel.h"
@@ -14,6 +15,7 @@
 
 #include <QAbstractItemModel>
 #include <QApplication>
+#include <QChar>
 #include <QColor>
 #include <QComboBox>
 #include <QDate>
@@ -50,11 +52,15 @@ private slots:
     void futureDatesAreBlocked();
     void startOnlyBlocksDatesOutsideOneYear();
     void leapYearAllowsThreeHundredSixtySixDays();
+    void datesBeforeTenYearsAreBlocked();
     void blockedDateClickIsIgnored();
     void nextMonthStopsAtCurrentMonth();
+    void previousMonthStopsAtEarliestMonth();
+    void openingInEarliestMonthKeepsItOnLeft();
     void calendarDrawsEdgesBetweenAndToday();
     void hintFollowsDraftState();
     void confirmDisabledUntilEndPicked();
+    void confirmDisabledForRangeBeforeEarliestDate();
     void escapeCancelsPopup();
     void enterConfirmsPopup();
     void outsideClickCancelsPopup();
@@ -72,6 +78,7 @@ private slots:
     void hourPopupConfirmEmitsToday();
     void hourPopupConfirmKeepsCurrentEnd();
     void todayAtMidnightShowsEmptyRangeCaption();
+    void captionElidesWithFullTextToolTipOnlyWhenNarrow();
     void renewRangeToNowMovesOnlyCurrentEnd();
     void renewRangeToNowResetsTodayOnNextDay();
     void renewRangeToNowMovesRecentDaysButKeepsCustomOnNextDay();
@@ -257,6 +264,19 @@ void SageSalesPeriodBarTest::leapYearAllowsThreeHundredSixtySixDays()
     QCOMPARE(QDate(2023, 12, 5).daysTo(QDate(2024, 12, 4)) + 1, 366);
 }
 
+void SageSalesPeriodBarTest::datesBeforeTenYearsAreBlocked()
+{
+    SageDateRangeCalendar calendar;
+    showCalendar(calendar, QDate(2016, 1, 10), QDate(2016, 2, 5));
+
+    QVERIFY(!calendar.isDateBlocked(QDate(2016, 1, 1)));
+    QVERIFY(calendar.isDateBlocked(QDate(2015, 12, 31)));
+
+    showCalendar(calendar, QDate(2016, 3, 10), QDate());
+    QVERIFY(!calendar.isDateBlocked(QDate(2016, 1, 1)));
+    QVERIFY(calendar.isDateBlocked(QDate(2015, 12, 31)));
+}
+
 void SageSalesPeriodBarTest::blockedDateClickIsIgnored()
 {
     SageDateRangeCalendar calendar;
@@ -286,6 +306,34 @@ void SageSalesPeriodBarTest::nextMonthStopsAtCurrentMonth()
 
     QTest::mouseClick(&calendar, Qt::LeftButton, Qt::NoModifier, calendar.previousMonthButtonRect().center());
     QCOMPARE(calendar.rightMonth(), QDate(2026, 9, 1));
+}
+
+void SageSalesPeriodBarTest::previousMonthStopsAtEarliestMonth()
+{
+    SageDateRangeCalendar calendar;
+    showCalendar(calendar, QDate(2016, 2, 3), QDate(2016, 3, 4));
+    QCOMPARE(calendar.rightMonth(), QDate(2016, 3, 1));
+    QVERIFY(calendar.canShowPreviousMonth());
+
+    QTest::mouseClick(&calendar, Qt::LeftButton, Qt::NoModifier, calendar.previousMonthButtonRect().center());
+    QCOMPARE(calendar.rightMonth(), QDate(2016, 2, 1));
+    QVERIFY(!calendar.canShowPreviousMonth());
+
+    QTest::mouseClick(&calendar, Qt::LeftButton, Qt::NoModifier, calendar.previousMonthButtonRect().center());
+    QCOMPARE(calendar.rightMonth(), QDate(2016, 2, 1));
+}
+
+void SageSalesPeriodBarTest::openingInEarliestMonthKeepsItOnLeft()
+{
+    SageDateRangeCalendar calendar;
+    showCalendar(calendar, QDate(2016, 1, 1), QDate(2016, 1, 10));
+    QCOMPARE(calendar.rightMonth(), QDate(2016, 2, 1));
+    QVERIFY(!calendar.canShowPreviousMonth());
+    QVERIFY(calendar.dateCellRect(QDate(2016, 1, 10)).isValid());
+
+    showCalendar(calendar, QDate(2016, 1, 5), QDate());
+    QCOMPARE(calendar.rightMonth(), QDate(2016, 2, 1));
+    QVERIFY(!calendar.canShowPreviousMonth());
 }
 
 void SageSalesPeriodBarTest::calendarDrawsEdgesBetweenAndToday()
@@ -325,6 +373,17 @@ void SageSalesPeriodBarTest::confirmDisabledUntilEndPicked()
     QVERIFY(!popup.canConfirm());
 
     popup.openRange(QDate(2026, 9, 23), QDate(2026, 10, 6), QDate(2026, 10, 7));
+    QVERIFY(popup.canConfirm());
+}
+
+void SageSalesPeriodBarTest::confirmDisabledForRangeBeforeEarliestDate()
+{
+    QWidget host;
+    SageDateRangePopup popup(&host);
+    popup.openRange(QDate(2015, 12, 20), QDate(2016, 1, 10), QDate(2026, 10, 7));
+    QVERIFY(!popup.canConfirm());
+
+    popup.openRange(QDate(2016, 1, 1), QDate(2016, 1, 10), QDate(2026, 10, 7));
     QVERIFY(popup.canConfirm());
 }
 
@@ -802,6 +861,42 @@ void SageSalesPeriodBarTest::todayAtMidnightShowsEmptyRangeCaption()
     QVERIFY(host.m_changes.at(0).m_range.isEmpty());
     QCOMPARE(bar.periodField().text(), QStringLiteral("00:00 ~ 현재 00:00"));
     QCOMPARE(bar.caption(), QStringLiteral("선택한 범위가 비어 있습니다"));
+}
+
+void SageSalesPeriodBarTest::captionElidesWithFullTextToolTipOnlyWhenNarrow()
+{
+    SagePeriodBarHost host(1440);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    SageSalesPeriodBar& bar = host.m_bar;
+    const SageElidedLabel* captionLabel = bar.findChild<SageElidedLabel*>();
+    QVERIFY(captionLabel != nullptr);
+    const QString monthCaption = QStringLiteral("09.07 ~ 10.06 (30일) · 비교: 08.08 ~ 09.06");
+    QCOMPARE(captionLabel->text(), monthCaption);
+    QVERIFY(captionLabel->toolTip().isEmpty());
+
+    bar.resize(bar.pillBar().width() + 12 + 80, 32);
+
+    QCOMPARE(captionLabel->width(), 80);
+    QVERIFY(captionLabel->text().endsWith(QChar(0x2026)));
+    QVERIFY(monthCaption.startsWith(captionLabel->text().chopped(1)));
+    QVERIFY(QFontMetrics(captionLabel->font()).horizontalAdvance(captionLabel->text()) <= captionLabel->width());
+    QCOMPARE(captionLabel->toolTip(), monthCaption);
+    QCOMPARE(bar.caption(), monthCaption);
+
+    QTest::mouseClick(&bar.pillBar(), Qt::LeftButton, Qt::NoModifier, pillCenter(bar, SageSalesPeriod::Today));
+    bar.resize(bar.pillBar().width() + 12 + bar.periodField().sizeHint().width() + 12 + 80, 32);
+
+    const QString todayCaption = QStringLiteral("비교: 어제 00:00 ~ 14:32");
+    QCOMPARE(captionLabel->width(), 80);
+    QVERIFY(captionLabel->text().endsWith(QChar(0x2026)));
+    QCOMPARE(captionLabel->toolTip(), todayCaption);
+    QCOMPARE(bar.caption(), todayCaption);
+
+    bar.resize(1440 - 48, 32);
+
+    QCOMPARE(captionLabel->text(), todayCaption);
+    QVERIFY(captionLabel->toolTip().isEmpty());
 }
 
 void SageSalesPeriodBarTest::popupOpensBelowFieldLeft()

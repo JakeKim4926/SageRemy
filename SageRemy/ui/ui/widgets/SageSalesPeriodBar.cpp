@@ -3,13 +3,12 @@
 #include "core/dashboard/SageSalesFormatter.h"
 #include "ui/style/SageDesignDefine.h"
 #include "ui/widgets/SageDateRangePopup.h"
+#include "ui/widgets/SageElidedLabel.h"
 #include "ui/widgets/SageFilterPillBar.h"
 #include "ui/widgets/SageHourRangePopup.h"
 #include "ui/widgets/SageLabel.h"
 #include "ui/widgets/SagePeriodField.h"
 
-#include <QEvent>
-#include <QFontMetrics>
 #include <QHBoxLayout>
 #include <QPoint>
 #include <QSizePolicy>
@@ -47,7 +46,7 @@ SageSalesPeriodRange SageSalesPeriodBar::periodRange() const
 
 QString SageSalesPeriodBar::caption() const
 {
-    return m_captionText;
+    return m_captionLabel->fullText();
 }
 
 SageFilterPillBar& SageSalesPeriodBar::pillBar()
@@ -89,14 +88,6 @@ bool SageSalesPeriodBar::renewRangeToNow()
     syncField();
     syncCaption();
     return m_range.lastDate() != previousLastDate;
-}
-
-bool SageSalesPeriodBar::eventFilter(QObject* watched, QEvent* event)
-{
-    if (watched == m_captionLabel && event->type() == QEvent::Resize) {
-        elideCaption();
-    }
-    return QWidget::eventFilter(watched, event);
 }
 
 void SageSalesPeriodBar::onPillBarPillClicked(int index)
@@ -170,9 +161,7 @@ void SageSalesPeriodBar::createWidgets()
     }
     m_pillBar->setLabels(labels);
     m_periodField = new SagePeriodField(this);
-    m_captionLabel = new SageLabel(SageLabel::SageLabelVariant::SecondaryCaption, QString(), this);
-    m_captionLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-    m_captionLabel->installEventFilter(this);
+    m_captionLabel = new SageElidedLabel(SageLabel::SageLabelVariant::SecondaryCaption, QString(), this);
     m_dateRangePopup = new SageDateRangePopup(this);
     m_hourRangePopup = new SageHourRangePopup(this);
 }
@@ -288,13 +277,5 @@ void SageSalesPeriodBar::syncField()
 
 void SageSalesPeriodBar::syncCaption()
 {
-    m_captionText = SageSalesFormatter::periodCaption(m_period, m_range);
-    elideCaption();
-}
-
-void SageSalesPeriodBar::elideCaption()
-{
-    m_captionLabel->ensurePolished();
-    const QFontMetrics metrics(m_captionLabel->font());
-    m_captionLabel->setText(metrics.elidedText(m_captionText, Qt::ElideRight, m_captionLabel->width()));
+    m_captionLabel->setText(SageSalesFormatter::periodCaption(m_period, m_range));
 }

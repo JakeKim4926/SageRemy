@@ -23,6 +23,7 @@ public:
     QDate draftFirstDate() const;
     QDate draftLastDate() const;
     QDate rightMonth() const;
+    bool canShowPreviousMonth() const;
     bool canShowNextMonth() const;
     bool isDateBlocked(const QDate& date) const;
     QRect dateCellRect(const QDate& date) const;

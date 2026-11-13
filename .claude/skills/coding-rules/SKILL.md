@@ -128,7 +128,7 @@ T10 ~ T16에서 실제로 어긴 항목은 **굵게** 표시했다 — 가장 �
 ### 이름 (`naming.md`)
 - [ ] **`bool` 멤버는 `m_` + `is` / `has` / `can` + 상태** (`m_isRunning`, `m_running` 아님)
 - [ ] **slot은 `on` + 발신원 + 사건** (`onSearchButtonClicked`, `updateAuthState` 아님)
-- [ ] **위젯 멤버는 역할 + 그 클래스의 접미사** — 패널을 담으면 `…Panel`, `…Bar`를 담으면 `…Bar` (`SageResultTablePanel* m_inputTable` 아님)
+- [ ] **위젯 멤버는 역할 + 그 클래스의 접미사** — 패널을 담으면 `…Panel`, `…Bar`를 담으면 `…Bar` (`SageMallSalesTablePanel* m_salesTable` 아님)
 - [ ] enum 값에 타입명을 반복하지 않는다 · `get` 접두사 · 헝가리안 없음
 
 ### 소유권 (`ownership-and-threads.md`)

@@ -1,58 +1,71 @@
 #include "ui/panels/SageHeaderPanel.h"
 
 #include "SageDefine.h"
-#include "core/auth/SageAuthSession.h"
 #include "core/dashboard/SageSalesFormatter.h"
+#include "core/dashboard/SageSalesSummary.h"
 #include "ui/style/SageDesignDefine.h"
-#include "ui/widgets/SageBadge.h"
-#include "ui/widgets/SageButton.h"
 #include "ui/widgets/SageLabel.h"
+#include "ui/widgets/SagePeriodField.h"
+#include "ui/widgets/SageSalesBasisPopup.h"
 #include "ui/widgets/SageSurface.h"
 
 #include <QFrame>
 #include <QHBoxLayout>
+#include <QPoint>
 #include <QString>
 #include <QVBoxLayout>
 
-SageHeaderPanel::SageHeaderPanel(SageAuthSession& authSession, QWidget* parent)
+SageHeaderPanel::SageHeaderPanel(QWidget* parent)
     : QWidget(parent)
-    , m_authSession(authSession)
 {
     createWidgets();
     createLayout();
     connectSignals();
-    updateAuthState();
+    syncBasisField();
+}
+
+void SageHeaderPanel::setSalesBasis(const SageSalesBasis& basis)
+{
+    m_basis = basis;
+    syncBasisField();
+}
+
+SagePeriodField& SageHeaderPanel::basisField()
+{
+    return *m_basisField;
+}
+
+SageSalesBasisPopup& SageHeaderPanel::basisPopup()
+{
+    return *m_basisPopup;
 }
 
 void SageHeaderPanel::showMetric(SageSalesMetric metric)
 {
+    m_metric = metric;
     m_titleLabel->setText(SageSalesFormatter::metricLabel(metric));
+    syncBasisField();
 }
 
-void SageHeaderPanel::onLogoutButtonClicked()
+void SageHeaderPanel::onBasisFieldClicked()
 {
-    m_authSession.logout();
+    m_basisPopup->openBasis(m_metric, m_basis);
+    m_basisPopup->move(m_basisField->mapToGlobal(QPoint(SAGE_NO_MARGIN, m_basisField->height() + SAGE_POPUP_OFFSET)));
+    m_basisField->setPopupOpen(true);
+    m_basisPopup->show();
+    m_basisPopup->setFocus();
 }
 
-void SageHeaderPanel::onAuthSessionStateChanged()
+void SageHeaderPanel::onBasisPopupBasisChanged(const SageSalesBasis& basis)
 {
-    updateAuthState();
+    m_basis = basis;
+    syncBasisField();
+    emit salesBasisChanged(basis);
 }
 
-void SageHeaderPanel::updateAuthState()
+void SageHeaderPanel::onBasisPopupClosed()
 {
-    const bool isLoggedIn = m_authSession.isLoggedIn();
-    m_loginButton->setVisible(!isLoggedIn);
-    m_logoutButton->setVisible(isLoggedIn);
-    m_userLabel->setVisible(isLoggedIn);
-    m_roleBadge->setVisible(isLoggedIn);
-    if (!isLoggedIn) {
-        m_userLabel->clear();
-        m_roleBadge->setText(QString());
-        return;
-    }
-    m_userLabel->setText(m_authSession.currentUser().m_loginId);
-    m_roleBadge->setText(m_authSession.isAdmin() ? SAGE_UI_ROLE_ADMIN : SAGE_UI_ROLE_USER);
+    m_basisField->setPopupOpen(false);
 }
 
 void SageHeaderPanel::createWidgets()
@@ -64,18 +77,8 @@ void SageHeaderPanel::createWidgets()
     m_titleLabel = new SageLabel(SageLabel::SageLabelVariant::Title, QString(), m_row);
     m_categoryLabel = new SageLabel(SageLabel::SageLabelVariant::SecondaryCaption, SAGE_UI_SALES_ANALYSIS, m_row);
     m_categoryLabel->setMinimumWidth(SAGE_HEADER_CATEGORY_WIDTH);
-
-    m_userLabel = new SageLabel(SageLabel::SageLabelVariant::MutedCaption, QString(), m_row);
-    m_userLabel->setMinimumWidth(SAGE_USER_LABEL_WIDTH);
-    m_userLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    m_userLabel->setTextFormat(Qt::PlainText);
-
-    m_roleBadge = new SageBadge(SageBadge::SageBadgeVariant::Neutral, m_row);
-
-    m_loginButton = new SageButton(SAGE_UI_LOGIN_BTN, m_row);
-    m_loginButton->setMinimumWidth(SAGE_LOGIN_BTN_WIDTH);
-    m_logoutButton = new SageButton(SAGE_UI_LOGOUT_BTN, m_row);
-    m_logoutButton->setMinimumWidth(SAGE_LOGIN_BTN_WIDTH);
+    m_basisField = new SagePeriodField(m_row);
+    m_basisPopup = new SageSalesBasisPopup(this);
 
     m_bottomLine = new QFrame(m_surface);
     m_bottomLine->setFrameShape(QFrame::HLine);
@@ -100,18 +103,21 @@ void SageHeaderPanel::createLayout()
     rowLayout->addWidget(m_titleLabel);
     rowLayout->addSpacing(SAGE_HEADER_TITLE_GAP);
     rowLayout->addWidget(m_categoryLabel);
+    rowLayout->addSpacing(SAGE_HEADER_BASIS_GAP);
+    rowLayout->addWidget(m_basisField);
     rowLayout->addStretch();
-    rowLayout->addWidget(m_userLabel);
-    rowLayout->addSpacing(SAGE_HEADER_GAP);
-    rowLayout->addWidget(m_roleBadge);
-    rowLayout->addSpacing(SAGE_HEADER_GAP);
-    rowLayout->addWidget(m_loginButton);
-    rowLayout->addWidget(m_logoutButton);
 }
 
 void SageHeaderPanel::connectSignals()
 {
-    connect(m_loginButton, &SageButton::clicked, this, &SageHeaderPanel::loginRequested);
-    connect(m_logoutButton, &SageButton::clicked, this, &SageHeaderPanel::onLogoutButtonClicked);
-    connect(&m_authSession, &SageAuthSession::authStateChanged, this, &SageHeaderPanel::onAuthSessionStateChanged);
+    connect(m_basisField, &SagePeriodField::clicked, this, &SageHeaderPanel::onBasisFieldClicked);
+    connect(m_basisPopup, &SageSalesBasisPopup::basisChanged, this, &SageHeaderPanel::onBasisPopupBasisChanged);
+    connect(m_basisPopup, &SageSalesBasisPopup::closed, this, &SageHeaderPanel::onBasisPopupClosed);
+}
+
+void SageHeaderPanel::syncBasisField()
+{
+    m_basisField->setText(SageSalesFormatter::salesBasisLabel(m_metric, m_basis));
+    m_basisField->setVisible(SageSalesSummary::isRefundDeductibleMetric(m_metric) ||
+                             SageSalesSummary::isShippingFeeIncludableMetric(m_metric));
 }

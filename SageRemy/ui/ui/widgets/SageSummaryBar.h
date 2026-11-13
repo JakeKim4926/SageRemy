@@ -1,7 +1,5 @@
 #pragma once
 
-#include "core/workflow/SageWorkflowResultTable.h"
-
 #include <QList>
 #include <QSize>
 #include <QString>
@@ -9,6 +7,15 @@
 
 class QPainter;
 class QPaintEvent;
+
+struct SageResultSummaryItem
+{
+    QString m_label{};
+    QString m_value{};
+    QString m_unit{};
+    bool m_isHighlighted = false;
+    bool m_isBadge = false;
+};
 
 class SageSummaryBar : public QWidget
 {

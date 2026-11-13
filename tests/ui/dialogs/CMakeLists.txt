@@ -29,3 +29,14 @@ target_include_directories(SagePasswordChangeDlgTest PRIVATE ${CMAKE_CURRENT_SOU
 target_link_libraries(SagePasswordChangeDlgTest PRIVATE sage_ui Qt::Test)
 add_test(NAME SagePasswordChangeDlgTest COMMAND SagePasswordChangeDlgTest)
 set_tests_properties(SagePasswordChangeDlgTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+qt_add_executable(SageMallConnectionDlgTest SageMallConnectionDlgTest.cpp ../SageTestModalDriver.h)
+qt_add_resources(SageMallConnectionDlgTest "sage_test_fonts"
+    PREFIX "/fonts"
+    BASE ${SAGE_FONT_RESOURCE_DIR}
+    FILES ${SAGE_FONT_RESOURCES}
+)
+target_include_directories(SageMallConnectionDlgTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
+target_link_libraries(SageMallConnectionDlgTest PRIVATE sage_ui Qt::Test)
+add_test(NAME SageMallConnectionDlgTest COMMAND SageMallConnectionDlgTest)
+set_tests_properties(SageMallConnectionDlgTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)

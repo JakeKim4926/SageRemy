@@ -18,7 +18,7 @@
 - const가 아닌 Qt 컨테이너를 range-for로 돌 때는 `std::as_const`로 감싼다 — Qt 컨테이너는 암시적 공유라 불필요한 복사(detach)가 일어난다
 
 ```cpp
-for (const SageResultRow& row : std::as_const(m_rows)) {
+for (const SageMallSalesBoardRow& row : std::as_const(m_rows)) {
     ...
 }
 ```
@@ -97,7 +97,7 @@ private:
 `bool`을 반환하고 실패 이유는 `QString& outError`로 전달한다.
 
 ```cpp
-bool loadWorkflowRows(const QString& inputPath, QList<SageResultRow>& outRows, QString& outError);
+static bool buildDefaultFilePath(QString& outFilePath, QString& outError);
 ```
 
 ### 단순 상태 변경 / UI 갱신 함수
@@ -131,7 +131,7 @@ void setRunning(bool isRunning);
 | 상황 | 반환 | 이름 | 호출부 |
 |---|---|---|---|
 | 항상 존재하는 객체 | `T&` / `const T&` | 명사 (`userService()`) | 검사하지 않는다 |
-| 없을 수 있는 객체 (비소유) | `T*` | `find*` (`findHandler()`) | **반드시** `nullptr` 검사 |
+| 없을 수 있는 객체 (비소유) | `T*` | `find*` (`findMallConnectionChecker()`) | **반드시** `nullptr` 검사 |
 | 없을 수 있는 값 | `std::optional<T>` | 조회 동사 | `has_value()` 검사 |
 | 소유권 이전 | `std::unique_ptr<T>` | `create*` | 호출자가 소유 |
 | 만들어 Qt 부모 · 레이아웃 · 모델에 넣고 빌려 줌 | `T*` (null 아님) | `add*` (`addFormLabel()`) | 검사하지 않는다. 소유자는 Qt 부모 |
@@ -140,10 +140,10 @@ void setRunning(bool isRunning);
 
 ```cpp
 SageUserService& userService();
-ISageWorkflowHandler* findHandler(SageWorkflowType type);
+const ISageMallConnectionChecker* findMallConnectionChecker(SageMall mall) const;
 
-ISageWorkflowHandler* handler = findHandler(type);
-if (handler == nullptr) {
+const ISageMallConnectionChecker* connectionChecker = findMallConnectionChecker(mall);
+if (connectionChecker == nullptr) {
     return;
 }
 ```
@@ -179,7 +179,7 @@ bool selectByLoginId(const QString& loginId, std::optional<SageUserDto>& outUser
 ## include 규칙
 
 - 헤더는 `#pragma once`
-- 프로젝트 헤더는 계층 이름부터 쓴다: `#include "core/workflow/SageWorkflowRegistry.h"`
+- 프로젝트 헤더는 계층 이름부터 쓴다: `#include "core/dashboard/SageSalesSummary.h"`
 - 공통 상수는 `#include "SageDefine.h"`
 - Qt 헤더는 클래스명만 쓴다: `#include <QPushButton>` (`<QtWidgets/QPushButton>` 쓰지 않음). 예외: 클래스 헤더가 없는 Qt 함수 헤더는 그 이름 그대로 쓴다 — `<qdrawutil.h>` (`qDrawPlainRect` 등, 사용자 결정 2026-10-03)
 - 순서: 대응 헤더 → 프로젝트 헤더 → Qt → 표준 라이브러리. 그룹 사이는 빈 줄

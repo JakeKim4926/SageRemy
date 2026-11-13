@@ -10,7 +10,6 @@ enum class SageFontRole
     Title,
     Section,
     List,
-    ListBold,
     ListStrong,
     Caption,
     CaptionStrong,

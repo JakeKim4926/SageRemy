@@ -17,12 +17,12 @@ constexpr int SAGE_RESULT_PAGE_MAX_ROWS = 12;
 
 **0 · 1 · 2 · -1도 예외가 아니다** (사용자 결정 2026-10-03). 앱 코드(`SageRemy/`)의 모든 숫자 리터럴은 이름 붙은 상수다.
 - **같은 뜻은 공통 상수 하나**를 쓴다. 기하 값은 `SageDesignDefine.h`, 나머지는 `SageDefine.h`에 둔다
-  - 기하: `SAGE_NO_MARGIN`(여백 · 간격 0), `SAGE_CENTER_DIVISOR`(가운데 맞춤 2), `SAGE_RECT_EDGE_OFFSET`(`QRect`의 `right() + 1` 보정 1), `SAGE_LAYOUT_STRETCH`(레이아웃 늘림 비율 1) · `SAGE_LAYOUT_NO_STRETCH`(늘리지 않음 0), `SAGE_TABLE_STRIPE_PERIOD`(표 줄무늬 주기 2) · `SAGE_TABLE_STRIPED_REMAINDER`(줄무늬 행의 나머지 1)
+  - 기하: `SAGE_NO_MARGIN`(여백 · 간격 0), `SAGE_CENTER_DIVISOR`(가운데 맞춤 2), `SAGE_RECT_EDGE_OFFSET`(`QRect`의 `right() + 1` 보정 1), `SAGE_LAYOUT_STRETCH`(레이아웃 늘림 비율 1) · `SAGE_LAYOUT_NO_STRETCH`(늘리지 않음 0), `SAGE_GRID_SINGLE_ROW_SPAN`(`QGridLayout::addWidget`의 한 행 1, T22), `SAGE_TABLE_STRIPE_PERIOD`(표 줄무늬 주기 2) · `SAGE_TABLE_STRIPED_REMAINDER`(줄무늬 행의 나머지 1)
   - 그 밖: `SAGE_INDEX_NONE`(없음 -1), `SAGE_FIRST_INDEX`(첫 번째 0), `SAGE_LAST_INDEX_OFFSET`(개수에서 마지막 인덱스로 바꿀 때 빼는 1), `SAGE_MODEL_CHILD_COUNT_NONE`(표 model 항목의 자식 수 0), `SAGE_TABLE_SINGLE_ROW_SPAN`(`setSpan`의 한 행 1)
-  - 같은 뜻의 상수가 이미 있으면 새로 만들지 않는다 (`SAGE_FILTER_CRITERIA_NONE`처럼 도메인 이름이 붙은 것은 그 도메인에서 쓴다)
+  - 같은 뜻의 상수가 이미 있으면 새로 만들지 않는다 (`SAGE_SALES_RANK_NONE`처럼 도메인 이름이 붙은 것은 그 도메인에서 쓴다)
 - **화면마다 뜻이 다른 값은 그 자리의 이름**을 준다
-  - 그리드 행 · 열 번호 → 그 화면 클래스 안의 `enum class` (`SageLoginDlgGridRow::Password`)
-  - 표의 열 → model의 열 enum (`SageResultColumn::Check`)
+  - 그리드 행 · 열 번호 → 그 화면 클래스 안의 `enum class` (`SageMallConnectionDlgGridColumn::Edit`)
+  - 표의 열 → model의 열 enum (`SageMallSalesColumn::Rank`)
 - 공통 상수 이름은 이 문서에 추가한 뒤 쓴다. 쓰는 곳마다 새 이름을 만들지 않는다
 
 ### 문자열 리터럴 (매직 스트링)
@@ -57,21 +57,21 @@ QString dataPath = QStringLiteral("C:/SageRemy/data/");
 ### 식별자 집합은 `enum class`
 ```cpp
 // 금지
-if (workflowType == 1) { ... }
+if (metric == 1) { ... }
 
-// 올바름 — SageDefine.h
-enum class SageWorkflowType { Sample = 1 };
-if (workflowType == SageWorkflowType::Sample) { ... }
+// 올바름 — core/dashboard/SageDashboardDefine.h
+enum class SageSalesMetric { Revenue, Visitors, AverageOrderValue, ConversionRate };
+if (metric == SageSalesMetric::Visitors) { ... }
 ```
 
-정해진 값 집합이 화면에도 보이면 **enum과 표시 문구를 나눈다** (사용자 결정 2026-10-03). 로직은 enum을 비교하고, 문구는 표시하는 자리에서 `SAGE_UI_` 상수로 바꾼다. 예: 결과 상태 → `SageResultStatus` enum + `SAGE_UI_RESULT_STATUS_*`.
+정해진 값 집합이 화면에도 보이면 **enum과 표시 문구를 나눈다** (사용자 결정 2026-10-03). 로직은 enum을 비교하고, 문구는 표시하는 자리에서 `SAGE_UI_` 상수로 바꾼다. 예: 몰 받기 상태 → `SageMallSalesState` enum + `SAGE_UI_MALL_STATE_*`.
 
 ### 테스트 데이터
 테스트의 입력 데이터(JSON · 경로 · 문자열)는 리터럴로 쓴다. 기대값은 테스트의 목적에 따른다.
-- 값 자체를 원본과 대조하는 테스트(예: 핸들러 라벨이 SageSDI와 같은가)는 **리터럴** — 상수를 쓰면 상수가 틀려도 통과한다
-- 순서 · 구조를 보는 테스트(예: 결과 행의 순서)는 **앱 상수** — 값 대조는 위 테스트가 맡는다
+- 값 자체를 원본과 대조하는 테스트(예: 사이드바 지표 이름이 디자인과 같은가)는 **리터럴** — 상수를 쓰면 상수가 틀려도 통과한다
+- 순서 · 구조를 보는 테스트(예: 몰별 상세 표 행의 순위 순서)는 **앱 상수** — 값 대조는 위 테스트가 맡는다
 - **화면 픽셀 색 · 크기를 확인하는 테스트는 값 대조다** → 리터럴 (`QColor(220, 214, 205)`). `SAGE_COLOR_*`를 기대값으로 쓰지 않는다 (사용자 결정 2026-10-03)
-- 숫자 상수 규칙(0 · 1 · 2 · -1 포함)은 테스트의 입력 · 값 대조 기대값에 적용하지 않는다. 단, **앱에 enum이 있는 값**(표의 열 번호 등)은 테스트도 그 enum을 쓴다 (`index(0, 4)`가 아니라 `SageHistoryColumn`)
+- 숫자 상수 규칙(0 · 1 · 2 · -1 포함)은 테스트의 입력 · 값 대조 기대값에 적용하지 않는다. 단, **앱에 enum이 있는 값**(표의 열 번호 등)은 테스트도 그 enum을 쓴다 (`index(0, 4)`가 아니라 `SageMallSalesColumn`)
 
 ### 상수 위치 결정 규칙
 
@@ -79,14 +79,14 @@ if (workflowType == SageWorkflowType::Sample) { ... }
 |------|------|
 | 앱 공통 상수, 버퍼 크기, 타임아웃 | `SageDefine.h` |
 | UI 표시 문자열 | `SageDefine.h` (`SAGE_UI_` 접두사) |
-| 워크플로 / 태스크 타입 | `SageDefine.h` (`enum class`) |
+| 도메인 식별자 집합 (몰 · 지표 · 기간 등) | 그 도메인의 `Sage*Define.h` (`enum class`) — 대시보드는 `core/dashboard/SageDashboardDefine.h` |
 | 도메인이 명확한 전용 상수 | 그 모듈 옆 `Sage*Define.h` |
 | SQL 문자열 | 해당 Repository 내부 상수 |
 | 경로 / 환경 정보 | 런타임 경로 API |
 | 색 · 여백 · 폰트 크기 | `ui/style/SageDesignDefine.h` |
 
 `SageDefine.h`가 과도하게 비대해지면 도메인 전용 `Sage*Define.h`로 분리한다.
-도메인별 블록 구분에 주석을 쓰지 않는다. 접두사(`SAGE_UI_`, `SAGE_WORKFLOW_`)로 그룹을 드러낸다.
+도메인별 블록 구분에 주석을 쓰지 않는다. 접두사(`SAGE_UI_`, `SAGE_SALES_`)로 그룹을 드러낸다.
 
 **상수를 다른 헤더의 동적 초기화 상수(`QString` · `QColor` · `QList` 등)로 초기화하지 않는다.** 전역 상수의 초기화 순서는 파일 사이에서 정해져 있지 않아, 빈 값을 복사할 수 있다 (T10에서 `SAGE_FONT_FILES`가 빈 패밀리 이름을 받아 폰트 등록이 실패했다). 다른 상수가 가져다 쓰는 값은 컴파일 시간에 정해지는 타입(`constexpr` 정수 · `QStringView`)으로 둔다.
 

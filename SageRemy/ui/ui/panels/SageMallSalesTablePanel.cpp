@@ -2,8 +2,8 @@
 
 #include "SageDefine.h"
 #include "core/dashboard/SageDashboardDefine.h"
-#include "core/workflow/SageWorkflowResultTable.h"
 #include "ui/models/SageMallSalesTableModel.h"
+#include "ui/models/SageResultTotalCell.h"
 #include "ui/style/SageDesignDefine.h"
 #include "ui/widgets/SageMallSalesTableDelegate.h"
 #include "ui/widgets/SageTableTotalBar.h"

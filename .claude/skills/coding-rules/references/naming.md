@@ -17,20 +17,20 @@
 | 대상 | 형식 | 예 |
 |---|---|---|
 | 클래스 | `Sage` + PascalCase | `SageUserService` |
-| 인터페이스 | `ISage` + PascalCase | `ISageWorkflowHandler` |
-| 함수 | camelCase, 동사 + 목적어 | `loadWorkflowRows()` |
+| 인터페이스 | `ISage` + PascalCase | `ISageMallSalesSource` |
+| 함수 | camelCase, 동사 + 목적어 | `changePeriod()` |
 | 접근자 / 설정자 | 명사 / `set` + 명사 | `title()` / `setTitle()` |
 | `bool` 접근자 | `is` / `has` / `can` + 상태 | `isRunning()` |
 | 멤버 변수 | `m_` + camelCase | `m_inputPath` |
 | `bool` 멤버 변수 | `m_` + `is` / `has` / `can` + 상태 | `m_isRunning` |
 | 매개변수 / 지역 변수 | camelCase | `inputPath`, `isValid` |
 | 출력 매개변수 | `out` + PascalCase | `outRows`, `outError` |
-| 상수 | `SAGE_` + UPPER_SNAKE | `SAGE_DLG_CAPTION_HEIGHT` |
+| 상수 | `SAGE_` + UPPER_SNAKE. 단 함수 안 `static (thread_local) const`(`coding-design/references/threads-and-db.md` *전역 상태* 예외)는 지역 변수처럼 camelCase (clang-tidy `LocalVariableCase`) | `SAGE_DLG_CAPTION_HEIGHT`, 함수 안 `mallIdPattern` |
 | enum 타입 | `Sage` + PascalCase, `enum class` | `SageButtonVariant` |
 | enum 값 | PascalCase | `SageButtonVariant::Primary` |
-| signal | 과거형 또는 상태 변화 | `workflowCompleted`, `loginSucceeded` |
-| slot (private, 사건에 반응) | `on` + 발신원 + 사건 — **발신원을 생략하지 않는다** | `onRunButtonClicked()`, `onInputPanelRunRequested()`, `onProgressTimerTimeout()` |
-| slot (public, 밖에서 부르는 동작) | 동사 + 목적어 (일반 함수와 같다) | `showWorkflow()`, `applyDroppedPaths()` |
+| signal | 과거형 또는 상태 변화 | `metricSelected`, `loginSucceeded` |
+| slot (private, 사건에 반응) | `on` + 발신원 + 사건 — **발신원을 생략하지 않는다** | `onRefreshButtonClicked()`, `onTablePanelOpenSettingsFolderRequested()`, `onCheckWatcherFinished()` |
+| slot (public, 밖에서 부르는 동작) | 동사 + 목적어 (일반 함수와 같다) | `showMetric()`, `setMetric()` |
 | 테스트 클래스 | `Sage` + 대상 + `Test` | `SageUserServiceTest` |
 | 테스트 함수 | camelCase, 기대 동작 서술 | `loginFailsWithWrongPassword()` |
 | Qt Test 데이터 함수 | `<테스트함수>_data` (Qt Test 요구, `.clang-tidy` 예외) | `loginFailsWithWrongPassword_data()` |
@@ -51,11 +51,11 @@ enum 값에 타입명을 반복하지 않는다 — `SageButtonVariant::Primary`
 | 대상 | 규칙 | 예 |
 |------|------|-----|
 | 메인 창 | `SageMainWindow` | — |
-| 화면 영역 (`QWidget` 파생) | `Sage` + 역할 + `Panel` | `SageWorkspacePanel` |
+| 화면 영역 (`QWidget` 파생) | `Sage` + 역할 + `Panel` | `SageDashboardPanel` |
 | `QDialog` 파생 | `Sage` + 역할 + `Dlg` | `SageLoginDlg` |
 | 커스텀 위젯 | `Sage` + 역할 | `SageFilterPillBar` |
-| item model | `Sage` + 대상 + `Model` | `SageResultTableModel` |
-| item delegate | `Sage` + 대상 + `Delegate` | `SageResultTableDelegate` |
+| item model | `Sage` + 대상 + `Model` | `SageMallSalesTableModel` |
+| item delegate | `Sage` + 대상 + `Delegate` | `SageMallSalesTableDelegate` |
 | Service / Repository / Presenter / Controller | `Sage` + 역할 | `SageUserRepository` |
 | DTO | `Sage` + 대상 + `Dto` | `SageUserDto` |
 

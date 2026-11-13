@@ -2,14 +2,23 @@
 
 #include "ui/style/SageFontCatalog.h"
 
+#include <QByteArray>
 #include <QFont>
 #include <QFontDatabase>
 #include <QFontInfo>
 #include <QFontMetrics>
 #include <QList>
 #include <QObject>
+#include <QRawFont>
 #include <QString>
 #include <QTest>
+#include <QtEndian>
+
+namespace {
+
+constexpr int SAGE_TEST_OS2_WEIGHT_CLASS_OFFSET = 4;
+
+}
 
 class SageFontRegistryTest : public QObject
 {
@@ -28,9 +37,11 @@ private slots:
     void summaryResolvesToPretendardSemiBold();
     void logoResolvesToGmarketSansBold();
     void catalogFontsUseTabularNumbers();
+    void catalogRolesResolveToRegisteredFontFiles();
 
 private:
     static void compareRole(SageFontRole role, const QString& family, int weight, int pixelSize);
+    static void compareResolvedFontFile(SageFontRole role, const QString& family, int weightClass);
 };
 
 void SageFontRegistryTest::initTestCase()
@@ -110,9 +121,9 @@ void SageFontRegistryTest::logoResolvesToGmarketSansBold()
 void SageFontRegistryTest::catalogFontsUseTabularNumbers()
 {
     const QList<SageFontRole> pretendardRoles = {
-        SageFontRole::Body,          SageFontRole::BodyStrong, SageFontRole::Title,      SageFontRole::Section,
-        SageFontRole::List,          SageFontRole::ListBold,   SageFontRole::ListStrong, SageFontRole::Caption,
-        SageFontRole::CaptionStrong, SageFontRole::Summary,    SageFontRole::Kpi,
+        SageFontRole::Body,    SageFontRole::BodyStrong, SageFontRole::Title,   SageFontRole::Section,
+        SageFontRole::List,    SageFontRole::ListStrong, SageFontRole::Caption, SageFontRole::CaptionStrong,
+        SageFontRole::Summary, SageFontRole::Kpi,
     };
     for (const SageFontRole role : pretendardRoles) {
         const QFont font = SageFontCatalog::font(role);
@@ -123,6 +134,33 @@ void SageFontRegistryTest::catalogFontsUseTabularNumbers()
         QCOMPARE(metrics.horizontalAdvance(QStringLiteral("1")), metrics.horizontalAdvance(QStringLiteral("0")));
     }
     QCOMPARE(SageFontCatalog::font(SageFontRole::Logo).featureValue(QFont::Tag("tnum")), 1U);
+}
+
+void SageFontRegistryTest::compareResolvedFontFile(SageFontRole role, const QString& family, int weightClass)
+{
+    const QFont font = SageFontCatalog::font(role);
+    const QByteArray os2Table = QRawFont::fromFont(font).fontTable("OS/2");
+
+    QCOMPARE(QFontInfo(font).family(), family);
+    QCOMPARE(static_cast<int>(font.weight()), weightClass);
+    QVERIFY(os2Table.size() >= SAGE_TEST_OS2_WEIGHT_CLASS_OFFSET + static_cast<int>(sizeof(quint16)));
+    QCOMPARE(static_cast<int>(qFromBigEndian<quint16>(os2Table.constData() + SAGE_TEST_OS2_WEIGHT_CLASS_OFFSET)),
+             weightClass);
+}
+
+void SageFontRegistryTest::catalogRolesResolveToRegisteredFontFiles()
+{
+    compareResolvedFontFile(SageFontRole::Body, QStringLiteral("Pretendard"), 400);
+    compareResolvedFontFile(SageFontRole::BodyStrong, QStringLiteral("Pretendard"), 600);
+    compareResolvedFontFile(SageFontRole::Title, QStringLiteral("Pretendard"), 600);
+    compareResolvedFontFile(SageFontRole::Section, QStringLiteral("Pretendard"), 600);
+    compareResolvedFontFile(SageFontRole::List, QStringLiteral("Pretendard"), 400);
+    compareResolvedFontFile(SageFontRole::ListStrong, QStringLiteral("Pretendard"), 600);
+    compareResolvedFontFile(SageFontRole::Caption, QStringLiteral("Pretendard"), 400);
+    compareResolvedFontFile(SageFontRole::CaptionStrong, QStringLiteral("Pretendard"), 600);
+    compareResolvedFontFile(SageFontRole::Summary, QStringLiteral("Pretendard"), 600);
+    compareResolvedFontFile(SageFontRole::Kpi, QStringLiteral("Pretendard"), 600);
+    compareResolvedFontFile(SageFontRole::Logo, QStringLiteral("Gmarket Sans TTF"), 700);
 }
 
 QTEST_MAIN(SageFontRegistryTest)

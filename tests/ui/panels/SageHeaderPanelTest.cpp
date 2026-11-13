@@ -1,18 +1,19 @@
 #include "ui/panels/SageHeaderPanel.h"
 
 #include "SageDefine.h"
-#include "core/auth/SageAuthSession.h"
-#include "core/auth/SageUserDto.h"
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageSalesBasis.h"
 #include "ui/style/SageFontRegistry.h"
 #include "ui/style/SageStyle.h"
 #include "ui/widgets/SageBadge.h"
 #include "ui/widgets/SageButton.h"
+#include "ui/widgets/SageCheckBox.h"
 #include "ui/widgets/SageLabel.h"
+#include "ui/widgets/SagePeriodField.h"
+#include "ui/widgets/SageSalesBasisPopup.h"
 
 #include <QApplication>
 #include <QColor>
-#include <QFontMetrics>
 #include <QImage>
 #include <QList>
 #include <QObject>
@@ -20,7 +21,7 @@
 #include <QSignalSpy>
 #include <QString>
 #include <QTest>
-#include <QtGlobal>
+#include <QWidget>
 
 class SageHeaderPanelTest : public QObject
 {
@@ -28,17 +29,18 @@ class SageHeaderPanelTest : public QObject
 
 private slots:
     void initTestCase();
-    void loggedOutShowsOnlyLoginButton();
-    void loginShowsUserIdAndRole();
-    void logoutButtonLogsOut();
-    void loginButtonRequestsLogin();
+    void showsTitleCategoryAndBasisButton();
     void showMetricSetsTitleAndSalesCategory();
-    void drawsPanelBottomLineAndBadge();
+    void drawsPanelBottomLineAndEmptyRightSide();
+    void basisButtonTextFollowsMetric_data();
+    void basisButtonTextFollowsMetric();
+    void basisButtonSitsAfterCategory();
+    void basisPopupOpensBelowButtonLeft();
+    void openBasisButtonDrawsPrimaryBorder();
+    void basisCheckChangesButtonAndKeepsValueAcrossMetrics();
 
 private:
-    static SageButton* button(SageHeaderPanel& panel, const QString& text);
     static SageLabel* label(SageHeaderPanel& panel, SageLabel::SageLabelVariant variant);
-    static SageUserDto user(const QString& loginId, SageUserRole role);
 };
 
 void SageHeaderPanelTest::initTestCase()
@@ -47,17 +49,6 @@ void SageHeaderPanelTest::initTestCase()
     QVERIFY2(SageFontRegistry::registerApplicationFonts(error), qPrintable(error));
     QApplication::setStyle(new SageStyle);
     QApplication::setPalette(QApplication::style()->standardPalette());
-}
-
-SageButton* SageHeaderPanelTest::button(SageHeaderPanel& panel, const QString& text)
-{
-    const QList<SageButton*> buttons = panel.findChildren<SageButton*>();
-    for (SageButton* candidate : buttons) {
-        if (candidate->text() == text) {
-            return candidate;
-        }
-    }
-    return nullptr;
 }
 
 SageLabel* SageHeaderPanelTest::label(SageHeaderPanel& panel, SageLabel::SageLabelVariant variant)
@@ -71,71 +62,27 @@ SageLabel* SageHeaderPanelTest::label(SageHeaderPanel& panel, SageLabel::SageLab
     return nullptr;
 }
 
-SageUserDto SageHeaderPanelTest::user(const QString& loginId, SageUserRole role)
+void SageHeaderPanelTest::showsTitleCategoryAndBasisButton()
 {
-    SageUserDto dto;
-    dto.m_loginId = loginId;
-    dto.m_role = role;
-    return dto;
-}
+    SageHeaderPanel panel;
+    const QWidget* row = label(panel, SageLabel::SageLabelVariant::Title)->parentWidget();
 
-void SageHeaderPanelTest::loggedOutShowsOnlyLoginButton()
-{
-    SageAuthSession session;
-    SageHeaderPanel panel(session);
-
-    QVERIFY(!button(panel, QStringLiteral("로그인"))->isHidden());
-    QVERIFY(button(panel, QStringLiteral("로그아웃"))->isHidden());
-    QVERIFY(label(panel, SageLabel::SageLabelVariant::MutedCaption)->isHidden());
-    QVERIFY(panel.findChild<SageBadge*>()->isHidden());
-}
-
-void SageHeaderPanelTest::loginShowsUserIdAndRole()
-{
-    SageAuthSession session;
-    SageHeaderPanel panel(session);
-
-    session.setLogin(user(QStringLiteral("admin"), SageUserRole::Admin));
-
-    QVERIFY(button(panel, QStringLiteral("로그인"))->isHidden());
-    QVERIFY(!button(panel, QStringLiteral("로그아웃"))->isHidden());
-    QCOMPARE(label(panel, SageLabel::SageLabelVariant::MutedCaption)->text(), QStringLiteral("admin"));
-    QCOMPARE(panel.findChild<SageBadge*>()->text(), QStringLiteral("관리자"));
-
-    session.setLogin(user(QStringLiteral("kim"), SageUserRole::User));
-
-    QCOMPARE(panel.findChild<SageBadge*>()->text(), QStringLiteral("사용자"));
-}
-
-void SageHeaderPanelTest::logoutButtonLogsOut()
-{
-    SageAuthSession session;
-    session.setLogin(user(QStringLiteral("admin"), SageUserRole::Admin));
-    SageHeaderPanel panel(session);
-
-    button(panel, QStringLiteral("로그아웃"))->click();
-
-    QVERIFY(!session.isLoggedIn());
-    QVERIFY(!button(panel, QStringLiteral("로그인"))->isHidden());
-    QVERIFY(panel.findChild<SageBadge*>()->isHidden());
-}
-
-void SageHeaderPanelTest::loginButtonRequestsLogin()
-{
-    SageAuthSession session;
-    SageHeaderPanel panel(session);
-    QSignalSpy loginSpy(&panel, &SageHeaderPanel::loginRequested);
-
-    button(panel, QStringLiteral("로그인"))->click();
-
-    QCOMPARE(loginSpy.count(), 1);
-    QVERIFY(!session.isLoggedIn());
+    const QList<SageLabel*> rowLabels = row->findChildren<SageLabel*>(QString(), Qt::FindDirectChildrenOnly);
+    QCOMPARE(rowLabels.size(), 2);
+    QCOMPARE(rowLabels.at(0)->variant(), SageLabel::SageLabelVariant::Title);
+    QCOMPARE(rowLabels.at(1)->variant(), SageLabel::SageLabelVariant::SecondaryCaption);
+    const QList<SagePeriodField*> rowFields =
+        row->findChildren<SagePeriodField*>(QString(), Qt::FindDirectChildrenOnly);
+    QCOMPARE(rowFields.size(), 1);
+    QCOMPARE(rowFields.at(0), &panel.basisField());
+    QCOMPARE(row->findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly).size(), 3);
+    QVERIFY(panel.findChildren<SageButton*>().isEmpty());
+    QVERIFY(panel.findChildren<SageBadge*>().isEmpty());
 }
 
 void SageHeaderPanelTest::showMetricSetsTitleAndSalesCategory()
 {
-    SageAuthSession session;
-    SageHeaderPanel panel(session);
+    SageHeaderPanel panel;
 
     panel.showMetric(SageSalesMetric::Visitors);
 
@@ -143,30 +90,137 @@ void SageHeaderPanelTest::showMetricSetsTitleAndSalesCategory()
     QCOMPARE(label(panel, SageLabel::SageLabelVariant::SecondaryCaption)->text(), QStringLiteral("매출 분석"));
 }
 
-void SageHeaderPanelTest::drawsPanelBottomLineAndBadge()
+void SageHeaderPanelTest::drawsPanelBottomLineAndEmptyRightSide()
 {
-    SageAuthSession session;
-    session.setLogin(user(QStringLiteral("admin"), SageUserRole::Admin));
-    SageHeaderPanel panel(session);
+    SageHeaderPanel panel;
     panel.resize(1000, panel.sizeHint().height());
     panel.show();
     QVERIFY(QTest::qWaitForWindowExposed(&panel));
-    const SageBadge* badge = panel.findChild<SageBadge*>();
-    const QPoint badgeTopLeft = badge->mapTo(&panel, QPoint());
 
     const QImage image = panel.grab().toImage();
 
     QCOMPARE(panel.height(), 57);
     QCOMPARE(image.pixelColor(5, 5), QColor(255, 255, 255));
     QCOMPARE(image.pixelColor(5, 56), QColor(220, 214, 205));
-    QCOMPARE(badge->height(), 20);
-    QCOMPARE(badgeTopLeft.y(), 18);
-    QCOMPARE(image.pixelColor(badgeTopLeft + QPoint(0, 0)), QColor(255, 255, 255));
-    QCOMPARE(image.pixelColor(badgeTopLeft + QPoint(badge->width() / 2, 2)), QColor(242, 238, 231));
-    QCOMPARE(button(panel, QStringLiteral("로그아웃"))->height(), 32);
-    const SageButton* logoutButton = button(panel, QStringLiteral("로그아웃"));
-    const int logoutTextWidth = logoutButton->fontMetrics().horizontalAdvance(QStringLiteral("로그아웃"));
-    QCOMPARE(logoutButton->width(), qMax(68, 1 + 12 + logoutTextWidth + 12 + 1));
+    for (int x = 500; x < 1000; ++x) {
+        QCOMPARE(image.pixelColor(x, 28), QColor(255, 255, 255));
+    }
+}
+
+void SageHeaderPanelTest::basisButtonTextFollowsMetric_data()
+{
+    QTest::addColumn<int>("metric");
+    QTest::addColumn<bool>("isShown");
+    QTest::addColumn<QString>("text");
+
+    QTest::newRow("revenue") << static_cast<int>(SageSalesMetric::Revenue) << true
+                             << QStringLiteral("취소·반품 차감 · 배송비 제외");
+    QTest::newRow("averageOrderValue") << static_cast<int>(SageSalesMetric::AverageOrderValue) << true
+                                       << QStringLiteral("취소·반품 차감");
+    QTest::newRow("conversionRate") << static_cast<int>(SageSalesMetric::ConversionRate) << true
+                                    << QStringLiteral("취소·반품 차감");
+    QTest::newRow("visitors") << static_cast<int>(SageSalesMetric::Visitors) << false
+                              << QStringLiteral("취소·반품 차감");
+}
+
+void SageHeaderPanelTest::basisButtonTextFollowsMetric()
+{
+    QFETCH(int, metric);
+    QFETCH(bool, isShown);
+    QFETCH(QString, text);
+    SageHeaderPanel panel;
+    panel.resize(1000, panel.sizeHint().height());
+    panel.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&panel));
+
+    panel.showMetric(static_cast<SageSalesMetric>(metric));
+
+    QCOMPARE(panel.basisField().isVisible(), isShown);
+    QCOMPARE(panel.basisField().text(), text);
+}
+
+void SageHeaderPanelTest::basisButtonSitsAfterCategory()
+{
+    SageHeaderPanel panel;
+    panel.showMetric(SageSalesMetric::Revenue);
+    panel.resize(1000, panel.sizeHint().height());
+    panel.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&panel));
+    const SageLabel* category = label(panel, SageLabel::SageLabelVariant::SecondaryCaption);
+    const SagePeriodField& field = panel.basisField();
+
+    QVERIFY(category->width() >= 80);
+    QCOMPARE(field.x(), category->geometry().right() + 1 + 16);
+    QCOMPARE(field.height(), 32);
+    QCOMPARE(field.y(), 12);
+}
+
+void SageHeaderPanelTest::basisPopupOpensBelowButtonLeft()
+{
+    SageHeaderPanel panel;
+    panel.showMetric(SageSalesMetric::Revenue);
+    panel.resize(1000, panel.sizeHint().height());
+    panel.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&panel));
+    SagePeriodField& field = panel.basisField();
+
+    QTest::mouseClick(&field, Qt::LeftButton, Qt::NoModifier, QPoint(10, 16));
+
+    SageSalesBasisPopup& popup = panel.basisPopup();
+    QVERIFY(popup.isVisible());
+    QCOMPARE(popup.pos(), field.mapToGlobal(QPoint(0, 36)));
+    QCOMPARE(popup.width(), 300);
+    QVERIFY(field.isPopupOpen());
+
+    QTest::keyClick(&popup, Qt::Key_Escape);
+    QVERIFY(!popup.isVisible());
+    QVERIFY(!field.isPopupOpen());
+}
+
+void SageHeaderPanelTest::openBasisButtonDrawsPrimaryBorder()
+{
+    SageHeaderPanel panel;
+    panel.showMetric(SageSalesMetric::Revenue);
+    panel.resize(1000, panel.sizeHint().height());
+    panel.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&panel));
+    SagePeriodField& field = panel.basisField();
+    QCOMPARE(field.grab().toImage().pixelColor(0, 16), QColor(220, 214, 205));
+
+    QTest::mouseClick(&field, Qt::LeftButton, Qt::NoModifier, QPoint(10, 16));
+
+    QCOMPARE(field.grab().toImage().pixelColor(0, 16), QColor(154, 107, 63));
+    panel.basisPopup().close();
+    QCOMPARE(field.grab().toImage().pixelColor(0, 16), QColor(220, 214, 205));
+}
+
+void SageHeaderPanelTest::basisCheckChangesButtonAndKeepsValueAcrossMetrics()
+{
+    SageHeaderPanel panel;
+    QSignalSpy changedSpy(&panel, &SageHeaderPanel::salesBasisChanged);
+    panel.showMetric(SageSalesMetric::Revenue);
+    panel.resize(1000, panel.sizeHint().height());
+    panel.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&panel));
+    QTest::mouseClick(&panel.basisField(), Qt::LeftButton, Qt::NoModifier, QPoint(10, 16));
+
+    QTest::mouseClick(&panel.basisPopup().shippingFeeCheck(), Qt::LeftButton, Qt::NoModifier, QPoint(8, 16));
+
+    QCOMPARE(changedSpy.count(), 1);
+    QCOMPARE(changedSpy.at(0).at(0).value<SageSalesBasis>().m_isShippingFeeIncluded, true);
+    QCOMPARE(panel.basisField().text(), QStringLiteral("취소·반품 차감 · 배송비 포함"));
+    panel.basisPopup().close();
+
+    panel.showMetric(SageSalesMetric::AverageOrderValue);
+    QCOMPARE(panel.basisField().text(), QStringLiteral("취소·반품 차감"));
+    panel.showMetric(SageSalesMetric::Revenue);
+    QCOMPARE(panel.basisField().text(), QStringLiteral("취소·반품 차감 · 배송비 포함"));
+
+    SageSalesBasis basis;
+    basis.m_isRefundDeducted = false;
+    panel.setSalesBasis(basis);
+    QCOMPARE(panel.basisField().text(), QStringLiteral("취소·반품 포함 · 배송비 제외"));
+    QCOMPARE(changedSpy.count(), 1);
 }
 
 QTEST_MAIN(SageHeaderPanelTest)

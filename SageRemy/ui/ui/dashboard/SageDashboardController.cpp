@@ -10,8 +10,10 @@
 #include <QFileInfo>
 #include <QFuture>
 #include <QLoggingCategory>
+#include <QThreadPool>
 #include <QtConcurrentRun>
 
+#include <functional>
 #include <utility>
 
 namespace {
@@ -24,10 +26,13 @@ QDateTime currentDateTimeOf(const QDateTime& fixedNow)
 }
 
 SageDashboardController::SageDashboardController(const ISageMallSalesSource& salesSource,
-                                                 const ISageMallSettingsRepository& settingsRepository, QObject* parent)
+                                                 const ISageMallSettingsRepository& settingsRepository,
+                                                 QThreadPool& mallRequestPool, QObject* parent)
     : QObject(parent)
     , m_salesSource(salesSource)
     , m_settingsRepository(settingsRepository)
+    , m_mallRequestPool(mallRequestPool)
+    , m_salesBasis(settingsRepository.salesBasis())
 {
     for (const SageMall mall : SAGE_MALLS) {
         SageMallFetchState state;
@@ -44,6 +49,11 @@ void SageDashboardController::setFixedNow(const QDateTime& now)
 SageSalesMetric SageDashboardController::metric() const
 {
     return m_metric;
+}
+
+SageSalesBasis SageDashboardController::salesBasis() const
+{
+    return m_salesBasis;
 }
 
 QString SageDashboardController::settingsFilePath() const
@@ -180,6 +190,16 @@ void SageDashboardController::setMetric(SageSalesMetric metric)
     emitStateChanged();
 }
 
+void SageDashboardController::setSalesBasis(const SageSalesBasis& basis)
+{
+    if (basis == m_salesBasis) {
+        return;
+    }
+    m_salesBasis = basis;
+    saveSalesBasis();
+    emitStateChanged();
+}
+
 void SageDashboardController::fetchMall(QPromise<SageMallFetchResult>& promise, const ISageMallSalesSource& salesSource,
                                         const ISageMallSettingsRepository& settingsRepository,
                                         const SageSalesRequest& request, const QDateTime& fixedNow)
@@ -204,6 +224,27 @@ void SageDashboardController::fetchMall(QPromise<SageMallFetchResult>& promise, 
         result.m_lastSuccess = settingsRepository.lastSuccess(request.m_mall);
     }
     promise.addResult(result);
+}
+
+void SageDashboardController::writeSalesBasis(const ISageMallSettingsRepository& settingsRepository,
+                                              const SageSalesBasis& basis)
+{
+    QString saveError;
+    if (!settingsRepository.saveSalesBasis(basis, saveError)) {
+        qCWarning(sageUiLog).noquote() << saveError;
+    }
+}
+
+void SageDashboardController::saveSalesBasis()
+{
+    const std::function<void()> saveTask = [&settingsRepository = m_settingsRepository, basis = m_salesBasis]() {
+        writeSalesBasis(settingsRepository, basis);
+    };
+    if (m_basisSaveFuture.isFinished()) {
+        m_basisSaveFuture = QtConcurrent::run(&m_mallRequestPool, saveTask);
+        return;
+    }
+    m_basisSaveFuture = m_basisSaveFuture.then(&m_mallRequestPool, std::function<void()>(saveTask));
 }
 
 void SageDashboardController::requestAll(SageSyncMode mode, bool isKeepingValues)
@@ -240,10 +281,11 @@ void SageDashboardController::requestMall(SageMallFetchState& state)
     connect(watcher, &QFutureWatcher<SageMallFetchResult>::finished, this,
             [this, watcher]() { applyFetchResult(*watcher); });
     m_watchers.append(watcher);
-    watcher->setFuture(QtConcurrent::run([&salesSource = m_salesSource, &settingsRepository = m_settingsRepository,
-                                          request, fixedNow = m_fixedNow](QPromise<SageMallFetchResult>& promise) {
-        fetchMall(promise, salesSource, settingsRepository, request, fixedNow);
-    }));
+    watcher->setFuture(
+        QtConcurrent::run(&m_mallRequestPool, [&salesSource = m_salesSource, &settingsRepository = m_settingsRepository,
+                                               request, fixedNow = m_fixedNow](QPromise<SageMallFetchResult>& promise) {
+            fetchMall(promise, salesSource, settingsRepository, request, fixedNow);
+        }));
 }
 
 void SageDashboardController::applyFetchResult(QFutureWatcher<SageMallFetchResult>& watcher)

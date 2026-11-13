@@ -3,8 +3,10 @@
 #include "SageTestDashboardSources.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
+#include "core/dashboard/SageSalesBasis.h"
 #include "core/dashboard/SageSalesRequest.h"
 #include "ui/dashboard/SageDashboardController.h"
+#include "ui/models/SageMallSalesTableModel.h"
 #include "ui/panels/SageMallSalesTablePanel.h"
 #include "ui/style/SageFontRegistry.h"
 #include "ui/style/SageStyle.h"
@@ -17,7 +19,10 @@
 #include "ui/widgets/SageSalesKpiStrip.h"
 #include "ui/widgets/SageSalesPeriodBar.h"
 #include "ui/widgets/SageSalesTrendCard.h"
+#include "ui/widgets/SageSalesTrendChart.h"
+#include "ui/widgets/SageTableView.h"
 
+#include <QAbstractItemModel>
 #include <QApplication>
 #include <QColor>
 #include <QCoreApplication>
@@ -26,14 +31,17 @@
 #include <QDesktopServices>
 #include <QFontMetrics>
 #include <QList>
+#include <QModelIndex>
 #include <QObject>
 #include <QPoint>
+#include <QPointF>
 #include <QRect>
 #include <QString>
 #include <QTest>
 #include <QThreadPool>
 #include <QTime>
 #include <QUrl>
+#include <QVariant>
 #include <QtGlobal>
 
 namespace {
@@ -63,6 +71,7 @@ private slots:
     void refreshAfterEmptyRangeRequestsNextMinute();
     void refreshKeepsWholeHourRange();
     void openFolderRequestOpensSettingsFolder();
+    void salesBasisChangeRecalculatesWithoutRequest();
 
 private:
     static SageLabel* syncLabel(SageDashboardPanel& panel);
@@ -70,6 +79,7 @@ private:
 
 private:
     QUrl m_openedUrl{};
+    QThreadPool m_mallRequestPool{};
 };
 
 void SageDashboardPanelTest::onFileUrlOpened(const QUrl& url)
@@ -83,12 +93,12 @@ void SageDashboardPanelTest::initTestCase()
     QVERIFY2(SageFontRegistry::registerApplicationFonts(error), qPrintable(error));
     QApplication::setStyle(new SageStyle);
     QApplication::setPalette(QApplication::style()->standardPalette());
-    QThreadPool::globalInstance()->setMaxThreadCount(8);
+    m_mallRequestPool.setMaxThreadCount(8);
 }
 
 void SageDashboardPanelTest::cleanup()
 {
-    QVERIFY(QThreadPool::globalInstance()->waitForDone(5000));
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 
 SageLabel* SageDashboardPanelTest::syncLabel(SageDashboardPanel& panel)
@@ -105,7 +115,7 @@ void SageDashboardPanelTest::assemblesWidgetsInDesignLayout()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
     SageDashboardPanel panel(controller);
     panel.resize(1219, 779);
@@ -139,7 +149,7 @@ void SageDashboardPanelTest::firstLoadShowsCaptionAndBusyRefreshButton()
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
     source.setAllBehaviors(SageTestFetchBehavior::WaitForCancel);
-    SageDashboardController controller(source, settings);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
     SageDashboardPanel panel(controller);
 
     QCOMPARE(syncLabel(panel)->text(), QStringLiteral("처음 데이터를 받는 중…"));
@@ -151,6 +161,7 @@ void SageDashboardPanelTest::firstLoadShowsCaptionAndBusyRefreshButton()
     QCOMPARE(cells.at(1).m_badgeState, SageMallSalesState::Loading);
 
     controller.cancelRequests();
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 
 void SageDashboardPanelTest::noLinkedMallKeepsRefreshButtonEnabled()
@@ -158,7 +169,7 @@ void SageDashboardPanelTest::noLinkedMallKeepsRefreshButtonEnabled()
     SageTestMallSettingsRepository settings;
     settings.setUnlinkedMalls({SageMall::Naver, SageMall::Coupang, SageMall::Cafe24, SageMall::Kurly});
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
     SageDashboardPanel panel(controller);
 
     QCOMPARE(syncLabel(panel)->text(), QStringLiteral("연동된 쇼핑몰 없음"));
@@ -176,7 +187,7 @@ void SageDashboardPanelTest::refreshKeepsValuesAsRefreshing()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
     SageDashboardPanel panel(controller);
     QTRY_VERIFY(!controller.isBusy());
     source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::WaitForCancel);
@@ -199,13 +210,14 @@ void SageDashboardPanelTest::refreshKeepsValuesAsRefreshing()
     }
 
     controller.cancelRequests();
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 
 void SageDashboardPanelTest::periodChangeShowsRefetchCaptionAndClearsValues()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
     SageDashboardPanel panel(controller);
     QTRY_VERIFY(!controller.isBusy());
     source.setAllBehaviors(SageTestFetchBehavior::WaitForCancel);
@@ -219,9 +231,10 @@ void SageDashboardPanelTest::periodChangeShowsRefetchCaptionAndClearsValues()
         QCOMPARE(row.m_value, QStringLiteral("—"));
     }
     QTRY_COMPARE(source.requests().size(), 8);
-    QCOMPARE(source.requests().last().m_range.dayCount(), 7);
+    QCOMPARE(source.requests().constLast().m_range.dayCount(), 7);
 
     controller.cancelRequests();
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 
 void SageDashboardPanelTest::emptyRangeShowsCurrentTimeInCompareCard()
@@ -229,7 +242,7 @@ void SageDashboardPanelTest::emptyRangeShowsCurrentTimeInCompareCard()
     SageTestMallSettingsRepository settings;
     settings.setUnlinkedMalls({SageMall::Coupang});
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
     SageDashboardPanel panel(controller);
     QTRY_VERIFY(!controller.isBusy());
     SageSalesPeriodBar* periodBar = panel.findChild<SageSalesPeriodBar*>();
@@ -254,7 +267,7 @@ void SageDashboardPanelTest::refreshRenewsCurrentTimeRange()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
     SageDashboardPanel panel(controller);
     QTRY_VERIFY(!controller.isBusy());
     SageSalesPeriodBar* periodBar = panel.findChild<SageSalesPeriodBar*>();
@@ -272,9 +285,9 @@ void SageDashboardPanelTest::refreshRenewsCurrentTimeRange()
     QCOMPARE(periodBar->periodField().text(), QStringLiteral("00:00 ~ 현재 14:40"));
     QCOMPARE(periodBar->caption(), QStringLiteral("비교: 어제 00:00 ~ 14:40"));
     QTRY_COMPARE(source.requests().size(), 12);
-    QCOMPARE(source.requests().last().m_range.startTime(), QTime(0, 0));
-    QCOMPARE(source.requests().last().m_range.endTime(), QTime(14, 40));
-    QVERIFY(source.requests().last().m_range.isEndCurrentTime());
+    QCOMPARE(source.requests().constLast().m_range.startTime(), QTime(0, 0));
+    QCOMPARE(source.requests().constLast().m_range.endTime(), QTime(14, 40));
+    QVERIFY(source.requests().constLast().m_range.isEndCurrentTime());
     QTRY_VERIFY(!controller.isBusy());
 }
 
@@ -282,7 +295,7 @@ void SageDashboardPanelTest::refreshOnNextDayClearsValuesAndRefetches()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
     SageDashboardPanel panel(controller);
     QTRY_VERIFY(!controller.isBusy());
     SageSalesPeriodBar* periodBar = panel.findChild<SageSalesPeriodBar*>();
@@ -305,18 +318,19 @@ void SageDashboardPanelTest::refreshOnNextDayClearsValuesAndRefetches()
     QVERIFY(cells.at(3).m_hasBadge);
     QCOMPARE(cells.at(3).m_badgeState, SageMallSalesState::Loading);
     QTRY_COMPARE(source.requests().size(), 12);
-    QCOMPARE(source.requests().last().m_range.firstDate(), QDate(2026, 10, 8));
-    QCOMPARE(source.requests().last().m_range.startTime(), QTime(0, 0));
-    QCOMPARE(source.requests().last().m_range.endTime(), QTime(0, 5));
+    QCOMPARE(source.requests().constLast().m_range.firstDate(), QDate(2026, 10, 8));
+    QCOMPARE(source.requests().constLast().m_range.startTime(), QTime(0, 0));
+    QCOMPARE(source.requests().constLast().m_range.endTime(), QTime(0, 5));
 
     controller.cancelRequests();
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 
 void SageDashboardPanelTest::refreshAfterEmptyRangeRequestsNextMinute()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
     SageDashboardPanel panel(controller);
     QTRY_VERIFY(!controller.isBusy());
     SageSalesPeriodBar* periodBar = panel.findChild<SageSalesPeriodBar*>();
@@ -332,8 +346,8 @@ void SageDashboardPanelTest::refreshAfterEmptyRangeRequestsNextMinute()
     QCOMPARE(periodBar->periodField().text(), QStringLiteral("00:00 ~ 현재 00:01"));
     QCOMPARE(panel.findChild<SageMallCompareCard*>()->rows().at(0).m_value, QStringLiteral("—"));
     QTRY_COMPARE(source.requests().size(), 8);
-    QCOMPARE(source.requests().last().m_range.endTime(), QTime(0, 1));
-    QVERIFY(!source.requests().last().m_range.isEmpty());
+    QCOMPARE(source.requests().constLast().m_range.endTime(), QTime(0, 1));
+    QVERIFY(!source.requests().constLast().m_range.isEmpty());
     QTRY_VERIFY(!controller.isBusy());
     QCOMPARE(controller.statuses().at(0).m_state, SageMallSalesState::Normal);
 }
@@ -342,7 +356,7 @@ void SageDashboardPanelTest::refreshKeepsWholeHourRange()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
     SageDashboardPanel panel(controller);
     QTRY_VERIFY(!controller.isBusy());
     SageSalesPeriodBar* periodBar = panel.findChild<SageSalesPeriodBar*>();
@@ -355,8 +369,8 @@ void SageDashboardPanelTest::refreshKeepsWholeHourRange()
 
     QCOMPARE(periodBar->periodField().text(), QStringLiteral("09:00 ~ 13:00"));
     QTRY_COMPARE(source.requests().size(), 12);
-    QCOMPARE(source.requests().last().m_range.endTime(), QTime(13, 0));
-    QVERIFY(!source.requests().last().m_range.isEndCurrentTime());
+    QCOMPARE(source.requests().constLast().m_range.endTime(), QTime(13, 0));
+    QVERIFY(!source.requests().constLast().m_range.isEndCurrentTime());
     QTRY_VERIFY(!controller.isBusy());
 }
 
@@ -364,7 +378,7 @@ void SageDashboardPanelTest::openFolderRequestOpensSettingsFolder()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
     SageDashboardPanel panel(controller);
     QDesktopServices::setUrlHandler(QStringLiteral("file"), this, "onFileUrlOpened");
     m_openedUrl.clear();
@@ -374,6 +388,49 @@ void SageDashboardPanelTest::openFolderRequestOpensSettingsFolder()
     QDesktopServices::unsetUrlHandler(QStringLiteral("file"));
     QCOMPARE(m_openedUrl, QUrl::fromLocalFile(QStringLiteral("/settings/Sage/SageRemy")));
     QTRY_VERIFY(!controller.isBusy());
+}
+
+void SageDashboardPanelTest::salesBasisChangeRecalculatesWithoutRequest()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    source.setShippingFeePerBin(3000.0);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    SageDashboardPanel panel(controller);
+    panel.resize(1219, 779);
+    panel.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&panel));
+    QTRY_VERIFY(!controller.isBusy());
+    QCoreApplication::processEvents();
+    const SageSalesKpiStrip* kpiStrip = panel.findChild<SageSalesKpiStrip*>();
+    const SageMallCompareCard* compareCard = panel.findChild<SageMallCompareCard*>();
+    const SageSalesTrendChart* trendChart = panel.findChild<SageSalesTrendChart*>();
+    const QAbstractItemModel* tableModel = panel.findChild<SageTableView*>()->model();
+    const QModelIndex firstValueIndex = tableModel->index(0, static_cast<int>(SageMallSalesColumn::Value));
+    const QString totalBefore = kpiStrip->cells().at(0).m_value;
+    const QString compareBefore = compareCard->rows().at(0).m_value;
+    const QList<QPointF> seriesBefore = trendChart->seriesPoints(SageMall::Naver);
+    const QString tableBefore = tableModel->data(firstValueIndex).toString();
+    const int requestCount = source.requests().size();
+    SageSalesBasis basis;
+    basis.m_isShippingFeeIncluded = true;
+
+    controller.setSalesBasis(basis);
+
+    QVERIFY(kpiStrip->cells().at(0).m_value != totalBefore);
+    QVERIFY(compareCard->rows().at(0).m_value != compareBefore);
+    QVERIFY(!seriesBefore.isEmpty());
+    QVERIFY(trendChart->seriesPoints(SageMall::Naver) != seriesBefore);
+    QVERIFY(tableModel->data(firstValueIndex).toString() != tableBefore);
+    QCOMPARE(source.requests().size(), requestCount);
+
+    controller.setSalesBasis(SageSalesBasis{});
+
+    QCOMPARE(kpiStrip->cells().at(0).m_value, totalBefore);
+    QCOMPARE(tableModel->data(firstValueIndex).toString(), tableBefore);
+    QCOMPARE(source.requests().size(), requestCount);
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 
 QTEST_MAIN(SageDashboardPanelTest)

@@ -2,82 +2,154 @@ import json
 import subprocess
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 import numpy
 import pyautogui
 from PIL import ImageGrab
 
+SIDEBAR_COLOR = (36, 31, 26)
 CAPTION_COLOR = (242, 238, 231)
-WORK_AREA_COLOR = (248, 246, 241)
-TAB_INDICATOR_COLOR = (154, 107, 63)
-TAB_INDICATOR_MIN_PIXELS = 40
-TAB_INDICATOR_MAX_ROWS = 3
 COLOR_TOLERANCE = 3
+SIDEBAR_WIDTH = 220
+HEADER_HEIGHT = 56
+SIDEBAR_TREE_TOP_PAD = 16
+SIDEBAR_ITEM_HEIGHT = 34
+SIDEBAR_GROUP_HEADER_ROWS = 1
+SALES_METRIC_COUNT = 4
+MALL_CONNECTION_CHECK_MALLS = ('naver', 'coupang', 'cafe24')
+CONNECTION_CHECK_MALL = 'coupang'
 CAPTION_HEIGHT = 40
-CAPTION_MIN_ROW_PIXELS = 200
-CAPTION_MIN_ROWS = 30
+CAPTION_BOTTOM_LINE = 1
+CAPTION_MIN_COLUMNS = 200
+DEMO_MALL_COUNT = 4
+DEMO_RESPONSE_DELAY_MS = 600
+DEMO_RESPONSE_STEP_MS = 350
+MS_PER_SECOND = 1000
 WAIT_SECONDS = 30
+POLL_SECONDS = 1
 SETTLE_SECONDS = 2
 DRAG_GRIP = (60, 20)
 DRAG_OFFSET = (150, 100)
 DRAG_SECONDS = 1.0
-HEADER_ROW_HEIGHT = 56
-HEADER_TOTAL_HEIGHT = 57
-TAB_ROW_HEIGHT = 40
-CONTENT_PAD_X = 24
-LOGIN_BUTTON_HALF_WIDTH = 34
 
 
 def grab():
     return ImageGrab.grab()
 
 
-def find_caption(image):
-    return find_band(image, CAPTION_COLOR)
-
-
-def find_band(image, color):
+def color_mask(image, color):
     pixels = numpy.asarray(image.convert('RGB')).astype(int)
-    distance = numpy.abs(pixels - numpy.array(color)).max(axis=2)
-    matches = distance <= COLOR_TOLERANCE
-    band_rows = numpy.nonzero(matches.sum(axis=1) >= CAPTION_MIN_ROW_PIXELS)[0]
-    if band_rows.size < CAPTION_MIN_ROWS:
-        return None
-    breaks = numpy.nonzero(numpy.diff(band_rows) != 1)[0]
-    runs = numpy.split(band_rows, breaks + 1)
-    caption_rows = max(runs, key=len)
-    if caption_rows.size < CAPTION_MIN_ROWS:
-        return None
-    columns = numpy.nonzero(matches[caption_rows].any(axis=0))[0]
-    return [int(columns.min()), int(caption_rows.min()), int(columns.max()), int(caption_rows.max())]
+    return numpy.abs(pixels - numpy.array(color)).max(axis=2) <= COLOR_TOLERANCE
 
 
-def find_tab_indicator(image, work_area, scale):
-    pixels = numpy.asarray(image.convert('RGB')).astype(int)
-    region = pixels[:, work_area[0]:work_area[2] + 1]
-    matches = numpy.abs(region - numpy.array(TAB_INDICATOR_COLOR)).max(axis=2) <= COLOR_TOLERANCE
-    rows = numpy.nonzero(matches.sum(axis=1) >= TAB_INDICATOR_MIN_PIXELS * scale)[0]
-    if rows.size == 0:
-        return None
-    runs = numpy.split(rows, numpy.nonzero(numpy.diff(rows) != 1)[0] + 1)
-    thin_runs = [run for run in runs if run.size <= TAB_INDICATOR_MAX_ROWS * scale]
-    if not thin_runs:
-        return None
-    indicator_rows = thin_runs[0]
-    columns = numpy.nonzero(matches[indicator_rows].any(axis=0))[0]
-    return [int(work_area[0] + columns.min()), int(indicator_rows.min()), int(work_area[0] + columns.max()), int(indicator_rows.max())]
+def runs(mask):
+    padded = numpy.pad(mask, ((0, 0), (1, 1))).astype(numpy.int8)
+    edges = numpy.diff(padded, axis=1)
+    lines, starts = numpy.nonzero(edges == 1)
+    ends = numpy.nonzero(edges == -1)[1]
+    return lines, starts, ends - starts
 
 
-def wait_for_caption():
+def find_sidebar(image, scale):
+    rows, lefts, lengths = runs(color_mask(image, SIDEBAR_COLOR))
+    full = numpy.abs(lengths - SIDEBAR_WIDTH * scale) <= scale
+    if not full.any():
+        return None
+    left = int(numpy.bincount(lefts[full]).argmax())
+    top = int(rows[full][lefts[full] == left].min())
+    return [left, top]
+
+
+def connection_item_point(sidebar, scale):
+    row = (SIDEBAR_GROUP_HEADER_ROWS + SALES_METRIC_COUNT + SIDEBAR_GROUP_HEADER_ROWS +
+           MALL_CONNECTION_CHECK_MALLS.index(CONNECTION_CHECK_MALL))
+    item_center_y = HEADER_HEIGHT + SIDEBAR_TREE_TOP_PAD + row * SIDEBAR_ITEM_HEIGHT + SIDEBAR_ITEM_HEIGHT / 2
+    return [(sidebar[0] + SIDEBAR_WIDTH * scale / 2) / scale, (sidebar[1] + item_center_y * scale) / scale]
+
+
+def caption_runs(image, scale):
+    columns, tops, lengths = runs(color_mask(image, CAPTION_COLOR).T)
+    fits = numpy.abs(lengths - (CAPTION_HEIGHT - CAPTION_BOTTOM_LINE) * scale) <= scale
+    return set(zip(columns[fits].tolist(), tops[fits].tolist(), lengths[fits].tolist()))
+
+
+def find_caption(image, dashboard_runs, scale):
+    dialog_runs = caption_runs(image, scale) - dashboard_runs
+    if not dialog_runs:
+        return None
+    top, count = Counter(run[1] for run in dialog_runs).most_common(1)[0]
+    if count < CAPTION_MIN_COLUMNS:
+        return None
+    columns = [run[0] for run in dialog_runs if run[1] == top]
+    length = max(run[2] for run in dialog_runs if run[1] == top)
+    return [min(columns), top, max(columns), top + length - 1]
+
+
+def wait_for_sidebar(scale):
     deadline = time.time() + WAIT_SECONDS
     while time.time() < deadline:
         image = grab()
-        caption = find_caption(image)
+        sidebar = find_sidebar(image, scale)
+        if sidebar is not None:
+            return image, sidebar
+        time.sleep(POLL_SECONDS)
+    return grab(), None
+
+
+def wait_until_stable():
+    deadline = time.time() + WAIT_SECONDS
+    previous = numpy.asarray(grab())
+    while time.time() < deadline:
+        time.sleep(POLL_SECONDS)
+        image = grab()
+        current = numpy.asarray(image)
+        if numpy.array_equal(previous, current):
+            return image, True
+        previous = current
+    return grab(), False
+
+
+def wait_for_caption(dashboard_runs, scale):
+    deadline = time.time() + WAIT_SECONDS
+    while time.time() < deadline:
+        image = grab()
+        caption = find_caption(image, dashboard_runs, scale)
         if caption is not None:
             return image, caption
-        time.sleep(1)
+        time.sleep(POLL_SECONDS)
     return grab(), None
+
+
+def demo_load_seconds():
+    total_ms = sum(DEMO_RESPONSE_DELAY_MS + order * DEMO_RESPONSE_STEP_MS for order in range(DEMO_MALL_COUNT))
+    return total_ms / MS_PER_SECOND
+
+
+def capture_dashboard(out_dir, prefix, scale, result):
+    image, sidebar = wait_for_sidebar(scale)
+    result['sidebarFirstSeen'] = sidebar
+    if sidebar is None:
+        image.save(out_dir / f'{prefix}-1-dashboard.png')
+        return None
+
+    time.sleep(demo_load_seconds())
+    image, stable = wait_until_stable()
+    result['dashboardStable'] = stable
+    sidebar = find_sidebar(image, scale)
+    result['sidebar'] = sidebar
+    if sidebar is None:
+        image.save(out_dir / f'{prefix}-1-dashboard.png')
+        return None
+
+    point = connection_item_point(sidebar, scale)
+    result['connectionItemPoint'] = point
+    pyautogui.moveTo(point[0], point[1])
+    time.sleep(SETTLE_SECONDS)
+    image = grab()
+    image.save(out_dir / f'{prefix}-1-dashboard.png')
+    return caption_runs(image, scale)
 
 
 def main():
@@ -90,16 +162,24 @@ def main():
         app = subprocess.Popen([app_path], stdout=log, stderr=subprocess.STDOUT)
         try:
             time.sleep(SETTLE_SECONDS)
-            image, before = wait_for_caption()
-            image.save(out_dir / f'{prefix}-1-dialog.png')
+            image = grab()
             result['screenPixels'] = list(image.size)
             result['screenPoints'] = list(pyautogui.size())
+            scale = image.size[0] / pyautogui.size()[0]
+            result['scale'] = scale
+
+            dashboard_runs = capture_dashboard(out_dir, prefix, scale, result)
+            if dashboard_runs is None:
+                return result
+
+            point = result['connectionItemPoint']
+            pyautogui.click(point[0], point[1])
+            image, before = wait_for_caption(dashboard_runs, scale)
+            image.save(out_dir / f'{prefix}-2-connection-dialog.png')
             result['captionBefore'] = before
             if before is None:
                 return result
 
-            scale = image.size[0] / pyautogui.size()[0]
-            result['scale'] = scale
             start_x = (before[0] + DRAG_GRIP[0] * scale) / scale
             start_y = (before[1] + DRAG_GRIP[1] * scale) / scale
             pyautogui.moveTo(start_x, start_y)
@@ -109,59 +189,20 @@ def main():
             time.sleep(SETTLE_SECONDS)
 
             image = grab()
-            image.save(out_dir / f'{prefix}-2-dragged.png')
-            after = find_caption(image)
+            image.save(out_dir / f'{prefix}-3-dragged.png')
+            after = find_caption(image, dashboard_runs, scale)
             result['captionAfter'] = after
-            if after is not None:
-                moved = [(after[0] - before[0]) / scale, (after[1] - before[1]) / scale]
-                result['movedPoints'] = moved
-                result['moved'] = abs(moved[0] - DRAG_OFFSET[0]) <= CAPTION_HEIGHT and abs(moved[1] - DRAG_OFFSET[1]) <= CAPTION_HEIGHT
-
-            pyautogui.press('enter')
-            time.sleep(SETTLE_SECONDS)
-            image = grab()
-            image.save(out_dir / f'{prefix}-3-after-enter.png')
-            result['closedByEnter'] = find_caption(image) is None
-
-            work_area = find_band(image, WORK_AREA_COLOR)
-            result['workArea'] = work_area
-            if work_area is None:
+            if after is None:
                 return result
-            login_x = (work_area[2] - (CONTENT_PAD_X + LOGIN_BUTTON_HALF_WIDTH) * scale) / scale
-            login_y = (work_area[1] - (TAB_ROW_HEIGHT + HEADER_TOTAL_HEIGHT - HEADER_ROW_HEIGHT / 2) * scale) / scale
-            pyautogui.click(login_x, login_y)
-            image, login_caption = wait_for_caption()
-            image.save(out_dir / f'{prefix}-4-login.png')
-            result['loginOpened'] = login_caption is not None
-            if login_caption is None:
-                return result
+            moved = [(after[0] - before[0]) / scale, (after[1] - before[1]) / scale]
+            result['movedPoints'] = moved
+            result['moved'] = abs(moved[0] - DRAG_OFFSET[0]) <= CAPTION_HEIGHT and abs(moved[1] - DRAG_OFFSET[1]) <= CAPTION_HEIGHT
 
-            pyautogui.press('enter')
-            time.sleep(SETTLE_SECONDS)
-            grab().save(out_dir / f'{prefix}-5-login-empty-id.png')
-            pyautogui.press('escape')
+            pyautogui.press('esc')
             time.sleep(SETTLE_SECONDS)
             image = grab()
-            result['loginClosedByEscape'] = find_caption(image) is None
-
-            indicator = find_tab_indicator(image, work_area, scale)
-            result['tabIndicator'] = indicator
-            if indicator is None:
-                return result
-            tab_width = indicator[2] - indicator[0] + 1
-            pyautogui.click((indicator[0] + tab_width * 1.5) / scale, (indicator[1] - TAB_ROW_HEIGHT * scale / 2) / scale)
-            time.sleep(SETTLE_SECONDS)
-            image = grab()
-            image.save(out_dir / f'{prefix}-6-result-tab.png')
-            moved_indicator = find_tab_indicator(image, work_area, scale)
-            result['resultTabSelected'] = moved_indicator is not None and moved_indicator[0] > indicator[2]
-
-            pyautogui.click((indicator[0] + tab_width * 2.5) / scale, (indicator[1] - TAB_ROW_HEIGHT * scale / 2) / scale)
-            time.sleep(SETTLE_SECONDS)
-            image = grab()
-            image.save(out_dir / f'{prefix}-7-history-tab.png')
-            history_indicator = find_tab_indicator(image, work_area, scale)
-            result['historyTabSelected'] = history_indicator is not None and history_indicator[0] > indicator[2] + tab_width
+            image.save(out_dir / f'{prefix}-4-closed.png')
+            result['closedByEscape'] = find_caption(image, dashboard_runs, scale) is None
             return result
         finally:
             app.kill()

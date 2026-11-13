@@ -62,15 +62,20 @@ enum class SageSalesDeltaDirection
 };
 
 inline const QList<SageMall> SAGE_MALLS = {SageMall::Naver, SageMall::Coupang, SageMall::Cafe24, SageMall::Kurly};
+inline const QList<SageMall> SAGE_MALL_CONNECTION_CHECK_MALLS = {SageMall::Naver, SageMall::Coupang, SageMall::Cafe24};
 inline const QList<SageSalesMetric> SAGE_SALES_METRICS = {SageSalesMetric::Revenue, SageSalesMetric::Visitors,
                                                           SageSalesMetric::AverageOrderValue,
                                                           SageSalesMetric::ConversionRate};
 inline const QList<SageSalesPeriod> SAGE_SALES_PERIODS = {SageSalesPeriod::Today, SageSalesPeriod::RecentWeek,
                                                           SageSalesPeriod::RecentMonth, SageSalesPeriod::Custom};
+inline const QList<SageMallSalesState> SAGE_SALES_EXCLUDED_STATE_ORDER = {
+    SageMallSalesState::Unlinked, SageMallSalesState::NotProvided, SageMallSalesState::Loading,
+    SageMallSalesState::Error, SageMallSalesState::EmptyRange};
 
 inline constexpr int SAGE_RECENT_WEEK_DAYS = 7;
 inline constexpr int SAGE_RECENT_MONTH_DAYS = 30;
 inline constexpr int SAGE_CUSTOM_PERIOD_LIMIT_YEARS = 1;
+inline constexpr int SAGE_CUSTOM_PERIOD_HISTORY_YEARS = 10;
 inline constexpr int SAGE_CUSTOM_PERIOD_MAX_DAYS = 365;
 inline constexpr int SAGE_SALES_FIRST_HOUR = 0;
 inline constexpr int SAGE_SALES_LAST_HOUR = 23;
@@ -81,6 +86,7 @@ inline constexpr int SAGE_SALES_ONE_HOUR = 1;
 inline constexpr int SAGE_SALES_HOUR_START_MINUTE = 0;
 inline constexpr int SAGE_SALES_SECONDS_PER_MINUTE = 60;
 inline constexpr int SAGE_SALES_MONTH_FIRST_DAY = 1;
+inline constexpr int SAGE_SALES_YEAR_FIRST_MONTH = 1;
 inline constexpr int SAGE_SALES_ONE_MONTH = 1;
 inline constexpr int SAGE_SALES_FIRST_RANK = 1;
 inline constexpr int SAGE_SALES_RANK_NONE = 0;
@@ -123,6 +129,7 @@ inline constexpr int SAGE_SALES_CHART_SINGLE_POINT_COUNT = 1;
 inline constexpr std::array<int, 5> SAGE_SALES_CHART_X_TICK_POINT_LIMITS = {7, 15, 24, 45, 120};
 inline constexpr std::array<int, 5> SAGE_SALES_CHART_X_TICK_INTERVALS = {1, 2, 3, 7, 14};
 inline constexpr int SAGE_SALES_CHART_X_TICK_WIDEST_INTERVAL = 30;
+inline const QString SAGE_SALES_LEGEND_ACCESSIBLE_SEPARATOR = QStringLiteral(", ");
 
 inline const QString SAGE_MALL_SECTION_NAVER = QStringLiteral("naver");
 inline const QString SAGE_MALL_SECTION_COUPANG = QStringLiteral("coupang");
@@ -214,6 +221,9 @@ inline const QString SAGE_UI_SALES_NAME_SEPARATOR = QStringLiteral(" · ");
 inline const QString SAGE_UI_SALES_PREVIOUS_DAYS_FORMAT = QStringLiteral("이전 %1일");
 inline const QString SAGE_UI_SALES_PREVIOUS_SAME_HOURS = QStringLiteral("어제 같은 시간");
 inline const QString SAGE_UI_SALES_EXCLUDED_LABEL_FORMAT = QStringLiteral("%1 (%2 제외)");
+inline const QString SAGE_UI_SALES_PARENTHESIZED_LABEL_FORMAT = QStringLiteral("%1 (%2)");
+inline const QString SAGE_UI_SALES_MALL_COUNT_FORMAT = QStringLiteral("%1곳");
+inline const QString SAGE_UI_SALES_STATE_MALL_COUNT_FORMAT = QStringLiteral("%1곳 %2");
 inline const QString SAGE_UI_SALES_COMPARED_FORMAT = QStringLiteral("%1 대비");
 inline const QString SAGE_UI_SALES_REFRESHING = QStringLiteral("갱신 중");
 inline const QString SAGE_UI_SALES_LOADING_COUNT_FORMAT = QStringLiteral("%1곳 받는 중");
@@ -269,6 +279,17 @@ inline const QString SAGE_UI_SALES_CHART_EMPTY_RANGE_BODY_FORMAT = QStringLitera
 inline const QString SAGE_UI_SALES_TOOLTIP_TOTAL_FORMAT = QStringLiteral("%1 %2");
 inline const QString SAGE_UI_SALES_ANALYSIS = QStringLiteral("매출 분석");
 inline const QString SAGE_UI_SALES_REFRESH_BUTTON = QStringLiteral("새로고침");
+inline const QString SAGE_UI_SALES_BASIS_REFUND_DEDUCTED = QStringLiteral("취소·반품 차감");
+inline const QString SAGE_UI_SALES_BASIS_REFUND_INCLUDED = QStringLiteral("취소·반품 포함");
+inline const QString SAGE_UI_SALES_BASIS_SHIPPING_FEE_INCLUDED = QStringLiteral("배송비 포함");
+inline const QString SAGE_UI_SALES_BASIS_SHIPPING_FEE_EXCLUDED = QStringLiteral("배송비 제외");
+inline const QString SAGE_UI_SALES_BASIS_REFUND_OPTION = QStringLiteral("취소 · 반품 차감");
+inline const QString SAGE_UI_SALES_BASIS_REFUND_NOTE = QStringLiteral("끄면 취소 · 반품된 주문도 매출에 넣습니다");
+inline const QString SAGE_UI_SALES_BASIS_SHIPPING_FEE_OPTION = QStringLiteral("배송비 포함");
+inline const QString SAGE_UI_SALES_BASIS_SHIPPING_FEE_NOTE = QStringLiteral("결제 금액에 배송비를 더합니다");
+inline const QString SAGE_UI_SALES_BASIS_SHIPPING_FEE_EXCLUDED_FORMAT =
+    QStringLiteral("%1는 늘 배송비를 빼고 계산합니다");
+inline const QString SAGE_UI_SALES_BASIS_NOT_APPLIED_FORMAT = QStringLiteral("%1에는 적용되지 않습니다");
 inline const QString SAGE_UI_SALES_REFRESH_BUSY_BUTTON = QStringLiteral("새로고침 중");
 inline const QString SAGE_UI_SALES_SYNC_FIRST_LOAD = QStringLiteral("처음 데이터를 받는 중");
 inline const QString SAGE_UI_SALES_SYNC_PERIOD_CHANGE = QStringLiteral("기간을 바꿔 다시 받는 중");

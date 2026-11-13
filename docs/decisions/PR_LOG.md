@@ -13,6 +13,272 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-13] test/t23-macos-ci-2
+- **목적**: T23 두 번째 macOS CI(실행 43341181528) 실패 수정 — debug 테스트 충돌 · clazy, 테스트 코드만 (사용자 승인 2026-11-13, 리뷰 1회차 뒤 범위 확대 승인)
+- **변경 내용**: 취소 뒤 바로 끝나거나 요청만 띄우고 끝나는 테스트가 지역 가짜 소스 · 설정이 사라지기 전에 풀을 기다리게 함 — `SageDashboardControllerTest` 4곳 · `SageDashboardPanelTest` 4곳 · `SageMainWindowTest` 1곳에 `waitForDone(5000)`. clazy: 정규식 3곳 `static thread_local const`, `SageMallProbeReportTest` 임시 목록 `last()` 8곳 `constLast()`. 앱은 `main.cpp`가 이벤트 루프 뒤 `cancelRequests()` · `waitForDone()`을 불러 바꿀 것 없음
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차 — 1회차 반려 Major 2(같은 원인의 메인 창 · 패널 테스트) · Minor 2(`static thread_local`, 브랜치 · 커밋 타입 test), 모두 반영. DEBT [2026-11-12] 지역 QRegularExpression 항목 해결)
+- **결과**: merged (develop, 2026-11-13)
+
+## [2026-11-13] fix/t23-macos-ci
+- **목적**: T23 push 뒤 첫 macOS CI(실행 43336391631) 실패 수정 — 테스트 1개 · clang-tidy 9건 (사용자 승인 2026-11-13)
+- **변경 내용**: `SageSalesKpiStrip::fittedLabel`이 정수 폭으로 들어가는 후보를 찾으면 그대로 돌려주고, 어느 후보도 안 들어갈 때만 마지막 후보를 말줄임(맥에서 소수 폭 `elidedText`가 다시 자르던 문제). 테스트 3개 파일 `qint64(x)` → `static_cast<qint64>(x)`, `SageStoredMallSalesSourceTest::cleanup` const
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 3 (리뷰 1회차 통과 — R1 커밋 분리 · R2 늦게 바뀐 네이버 테스트 재빌드 · 재검증 반영, R3 clazy 등 CI에서 못 돈 정적 분석은 이번 push의 CI로 확인)
+- **결과**: merged (develop, 2026-11-13)
+
+## [2026-11-13] ci/t23-verify-tls
+- **목적**: T23 방문 전 준비 — macOS 패키지(.dmg)에 HTTPS용 TLS 플러그인이 들어가는지 CI에서 확인 (DEBT_LOG [2026-11-06] TLS 항목, 사용자 지시 2026-11-13 「확인을 넣고 push」)
+- **변경 내용**: `build.yml` verify-package의 macOS 분기에서 `SageRemy.app/Contents/PlugIns/tls`의 `.dylib`를 출력하고 하나도 없으면 실패. 실제 HTTPS 요청은 하지 않는다(키 없이 앱만 띄움)
+- **PR 링크**: 없음
+- **규칙 점검**: CI 설정만 변경, 리뷰 에이전트 없이 메인 세션 점검(YAML 파싱 확인). 결과는 push 뒤 macOS CI로 확인
+- **결과**: merged (develop, 2026-11-13)
+
+## [2026-11-13] feature/t23-cafe24-visitors
+- **목적**: T23 PR9 두 번째 브랜치 — CAFE24 방문고객수 · 구매전환율을 대시보드에 보임 (사용자 결정 2026-11-12: 403이면 매출만 · 방문자 미제공, 하루 = 시간별 합, 방문자를 줄 수 있는 몰은 NULL 저장 날도 다시 받음, 「오늘」 현재 시 방문자 기울기는 지금대로)
+- **변경 내용**: `SageCafe24MallSalesSource`가 주문 뒤 같은 31일 묶음으로 Analytics `visitors/view?mall_id&shop_no=1&start_date&end_date&format_type=hour&device_type=total&limit=1000&offset`(Bearer, 같은 토큰, 401이면 한 번 재발급)을 받아 시간 칸 `m_visitors`, 응답은 배열 키가 정확히 하나 · `date` yyyy-MM-dd · `hour` 0 ~ 23 · 중복 오류, 403이면 그 실행의 방문자 미제공. Analytics 주소 함수 `analyticsApiUrl`(측정도 사용), 요청 경로 일반화(`sendRequest` · `requestPage`). `ISageMallHourlySalesSource::canProvideVisitors`(CAFE24만 참), 저장 소스가 그 몰이면 고른 기간의 NULL 방문자 날을 다시 받음(`runsOfDates`). 테스트(방문자 응답 · 질의 · 로컬 서버 주문 + 방문자 · 403 · 401 · 취소 · 저장 소스 다시 받기), threads-and-db · 폴더 구조도 · 연결 확인 가이드 · T23
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차 — 1회차 통과 Minor 3(저장된 지난 기간 NULL 날 · 「오늘」 현재 시 기울기 — 사용자 결정, Analytics 주소 중복) + 제안 테스트 보강 반영, 2회차 Minor 1(완료 기준 예외 표기)은 반영 기록에서 고침. 남긴 항목은 DEBT_LOG [2026-11-13] CAFE24 방문자 응답 형식 · 미이용 · 과거 한도 · 「오늘」 현재 시 가정, 측정 방문자 흐름 항목 429 문장 갱신)
+- **결과**: merged (develop, 2026-11-13, push 안 함)
+
+## [2026-11-12] feature/t23-cafe24-analytics-scope
+- **목적**: T23 PR9 첫 브랜치 — CAFE24 문의 회신을 기록하고, 방문자(Analytics) 권한을 받으며 실기에서 방문자 응답 형식을 잴 수 있게 함 (사용자 결정 2026-11-12: Redirect URI 지금 방식 유지 · 방문 전에 방문자를 붙임)
+- **변경 내용**: 문의 회신 원문 · 정리(MALL_API_INQUIRY_DRAFTS.md 2-1). 연결 확인 인증 scope를 `SAGE_CAFE24_SCOPES`(`mall.read_order mall.read_analytics`, 공백 구분 — 공식 OAuth 문서)로. CAFE24 측정에 Analytics `visitors/view`(hour, device_type total, shop_no=1, limit 50) 단계 — 응답 최상위 키 · 배열 키 · 건수 · 필드 이름 · hour 범위와 JSON 형 · `X-RateLimit-*` 헤더 · 과거 날짜, 403이면 방문자 단계만 끝냄. `SAGE_MALL_RATE_LIMIT_HEADERS`에 X-RateLimit-* 추가(429 판단 목록은 그대로). 현장 · 연결 확인 가이드(접속통계 권한 · 애널리틱스 이용 확인 · 없으면 멈춤 규칙 · 오류 화면 캡처 · 다시 인증), T23 PR9 결정 · 작업 목록 · 확인한 사실, 조사 문서 2-3 미확인 갱신, T22 scope 줄
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 1 (리뷰 2회차 — 1회차 반려 Major 2(가이드가 항상 요청하는 analytics scope와 어긋남 · visitors 질의 shop_no 없음) · Minor 2(결정 표기 · 주제 목록), 모두 반영. 2회차 Minor 1은 커밋 하나에 두 목적 — squash로 남지 않아 그대로. 남긴 항목은 DEBT_LOG [2026-11-12] Redirect URI · analytics scope 인증 · 측정 방문자 흐름 미테스트)
+- **결과**: merged (develop, 2026-11-12, push 안 함)
+
+## [2026-11-12] feature/t23-cafe24-orders
+- **목적**: T23 PR8 두 번째 브랜치 — CAFE24 결제일 기준 주문(조회만)으로 날마다 시간 24칸 매출을 만들어 키가 저장된 CAFE24도 대시보드에 실제 값으로 보임 (사용자 결정 2026-11-12: market_id self만, 완료 상태만 차감, 방문자 미제공)
+- **변경 내용**: infra/mall `SageCafe24MallSalesSource`(31일 이하 묶음, `date_type=pay_date` · `embed=items` · limit 1000 · offset 페이지(받은 건수 < limit이면 끝, 15000 넘으면 오류), Bearer · 기억한 토큰 401이면 한 번 다시, `payment_date`(KST)로 그날 · 창 끝 이하만, `order_id` 중복 제거, 품주 한 줄 = 상품주문 · 결제액 = 품주 `payment_amount`, 완료 상태(C40 ~ C43 · R40 ~ R43)만 claim 비율로 차감, 배송비 = shipping_fee − 할인 두 가지, 예상과 다른 응답은 오류). 필수 키 표 CAFE24 · `main.cpp` 조립(토큰 소스 → 주문 소스 → 저장 소스 → 라우터). 빈 날 · 날 순번을 `SageHourlySalesRequest.h` 공용 함수로, 필드 경로 형식 `SAGE_MALL_FIELD_PATH_FORMAT` 하나로. 테스트(응답 합산 · 쿼리 · 묶음 · 로컬 서버 페이지 · 401 · 실패 · 취소 · offset 한도), 연결 확인 가이드(CAFE24 실제 값 · 14일 재인증), 폴더 구조도 · threads-and-db · T23 확인한 사실
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차 — 1회차 통과 Minor 4(threads-and-db 한 줄 손상 · 라우터 테스트 약화 · 날짜 함수 중복 · DEBT) + 제안 S1 반영, 2회차 0. 남긴 항목은 DEBT_LOG [2026-11-12] CAFE24 주문 가정 · 빈 날 만들기 중복, 앱 실행 확인 항목에 경과)
+- **결과**: merged (develop, 2026-11-12, push 안 함)
+
+## [2026-11-12] feature/t23-cafe24-token
+- **목적**: T23 PR8 첫 브랜치 — CAFE24 access token을 refresh token으로 받아 유효시간 동안 다시 쓰고, 바뀐 refresh token을 즉시 저장 (토큰 요청 2시간 15회 제한 · refresh token 한 번 쓰면 폐기, 사용자 결정 2026-11-12: 저장 실패는 오류, refresh_token 없는 응답은 저장 실패, 만료 문구, 토큰 테스트 링크 예외)
+- **변경 내용**: infra/mall `SageCafe24AccessTokenSource`(뮤텍스로 재발급 한 번에 하나 · 잠금 뒤 다시 확인, 유효시간 = expires_at − issued_at − 60초, 새 refresh token · 만료 시각 즉시 저장, 저장 실패 때 메모리에 두고 다음 호출에서 다시 저장, 보낸 재발급은 취소로 끊지 않음, `invalid_grant` → `SAGE_UI_MALL_CONNECT_CAFE24_AUTH_EXPIRED`, `renewAccessToken`). 연결 확인: `refreshTokenCredentials` · `basicAuthorizedRequest`, refresh_token 없으면 저장 실패 · 덮어쓰지 않음. QSettings 캐시 때문에 메모리 refresh token을 버리던 버그 수정. 흔들리던 PR7 `SageMallRequestLimiterTest` 순서를 세마포어로 고정(38fa63f). 테스트(순수 함수 · 로컬 서버 10개), cmake-targets.md 토큰 테스트 예외, threads-and-db *CAFE24 토큰*, T23 확인한 사실
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차 — 1회차 통과 Minor 2(DEBT 기록 — 기존 CAFE24 토큰 응답 항목 갱신, 남긴 위험 4건), 2회차(제한기 테스트 수정) 0. 남긴 항목은 DEBT_LOG [2026-11-12] QSettings 캐시 · 재발급 덮어쓰기 · 응답 잃음 · 토큰 시각 가정)
+- **결과**: merged (develop, 2026-11-12, push 안 함)
+
+## [2026-11-12] feature/t23-coupang-orders
+- **목적**: T23 PR7 세 번째 브랜치 — 쿠팡 발주서(조회만)로 날마다 시간 24칸 매출을 만들어 키가 저장된 쿠팡도 대시보드에 실제 값으로 보임 (사용자 결정 2026-11-12: 결제액 = orderPrice − discountPrice, 반품완료 건 안 다룸, 로켓그로스 안 함, 테스트 Qt::Network 예외 확대)
+- **변경 내용**: infra/mall `SageCoupangMallSalesSource`(31일 이하 묶음 × 상태 6개 × nextToken, 조회 날짜를 하루 앞으로 넓혀 받고 `paidAt`(KST)으로 그날 · 창 끝 이하만, `shipmentBoxId` 중복 제거, 배송비 = shippingPrice + remotePrice, 취소/반품액 = 결제액 × (cancelCount + holdCountForCancel) / shippingCount, 예상과 다른 응답은 오류), 서명은 연결 확인과 같은 `signedRequest`, 필수 키 표 쿠팡 한 줄 · `main.cpp` 조립. 그날 창 끝 `dayWindowEnd`를 `SageHourlySalesRequest.h` 하나로(네이버와 공용). 테스트(응답 합산 · 쿼리 · 묶음 · 로컬 서버로 상태 순서 · 페이지 · 서명 값 · 실패 · 취소), cmake-targets.md 테스트 예외를 「몰 주문 조회 테스트」로, 연결 확인 가이드 · 폴더 구조도 · threads-and-db · T23 확인한 사실
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차 — 1회차 통과 Minor 4(dayWindowEnd 중복 · 오류 원칙 불일치 · 확인한 사실 기록 · DEBT) + 제안 S1(서명 값 비교) 반영. 남긴 항목은 DEBT_LOG [2026-11-12] 반품완료 누락 · 쿠팡 발주서 가정 · 테스트 clazy, [2026-11-11] 측정 형식 가정에 덧붙임)
+- **결과**: merged (develop, 2026-11-12, push 안 함)
+
+## [2026-11-12] feature/t23-limiter-hold
+- **목적**: T23 PR7 두 번째 브랜치 — 제한기 멈춤 마무리: 잡아 둔 차례가 429 멈춤을 지나 나가지 않게 하고(DEBT 해결), 쿠팡 오류 폭주 때 10분 멈춤 (사용자 승인 계획 2026-11-12)
+- **변경 내용**: `SageMallRequestLimiter::waitForTurn`이 차례를 기다린 뒤 멈춤을 다시 확인(15초 넘으면 Held, 아니면 다시 예약). 몰별 오류 멈춤 규칙 `SageMallErrorHoldRule` · `SAGE_MALL_ERROR_HOLD_RULES`(쿠팡만 — 5초 안 21건째 → 10분), `recordError`, 제한기 생성자가 규칙 표를 받음(`main.cpp`). `SageMallHttp`가 보낸 요청이 2xx가 아니거나 네트워크 오류면 기록(취소 · Held 제외), 2xx 판정을 `SageMallHttp::isSuccessStatus`로 모아 측정 보고서도 씀. 테스트(다시 예약 · 15초 넘는 멈춤 · 20/21건 경계 · 창 밖 제외 · 규칙 없는 몰 · HTTP 오류 멈춤 · 오류 정의 경계 3개), 기존 테스트 생성자 수정, threads-and-db.md
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차 — 1회차 통과 Minor 3(오류 정의 경계 테스트 · 2xx 판정 중복 · 멈춘 뒤 기록 문서) + 제안 S1 반영. 남긴 항목은 DEBT_LOG [2026-11-12] 쿠팡 오류 멈춤 가정)
+- **결과**: merged (develop, 2026-11-12, push 안 함)
+
+## [2026-11-12] refactor/t23-mall-source-common
+- **목적**: T23 PR7 첫 브랜치 — 쿠팡 · CAFE24 소스가 「날마다 24칸 받기」만 구현하도록 몰 소스 공통부를 저장 소스로 모음 (사용자 결정 2026-11-12: 공통부 자리 A)
+- **변경 내용**: 「오늘」 처리(어제 · 오늘 받기, 시간 칸 자르기, 어제 끝 = 오늘 끝을 하루 앞으로)와 받을 끝 시각(지금 − 5초, `SAGE_MALL_SALES_END_MARGIN_SECONDS`)을 `SageStoredMallSalesSource`로, `ISageMallHourlySalesSource`는 `fetchHourlySales`만(요청에 `m_until`), 네이버 소스의 `fetchMallSales` · 일 단위 경로 · 중복 `dayBins` 삭제. 저장 소스가 받은 날짜 · 24칸을 검사(`SAGE_MALL_ERROR_RUN_DATES` · `SAGE_MALL_ERROR_DAY_HOUR_BIN_COUNT`), 몰 소스는 끝 시각이 없으면 오류(`SAGE_MALL_ERROR_UNTIL_INVALID`). **토큰 기억(PR6 결정 변경, 사용자 결정 2026-11-12)**: 「오늘」이 두 번 부르면서 늘어난 토큰 요청을 막으려고 네이버 access token을 `expires_in` − 60초 동안 기억, 키가 바뀌거나 401이면 새로 받음. 테스트(저장 소스로 옮긴 「오늘」 테스트 · 날짜 검사 · 토큰 기억 · 읽기 전용 DB로 저장 실패), threads-and-db · ui-composition D · 폴더 구조도
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 4회차 — 1회차 통과 Minor 4(계약 검사 · 주제 파일 · 묶음 가정 · 토큰 2번 → 사용자 결정으로 토큰 기억), 2회차 통과 Minor 4(문서 · 출처 · 범위 · PR6 문장) + 제안 S3(일 단위 검사) 반영, 3회차 반려 Major 1(테스트 Qt::Sql 링크 — 사용자 결정으로 빼고 DB 파일 읽기 전용으로) · Minor 1, 4회차 0 — 3회차부터 상한 넘김. 남긴 항목은 DEBT_LOG [2026-11-12] 토큰 기억 규칙 가정 · 네이버 응답 가정에 묶음 가정 덧붙임)
+- **결과**: merged (develop, 2026-11-12, push 안 함)
+
+## [2026-11-12] feature/t23-mall-source-assembly
+- **목적**: T23 PR6 두 번째 브랜치 — 키가 저장된 네이버는 실제 값(저장 소스로 감쌈), `demo_state`를 적은 몰은 데모, 나머지는 미연동으로 대시보드에 조립 (사용자 결정 2026-11-12: 데모 우선, 429 멈춤을 이 브랜치에서 처리, 15초 넘는 멈춤은 바로 실패, 앱 실행 확인은 DEBT)
+- **변경 내용**: infra/mall `SageMallSalesSourceRouter`, `SageMallSettingsRepository::hasRequiredCredentials` · `isLinked` = demo_state 또는 필수 키(`SAGE_MALL_REQUIRED_CREDENTIAL_KEYS`, 네이버만), `main.cpp` 조립(매출 저장소 → 네이버 주문 소스 → 저장 소스 → 라우터 → 컨트롤러), 데모 응답 지연은 데모 몰만 셈. 429: `SageMallRequestLimiter::holdTurnsUntil` · 몰별 멈춤 끝 시각 · `SageMallTurnResult`, 멈춤이 15초 넘게 남으면 보내지 않고 `SAGE_UI_MALL_CONNECT_RATE_LIMIT_HELD` 실패, 측정 파일도 같은 문구. 테스트(라우터 · isLinked 표 · 몰 4곳 동시 saveDays · 데모 지연 · 제한기 멈춤 · HTTP 멈춤/즉시 실패 · 측정 파일), threads-and-db · ui-composition D · 폴더 구조도, 연결 확인 가이드(네이버 실제 값 · demo_state 우선 안내)
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 5회차 — 1회차 Minor 1 clang-format, 2회차 0, 3회차 Minor 2 문서 · 제안 S2(15초 넘는 멈춤) 사용자 결정으로 고침, 4회차 Minor 2(측정 파일 멈춤 표기 · DEBT 정리), 5회차 0 — 3회차부터 사용자 결정으로 상한 넘김. 첫 테스트 실패 1회(테스트 리터럴 안 실제 줄바꿈 · PR5 isLinked 기대값) 고침. 남긴 항목은 DEBT_LOG [2026-11-12] 이미 잡아 둔 차례 · 앱 실행 확인)
+- **결과**: merged (develop, 2026-11-12, push 안 함)
+
+## [2026-11-12] feature/t23-naver-orders
+- **목적**: T23 PR6 첫 브랜치 — 네이버 커머스API 조건형 상품주문 조회(결제일 기준)로 날마다 시간 24칸 매출(상품 결제액 · 취소/반품액 · 배송비 · 상품주문 수 · 취소/반품 상품주문 수, 방문자 미제공)을 만드는 주문 소스 (사용자 결정 2026-11-12: 데모 우선 · 어제 비교는 오늘 창 끝과 같은 시각까지 · 취소/반품은 initial > 0 && remain == 0 · 착불 제외 · 토큰은 호출마다 · 테스트 Qt::Network 링크)
+- **변경 내용**: infra/mall `SageNaverMallSalesSource`(ISageMallHourlySalesSource — 하루씩 24시간 창, page 1부터 hasNext까지, 오늘 창 끝 지금 − 5초, 「오늘」은 시간 칸으로 자르고 어제는 조회 `to`를 오늘 창 끝을 하루 앞으로 옮긴 시각으로, 배송비는 packageNumber당 한 번). 응답 · 금액 · 결제 시각(오프셋 없음 · 창 밖)이 예상과 다르면 오류로 끝냄. 공용화: 토큰 요청 `SageNaverConnectionChecker::requestAccessToken(host, …)`, 하루 합계 `daySum`(`SageSalesDayDto.h`), 테스트 로컬 서버 도구 `tests/infra/mall/SageTestMallServer.h`. 테스트 `SageNaverMallSalesSourceTest`(순수 함수 · 로컬 서버), cmake-targets.md 예외 · coding-design 문서, T23 결정 기록 · 확인한 사실. 앱 조립은 `feature/t23-mall-source-assembly`
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 3회차 — 1회차 통과 Minor 4 · 제안 3 모두 반영, 2회차 0 — 제안 S1-a · S1-b는 사용자 결정으로 고침, 3회차 0. 남긴 항목은 DEBT_LOG [2026-11-12] 네이버 주문 응답 가정)
+- **결과**: merged (develop, 2026-11-12, push 안 함)
+
+## [2026-11-12] feature/t23-mall-credentials
+- **목적**: T23 PR5 두 번째 브랜치 — 연결 확인이 되면 몰 키 · CAFE24 refresh token을 sageremy.ini에 저장해 몰 소스(PR6 ~ PR8)가 쓰게 하고, 처음 만드는 ini는 미연동으로 시작 (사용자 결정 2026-11-12: 연결 확인 창에서 저장 · 데모는 수동만 · 저장 실패는 빈 줄로 나눈 문단, DEBT_LOG [2026-10-09] ini 자동 생성 항목 해결)
+- **변경 내용**: `SageMallSettingsRepository::credential` · `saveCredentials`(구체 저장소에만 — core 경계 인터페이스에서 뺌, 키 상수 `SAGE_MALL_KEY_*` · `SAGE_CAFE24_KEY_REFRESH_TOKEN*`), 세 checker가 구체 저장소를 받아 연결이 확인되면 측정 전에 저장(측정 중 창을 닫아도 refresh token을 버리지 않음)하고 `SageMallCredentialsSaveDto`로 결과를 돌려줌, 연결 확인 창이 저장 실패 문구 `SAGE_UI_MALL_CONNECT_CREDENTIALS_SAVE_FAILED`를 문단 구분 `SAGE_UI_MESSAGE_PARAGRAPH_BREAK`로 붙임. `sageremy.ini.example`에서 `demo_state`를 뺌. 테스트(저장소 읽기 · 쓰기 · 예시 파일, 연결 성공 문구 3개), T22 결정 · 연결 확인 가이드 · coding-design(threads-and-db · 폴더 구조도)
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차 — 1회차 반려 Major 2 · Minor 3, 모두 반영. R5는 T23 함정 문장으로 반영. 남긴 항목은 DEBT_LOG [2026-11-12] 평문 저장 · CAFE24 토큰 응답 형식)
+- **결과**: merged (develop, 2026-11-12, push 안 함)
+
+## [2026-11-12] feature/t23-sales-store
+- **목적**: T23 PR5 첫 브랜치 — 몰에서 받은 구간 값을 SQLite에 저장해 이미 받은 날은 다시 요청하지 않고 최근 7일만 다시 받음 (조사 문서 3절 요청량, 사용자 결정 2026-11-12: 최근 7일 · 고른 기간만 · 오늘 저장 안 함 · 끝까지 받은 구간 저장)
+- **변경 내용**: infra/db `SageMallSalesRepository`(테이블 `SageMallSalesHour` — PRIMARY KEY 몰 · 날짜 · 시각, 값 6개, 방문자 미제공은 NULL, 0 ~ 23시 CHECK, 24칸 검사, 트랜잭션) · 공용 쿼리 `SageDbQuery`(SageUserRepository도 씀) · 스키마 버전 `PRAGMA user_version` 1(낮을 때만 씀). infra/mall `ISageMallHourlySalesSource`(같은 계층 인터페이스 예외 — cmake-targets.md, 사용자 결정) · `SageHourlySalesRequest` · `SageSalesDayDto`, 저장 소스 `SageStoredMallSalesSource`(빠진 날 · 최근 7일을 연속 구간으로 요청, 오늘 구간은 그대로 넘김). `main.cpp`가 시작 때 DB 준비, verify-package가 sageremy.db 확인(CI 미실행). 테스트(저장소 · 스키마 · SageDbQuery · 저장 소스 — 저장된 기간은 요청 0, 롤백 트리거), coding-design 문서
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 3회차 Minor 1을 상한을 넘겨 고침 — 사용자 결정. 1회차 반려 Major 1 · Minor 5, 2회차 Minor 3, 모두 반영. 남긴 항목은 DEBT_LOG [2026-11-12] 7일 창 · 동시 쓰기 · 스키마 버전)
+- **결과**: merged (develop, 2026-11-12, push 안 함)
+
+## [2026-11-12] feature/t23-request-rate-limit
+- **목적**: T23 PR4 두 번째 브랜치 — 몰별 요청 간격을 지키고 429(요청 제한)를 정해진 규칙으로 처리 (사용자 결정 2026-11-11: 서버가 알려 준 대기가 15초 이하일 때만 한 번 다시, Time-Remain 포함 · 가장 긴 대기, 다시 보낼 때 다시 서명)
+- **변경 내용**: `SageMallRequestLimiter`(infra/mall, `main.cpp` 지역 객체 · checker · 측정에 주입 — 잠금 안에서 차례 예약, 잠금 밖에서 취소를 받으며 대기), 요청 간격 공용 상수 `SAGE_{NAVER,COUPANG,CAFE24}_REQUEST_INTERVAL_MS`. `SageMallHttp` get · postForm이 요청 · 본문을 만드는 함수와 몰 · 제한기 · 취소를 받아 차례 → 보냄 → `retryDecision`(429 판단 순수 함수) → 대기 → 다시 만들어 한 번 더. 측정의 간격 대기 제거, 네이버 토큰 본문 `buildTokenRequestBody`. 테스트(제한기 · 429 판단 표 · 로컬 서버 재시도 · postForm 재시도 · 재시도도 간격을 다시 지킴), threads-and-db.md 요청 간격 · 429
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 3회차 — 1회차 반려 Major 1 · Minor 3, 2회차 Minor 1, 모두 반영. 남긴 항목은 DEBT_LOG [2026-11-12] 429 대기 · 제한기)
+- **결과**: merged (develop, 2026-11-12, push 안 함)
+
+## [2026-11-11] feature/t23-request-pool
+- **목적**: T23 PR4 첫 브랜치 — 몰 요청을 전역 스레드 풀 대신 전용 풀에서 돌리고, 취소되면 진행 중인 HTTP 요청까지 끊음 (DEBT_LOG [2026-10-08] 전역 스레드 풀 항목 해결, 사용자 결정 2026-11-11: `main.cpp` 소유 · 크기 6)
+- **변경 내용**: `main.cpp`가 몰 요청 풀(몰 4곳 + 연결 확인 1 + 저장 1)을 만들어 `SageDashboardController` · `SageMainWindow` → `SageMallConnectionDlg`에 넘기고 종료 때 그 풀을 기다림. 몰 받기 · 연결 확인 · 전환 값 저장(`run` · `then(&pool)`)이 그 풀을 씀. `SageMallHttp` get · postForm이 취소 확인 함수를 받아 `SAGE_MALL_CANCEL_POLL_MS`마다 확인 · `abort`(`m_isCanceled`), `SageMallHttp::waitForInterval`(측정 간격 · 데모 응답 대기 공용). `ISageMallConnectionChecker::check`에 취소, 연결 확인 창 `done`에서 취소 · 결과 버림, 측정은 취소되면 남은 단계를 건너뛰고 파일을 저장하지 않음, 취소 문구 통일. `SageMallHttpTest`에 `Qt::Network` 링크(사용자 승인 2026-11-11, cmake-targets.md 예외). 테스트(HTTP 취소 · 측정 취소 · 풀 사용 · 창 닫기 취소 · checker 취소), threads-and-db.md *몰 요청 풀*
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차 — 1회차 Minor 4 반영: R1 · R2 코드, R3 주제 파일, R4 DEBT_LOG)
+- **결과**: merged (develop, 2026-11-11, push 안 함)
+
+## [2026-11-11] feature/t23-total-cell-title
+- **목적**: T23 PR3 두 번째 브랜치 — 요약 줄 합계 칸 제목이 칸에 안 들어가면 ① 이름 → ② 상태별 개수 → ③ 개수만 → ④ 괄호 생략 → 말줄임 순으로 줄임 (Claude Design 5차 규격 22, 그림 5d · 5e)
+- **변경 내용**: core `SageMallSalesBoard::noDataMallCount` · `SageSalesFormatter::totalLabelForms`(상태 순서 `SAGE_SALES_EXCLUDED_STATE_ORDER` — 미연동 → 미제공 → 불러오는 중 → 연동 오류 → 범위 없음), ui `SageSalesKpiStrip`이 그릴 때 `QFontMetrics`로 들어가는 첫 모양을 고름. 테스트 — 후보 문구 · 상태 순서, 1440 창 → ② · 라벨 폭 202, 최소 창은 「들어가는 첫 후보」 규칙 검사 · 라벨 폭 160(사용자 결정 2026-11-11), 폭을 줄이며 모든 경계 통과 확인. screens.md 규칙 · 디자인과 앱의 칸 폭 계산식, 스크린샷 5d · 5e(visitorsNa)
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 3회차 — 1회차 반려 Major 1 · Minor 1, 2회차 Minor 2, 모두 반영. 3회차 제안 S1은 screens.md 문장으로 반영)
+- **결과**: merged (develop, 2026-11-11, push 안 함)
+
+## [2026-11-11] feature/t23-basis-toggle
+- **목적**: T23 PR3 첫 브랜치 — 헤더 제목 줄의 총매출 기준 전환 버튼 · 펼친 창으로 「취소 · 반품 차감」 · 「배송비 포함」을 바꾸면 대시보드를 바로 다시 계산하고, 값을 `sageremy.ini`에 기억 (Claude Design 5차 규격 21, 사용자 결정 2026-11-11: 체크박스 16 · 막힌 칸은 해제 상자 그대로)
+- **변경 내용**: 지표별 적용 판정 `SageSalesSummary::isRefundDeductibleMetric` · `isShippingFeeIncludableMetric`, 버튼 글 `SageSalesFormatter::salesBasisLabel`, `ISageMallSettingsRepository` 전환 값 읽기 · 쓰기(`[sales_basis]`), `SageCheckBox`(16 상자 변형) · `SageSalesBasisPopup`(폭 300 펼친 창), `SageHeaderPanel`에 `SagePeriodField` 재사용 버튼(방문고객수 숨김), `SageDashboardController`가 전환 값을 들고 다시 계산 · 백그라운드 저장(`QFuture::then`으로 이어 붙임), 헤더 → 컨트롤러 연결. 헤더 테스트를 새 규격(제목 · 분류 · 계산 기준 버튼)으로 고침. 스킬 문서(sageremy-ui · coding-design threads-and-db · ui-composition), 스크린샷 `docs/screenshots/T23/` 5a ~ 5d
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 1 (리뷰 2회차 — 1회차 Minor 6 반영(R5는 DEBT_LOG 전역 스레드 풀 항목), 2회차 R7은 T23 주제 파일 PR3 브랜치 나눔 기록으로 반영)
+- **결과**: merged (develop, 2026-11-11, push 안 함)
+
+## [2026-11-11] feature/t23-sales-basis
+- **목적**: T23 PR2 — 구간 값을 나눠 담고 지표 계산이 「취소 · 반품 차감」 · 「배송비 포함」 두 전환을 따르게 함 (사용자 결정 2026-11-11: 환불 배송비는 따로 다루지 않음, 데모의 취소/반품 · 배송비는 0)
+- **변경 내용**: `SageSalesBinDto`의 매출 · 주문수를 상품 결제액 · 취소/반품 상품액 · 배송비 · 상품주문 수 · 취소/반품 상품주문 수로 나눔. 새 타입 `SageSalesBasis`(처음 값 차감 켬 · 배송비 끔), `SageSalesSummary` · `calculateMetric` · `calculateSeries`가 전환을 받음(총매출 두 전환 · 상품결제단가와 구매전환율 차감만 · 방문고객수 영향 없음, 비교 기간도 같은 기준). 패널은 처음 값을 넘김(화면 전환은 PR3). 데모 소스 · ui 테스트 헤더를 새 필드로 맞춤(디자인 대조 기대값 불변). 테스트 `metricFollowsBasis`(4조합 × 지표 4개) · `seriesFollowsBasis` · `orderMetricsAreZeroWhenAllOrdersAreRefundedAndDeducted` · `demoValuesDoNotDependOnBasis`. coding-design 문서, T23 결정 기록(작업 순서 — 코드 먼저 · 방문은 마지막 한 번, PR2 결정), 조사 문서 0절 안내
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차 — 1회차도 0 · 0 · 0, 제안 S1 · S3 반영, S4는 T23 PR3 줄에 적음)
+- **결과**: merged (develop, 2026-11-11, push 안 함)
+
+## [2026-11-11] feature/t23-mall-api-probe
+- **목적**: T23 PR1 — 조사 문서 5절의 미확인 값(과거 조회 한도 · 응답 필드 · 페이지 크기 최대값 · 토큰 유효시간 · CAFE24 권한 등)을 고객 PC에서 재기 위해, 연결 확인이 성공하면 같은 토큰으로 몰 API를 재서 파일로 남김 (사용자 결정 2026-11-11 — 자동 측정, 바탕화면 저장, 방문 뒤에도 남김)
+- **변경 내용**: infra/mall에 `SageNaverApiProbe` · `SageCoupangApiProbe` · `SageCafe24ApiProbe` · `SageMallProbeReport` 추가, `SageMallHttpReply`에 요청 제한 헤더, `ISageMallConnectionChecker::check`가 측정 파일 결과(`SageMallProbeFileDto`)를 돌려주고 연결 확인 창 알림에 저장 파일 이름 · 저장 실패 사유를 띄움. 쿠팡 서명 요청을 Core 타입(`SageCoupangSignedRequestParts`)으로 나눔, KST 시간대를 `kstTimeZone()` 하나로, T22 연결 확인 쿼리를 측정과 같은 키 상수로 조립(보내는 문자열은 테스트로 고정), 브랜치 C++ 파일 clang-format 적용(refactor). 테스트 tests/infra/mall 추가 · 수정, 가이드 `MALL_CONNECTION_CHECK.md` · `onsite-api-setup.md`, coding-design 폴더 구조도
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 5회차 — 1회차 Minor 4, 2회차 Minor 1, 4회차 Minor 2 반영. 남긴 항목은 DEBT_LOG [2026-11-11] 가정)
+- **결과**: merged (develop, 2026-11-11, push 안 함)
+
+## [2026-11-11] docs/t23-real-sales-data-plan
+- **목적**: 데모 대시보드를 네이버 · 쿠팡 · CAFE24 실제 주문 데이터로 바꾸는 주제(T23)를 계획에 추가 — 세 몰 API 조사와 사용자 결정(2026-11-10), Claude Design 답(총매출 기준 전환 UI)을 근거로
+- **변경 내용**: 조사 문서 `docs/research/MALL_SALES_API_RESEARCH.md`(몰별 API 사실 · 출처, 결정 8개, Claude Design 답 4-1 · 4-2, 실기 확인 목록)와 문의 · 회신 원문 `MALL_API_INQUIRY_DRAFTS.md` 추가. 주제 파일 `T23-real-sales-data.md`(PR1 ~ PR8) 추가, 진행 목록에 T23 행. T22 *범위 밖*과 DEBT_LOG 세 항목(TLS · 전역 스레드 풀 · ini 자동 생성)이 T23 PR을 가리키게 고침
+- **PR 링크**: 없음
+- **규칙 점검**: 코드 변경 없음
+- **결과**: merged (develop, 2026-11-11, push 안 함)
+
+## [2026-11-10] fix/custom-period-floor-month
+- **목적**: 「직접 지정」 팝업을 다시 열 때 종료일이 하한의 달(2016년 1월)이면 왼쪽 달이 2015년 12월(전부 막힌 달)로 열리던 것을 막음 — Claude Design 답 B안을 사용자가 승인(2026-11-10)
+- **변경 내용**: `SageDateRangeCalendar::showMonth`가 오른쪽 달을 「하한의 달 + 1달」 이상으로 맞춤(왼쪽 = 하한의 달, 이전 달 꺾쇠 막힘). 테스트 `openingInEarliestMonthKeepsItOnLeft`, sageremy-ui screens.md 갱신
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 1 (screens.md 근거 표기 — 반영)
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
+## [2026-11-10] fix/custom-period-ten-year-floor
+- **목적**: 「직접 지정」 기간 달력에서 고를 수 있는 날짜를 오늘 기준 10년 전 해의 1월 1일부터 오늘까지로 고정(사용자 결정 2026-11-10). 선택 기간 최대 1년은 그대로
+- **변경 내용**: core `SageSalesPeriodRange::customEarliestDate` · `isCustomRangeAllowed` 하한 검사, 상수 `SAGE_CUSTOM_PERIOD_HISTORY_YEARS` · `SAGE_SALES_YEAR_FIRST_MONTH`, 안내 문구 시작 한도에 하한 반영. 달력은 하한 앞 날짜를 막고 이전 달 꺾쇠를 하한의 달에서 멈춤(`SAGE_COLOR_BORDER`, 사용자 결정). 팝업 확인 버튼은 `isCustomRangeAllowed`로 판정. 테스트 6건 추가, sageremy-ui screens.md 갱신
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 3 (확인 버튼 하한 검사 · 꺾쇠 막힘 사용자 확인은 반영, 화면 기록 없음은 DEBT_LOG [2026-11-10])
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
+## [2026-11-10] docs/t20-branch-removed
+- **목적**: 쓰지 않는 브랜치 삭제를 기록 — `refactor/t20-declarations`(로컬 · 원격, SageQt 이름 시절 T20 PR3, 마지막 커밋 b0c527d)와 원격 진단 브랜치 `fix/t21-macos-pixel-tests`(내용은 develop 02710f2에 반영됨)를 사용자 결정으로 삭제(2026-11-10)
+- **변경 내용**: T20 주제 파일 *시작 전에* 6, 진행 목록 T20 결정 대기에서 브랜치 처리 항목 삭제, DEBT_LOG CI 없이 반영한 브랜치 위치
+- **PR 링크**: 없음
+- **규칙 점검**: 코드 변경 없음
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
+## [2026-11-10] docs/t21-close
+- **목적**: T21(매출 대시보드) 완료 — 사용자 빌드 확인 지시로 develop 93c10b8 macOS CI가 모두 통과한 뒤 주제를 닫음
+- **변경 내용**: T21 주제 파일에 *결과* 절(완료 기준 확인 · 범위 밖 · 교훈), PR8 체크, `docs/plans/done/`으로 이동. 진행 목록에서 T21 행 삭제, T20 선행 해제 · 상태 대기 · 결정 대기(위반 목록 다시 세기 · 분할 후보 · 멈춘 PR3 브랜치), T22 결정 대기(창 규격 · 실기 확인). DEBT_LOG [2026-10-08] CI 미실행 항목을 해결됨으로(run 42771427917 · 42771427852 · 42771428354), 앞으로 CI 없이 반영하는 브랜치용 새 열린 항목 「CI(macOS) 없이 반영한 브랜치」, pr-and-release · MIGRATION_PLAN의 가리키는 이름 갱신
+- **PR 링크**: 없음
+- **규칙 점검**: 코드 변경 없음
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
+## [2026-11-10] fix/t21-chart-legend-compact
+- **목적**: 최소 창(1229 × 709)에서 차트 카드 범례가 길면 제목과 겹치고 잘리던 문제를 Claude Design 답(2026-11-10, 사용자 전달)대로 고침 (T21 PR3 리뷰 S2, PR8 스크린샷으로 확인)
+- **변경 내용**: 제목 + 24 + 전체 범례(간격 포함) + 좌우 여백(indent 16 + 오른쪽 16)이 카드 contentsRect 폭보다 크면 4개 항목 모두 상태 글자를 뺀 범례(모양 · 이름만, 「갱신 중」 포함)로 바꿈 — `SageTitledCard::titleSpareWidth` · `SageSalesTrendCard::updateLegendMode`(resize · setData · setPeriodRange) · `SageSalesChartLegend` 두 모양. 제목과 범례 사이 최소 24(`SAGE_CHART_LEGEND_TITLE_GAP`). 사용자 결정(2026-11-10): 줄인 모양에서 상태가 빠진 항목에만 툴팁(「스마트스토어 · 불러오는 중」, Qt 기본 QToolTip), 전체 모양은 툴팁 없음, 화면 낭독기 라벨은 범례 하나에 「몰 이름 · 상태」를 「, 」로 이음. 테스트 7건(QEvent::ToolTip 경로 포함). 최소 창 범례 스크린샷 다시 찍음(범례 346 = sizeHint, 제목과 간격 108). 스킬(screens · widgets · design-values) · T21 답 절 · DEBT 해결됨
+- **PR 링크**: 없음
+- **규칙 점검**: 리뷰 2회 — 1회차 반려 Major 1(디자인 답 밖 결정 미확인 → 사용자 결정) · Minor 3, 2회차 통과 Minor 1(문서 경로 탭 문자) — 모두 고침. CI 없이 로컬 검증(Windows Debug 경고 0, ctest 45/45, check_rules 0 — DEBT_LOG [2026-10-08])
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
+## [2026-11-10] docs/t21-dashboard-close
+- **목적**: T21 PR8 마지막 브랜치 — 스킬 동기화, 마감 스크린샷 · 디자인 대조, T20 재점검 (T21 완료는 macOS CI 확인 뒤)
+- **변경 내용**: widgets.md(T21 · T22 위젯 14 · 공용 조각 5, 남긴 위젯 6개 · 상태 카드 문구 「재사용 후보」), design-values.md(T21 디자인 상수 122개와 근거), screens.md(대시보드 절, 연결 확인 창은 답 대기), sageremy-ui 폰트 표(Kpi · CaptionStrong), style-scope(콤보 스크롤바 답), coding-design 구조도 · cmake-targets 타깃 표를 코드에 맞춤, git-workflow 브랜치 전략에 `test/*` · `chore/*`(사용자 결정), T20 위반 목록의 삭제된 파일 표시 · 재착수 전 다시 세기 · 멈춘 `refactor/t20-declarations`는 다시 쓰지 않음, DEBT renewRangeToNow는 T21 범위 밖으로 남김(사용자 결정). 스크린샷 `docs/screenshots/T21/` 16장 — 1a · 1j · 1k 긴 테두리선 0px 일치, 상태 조합 요소 일치, 3b 팝업 들어감, **최소 창 범례가 제목과 겹침**(Claude Design 요청, 사용자 결정 → 범위 밖 · DEBT_LOG). 책임 재측정: `SageMainWindow` · `SageDashboardPanel` · `SageDashboardController` · `SageSalesTrendChart` 각 3 · `SageSalesPeriodBar` 2 — 분할 후보로 T20 재착수 때 정함
+- **PR 링크**: 없음
+- **규칙 점검**: 코드 변경 없음(문서 · 스크린샷만) — 리뷰 생략(pr-and-release 절차 1). 문서 작업 에이전트 보고: 코드와 대조한 이름 · 값만 옮김, 근거 미기록 상수 0
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
+## [2026-11-10] fix/clazy-errors
+- **목적**: 9f3a679 CI 정적 분석(clazy)이 낸 오류 38건을 모두 고침 (사용자 결정 「모두 고치기」) — CI가 멈춘 10-08 이후 만든 코드(T21 대시보드 테스트, T22)가 이 검사를 한 번도 거치지 않았음
+- **변경 내용**: detaching-temporary 22(테스트, `constLast/constFirst`), range-loop-detach 13(테스트 12 · `SageMallConnectionDlg` 1, const 지역 변수에 담아 순회), use-static-qregularexpression 3(T22 `SageBcrypt` · `SageCafe24ConnectionChecker` · `SageMallHttp` — 함수 안 `static thread_local const QRegularExpression`, Qt 문서는 reentrant만 보장하고 세 함수가 작업 스레드에서 불려 스레드마다 하나). 규칙 예외: threads-and-db.md 전역 상태(사용자 결정 2026-11-10, Qt 문서 근거), naming.md(함수 안 static const는 camelCase), MIGRATION_PLAN 결정 행. 정적 분석의 다음 단계(Check comments)에 걸릴 `SageMainWindow.cpp` 설명 주석 1줄 삭제
+- **PR 링크**: 없음
+- **규칙 점검**: 리뷰 2회 — 1회차 통과 Minor 2(이름 규칙 · 주석) 고침 + 정규식 스레드 안전 근거를 Qt 문서로 확인해 `thread_local`로 바꿈, 2회차 통과 0. **clazy를 CI로 확인하지 않음**(사용자: CI는 아직 하지 말 것) — 38건 위치와 수정을 리뷰어가 로그와 대조, `static thread_local`을 clazy가 받아들이는지는 다음 빌드 확인 때 확인(DEBT_LOG [2026-10-08]). 로컬 Windows 경고 0 · ctest 45/45 · check_rules 0, build.yml 정적 분석 grep(주석 · auto · 플랫폼 분기) 0
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
+## [2026-11-10] fix/t21-macos-pixel-tests
+- **목적**: 9f3a679 CI에서 macOS 테스트 2종이 실패한 원인을 찾아 고침 (사용자 지시 「mac만 테스트해 … 수정하고 원인 찾아봐」)
+- **변경 내용**: 진단 출력(`semiBoldInkReport`)을 넣어 macOS CI(build run 42739191548)로 실측 — 헤더 ink 23159 = SemiBold 기준 23159 = Bold 기준 23159, 합계 27703 = 27703 = 27703(PretendardBold 미등록 + CoreText가 700 요청을 SemiBold 파일 그대로 그림), 비활성 Primary 가장 밝은 점 #fffffe(CoreText 합성). 앱은 맞게 그리고 있었고 테스트 기준을 고침: `isSemiBoldInk`의 Bold 비교 `<` → `<=`, 흰 글자 채널마다 1 허용(`SAGE_TEST_TEXT_BLEND_TOLERANCE`, 실측 1). T21 확인한 사실 · DEBT PretendardBold 해결 항목에 기록(Bold 회귀는 Windows에서만 잡힘)
+- **PR 링크**: 없음
+- **규칙 점검**: 리뷰 2회 — 1회차 통과 Minor 1(실측 기록 누락) 고침, 2회차 통과 0. macOS CI 통과 — build run 42741684299(1306a6d, rebase 전 해시, 원격 `origin/fix/t21-macos-pixel-tests`): macOS debug · release 빌드 · ctest 45/45, verify-macos-arm64-release 통과. 로컬 Windows 경고 0 · ctest 45/45
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
+## [2026-11-10] chore/ci-macos-only
+- **목적**: CI 검증을 macOS만으로 — 사용자 결정 「mac만 테스트해. 다른 os는 테스트할 필요없어」 (2026-11-10). develop 9f3a679을 처음 다시 돌린 CI(build run 42734849636 · screenshots run 42734849534)에서 macOS · Linux 테스트 실패와 clazy 38건이 드러난 뒤
+- **변경 내용**: build(build · verify-package) · screenshots · font-metrics 워크플로 매트릭스에서 Windows · Linux 항목 제거(OS 조건 step은 다시 켤 때를 위해 남김, 정적 분석 job은 남김 — Linux는 `linux-x64-debug` 컴파일만). 결정 기록(MIGRATION_PLAN 2026-11-10, 2026-09-27 행 변경 표시, 리스크 6), git-workflow SKILL · pr-and-release(push · CI는 빌드 확인 지시 때만, 지시가 없을 때의 로컬 반영 절차), sageremy-ui · style-scope · T19 · T20 · T21 · T22의 세 OS 확인 요구를 「macOS 스크린샷(CI) + Windows 로컬」로, DEBT_LOG(CI 미실행 범위 축소, Windows CI Qt 설치 · 캡처 도구 해결됨, 배포 결과물 macOS 기준, Linux 테스트 실패 3건 새 항목, Linux 후속에 검증 제외 표시)
+- **PR 링크**: 없음
+- **규칙 점검**: 리뷰 2회 — 1회차 반려 Major 1(세 OS 확인 요구가 남은 규칙 문서) · Minor 3, 2회차 통과 Minor 2(결정 기록 · DEBT 후속 정합) — 모두 고침(2회차 문서 수정은 재리뷰 안 함). CI 설정 변경은 이 브랜치로 CI를 돌리지 않음(뒤 브랜치 fix/t21-macos-pixel-tests 1306a6d · rebase 전 해시에서 macOS 매트릭스 동작 확인 — run 42741684299). 로컬 검증만, DEBT_LOG [2026-10-08]
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
+## [2026-11-10] chore/t21-capture-tool-dashboard
+- **목적**: CI 화면 캡처 도구가 PR6 · PR7로 사라진 화면(처음 관리자 알림 창, 작업 영역 탭)을 전제해 지금 앱과 맞지 않던 것을 다시 짬 (T21 PR8 네 번째 브랜치, 사용자 결정 2026-11-10 「지금 앱에 맞게 다시 짜기」)
+- **변경 내용**: `tools/dialog-capture/capture.py` — 1 대시보드(사이드바 색 띠로 메인 창 확인, 데모 응답 · 화면 안정 대기) → 2 사이드바 「기타」 쿠팡 연결 확인을 눌러 프레임리스 창 → 3 캡션 끌어 이동(`moved`) → 4 Esc 닫기(`closedByEscape`), 결과 JSON. 캡션 색이 대시보드 합계 줄(같은 39줄) · 표 헤더와 같아 창을 열기 전 화면의 같은 색 띠를 빼고 찾음. 끌기 뒤 캡션을 못 찾으면 멈춤. 탭 찾기 등 쓰지 않게 된 함수 · 상수 삭제. 호출 방식 · 폴더 이름 · screenshots.yml 그대로. DEBT_LOG 캡처 도구 항목 갱신, 앱 값 복제는 [2026-11-10] 중복로직으로 분리
+- **PR 링크**: 없음
+- **규칙 점검**: 리뷰 1회 통과 Blocker 0 · Major 0 · Minor 2(DEBT 분류 · 3단계 클릭의 숨은 마우스 위치 의존) — 고침. 도구는 실제 마우스를 움직여 로컬에서 실행하지 않음(`py_compile`만), 첫 실행은 마감 CI — DEBT_LOG [2026-11-09] 검증누락
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
+## [2026-11-10] refactor/t21-rename-open-folder-text
+- **목적**: 「폴더 열기」 문구 상수 이름을 쓰는 곳에 맞추기 — 상태 카드와 몰별 상세 표가 함께 쓴다 (T21 PR8 세 번째 브랜치, PR7 리뷰 S3)
+- **변경 내용**: `SAGE_UI_STATUS_CARD_OPEN_FOLDER` → `SAGE_UI_OPEN_FOLDER` (SageDefine.h · SageStatusCard · SageMallSalesTableDelegate · SageStatusCardTest). 보이는 글 그대로. SageSDI 분류 기록(`docs/decisions/sageremy-ui/`)과 끝난 주제 파일은 원문이라 그대로
+- **PR 링크**: 없음
+- **규칙 점검**: 리뷰 1회 통과 Blocker 0 · Major 0 · Minor 0. CI 없이 로컬 검증(Windows Debug 경고 0, ctest 45/45, check_rules 0, clang-format 통과, macOS · Linux 미검증 — DEBT_LOG [2026-10-08] 검증누락)
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
+## [2026-11-10] refactor/t21-period-caption-elided-label
+- **목적**: 기간 줄 캡션의 말줄임을 공용 위젯 `SageElidedLabel`로 통일 (T21 PR8 두 번째 브랜치, `fix/t21-screen-design-answers` 리뷰 R1)
+- **변경 내용**: `SageSalesPeriodBar` 캡션 라벨을 `SageElidedLabel`(`SecondaryCaption`)로 바꾸고 `eventFilter` · `elideCaption` · `m_captionText`를 지움, `caption()`은 `fullText()`. 화면 변화는 캡션이 잘렸을 때만 전체 글 툴팁(사용자 승인 2026-11-10). 잘리는 폭은 그대로(라벨 테두리 · 여백 · indent 없음, `polishLabel`은 폰트 · 색만). 테스트 `SageSalesPeriodBarTest::captionElidesWithFullTextToolTipOnlyWhenNarrow`. widgets.md 사용처
+- **PR 링크**: 없음
+- **규칙 점검**: 리뷰 1회 통과 Blocker 0 · Major 0 · Minor 1(새 테스트 「오늘」 단계가 캡션 폭을 확인하지 않음) — 고침. 제안: DEBT_LOG [2026-10-09] `renewRangeToNow` 반환 형식 항목은 별도 refactor 브랜치 후보(이번에 섞지 않음). CI 없이 로컬 검증(Windows Debug 경고 0, ctest 45/45, check_rules 0, clang-format 통과, macOS · Linux 미검증 — DEBT_LOG [2026-10-08] 검증누락)
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
+## [2026-11-10] refactor/t21-unregister-pretendard-bold
+- **목적**: T21 PR7에서 `ListBold`를 지워 쓰는 곳이 0이 된 `PretendardBold.ttf`의 등록 해제 (T21 PR8 첫 브랜치, DEBT_LOG [2026-11-09] 패턴불일치)
+- **변경 내용**: `SAGE_FONT_RESOURCES`(SageRemy/CMakeLists.txt) · `SAGE_FONT_FILES`(SageStyleDefine.h)에서 `PretendardBold.ttf` 제거(ttf 파일은 저장소에 남김). 확인 테스트 `SageFontRegistryTest::catalogRolesResolveToRegisteredFontFiles` — 모든 역할 폰트가 의도한 패밀리이고 실제 잡힌 파일의 OS/2 `usWeightClass`가 역할 굵기(400 · 600 · 700)와 같다(원래 계획의 화면 픽셀 대조 대신, 사용자 승인 2026-11-10). sageremy-ui SKILL.md 폰트 표 · 등록 파일 문장, DEBT_LOG 해결됨
+- **PR 링크**: 없음
+- **규칙 점검**: 리뷰 1회 통과 Blocker 0 · Major 0 · Minor 2(문서 문구가 테스트 범위보다 넓음, 검증 사실 누락) — 고침. `SageMallSalesTablePanelTest`의 700 기준 잉크가 합성 굵기로 그려지는 점과 macOS · Linux 미검증은 DEBT_LOG 해결 줄에 기록. CI 없이 로컬 검증(Windows Debug 경고 0, ctest 45/45, check_rules 0, clang-format 통과 — DEBT_LOG [2026-10-08] 검증누락)
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
+## [2026-11-10] refactor/t21-remove-login
+- **목적**: 로그인을 화면과 기능에서만 빼기 — 「나중에 다시 넣을 수도 있으니」 코드는 남김 (T21 PR6, 사용자 결정 2026-11-09 두 번째. 같은 날 앞선 「로그인 기능 전체 삭제」와 이전 PR6 「시작 시 로그인 창」을 대체)
+- **변경 내용**: 헤더의 사용자 라벨 · 역할 배지 · 로그인/로그아웃 버튼과 `SageAuthSession` 의존 제거(헤더 오른쪽은 비움), 사이드바 「비밀번호 변경」 · `SageSidebarRole::LoginRequired` · 로그아웃 경고 제거(「기타」는 몰 연결 확인 3개), 메인 창 인증 인자 · 로그인/비밀번호 변경 창 slot 제거, `main.cpp`의 DB 준비 · 사용자 서비스 조립 · 기본 관리자 · 처음 비밀번호 알림 · 세션 제거(시작 때 DB를 열지 않음, 기존 `sageremy.db`는 건드리지 않음), `tests/app/SageLoginFlowTest` 삭제(사용자 결정), 캡처 도구의 로그인 단계 제거, 쓰는 곳 0이 된 화면 상수 9개 삭제. 남긴 것(쓰는 곳 없음): core/auth · PBKDF2 · infra/db(SageUser 스키마) · `SageUserRepository` · 로그인 · 비밀번호 변경 창 클래스와 단위 테스트 · 상수. CI `verify-package`의 확인 대상을 `sageremy.db` → `sageremy.ini`로(사용자 승인 2026-11-10, 실행 안 함). 문서: T21 · MIGRATION_PLAN 결정 기록(앞선 결정은 취소선), screens.md 헤더 · 로그인 절, design-values.md 삭제 표시, coding-design 구조도 · 타깃 표, values-and-platform 예시, T22 결정 기록. diff 32 files +107 / −784 (코드 · 테스트 · 도구 · CI 20 files +58 / −748)
+- **PR 링크**: 없음
+- **규칙 점검**: 리뷰 3회 — 1회차 반려 Blocker 0 · Major 1(CI DB 확인) · Minor 4, 2회차 통과 Minor 2, 3회차 통과 Minor 0. 모두 고침. 남긴 항목: DEBT_LOG [2026-11-09] 구조불일치(쓰는 곳 없이 남긴 인증 · DB 코드, 다시 붙일 때 확인할 것) · 검증누락(캡처 도구, PR8 하위 항목), [2026-10-02] 배포 결과물 확인(ini 확인 미실행). CI 없이 로컬 검증(Windows Debug 경고 0, ctest 45/45, check_rules 0, clang-format 통과, clang-tidy · clazy 미실행, macOS · Linux 미검증 — DEBT_LOG [2026-10-08] 검증누락). 화면 변화는 결정된 것뿐(헤더 오른쪽 비움 · 「기타」 4행 → 3행 · 처음 관리자 알림 창 없어짐), 화면으로는 확인하지 않음
+- **결과**: merged (develop, 2026-11-10, push 안 함)
+
+## [2026-11-09] refactor/t21-remove-workflow
+- **목적**: 매출 대시보드로 바뀐 앱에서 쓰지 않는 워크플로 구조 전체 삭제 (T21 PR7, 사용자 결정 2026-10-07 「워크플로 전체 삭제」, 순서는 2026-11-09 결정으로 PR6 로그인 제거보다 먼저)
+- **변경 내용**: core/workflow 전체 · ui/workflow 컨트롤러 · 작업 영역 · 입력 · 결과 · 기록 · 결과 표 패널 · 결과/기록 model · 필터 proxy · `SageTableRole` · `SageResultTableDelegate`(`SageTableView` 기본 delegate · `setRowSeparator` 포함) · `SageFileDropFilter` · 테스트 실행 파일 12개 삭제 — 소스 · 테스트 59개 파일. 표 공통 타입(`SageColumnAlign` · `SageResultTotalRole` · `SageResultTotalCell`)은 `ui/models/SageResultTotalCell.h`로, `SageResultSummaryItem`은 `SageSummaryBar.h`로, 필터 기준은 `SageSearchBox.h`의 `SageSearchCriteria`로 옮김. 이번 삭제로 안 쓰이게 된 상수(SageDefine.h 98개 · enum 3개, SageDesignDefine.h 26개) · `SageFilterPillBar::selectedIndexChanged` · `SageFontRole::ListBold` 삭제. 쓰는 곳 없는 위젯 6개(SageSearchBox · SageSummaryBar · SageSelectionBar · SageSelectionCountLabel · SageStatusCard · SageEmptyState)는 사용자 결정(2026-11-09)으로 남김. 스킬 문서: ui-composition 완료 기준 D(지표 · 몰 연결 확인 추가 때 고칠 곳), 폴더 구조도 · 타깃 표, 규칙 · 리뷰 문서의 워크플로 예시 · 확장 기준, screens.md · widgets.md · style-scope.md. DEBT_LOG 대상 삭제 3건 해결됨, 위치 갱신. 화면 변화 없음(워크플로 화면은 창에 연결되어 있지 않았음). diff 101 files +239 / −6949 (코드 · 테스트 83 files +53 / −6756)
+- **PR 링크**: 없음
+- **규칙 점검**: 리뷰 3회 — 1회차 Blocker 0 · Major 0 · Minor 6, 2회차 Minor 1, 3회차 Minor 1, 모두 통과. 1 · 2회차 Minor는 고침, 3회차 R1(PretendardBold 등록 남음)은 회차 상한으로 DEBT_LOG [2026-11-09] 패턴불일치 · T21 PR8 하위 항목. 남긴 위젯 5개 검증 공백은 DEBT_LOG [2026-10-01] 항목을 바꿔 씀. CI 없이 로컬 검증(Windows Debug 경고 0, ctest 46/46, check_rules 0, clang-format 통과, clang-tidy · clazy 미실행, macOS · Linux 미검증 — DEBT_LOG [2026-10-08] 검증누락)
+- **결과**: merged (develop, 2026-11-09, push 안 함)
+
+## [2026-11-09] docs/t21-remove-login-plan
+- **목적**: 아이디 · 비밀번호 로그인 기능을 모두 없애기로 한 사용자 결정을 계획에 반영
+- **변경 내용**: T21 결정 기록의 「시작 시 로그인 창」을 대체됨으로 표시, PR6을 `refactor/t21-remove-login`(로그인 기능 전체 삭제, DB 연결 · 스키마 틀은 남김, 헤더 오른쪽 · 「기타」 빈자리는 비워 둠)으로 교체, 순서 PR7 → PR6 → PR8, 함정의 `SageLoginFlowTest` 문장 갱신. sageremy-plan 진행 목록 T21 행, MIGRATION_PLAN 결정 기록 2026-11-09
+- **PR 링크**: 없음
+- **규칙 점검**: 코드 변경 없음
+- **결과**: merged (develop, 2026-11-09, push 안 함)
+
+## [2026-11-09] feature/t22-mall-connection-check
+- **목적**: 고객이 판매자 센터 설정(IP · 권한 · 키)을 마쳤는지 앱에서 확인 — 사이드바 「기타」에서 네이버 · 쿠팡 · CAFE24 Open API 연결(토큰 · 주문 1건 조회)을 확인하는 창 (T22 PR1)
+- **변경 내용**: core 경계 `ISageMallConnectionChecker`(몰 `SageMall`, 칸 정의, 인증 코드 칸 표시), infra `SageNaverConnectionChecker`(bcrypt 서명) · `SageCoupangConnectionChecker`(HMAC-SHA256 CEA 서명) · `SageCafe24ConnectionChecker`(OAuth 인증 코드, 쇼핑몰 ID 검사 · `QUrl::setHost`) · `SageMallHttp`(동기 요청, 15초 제한, 실패 문구 · IP 미등록 판정) · `SageBcrypt` 직접 구현(cost 4 ~ 12, `$2a$`/`$2b$`/`$2y$`만), ui 공용 `SageMallConnectionDlg`(QtConcurrent, 결과는 메시지 상자), 「기타」 순서 비밀번호 변경 → 네이버 · 쿠팡 · CAFE24, 로그인 없이 열림, checker는 메인 창 생성자로 주입. 테스트: Bcrypt(Openwall 벡터 18 + 거부 9) · MallHttp · 세 checker · 사이드바 · 메인 창. 문서: 사용자 가이드 `docs/guides/MALL_CONNECTION_CHECK.md`, T22 주제 파일, bcrypt 직접 구현 결정(MIGRATION_PLAN 2026-11-06), coding-design 구조도 · cmake-targets · values-and-platform. 브랜치 이름 `feature/t22-coupang-connection-check`에서 바꿈(push 전)
+- **PR 링크**: 없음
+- **규칙 점검**: 1회차 Blocker 3 · Major 4 · Minor 11 → 재리뷰 Blocker 0 · Major 0 · Minor 5, 모두 고침. 창 폭 480 · 배치는 Claude Design 답 대기(T22 결정 대기, design-values.md · screens.md · 스크린샷은 답 뒤). 남긴 항목 DEBT_LOG [2026-11-06] 검증누락(연결 확인 창 offscreen 테스트) · 가정(IP 대문자) · 검증누락(TLS 플러그인), [2026-10-08] 전역 스레드 풀 항목 보강. CI 없이 로컬 검증(Windows Debug 경고 0, ctest 58/58, check_rules 0, clang-format 통과, clang-tidy · clazy 미실행, macOS · Linux 미검증 — DEBT_LOG [2026-10-08] 검증누락). 실기 연결 확인 전
+- **결과**: merged (develop, 2026-11-09, push 안 함)
+
 ## [2026-10-09] docs/macos-build-guide
 - **목적**: 고객(맥)용 데모 앱을 맥북에서 직접 만들기 위한 가이드 — GitHub Actions 사용량 소진으로 CI 맥 빌드를 쓸 수 없음
 - **변경 내용**: `docs/guides/MACOS_BUILD.md` — 맥 초보 기준 0~8단계(칩 · 버전 확인, 명령줄 도구 · Homebrew · CMake · Ninja, aqtinstall로 Qt 6.11.2, 소스 zip, 앱만 빌드, cpack .dmg, 설치 · 첫 실행 확인, 정리), 오류 표, 확인하지 못한 부분(실기 미실행)

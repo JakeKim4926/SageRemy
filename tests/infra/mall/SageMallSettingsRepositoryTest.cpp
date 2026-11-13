@@ -1,6 +1,7 @@
 #include "infra/mall/SageMallSettingsRepository.h"
 
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageSalesBasis.h"
 #include "infra/mall/SageMallDefine.h"
 
 #include <QByteArray>
@@ -9,6 +10,7 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
+#include <QMap>
 #include <QObject>
 #include <QStandardPaths>
 #include <QString>
@@ -53,12 +55,23 @@ private slots:
     void missingDemoStateMeansUnlinkedState();
     void unknownDemoStateMeansUnlinkedState();
     void unlinkedMallIsNotLinked();
+    void isLinkedFollowsDemoStateOrRequiredCredentials_data();
+    void isLinkedFollowsDemoStateOrRequiredCredentials();
     void emptyLastSuccessIsMissing();
     void saveLastSuccessWritesMallSection();
     void saveLastSuccessKeepsOtherValues();
     void missingFileIsCreatedFromExample();
     void existingFileIsKeptUnchanged();
     void uncreatableFileKeepsMallsUnlinked();
+    void missingSalesBasisMeansDefaultBasis();
+    void readsSavedSalesBasis();
+    void saveSalesBasisWritesBasisSection();
+    void saveSalesBasisKeepsMallValues();
+    void emptyCredentialIsMissing();
+    void saveCredentialsWritesMallSection();
+    void saveCredentialsKeepsOtherValues();
+    void saveCredentialsOverwritesSavedValue();
+    void saveCredentialsReportsUnwritableFile();
 
 private:
     QString iniPath() const;
@@ -143,6 +156,52 @@ void SageMallSettingsRepositoryTest::unlinkedMallIsNotLinked()
     QCOMPARE(repository.isLinked(SageMall::Cafe24), true);
 }
 
+void SageMallSettingsRepositoryTest::isLinkedFollowsDemoStateOrRequiredCredentials_data()
+{
+    QTest::addColumn<QByteArray>("content");
+    QTest::addColumn<SageMall>("mall");
+    QTest::addColumn<bool>("hasRequiredCredentials");
+    QTest::addColumn<bool>("isLinked");
+
+    QTest::newRow("demo state only") << QByteArray("[naver]\ndemo_state=normal\n") << SageMall::Naver << false << true;
+    QTest::newRow("both naver keys") << QByteArray("[naver]\nclient_id=client-1\nclient_secret=secret-1\n")
+                                     << SageMall::Naver << true << true;
+    QTest::newRow("demo state and both keys")
+        << QByteArray("[naver]\ndemo_state=error\nclient_id=client-1\nclient_secret=secret-1\n") << SageMall::Naver
+        << true << true;
+    QTest::newRow("one naver key only") << QByteArray("[naver]\nclient_id=client-1\n") << SageMall::Naver << false
+                                        << false;
+    QTest::newRow("empty naver key") << QByteArray("[naver]\nclient_id=client-1\nclient_secret=\n") << SageMall::Naver
+                                     << false << false;
+    QTest::newRow("naver keys in other mall")
+        << QByteArray("[kurly]\nclient_id=client-1\nclient_secret=secret-1\n") << SageMall::Kurly << false << false;
+    QTest::newRow("all coupang keys")
+        << QByteArray("[coupang]\nvendor_id=A00012345\naccess_key=access-1\nsecret_key=secret-1\n") << SageMall::Coupang
+        << true << true;
+    QTest::newRow("coupang keys without secret key")
+        << QByteArray("[coupang]\nvendor_id=A00012345\naccess_key=access-1\n") << SageMall::Coupang << false << false;
+    QTest::newRow("all cafe24 keys") << QByteArray(
+                                            "[cafe24]\nmall_id=myshop\nclient_id=client-1\nclient_secret=secret-1\n"
+                                            "refresh_token=refresh-1\n")
+                                     << SageMall::Cafe24 << true << true;
+    QTest::newRow("cafe24 keys without refresh token")
+        << QByteArray("[cafe24]\nmall_id=myshop\nclient_id=client-1\nclient_secret=secret-1\n") << SageMall::Cafe24
+        << false << false;
+}
+
+void SageMallSettingsRepositoryTest::isLinkedFollowsDemoStateOrRequiredCredentials()
+{
+    QFETCH(QByteArray, content);
+    QFETCH(SageMall, mall);
+    QFETCH(bool, hasRequiredCredentials);
+    QFETCH(bool, isLinked);
+    QVERIFY(writeIni(iniPath(), content));
+    const SageMallSettingsRepository repository(iniPath());
+
+    QCOMPARE(repository.hasRequiredCredentials(mall), hasRequiredCredentials);
+    QCOMPARE(repository.isLinked(mall), isLinked);
+}
+
 void SageMallSettingsRepositoryTest::emptyLastSuccessIsMissing()
 {
     QVERIFY(writeIni(iniPath(), "[naver]\ndemo_state=normal\nlast_success=\n"));
@@ -193,8 +252,10 @@ void SageMallSettingsRepositoryTest::missingFileIsCreatedFromExample()
     const QByteArray exampleContent = readIni(QStringLiteral(":/settings/sageremy.ini.example"));
     QVERIFY(!exampleContent.isEmpty());
     QCOMPARE(readIni(filePath), exampleContent);
+    QVERIFY(!exampleContent.contains("demo_state"));
     for (const SageMall mall : SAGE_MALLS) {
-        QCOMPARE(repository.demoState(mall), SageMallDemoState::Normal);
+        QCOMPARE(repository.demoState(mall), SageMallDemoState::Unlinked);
+        QCOMPARE(repository.isLinked(mall), false);
         QCOMPARE(repository.lastSuccess(mall).has_value(), false);
     }
 }
@@ -229,6 +290,151 @@ void SageMallSettingsRepositoryTest::uncreatableFileKeepsMallsUnlinked()
         QCOMPARE(repository.demoState(mall), SageMallDemoState::Unlinked);
         QCOMPARE(repository.isLinked(mall), false);
     }
+}
+
+void SageMallSettingsRepositoryTest::missingSalesBasisMeansDefaultBasis()
+{
+    QVERIFY(writeIni(iniPath(), "[naver]\ndemo_state=normal\n"));
+    const SageMallSettingsRepository missingFileRepository(QDir(iniPath()).filePath(QStringLiteral("none.ini")));
+    const SageMallSettingsRepository repository(iniPath());
+
+    QCOMPARE(missingFileRepository.salesBasis().m_isRefundDeducted, true);
+    QCOMPARE(missingFileRepository.salesBasis().m_isShippingFeeIncluded, false);
+    QCOMPARE(repository.salesBasis().m_isRefundDeducted, true);
+    QCOMPARE(repository.salesBasis().m_isShippingFeeIncluded, false);
+}
+
+void SageMallSettingsRepositoryTest::readsSavedSalesBasis()
+{
+    QVERIFY(writeIni(iniPath(), "[sales_basis]\nrefund_deducted=false\nshipping_fee_included=true\n"));
+    const SageMallSettingsRepository repository(iniPath());
+
+    QCOMPARE(repository.salesBasis().m_isRefundDeducted, false);
+    QCOMPARE(repository.salesBasis().m_isShippingFeeIncluded, true);
+}
+
+void SageMallSettingsRepositoryTest::saveSalesBasisWritesBasisSection()
+{
+    const SageMallSettingsRepository repository(iniPath());
+    SageSalesBasis basis;
+    basis.m_isRefundDeducted = false;
+    basis.m_isShippingFeeIncluded = true;
+    QString error;
+
+    QCOMPARE(repository.saveSalesBasis(basis, error), true);
+
+    QVERIFY(error.isEmpty());
+    const SageMallSettingsRepository reopenedRepository(iniPath());
+    QCOMPARE(reopenedRepository.salesBasis().m_isRefundDeducted, false);
+    QCOMPARE(reopenedRepository.salesBasis().m_isShippingFeeIncluded, true);
+    const QByteArray content = readIni(iniPath());
+    QVERIFY(content.contains("[sales_basis]"));
+    QVERIFY(content.contains("refund_deducted=false"));
+    QVERIFY(content.contains("shipping_fee_included=true"));
+
+    QCOMPARE(repository.saveSalesBasis(SageSalesBasis{}, error), true);
+    QCOMPARE(reopenedRepository.salesBasis().m_isRefundDeducted, true);
+    QCOMPARE(reopenedRepository.salesBasis().m_isShippingFeeIncluded, false);
+}
+
+void SageMallSettingsRepositoryTest::saveSalesBasisKeepsMallValues()
+{
+    QVERIFY(writeIni(iniPath(), "[naver]\ndemo_state=error\nlast_success=2026-10-06T23:10:00\n"));
+    const SageMallSettingsRepository repository(iniPath());
+    QString error;
+
+    QCOMPARE(repository.saveSalesBasis(SageSalesBasis{}, error), true);
+
+    QCOMPARE(repository.demoState(SageMall::Naver), SageMallDemoState::Error);
+    QCOMPARE(repository.lastSuccess(SageMall::Naver).value(), QDateTime(QDate(2026, 10, 6), QTime(23, 10)));
+}
+
+void SageMallSettingsRepositoryTest::emptyCredentialIsMissing()
+{
+    QVERIFY(writeIni(iniPath(), "[naver]\nclient_id=\n"));
+    const SageMallSettingsRepository repository(iniPath());
+
+    QCOMPARE(repository.credential(SageMall::Naver, QStringLiteral("client_id")).has_value(), false);
+    QCOMPARE(repository.credential(SageMall::Naver, QStringLiteral("client_secret")).has_value(), false);
+}
+
+void SageMallSettingsRepositoryTest::saveCredentialsWritesMallSection()
+{
+    const SageMallSettingsRepository repository(iniPath());
+    const QMap<QString, QString> credentials = {{QStringLiteral("vendor_id"), QStringLiteral("A00012345")},
+                                                {QStringLiteral("access_key"), QStringLiteral("access-1")},
+                                                {QStringLiteral("secret_key"), QStringLiteral("secret,1=$2a$")}};
+    QString error;
+
+    QCOMPARE(repository.saveCredentials(SageMall::Coupang, credentials, error), true);
+
+    QVERIFY(error.isEmpty());
+    const SageMallSettingsRepository reopenedRepository(iniPath());
+    QCOMPARE(reopenedRepository.credential(SageMall::Coupang, QStringLiteral("vendor_id")).value(),
+             QStringLiteral("A00012345"));
+    QCOMPARE(reopenedRepository.credential(SageMall::Coupang, QStringLiteral("access_key")).value(),
+             QStringLiteral("access-1"));
+    QCOMPARE(reopenedRepository.credential(SageMall::Coupang, QStringLiteral("secret_key")).value(),
+             QStringLiteral("secret,1=$2a$"));
+    QCOMPARE(reopenedRepository.credential(SageMall::Naver, QStringLiteral("vendor_id")).has_value(), false);
+    QVERIFY(readIni(iniPath()).contains("[coupang]"));
+}
+
+void SageMallSettingsRepositoryTest::saveCredentialsKeepsOtherValues()
+{
+    QVERIFY(writeIni(iniPath(), "[naver]\ndemo_state=error\nlast_success=2026-10-06T23:10:00\n\n"
+                                "[kurly]\ndemo_state=loading\n\n"
+                                "[sales_basis]\nrefund_deducted=false\nshipping_fee_included=true\n"));
+    const SageMallSettingsRepository repository(iniPath());
+    QString error;
+
+    QCOMPARE(repository.saveCredentials(SageMall::Naver,
+                                        {{QStringLiteral("client_id"), QStringLiteral("client-1")},
+                                         {QStringLiteral("client_secret"), QStringLiteral("secret-1")}},
+                                        error),
+             true);
+
+    QCOMPARE(repository.demoState(SageMall::Naver), SageMallDemoState::Error);
+    QCOMPARE(repository.lastSuccess(SageMall::Naver).value(), QDateTime(QDate(2026, 10, 6), QTime(23, 10)));
+    QCOMPARE(repository.demoState(SageMall::Kurly), SageMallDemoState::Loading);
+    QCOMPARE(repository.salesBasis().m_isRefundDeducted, false);
+    QCOMPARE(repository.salesBasis().m_isShippingFeeIncluded, true);
+    QCOMPARE(repository.credential(SageMall::Naver, QStringLiteral("client_id")).value(), QStringLiteral("client-1"));
+    QCOMPARE(repository.credential(SageMall::Kurly, QStringLiteral("client_id")).has_value(), false);
+}
+
+void SageMallSettingsRepositoryTest::saveCredentialsOverwritesSavedValue()
+{
+    const SageMallSettingsRepository repository(iniPath());
+    QString error;
+
+    QCOMPARE(repository.saveCredentials(SageMall::Cafe24,
+                                        {{QStringLiteral("mall_id"), QStringLiteral("myshop")},
+                                         {QStringLiteral("refresh_token"), QStringLiteral("refresh-old")}},
+                                        error),
+             true);
+    QCOMPARE(repository.saveCredentials(SageMall::Cafe24,
+                                        {{QStringLiteral("refresh_token"), QStringLiteral("refresh-new")}}, error),
+             true);
+
+    QCOMPARE(repository.credential(SageMall::Cafe24, QStringLiteral("refresh_token")).value(),
+             QStringLiteral("refresh-new"));
+    QCOMPARE(repository.credential(SageMall::Cafe24, QStringLiteral("mall_id")).value(), QStringLiteral("myshop"));
+}
+
+void SageMallSettingsRepositoryTest::saveCredentialsReportsUnwritableFile()
+{
+    QVERIFY(writeIni(iniPath(), "blocker"));
+    const QString filePath = QDir(iniPath()).filePath(QStringLiteral("sageremy.ini"));
+    const SageMallSettingsRepository repository(filePath);
+    QString error;
+
+    QCOMPARE(
+        repository.saveCredentials(SageMall::Naver, {{QStringLiteral("client_id"), QStringLiteral("client-1")}}, error),
+        false);
+
+    QCOMPARE(error, QStringLiteral("설정 파일 저장 실패. File=%1").arg(filePath));
+    QCOMPARE(QFile::exists(filePath), false);
 }
 
 QString SageMallSettingsRepositoryTest::iniPath() const

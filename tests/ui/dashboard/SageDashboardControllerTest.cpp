@@ -4,6 +4,7 @@
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesDto.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
+#include "core/dashboard/SageSalesBasis.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesRequest.h"
 
@@ -12,6 +13,7 @@
 #include <QDateTime>
 #include <QList>
 #include <QObject>
+#include <QSemaphore>
 #include <QSignalSpy>
 #include <QString>
 #include <QTest>
@@ -38,7 +40,8 @@ SageSalesPeriodRange weekRange()
 QList<SageMallSalesState> statesOf(const SageDashboardController& controller)
 {
     QList<SageMallSalesState> states;
-    for (const SageMallSalesStatusDto& status : controller.statuses()) {
+    const QList<SageMallSalesStatusDto> statuses = controller.statuses();
+    for (const SageMallSalesStatusDto& status : statuses) {
         states.append(status.m_state);
     }
     return states;
@@ -76,19 +79,28 @@ private slots:
     void noLinkedMallShowsNoLinkedMallWithoutRecordingSync();
     void noLinkedMallComesBeforeEmptyRange();
     void cancelRequestsLetsWaitingSourcesFinish();
+    void mallRequestsRunOnMallRequestPool();
+    void salesBasisStartsFromSettings();
+    void salesBasisChangeSavesAndRecalculatesWithoutRequest();
+    void sameSalesBasisIsIgnored();
+    void salesBasisStaysWhenMetricChanges();
+    void salesBasisSavesRunOnMallRequestPool();
 
 private:
     static void waitUntilIdle(const SageDashboardController& controller);
+
+private:
+    QThreadPool m_mallRequestPool{};
 };
 
 void SageDashboardControllerTest::initTestCase()
 {
-    QThreadPool::globalInstance()->setMaxThreadCount(8);
+    m_mallRequestPool.setMaxThreadCount(8);
 }
 
 void SageDashboardControllerTest::cleanup()
 {
-    QVERIFY(QThreadPool::globalInstance()->waitForDone(5000));
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 
 void SageDashboardControllerTest::waitUntilIdle(const SageDashboardController& controller)
@@ -102,7 +114,7 @@ void SageDashboardControllerTest::firstLoadRequestsLinkedMallsOnly()
     settings.setUnlinkedMalls({SageMall::Coupang});
     SageTestMallSalesSource source;
     source.setAllBehaviors(SageTestFetchBehavior::WaitForCancel);
-    SageDashboardController controller(source, settings);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
 
     controller.start(monthRange());
@@ -114,12 +126,14 @@ void SageDashboardControllerTest::firstLoadRequestsLinkedMallsOnly()
     QCOMPARE(controller.statusText(), QStringLiteral("처음 데이터를 받는 중 — 0 / 3곳 완료"));
     QCOMPARE(controller.syncText(), QStringLiteral("처음 데이터를 받는 중…"));
     QTRY_COMPARE(source.requests().size(), 3);
-    for (const SageSalesRequest& request : source.requests()) {
+    const QList<SageSalesRequest> requests = source.requests();
+    for (const SageSalesRequest& request : requests) {
         QVERIFY(request.m_mall != SageMall::Coupang);
         QCOMPARE(request.m_range.firstDate(), QDate(2026, 9, 7));
     }
 
     controller.cancelRequests();
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 
 void SageDashboardControllerTest::firstLoadCompletesWithDenominatorOfLinkedMalls()
@@ -127,7 +141,7 @@ void SageDashboardControllerTest::firstLoadCompletesWithDenominatorOfLinkedMalls
     SageTestMallSettingsRepository settings;
     settings.setUnlinkedMalls({SageMall::Coupang});
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
     QSignalSpy statusSpy(&controller, &SageDashboardController::statusTextChanged);
 
@@ -150,7 +164,7 @@ void SageDashboardControllerTest::failedMallShowsCauseAndLastSuccess()
     settings.setLastSuccess(SageMall::Cafe24, QDateTime(QDate(2026, 10, 6), QTime(23, 10)));
     SageTestMallSalesSource source;
     source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::Fail);
-    SageDashboardController controller(source, settings);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
 
     controller.start(monthRange());
@@ -171,7 +185,7 @@ void SageDashboardControllerTest::successSavesLastSuccessTime()
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
     source.setBehavior(SageMall::Kurly, SageTestFetchBehavior::Fail);
-    SageDashboardController controller(source, settings);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
 
     controller.start(monthRange());
@@ -189,7 +203,7 @@ void SageDashboardControllerTest::refreshKeepsPreviousValuesAsRefreshing()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
     controller.start(monthRange());
     waitUntilIdle(controller);
@@ -208,13 +222,14 @@ void SageDashboardControllerTest::refreshKeepsPreviousValuesAsRefreshing()
     QVERIFY(controller.isBusy());
 
     controller.cancelRequests();
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 
 void SageDashboardControllerTest::periodChangeClearsValuesAndDropsOldResults()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
     controller.start(monthRange());
     waitUntilIdle(controller);
@@ -230,7 +245,7 @@ void SageDashboardControllerTest::periodChangeClearsValuesAndDropsOldResults()
     QCOMPARE(controller.statusText(), QStringLiteral("기간을 바꿔 다시 받는 중 — 0 / 4곳 완료"));
     QCOMPARE(controller.syncText(), QStringLiteral("기간 변경 — 다시 받는 중…"));
     waitUntilIdle(controller);
-    QVERIFY(QThreadPool::globalInstance()->waitForDone(5000));
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
     QCoreApplication::processEvents();
     QCOMPARE(statesOf(controller), QList<SageMallSalesState>(4, SageMallSalesState::Normal));
     QCOMPARE(controller.statusText(), QStringLiteral("동기화 완료 4 / 4곳 · 2026.10.07 14:32"));
@@ -240,7 +255,7 @@ void SageDashboardControllerTest::metricChangeRecalculatesWithoutRequest()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
     controller.start(monthRange());
     waitUntilIdle(controller);
@@ -260,7 +275,7 @@ void SageDashboardControllerTest::knownNotProvidedMallStaysNotProvidedOnErrorAnd
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
     controller.start(monthRange());
     waitUntilIdle(controller);
@@ -277,6 +292,7 @@ void SageDashboardControllerTest::knownNotProvidedMallStaysNotProvidedOnErrorAnd
 
     QCOMPARE(controller.statuses().at(3).m_state, SageMallSalesState::NotProvided);
     controller.cancelRequests();
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 
 void SageDashboardControllerTest::notProvidedIsUnknownBeforeFirstResponse()
@@ -284,7 +300,7 @@ void SageDashboardControllerTest::notProvidedIsUnknownBeforeFirstResponse()
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
     source.setBehavior(SageMall::Kurly, SageTestFetchBehavior::WaitForCancel);
-    SageDashboardController controller(source, settings);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
     controller.setMetric(SageSalesMetric::Visitors);
 
@@ -292,6 +308,7 @@ void SageDashboardControllerTest::notProvidedIsUnknownBeforeFirstResponse()
 
     QCOMPARE(controller.statuses().at(3).m_state, SageMallSalesState::Loading);
     controller.cancelRequests();
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 
 void SageDashboardControllerTest::emptyRangeSkipsRequests()
@@ -299,7 +316,7 @@ void SageDashboardControllerTest::emptyRangeSkipsRequests()
     SageTestMallSettingsRepository settings;
     settings.setUnlinkedMalls({SageMall::Coupang});
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
     controller.start(monthRange());
     waitUntilIdle(controller);
@@ -320,7 +337,7 @@ void SageDashboardControllerTest::neverSyncedShowsNoLastSync()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
 
     controller.start(SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(14, 0), QTime(14, 0)));
@@ -335,7 +352,7 @@ void SageDashboardControllerTest::noLinkedMallShowsNoLinkedMallWithoutRecordingS
     SageTestMallSettingsRepository settings;
     settings.setUnlinkedMalls({SageMall::Naver, SageMall::Coupang, SageMall::Cafe24, SageMall::Kurly});
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
 
     controller.start(monthRange());
@@ -357,7 +374,7 @@ void SageDashboardControllerTest::noLinkedMallComesBeforeEmptyRange()
     SageTestMallSettingsRepository settings;
     settings.setUnlinkedMalls({SageMall::Naver, SageMall::Coupang, SageMall::Cafe24, SageMall::Kurly});
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
 
     controller.start(SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(14, 0), QTime(14, 0)));
@@ -373,15 +390,141 @@ void SageDashboardControllerTest::cancelRequestsLetsWaitingSourcesFinish()
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
     source.setAllBehaviors(SageTestFetchBehavior::WaitForCancel);
-    SageDashboardController controller(source, settings);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
     controller.start(monthRange());
     QTRY_COMPARE(source.requests().size(), 4);
 
     controller.cancelRequests();
 
-    QVERIFY(QThreadPool::globalInstance()->waitForDone(5000));
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
     QCoreApplication::processEvents();
     QCOMPARE(statesOf(controller), QList<SageMallSalesState>(4, SageMallSalesState::Loading));
+}
+
+void SageDashboardControllerTest::mallRequestsRunOnMallRequestPool()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    source.setAllBehaviors(SageTestFetchBehavior::WaitForCancel);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
+
+    controller.start(monthRange());
+
+    QTRY_COMPARE(source.requests().size(), 4);
+    QCOMPARE(m_mallRequestPool.activeThreadCount(), 4);
+    QCOMPARE(QThreadPool::globalInstance()->activeThreadCount(), 0);
+    controller.cancelRequests();
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
+}
+
+void SageDashboardControllerTest::salesBasisStartsFromSettings()
+{
+    SageTestMallSettingsRepository settings;
+    SageSalesBasis savedBasis;
+    savedBasis.m_isRefundDeducted = false;
+    savedBasis.m_isShippingFeeIncluded = true;
+    settings.setSalesBasis(savedBasis);
+    SageTestMallSalesSource source;
+
+    const SageDashboardController controller(source, settings, m_mallRequestPool);
+
+    QCOMPARE(controller.salesBasis().m_isRefundDeducted, false);
+    QCOMPARE(controller.salesBasis().m_isShippingFeeIncluded, true);
+    QCOMPARE(settings.salesBasisSaveCount(), 0);
+}
+
+void SageDashboardControllerTest::salesBasisChangeSavesAndRecalculatesWithoutRequest()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    SageDashboardController controller(source, settings, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    controller.start(monthRange());
+    waitUntilIdle(controller);
+    QSignalSpy stateSpy(&controller, &SageDashboardController::stateChanged);
+    SageSalesBasis basis;
+    basis.m_isRefundDeducted = false;
+    basis.m_isShippingFeeIncluded = true;
+
+    controller.setSalesBasis(basis);
+
+    QCOMPARE(stateSpy.count(), 1);
+    QCOMPARE(controller.salesBasis().m_isRefundDeducted, false);
+    QCOMPARE(controller.salesBasis().m_isShippingFeeIncluded, true);
+    QCOMPARE(source.requests().size(), 4);
+    QTRY_COMPARE(settings.salesBasisSaveCount(), 1);
+    QCOMPARE(settings.salesBasis().m_isRefundDeducted, false);
+    QCOMPARE(settings.salesBasis().m_isShippingFeeIncluded, true);
+
+    basis.m_isRefundDeducted = true;
+    controller.setSalesBasis(basis);
+    basis.m_isShippingFeeIncluded = false;
+    controller.setSalesBasis(basis);
+
+    QCOMPARE(stateSpy.count(), 3);
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
+    QCOMPARE(settings.salesBasisSaveCount(), 3);
+    QCOMPARE(settings.salesBasis().m_isRefundDeducted, true);
+    QCOMPARE(settings.salesBasis().m_isShippingFeeIncluded, false);
+}
+
+void SageDashboardControllerTest::sameSalesBasisIsIgnored()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    SageDashboardController controller(source, settings, m_mallRequestPool);
+    QSignalSpy stateSpy(&controller, &SageDashboardController::stateChanged);
+
+    controller.setSalesBasis(SageSalesBasis{});
+
+    QCOMPARE(stateSpy.count(), 0);
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
+    QCOMPARE(settings.salesBasisSaveCount(), 0);
+}
+
+void SageDashboardControllerTest::salesBasisStaysWhenMetricChanges()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageSalesBasis basis;
+    basis.m_isRefundDeducted = false;
+    basis.m_isShippingFeeIncluded = true;
+    controller.setSalesBasis(basis);
+
+    controller.setMetric(SageSalesMetric::Visitors);
+    controller.setMetric(SageSalesMetric::AverageOrderValue);
+
+    QCOMPARE(controller.salesBasis().m_isRefundDeducted, false);
+    QCOMPARE(controller.salesBasis().m_isShippingFeeIncluded, true);
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
+}
+
+void SageDashboardControllerTest::salesBasisSavesRunOnMallRequestPool()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    QSemaphore blockerRelease;
+    QThreadPool requestPool;
+    requestPool.setMaxThreadCount(1);
+    requestPool.start([&blockerRelease]() { blockerRelease.acquire(); });
+    SageDashboardController controller(source, settings, requestPool);
+    SageSalesBasis basis;
+    basis.m_isRefundDeducted = false;
+
+    controller.setSalesBasis(basis);
+    basis.m_isShippingFeeIncluded = true;
+    controller.setSalesBasis(basis);
+
+    const bool isGlobalPoolDone = QThreadPool::globalInstance()->waitForDone(5000);
+    const int saveCountWhileBlocked = settings.salesBasisSaveCount();
+    blockerRelease.release();
+    QVERIFY(requestPool.waitForDone(5000));
+    QVERIFY(isGlobalPoolDone);
+    QCOMPARE(saveCountWhileBlocked, 0);
+    QCOMPARE(settings.salesBasisSaveCount(), 2);
+    QCOMPARE(settings.salesBasis().m_isRefundDeducted, false);
+    QCOMPARE(settings.salesBasis().m_isShippingFeeIncluded, true);
 }
 
 QTEST_MAIN(SageDashboardControllerTest)

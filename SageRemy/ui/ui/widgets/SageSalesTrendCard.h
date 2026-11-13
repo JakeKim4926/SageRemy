@@ -10,6 +10,7 @@
 
 #include <QList>
 
+class QResizeEvent;
 class QWidget;
 class SageSalesTrendChart;
 
@@ -25,10 +26,14 @@ public:
     void setPeriodRange(const SageSalesPeriodRange& range);
     void setData(const SageSalesSummary& summary, const QList<SageMallSalesStatusDto>& statuses);
 
+protected:
+    void resizeEvent(QResizeEvent* event) override;
+
 private:
     void createWidgets();
     void createLayout();
     void updateTitle();
+    void updateLegendMode();
     static SageSalesLegendItem legendItem(const SageMallSalesBoardRow& row);
 
 private:

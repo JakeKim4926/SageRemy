@@ -4,6 +4,7 @@
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesDto.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
+#include "core/dashboard/SageSalesBasis.h"
 #include "core/dashboard/SageSalesBinDto.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesSummary.h"
@@ -60,7 +61,7 @@ void setChartData(SageSalesTrendChart& chart, const SageSalesPeriodRange& range,
                   const QList<SageMallSalesDto>& sales, const QList<SageMallSalesStatusDto>& statuses)
 {
     chart.setPeriodRange(range);
-    chart.setData(SageSalesSummary(metric, sales), statuses);
+    chart.setData(SageSalesSummary(metric, SageSalesBasis{}, sales), statuses);
 }
 
 QList<SageMallSalesDto> zeroSales(int binCount, const QList<SageMall>& malls)
@@ -112,7 +113,8 @@ bool regionHasColor(const QImage& image, const QRect& region, const QColor& colo
 QStringList yTickLabels(const SageSalesTrendChart& chart)
 {
     QStringList labels;
-    for (const SageSalesTrendYTick& tick : chart.yTicks()) {
+    const QList<SageSalesTrendYTick> ticks = chart.yTicks();
+    for (const SageSalesTrendYTick& tick : ticks) {
         labels.append(tick.m_label);
     }
     return labels;
@@ -121,7 +123,8 @@ QStringList yTickLabels(const SageSalesTrendChart& chart)
 QList<int> yTickRows(const SageSalesTrendChart& chart)
 {
     QList<int> rows;
-    for (const SageSalesTrendYTick& tick : chart.yTicks()) {
+    const QList<SageSalesTrendYTick> ticks = chart.yTicks();
+    for (const SageSalesTrendYTick& tick : ticks) {
         rows.append(tick.m_y);
     }
     return rows;
@@ -130,7 +133,8 @@ QList<int> yTickRows(const SageSalesTrendChart& chart)
 QStringList xTickLabels(const SageSalesTrendChart& chart)
 {
     QStringList labels;
-    for (const SageSalesTrendXTick& tick : chart.xTicks()) {
+    const QList<SageSalesTrendXTick> ticks = chart.xTicks();
+    for (const SageSalesTrendXTick& tick : ticks) {
         labels.append(tick.m_label);
     }
     return labels;
@@ -139,7 +143,8 @@ QStringList xTickLabels(const SageSalesTrendChart& chart)
 QList<int> xTickColumns(const SageSalesTrendChart& chart)
 {
     QList<int> columns;
-    for (const SageSalesTrendXTick& tick : chart.xTicks()) {
+    const QList<SageSalesTrendXTick> ticks = chart.xTicks();
+    for (const SageSalesTrendXTick& tick : ticks) {
         columns.append(tick.m_x);
     }
     return columns;
@@ -182,7 +187,8 @@ QList<SageTrendChartCase> layerCases()
 QList<int> labelTops(const SageSalesTrendChart& chart)
 {
     QList<int> tops;
-    for (const SageSalesTrendLabel& label : chart.seriesLabels()) {
+    const QList<SageSalesTrendLabel> labels = chart.seriesLabels();
+    for (const SageSalesTrendLabel& label : labels) {
         tops.append(static_cast<int>(chart.labelRect(label).top()));
     }
     return tops;
@@ -754,7 +760,7 @@ void SageSalesTrendChartTest::tooltipOverflowsCardInMinimumWindow()
     SageSalesTrendCard card(&host);
     card.setGeometry(245, 233, 622, 161);
     card.setPeriodRange(recentRange(30));
-    card.setData(SageSalesSummary(SageSalesMetric::Revenue, designRecentSales(30)),
+    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designRecentSales(30)),
                  allStatuses(SageMallSalesState::Normal));
     host.show();
     QVERIFY(QTest::qWaitForWindowExposed(&host));
@@ -780,7 +786,7 @@ void SageSalesTrendChartTest::tooltipFollowsChartResize()
     SageSalesTrendCard card(&host);
     card.setGeometry(245, 233, 622, 161);
     card.setPeriodRange(recentRange(30));
-    card.setData(SageSalesSummary(SageSalesMetric::Revenue, designRecentSales(30)),
+    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designRecentSales(30)),
                  allStatuses(SageMallSalesState::Normal));
     host.show();
     QVERIFY(QTest::qWaitForWindowExposed(&host));
@@ -807,7 +813,7 @@ void SageSalesTrendChartTest::tooltipFollowsAncestorMove()
     SageSalesTrendCard card(&panel);
     card.setGeometry(24, 176, 833, 312);
     card.setPeriodRange(recentRange(30));
-    card.setData(SageSalesSummary(SageSalesMetric::Revenue, designRecentSales(30)),
+    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designRecentSales(30)),
                  allStatuses(SageMallSalesState::Normal));
     host.show();
     QVERIFY(QTest::qWaitForWindowExposed(&host));
@@ -838,7 +844,7 @@ void SageSalesTrendChartTest::tooltipIsDeletedWithChart()
         SageSalesTrendCard card(&host);
         card.setGeometry(245, 233, 833, 312);
         card.setPeriodRange(recentRange(30));
-        card.setData(SageSalesSummary(SageSalesMetric::Revenue, designRecentSales(30)),
+        card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designRecentSales(30)),
                      allStatuses(SageMallSalesState::Normal));
         card.show();
         QVERIFY(QTest::qWaitForWindowExposed(&host));
@@ -853,7 +859,8 @@ void SageSalesTrendChartTest::tooltipIsDeletedWithChart()
 
 void SageSalesTrendChartTest::reusedLayersMatchFreshPaintWhileHoverMoves()
 {
-    for (const SageTrendChartCase& chartCase : layerCases()) {
+    const QList<SageTrendChartCase> chartCases = layerCases();
+    for (const SageTrendChartCase& chartCase : chartCases) {
         const QList<SageMallSalesStatusDto> statuses = allStatuses(SageMallSalesState::Normal);
         SageSalesTrendChart chart;
         setChartData(chart, chartCase.m_range, SageSalesMetric::Revenue, chartCase.m_sales, statuses);
@@ -910,7 +917,7 @@ void SageSalesTrendChartTest::layersFollowDataRangeAndMetricChanges()
     gridKey = chart.gridLayerCacheKey();
     seriesKey = chart.seriesLayerCacheKey();
 
-    chart.setData(SageSalesSummary(SageSalesMetric::Visitors, weekSales), errorStatuses());
+    chart.setData(SageSalesSummary(SageSalesMetric::Visitors, SageSalesBasis{}, weekSales), errorStatuses());
     QCOMPARE(windowImage(chart),
              freshChartImage(earlierWeek, SageSalesMetric::Visitors, weekSales, errorStatuses(), QSize(833, 271), 3));
     QVERIFY(chart.gridLayerCacheKey() != gridKey);

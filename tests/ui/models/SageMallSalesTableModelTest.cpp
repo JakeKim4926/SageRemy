@@ -3,9 +3,10 @@
 #include "SageTestDashboardSales.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
+#include "core/dashboard/SageSalesBasis.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesSummary.h"
-#include "core/workflow/SageWorkflowResultTable.h"
+#include "ui/models/SageResultTotalCell.h"
 
 #include <QDate>
 #include <QDateTime>
@@ -103,7 +104,7 @@ private slots:
 void SageMallSalesTableModelTest::designMonthRevenueRowsMatchDesign()
 {
     SageMallSalesTableModel model;
-    model.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSales()),
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
                   allStatuses(SageMallSalesState::Normal));
 
     QCOMPARE(model.rowCount(), 4);
@@ -139,7 +140,7 @@ void SageMallSalesTableModelTest::designMonthRevenueRowsMatchDesign()
 void SageMallSalesTableModelTest::designMonthRevenueTotalsMatchDesign()
 {
     SageMallSalesTableModel model;
-    model.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSales()),
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
                   allStatuses(SageMallSalesState::Normal));
     const QList<SageResultTotalCell> cells = model.totalCells();
 
@@ -158,7 +159,7 @@ void SageMallSalesTableModelTest::headersFollowMetricAndPeriod()
     SageMallSalesTableModel model;
     QSignalSpy headerSpy(&model, &SageMallSalesTableModel::headerDataChanged);
     model.setPeriodRange(SageSalesPeriodRange::fromRecentDays(30, QDate(2026, 10, 7)));
-    model.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSales()),
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
                   allStatuses(SageMallSalesState::Normal));
 
     QCOMPARE(headerSpy.count(), 2);
@@ -171,12 +172,12 @@ void SageMallSalesTableModelTest::headersFollowMetricAndPeriod()
     QCOMPARE(headerText(model, SageMallSalesColumn::State), QStringLiteral("상태"));
 
     model.setPeriodRange(SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(0, 0), QTime(14, 32)));
-    model.setData(SageSalesSummary(SageSalesMetric::Visitors, designMonthSales()),
+    model.setData(SageSalesSummary(SageSalesMetric::Visitors, SageSalesBasis{}, designMonthSales()),
                   allStatuses(SageMallSalesState::Normal));
     QCOMPARE(headerText(model, SageMallSalesColumn::Previous), QStringLiteral("어제 같은 시간"));
     QCOMPARE(headerText(model, SageMallSalesColumn::Value), QStringLiteral("방문고객수 (명)"));
 
-    model.setData(SageSalesSummary(SageSalesMetric::AverageOrderValue, designMonthSales()),
+    model.setData(SageSalesSummary(SageSalesMetric::AverageOrderValue, SageSalesBasis{}, designMonthSales()),
                   allStatuses(SageMallSalesState::Normal));
     QCOMPARE(headerText(model, SageMallSalesColumn::Share), QStringLiteral("전체 대비"));
 }
@@ -197,7 +198,7 @@ void SageMallSalesTableModelTest::headerAlignmentFollowsDesignColumns()
 void SageMallSalesTableModelTest::conversionWritesDifferenceFromTotal()
 {
     SageMallSalesTableModel model;
-    model.setData(SageSalesSummary(SageSalesMetric::ConversionRate, designMonthSales()),
+    model.setData(SageSalesSummary(SageSalesMetric::ConversionRate, SageSalesBasis{}, designMonthSales()),
                   statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal, SageMallSalesState::Normal,
                              SageMallSalesState::NotProvided));
     const QList<SageResultTotalCell> cells = model.totalCells();
@@ -220,7 +221,8 @@ void SageMallSalesTableModelTest::errorRowMergesCauseAndLastSuccess()
         makeStatus(SageMall::Cafe24, SageMallSalesState::Error, QStringLiteral("인증 만료 (HTTP 401)"));
     cafe24.m_lastSuccess = QDateTime(QDate(2026, 10, 6), QTime(23, 10));
     SageMallSalesTableModel model;
-    model.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSalesOf({SageMall::Naver, SageMall::Coupang})),
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{},
+                                   designMonthSalesOf({SageMall::Naver, SageMall::Coupang})),
                   {makeStatus(SageMall::Naver, SageMallSalesState::Normal),
                    makeStatus(SageMall::Coupang, SageMallSalesState::Normal), cafe24,
                    makeStatus(SageMall::Kurly, SageMallSalesState::Loading)});
@@ -242,7 +244,7 @@ void SageMallSalesTableModelTest::errorRowMergesCauseAndLastSuccess()
 void SageMallSalesTableModelTest::errorRowWithoutLastSuccessShowsRetryHint()
 {
     SageMallSalesTableModel model;
-    model.setData(SageSalesSummary(SageSalesMetric::Revenue, {}),
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}),
                   allStatuses(SageMallSalesState::Error, QStringLiteral("네트워크 연결 실패")));
 
     QCOMPARE(cellRole(model, 0, SageMallSalesColumn::Value, SageMallSalesRole::Detail).toString(),
@@ -254,7 +256,7 @@ void SageMallSalesTableModelTest::unlinkedRowShowsSettingsPathAndFolderAction()
     const QString filePath = QStringLiteral("/home/sage/.local/share/Sage/SageRemy/sageremy.ini");
     SageMallSalesTableModel model;
     model.setSettingsFilePath(filePath);
-    model.setData(SageSalesSummary(SageSalesMetric::Revenue,
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{},
                                    designMonthSalesOf({SageMall::Naver, SageMall::Cafe24, SageMall::Kurly})),
                   statusesOf(SageMallSalesState::Normal, SageMallSalesState::Unlinked, SageMallSalesState::Normal,
                              SageMallSalesState::Normal));
@@ -275,7 +277,7 @@ void SageMallSalesTableModelTest::unlinkedRowShowsSettingsPathAndFolderAction()
 void SageMallSalesTableModelTest::notProvidedRowExplainsMetric()
 {
     SageMallSalesTableModel model;
-    model.setData(SageSalesSummary(SageSalesMetric::Visitors, designMonthSales()),
+    model.setData(SageSalesSummary(SageSalesMetric::Visitors, SageSalesBasis{}, designMonthSales()),
                   statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal, SageMallSalesState::Normal,
                              SageMallSalesState::NotProvided));
     QCOMPARE(cellText(model, 3, SageMallSalesColumn::Value), QStringLiteral("해당 지표 없음"));
@@ -283,7 +285,7 @@ void SageMallSalesTableModelTest::notProvidedRowExplainsMetric()
              QStringLiteral("마켓컬리 API는 방문고객수를 제공하지 않습니다"));
     QCOMPARE(cellText(model, 0, SageMallSalesColumn::Value), QStringLiteral("467,533"));
 
-    model.setData(SageSalesSummary(SageSalesMetric::ConversionRate, designMonthSales()),
+    model.setData(SageSalesSummary(SageSalesMetric::ConversionRate, SageSalesBasis{}, designMonthSales()),
                   statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal, SageMallSalesState::Normal,
                              SageMallSalesState::NotProvided));
     QCOMPARE(cellRole(model, 3, SageMallSalesColumn::Value, SageMallSalesRole::Detail).toString(),
@@ -294,7 +296,8 @@ void SageMallSalesTableModelTest::notProvidedRowExplainsMetric()
 void SageMallSalesTableModelTest::loadingRowShowsDashes()
 {
     SageMallSalesTableModel model;
-    model.setData(SageSalesSummary(SageSalesMetric::Revenue, {}), allStatuses(SageMallSalesState::Loading));
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}),
+                  allStatuses(SageMallSalesState::Loading));
 
     QCOMPARE(rowTexts(model, 0), QStringList({QStringLiteral("—"), QStringLiteral("네이버 스마트스토어"),
                                               QStringLiteral("—"), QStringLiteral("—"), QStringLiteral("—"),
@@ -306,7 +309,8 @@ void SageMallSalesTableModelTest::loadingRowShowsDashes()
 void SageMallSalesTableModelTest::emptyRangeRowShowsDashesAndBadge()
 {
     SageMallSalesTableModel model;
-    model.setData(SageSalesSummary(SageSalesMetric::Revenue, {}), allStatuses(SageMallSalesState::EmptyRange));
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}),
+                  allStatuses(SageMallSalesState::EmptyRange));
 
     QCOMPARE(rowTexts(model, 0),
              QStringList({QStringLiteral("—"), QStringLiteral("네이버 스마트스토어"), QStringLiteral("—"),
@@ -319,7 +323,7 @@ void SageMallSalesTableModelTest::emptyRangeRowShowsDashesAndBadge()
 void SageMallSalesTableModelTest::refreshingRowKeepsValuesAndMutesTotal()
 {
     SageMallSalesTableModel model;
-    model.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSales()),
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
                   statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal, SageMallSalesState::Refreshing,
                              SageMallSalesState::Refreshing));
     const QList<SageResultTotalCell> cells = model.totalCells();
@@ -337,7 +341,7 @@ void SageMallSalesTableModelTest::refreshingRowKeepsValuesAndMutesTotal()
 void SageMallSalesTableModelTest::noNormalMallClearsNoteAndTotal()
 {
     SageMallSalesTableModel model;
-    model.setData(SageSalesSummary(SageSalesMetric::Revenue, {}),
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}),
                   allStatuses(SageMallSalesState::Error, QStringLiteral("네트워크 연결 실패")));
     const QList<SageResultTotalCell> cells = model.totalCells();
 
@@ -353,7 +357,8 @@ void SageMallSalesTableModelTest::noNormalMallClearsNoteAndTotal()
 void SageMallSalesTableModelTest::noteNamesExcludedMalls()
 {
     SageMallSalesTableModel model;
-    model.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSalesOf({SageMall::Naver, SageMall::Kurly})),
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{},
+                                   designMonthSalesOf({SageMall::Naver, SageMall::Kurly})),
                   statusesOf(SageMallSalesState::Normal, SageMallSalesState::Unlinked, SageMallSalesState::Error,
                              SageMallSalesState::Normal));
 
@@ -365,7 +370,7 @@ void SageMallSalesTableModelTest::dataResetsModel()
 {
     SageMallSalesTableModel model;
     QSignalSpy resetSpy(&model, &SageMallSalesTableModel::modelReset);
-    model.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSales()),
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
                   allStatuses(SageMallSalesState::Normal));
     model.setSettingsFilePath(QStringLiteral("D:/sage/sageremy.ini"));
 

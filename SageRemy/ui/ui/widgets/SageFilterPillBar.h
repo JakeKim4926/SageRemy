@@ -25,7 +25,6 @@ public:
     QSize minimumSizeHint() const override;
 
 signals:
-    void selectedIndexChanged(int index);
     void pillClicked(int index);
 
 protected:

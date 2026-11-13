@@ -1,9 +1,11 @@
 #pragma once
 
 #include "core/dashboard/ISageMallSettingsRepository.h"
+#include "core/dashboard/SageSalesBasis.h"
 #include "infra/mall/SageMallDefine.h"
 
 #include <QDateTime>
+#include <QMap>
 #include <QString>
 
 #include <optional>
@@ -21,8 +23,13 @@ public:
     bool isLinked(SageMall mall) const override;
     std::optional<QDateTime> lastSuccess(SageMall mall) const override;
     bool saveLastSuccess(SageMall mall, const QDateTime& successTime, QString& outError) const override;
+    SageSalesBasis salesBasis() const override;
+    bool saveSalesBasis(const SageSalesBasis& basis, QString& outError) const override;
 
     SageMallDemoState demoState(SageMall mall) const;
+    bool hasRequiredCredentials(SageMall mall) const;
+    std::optional<QString> credential(SageMall mall, const QString& key) const;
+    bool saveCredentials(SageMall mall, const QMap<QString, QString>& credentials, QString& outError) const;
 
 private:
     QString readValue(SageMall mall, const QString& key) const;

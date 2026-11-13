@@ -49,7 +49,8 @@ void SageFilterPillBarTest::pillWidthIsTextPlusPaddingAndBorder()
 
     const QFontMetrics metrics(SageFontCatalog::font(SageFontRole::Caption));
     int expectedWidth = 0;
-    for (const QString& label : periodLabels()) {
+    const QStringList labels = periodLabels();
+    for (const QString& label : labels) {
         expectedWidth += metrics.horizontalAdvance(label) + 12 * 2 + 1 * 2;
     }
     expectedWidth += 8 * 3;

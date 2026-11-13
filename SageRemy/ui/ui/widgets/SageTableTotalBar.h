@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/workflow/SageWorkflowResultTable.h"
+#include "ui/models/SageResultTotalCell.h"
 
 #include <QList>
 #include <QSize>

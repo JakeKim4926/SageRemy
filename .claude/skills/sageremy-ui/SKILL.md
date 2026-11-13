@@ -50,7 +50,7 @@ description: >
    | 선택 탭 · 사이드바 선택 굵기 | Bold | `SAGE_FONT_CONTENT_SEMIBOLD` (`SageTabCtrl.cpp:58`, `SageSidebarTree.cpp:34`) | SemiBold 14px (*본문 강조*) |
    | 다이얼로그 캡션 제목 | 9.0pt 캡션 폰트 | `SAGE_FONT_CONTENT_SEMIBOLD` (`SageDialogCaptionBar.cpp:58`) | SemiBold 14px (*본문 강조*) |
 2. **SageSDI에서 호출 0곳인 경로는 옮기지 않는다** — 버튼 아이콘 `SEARCH` · `ADD` · `MOVE_UP` · `MOVE_DOWN`, 빈 상태의 동작 버튼(`SetAction`), 섹션 힌트(`SetHintText`), 경고 인라인 메시지(enum 값 `SAGE_INLINE_WARNING`), `CSageComboBox` · `CSageListBox` · `CSageOptionCheck`, 숫자 형식 상수 (`widgets.md`)
-3. **SageSDI에 규격이 없는 상태는 사용자가 화면을 보고 정한다** — hover · focus · disabled (SageSDI는 hover가 없고 포커스 표시는 일부 버튼에만 있다). Fusion은 이것들을 그리므로, 그 위젯을 처음 만드는 주제에서 세 OS 스크린샷을 사용자에게 보여 주고 정한다 (버튼 · 캡션 T09 — hover · 포커스 없음으로 결정, 입력칸 T10, 탭 · 콤보 T13, 헤더 · 체크 상자 · 스크롤바 T15). 정한 규격은 이 skill에 적는다. 그 전에는 추측으로 값을 넣지 않는다
+3. **SageSDI에 규격이 없는 상태는 사용자가 화면을 보고 정한다** — hover · focus · disabled (SageSDI는 hover가 없고 포커스 표시는 일부 버튼에만 있다). Fusion은 이것들을 그리므로, 그 위젯을 처음 만드는 주제에서 macOS 스크린샷(CI) + Windows 로컬 화면을 사용자에게 보여 주고 정한다 (버튼 · 캡션 T09 — hover · 포커스 없음으로 결정, 입력칸 T10, 탭 · 콤보 T13, 헤더 · 체크 상자 · 스크롤바 T15 — 이때는 세 OS 스크린샷). CI는 macOS만 돈다 (사용자 결정 2026-11-10). 정한 규격은 이 skill에 적는다. 그 전에는 추측으로 값을 넣지 않는다
 4. **SageSDI에 값이 없는 규격은 코드 값을 먼저 찾고, 없으면 그 값을 처음 쓰는 주제에서 사용자와 정한다** — 버튼 · 입력칸 · 카드 반경, 행 상태 색, 검색 박스 면, 필 바 선택 상태 (`style-scope.md` *미정*)
 
 ## 레이아웃 정책 (CRITICAL)
@@ -61,7 +61,7 @@ description: >
 |---|---|---|
 | 높이 · 여백 · 간격 · 반경 · 선 굵기 · 아이콘 | **고정** — `SageDesignDefine.h` 값 그대로 | 버튼 · 입력칸 32, 표 행 34, 헤더 56, 탭 줄 40, 상태 카드 70, 여백 16 |
 | **글자가 들어가는 폭** | **최소값 + 레이아웃 · `QFontMetrics`** — 고정 폭으로 쓰지 않는다 | 폼 라벨 64 · 96, 배지 폭, 버튼 폭, 다이얼로그 폭, 상태 카드 액션 칸 80 |
-| 표 열 폭 | `QHeaderView` 크기 조정 모드 + 최소 폭 (`model-view.md`) | 결과 표 항목 140 · 값 220(늘어남) · 상태 110 · 사유 320 |
+| 표 열 폭 | `QHeaderView` 크기 조정 모드 + 최소 폭 (`model-view.md`) | 몰별 상세 표 순위 `SAGE_DASH_RANK_WIDTH` 56 · 쇼핑몰 `SAGE_DASH_MALL_WIDTH` 160(늘어남) · 값 · 이전 `SAGE_DASH_VALUE_WIDTH` 160 · 비중 `SAGE_DASH_SHARE_WIDTH` 120 · 증감 · 상태 `SAGE_DASH_DELTA_WIDTH` 110 |
 | 긴 경로 · 문장 | `QFontMetrics::elidedText` 또는 view 기본 말줄임 | 상태 카드 저장 경로 |
 
 - **폼 라벨**: 한 폼 안의 라벨 열은 그 폼의 가장 긴 라벨에 맞춰 같은 폭으로 정렬한다 (`QFormLayout` 또는 그리드). 64 · 96은 최소 폭이다. SageSDI의 96은 Windows GDI로 잰 「변경할 비밀번호」 88px에서 나온 값이라 다른 OS에서 맞는다는 보장이 없다
@@ -83,14 +83,16 @@ description: >
 | 본문 강조 — 다이얼로그 캡션 제목 · 선택 탭 · 사이드바 선택 · 선택 바 개수 | `Pretendard` | SemiBold | 14px | `SAGE_CONTENT_FONT_POINT_SIZE` (105) + `SAGE_FONT_CONTENT_SEMIBOLD` |
 | 화면 제목 | `Pretendard` | SemiBold (`QFont::DemiBold`) | 19px | `SAGE_TITLE_FONT_POINT_SIZE` (143) |
 | 섹션 제목 · 헤더 | `Pretendard` | SemiBold | 15px | `SAGE_HEADER_FONT_POINT_SIZE` (113) |
-| 표 셀 · 목록 | `Pretendard` | Regular (선택 · 강조는 SemiBold · Bold) | 13px | `SAGE_LIST_FONT_POINT_SIZE` (98) |
+| 표 셀 · 목록 | `Pretendard` | Regular (선택 · 강조는 SemiBold) | 13px | `SAGE_LIST_FONT_POINT_SIZE` (98) |
 | 캡션 · 인라인 메시지 · 배지 | `Pretendard` | Regular | 12px | `SAGE_CAPTION_FONT_POINT_SIZE` (90) |
 | 요약 수치 | `Pretendard` | SemiBold | 17px | `SAGE_SUMMARY_FONT_POINT_SIZE` (128) |
+| 요약 줄 숫자 (T21) | `Pretendard` | SemiBold | 22px | SageSDI에 없음 — `SAGE_KPI_FONT_POINT_SIZE` (165, T21 디자인 규격표 3, 역할 `Kpi`) |
+| 캡션 강조 — 요약 줄 증감 · 표 안내 칸 원인 (T21) | `Pretendard` | SemiBold | 12px | `SAGE_CAPTION_FONT_POINT_SIZE` (90) + SemiBold — T21 디자인 `DashboardScreenB3.dc.html` :164 · :181 · :317 `font-weight:600` (역할 `CaptionStrong`) |
 | 로고 | `Gmarket Sans TTF` | Bold | 19px | `SAGE_TITLE_FONT_POINT_SIZE` (143) + `SAGE_LOGO_FONT_FACE` |
 
-- 굵기를 쓰는 곳: 강조 열 Bold, 표 헤더 · 합계 밴드 SemiBold (T21, 디자인 `DashboardScreenB3.dc.html` :299 · :341 `font-weight:600`, 사용자 결정 2026-10-08), 목록 선택 SemiBold, *본문 강조* 행의 곳 SemiBold. 버튼은 변형과 무관하게 Regular다 (*값 출처 원칙* 표)
+- 굵기를 쓰는 곳: 표 헤더 · 합계 밴드 SemiBold (T21, 디자인 `DashboardScreenB3.dc.html` :299 · :341 `font-weight:600`, 사용자 결정 2026-10-08), 목록 선택 SemiBold, *본문 강조* 행의 곳 SemiBold. 버튼은 변형과 무관하게 Regular다 (*값 출처 원칙* 표)
 - **숫자는 고정폭이다** — `SageFontCatalog`가 만드는 모든 역할 폰트에 OpenType `tnum` 기능을 켠다 (`QFont::setFeature`, `SAGE_FONT_FEATURE_TABULAR_NUMBERS` · `SAGE_FONT_FEATURE_ENABLED`). 앱 기본 폰트도 이 함수에서 나오므로 앱 전체가 같다. 근거: T21 디자인 `DashboardScreenB3.dc.html` :20 `font-variant-numeric:tabular-nums` (사용자 결정 2026-10-08 — 앱 전체). 확인 테스트 `SageFontRegistryTest::catalogFontsUseTabularNumbers`(「1」과 「0」의 폭이 같다)
-- **등록하는 폰트 파일은 쓰이는 4개다** — `PretendardRegular` · `PretendardSemiBold` · `PretendardBold` · `GmarketSansTTFBold`. `GmarketSansTTFLight` · `Medium`은 저장소에 있지만(T02) 쓰는 곳이 0곳이라 등록하지 않는다
+- **등록하는 폰트 파일은 쓰이는 3개다** — `PretendardRegular` · `PretendardSemiBold` · `GmarketSansTTFBold`. `GmarketSansTTFLight` · `Medium`(T02)과 `PretendardBold`(T21 PR7에서 `ListBold`를 지워 쓰는 곳 0곳)는 저장소에 있지만 등록하지 않는다. 모든 역할 폰트가 의도한 패밀리의 역할 굵기 파일로 잡히는지(다른 굵기 파일이나 다른 글꼴로 잡히지 않는지)는 `SageFontRegistryTest::catalogRolesResolveToRegisteredFontFiles`가 확인한다 — 실제 잡힌 파일의 OS/2 `usWeightClass`가 역할 굵기와 같다. 그 위에 엔진이 합성 굵기를 얹는지는 이 테스트로 알 수 없다
 - 앱 기본 폰트는 본문(14px Regular)이다. 역할 폰트를 누가 적용하는지는 `style-scope.md` *폰트 적용*
 - **Windows 글자 엔진은 GDI다** — Qt 기본(DirectWrite)은 SageSDI(GDI)보다 획이 굵고 진하게 그려진다. Windows 프리셋의 `SAGE_QPA_PLATFORM_ARGUMENTS`(`windows:fontengine=gdi`)를 `main.cpp`가 `QT_QPA_PLATFORM`이 비어 있을 때만 넣는다 — 코드에 OS 분기 없음. SageSDI 화면과 픽셀 대조: 평균 밝기 차이 제목 1.52 → 0.16 · 탭 8.30 → 0.22 (사용자 결정 2026-10-03). `QFont::PreferFullHinting`은 DirectWrite에서 효과가 없었다. macOS(CoreText 회색 안티에일리어싱) · Linux(시스템 fontconfig)는 OS 기본 그대로 — 비교할 SageSDI가 없다. GDI는 Qt의 예전 엔진이라 컬러 이모지 글꼴을 그리지 못하고, 앞으로 Qt에서 빠질 수 있다 (`DEBT_LOG.md`)
 - **라벨 글자색은 `WindowText`와 `Text` 둘 다에 넣는다** — 배경 역할이 `Base`인 부모(카드) 안에서는 `QLabel`의 글자 역할이 `Text`가 된다. `WindowText`에만 넣어 폼 라벨이 본문 색으로 그려졌었다 (세 OS 모두, 2026-10-03 수정)
@@ -109,7 +111,7 @@ description: >
 3. 폭 · 높이는 *레이아웃 정책*대로 — 글자 폭은 고정하지 않는다
 4. 폰트는 *폰트* 표의 역할로 지정한다
 5. 화면별 규격은 `screens.md`
-6. UI를 바꿨으면 세 OS 스크린샷을 `docs/screenshots/<주제 ID>/`에 남긴다 (`git-workflow`)
+6. UI를 바꿨으면 macOS 스크린샷(CI) + Windows 로컬 화면을 `docs/screenshots/<주제 ID>/`에 남긴다 (`git-workflow`, 사용자 결정 2026-11-10 — Linux는 확인하지 않는다)
 
 ### SageStyle을 고칠 때
 `style-scope.md`의 재정의 범위 · 팔레트 역할 · 미정 항목을 먼저 본다. 새 상태 규격을 정하면 이 skill의 *미정*에서 지우고 값을 적는다.
@@ -126,10 +128,10 @@ description: >
 
 | 파일 | 읽을 때 | 담긴 것 |
 |---|---|---|
-| `references/design-values.md` | 값이 필요할 때, `SageDesignDefine.h`를 만들거나 고칠 때 | 색 41 · 폰트 10 · 여백 · 크기 160 — 이름 · 원문 값 · px |
+| `references/design-values.md` | 값이 필요할 때, `SageDesignDefine.h`를 만들거나 고칠 때 | 색 41 · 폰트 10 · 여백 · 크기 160 — 이름 · 원문 값 · px. SageRemy에서 정한 값, T21 매출 대시보드 값 123 — 이름 · 값 · 디자인 근거 |
 | `references/style-scope.md` | `SageStyle` · 팔레트 · 앱 폰트를 만들거나 고칠 때 | 재정의할 위젯 · 요소, 팔레트 역할 대응, 폰트 적용, 미정 항목 |
 | `references/widgets.md` | 위젯 · delegate를 만들 때 | SageSDI 컨트롤 25종의 SageRemy 대응, 변형 enum 목록, 커스텀 위젯 · delegate, 이관 시 바뀌는 동작 |
-| `references/screens.md` | 화면 · 다이얼로그를 만들 때 | 창 · 사이드바 · 헤더 · 탭 · 입력 · 상태 카드 · 표 · 다이얼로그 규격 |
+| `references/screens.md` | 화면 · 다이얼로그를 만들 때 | 창 · 사이드바 · 헤더 · 대시보드(T21) · 탭 · 입력 · 상태 카드 · 표 · 다이얼로그 규격 |
 
 ## 하지 말 것
 

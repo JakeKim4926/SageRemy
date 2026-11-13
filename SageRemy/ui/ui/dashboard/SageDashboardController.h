@@ -3,10 +3,12 @@
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesDto.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
+#include "core/dashboard/SageSalesBasis.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesRequest.h"
 
 #include <QDateTime>
+#include <QFuture>
 #include <QFutureWatcher>
 #include <QList>
 #include <QObject>
@@ -17,6 +19,7 @@
 
 class ISageMallSalesSource;
 class ISageMallSettingsRepository;
+class QThreadPool;
 
 struct SageMallFetchResult
 {
@@ -33,10 +36,12 @@ class SageDashboardController : public QObject
 
 public:
     SageDashboardController(const ISageMallSalesSource& salesSource,
-                            const ISageMallSettingsRepository& settingsRepository, QObject* parent = nullptr);
+                            const ISageMallSettingsRepository& settingsRepository, QThreadPool& mallRequestPool,
+                            QObject* parent = nullptr);
 
     void setFixedNow(const QDateTime& now);
     SageSalesMetric metric() const;
+    SageSalesBasis salesBasis() const;
     QString settingsFilePath() const;
     QList<SageMallSalesDto> salesList() const;
     QList<SageMallSalesStatusDto> statuses() const;
@@ -55,6 +60,7 @@ signals:
 
 public slots:
     void setMetric(SageSalesMetric metric);
+    void setSalesBasis(const SageSalesBasis& basis);
 
 private:
     enum class SageSyncMode
@@ -86,6 +92,8 @@ private:
     static void fetchMall(QPromise<SageMallFetchResult>& promise, const ISageMallSalesSource& salesSource,
                           const ISageMallSettingsRepository& settingsRepository, const SageSalesRequest& request,
                           const QDateTime& fixedNow);
+    static void writeSalesBasis(const ISageMallSettingsRepository& settingsRepository, const SageSalesBasis& basis);
+    void saveSalesBasis();
     void requestAll(SageSyncMode mode, bool isKeepingValues);
     void requestMall(SageMallFetchState& state);
     void applyFetchResult(QFutureWatcher<SageMallFetchResult>& watcher);
@@ -102,9 +110,12 @@ private:
 private:
     const ISageMallSalesSource& m_salesSource;
     const ISageMallSettingsRepository& m_settingsRepository;
+    QThreadPool& m_mallRequestPool;
     QList<SageMallFetchState> m_mallStates{};
     QList<QFutureWatcher<SageMallFetchResult>*> m_watchers{};
     SageSalesMetric m_metric = SageSalesMetric::Revenue;
+    SageSalesBasis m_salesBasis{};
+    QFuture<void> m_basisSaveFuture{};
     SageSalesPeriodRange m_range{};
     SageSyncMode m_syncMode = SageSyncMode::FirstLoad;
     std::optional<QDateTime> m_lastSyncTime{};

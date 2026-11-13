@@ -4,11 +4,11 @@
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "infra/mall/SageMallDefine.h"
+#include "infra/mall/SageMallHttp.h"
 #include "infra/mall/SageMallSettingsRepository.h"
 
 #include <QDate>
 #include <QDateTime>
-#include <QDeadlineTimer>
 #include <QList>
 #include <QThread>
 #include <QTime>
@@ -84,9 +84,9 @@ SageSalesBinDto generateDay(const SageDemoMallProfile& profile, SageDemoRandom& 
     SageSalesBinDto day;
     day.m_visitors = weekVisitors * noiseFactor(random, SAGE_DEMO_VISITORS_NOISE);
     const double expectedOrders = day.m_visitors * profile.m_conversion;
-    day.m_orders = expectedOrders * noiseFactor(random, SAGE_DEMO_ORDERS_NOISE);
-    const double expectedRevenue = day.m_orders * profile.m_averageOrderValue;
-    day.m_revenue = expectedRevenue * noiseFactor(random, SAGE_DEMO_REVENUE_NOISE);
+    day.m_productOrders = expectedOrders * noiseFactor(random, SAGE_DEMO_ORDERS_NOISE);
+    const double expectedRevenue = day.m_productOrders * profile.m_averageOrderValue;
+    day.m_paidProductAmount = expectedRevenue * noiseFactor(random, SAGE_DEMO_REVENUE_NOISE);
     return day;
 }
 
@@ -156,10 +156,10 @@ QList<SageSalesBinDto> hourBins(const SageSalesBinDto& day, const QList<double>&
         const double fraction = hour == lastHour ? hourShare * partialFraction : hourShare * SAGE_DEMO_FACTOR_ONE;
         SageSalesBinDto bin;
         bin.m_visitors = day.m_visitors * fraction;
-        const double hourOrders = day.m_orders * fraction;
-        bin.m_orders = hourOrders * hourNoise.at(hour);
-        const double hourRevenue = day.m_revenue * fraction;
-        bin.m_revenue = hourRevenue * hourNoise.at(hour);
+        const double hourOrders = day.m_productOrders * fraction;
+        bin.m_productOrders = hourOrders * hourNoise.at(hour);
+        const double hourRevenue = day.m_paidProductAmount * fraction;
+        bin.m_paidProductAmount = hourRevenue * hourNoise.at(hour);
         bins.append(bin);
     }
     return bins;
@@ -195,7 +195,7 @@ bool SageDemoMallSalesSource::fetchMallSales(const SageSalesRequest& request, co
         outError = SAGE_MALL_ERROR_CANCELED.arg(mallSection);
         return false;
     }
-    if (!waitForResponse(responseDelayMs(request.m_mall), isCanceled)) {
+    if (!SageMallHttp::waitForInterval(responseDelayMs(request.m_mall), isCanceled)) {
         outError = SAGE_MALL_ERROR_CANCELED.arg(mallSection);
         return false;
     }
@@ -221,11 +221,11 @@ SageMallSalesDto SageDemoMallSalesSource::demoSales(const SageSalesRequest& requ
 int SageDemoMallSalesSource::responseDelayMs(SageMall mall) const
 {
     int responseOrder = SAGE_FIRST_INDEX;
-    for (const SageMall linkedMall : SAGE_MALLS) {
-        if (linkedMall == mall) {
+    for (const SageMall precedingMall : SAGE_MALLS) {
+        if (precedingMall == mall) {
             break;
         }
-        if (m_settingsRepository.isLinked(linkedMall)) {
+        if (m_settingsRepository.demoState(precedingMall) != SageMallDemoState::Unlinked) {
             ++responseOrder;
         }
     }
@@ -261,22 +261,9 @@ SageMallSalesDto SageDemoMallSalesSource::demoSalesAt(const SageSalesRequest& re
     return sales;
 }
 
-bool SageDemoMallSalesSource::waitForResponse(int delayMs, const std::function<bool()>& isCanceled)
-{
-    const QDeadlineTimer deadline(delayMs, Qt::PreciseTimer);
-    while (!deadline.hasExpired()) {
-        if (isCanceled()) {
-            return false;
-        }
-        const qint64 sleepMs = std::min<qint64>(SAGE_DEMO_CANCEL_POLL_MS, deadline.remainingTime());
-        QThread::msleep(static_cast<unsigned long>(sleepMs));
-    }
-    return !isCanceled();
-}
-
 void SageDemoMallSalesSource::waitForCancel(const std::function<bool()>& isCanceled)
 {
     while (!isCanceled()) {
-        QThread::msleep(SAGE_DEMO_CANCEL_POLL_MS);
+        QThread::msleep(SAGE_MALL_CANCEL_POLL_MS);
     }
 }

@@ -2,6 +2,7 @@
 
 #include "SageTestDashboardSales.h"
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageSalesBasis.h"
 #include "core/dashboard/SageSalesSummary.h"
 #include "ui/models/SageMallSalesTableModel.h"
 
@@ -46,7 +47,8 @@ void SageMallSalesTableDelegateTest::unlinkedDetailElidesPathInMiddle()
     const QString filePath = QStringLiteral("C:/Sage/%1/sageremy.ini").arg(folders);
     SageMallSalesTableModel model;
     model.setSettingsFilePath(filePath);
-    model.setData(SageSalesSummary(SageSalesMetric::Revenue, {}), allStatuses(SageMallSalesState::Unlinked));
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}),
+                  allStatuses(SageMallSalesState::Unlinked));
     const QModelIndex index = messageIndex(model);
     const QString detail = detailOf(index);
     const QFont font;
@@ -65,7 +67,7 @@ void SageMallSalesTableDelegateTest::unlinkedDetailElidesPathInMiddle()
 void SageMallSalesTableDelegateTest::errorDetailElidesAtEnd()
 {
     SageMallSalesTableModel model;
-    model.setData(SageSalesSummary(SageSalesMetric::Revenue, {}),
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}),
                   allStatuses(SageMallSalesState::Error, QStringLiteral("네트워크 연결 실패")));
     const QModelIndex index = messageIndex(model);
     const QString detail = detailOf(index);

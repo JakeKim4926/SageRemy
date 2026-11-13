@@ -4,6 +4,7 @@
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesDto.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
+#include "core/dashboard/SageSalesBasis.h"
 #include "core/dashboard/SageSalesBinDto.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesSummary.h"
@@ -59,7 +60,7 @@ QList<SageMallSalesDto> scaledRevenueSales(double factor)
     QList<SageMallSalesDto> sales = designMonthSales();
     for (SageMallSalesDto& mallSales : sales) {
         for (SageSalesBinDto& bin : mallSales.m_currentBins) {
-            bin.m_revenue *= factor;
+            bin.m_paidProductAmount *= factor;
         }
     }
     return sales;
@@ -126,7 +127,7 @@ void SageMallCompareCardTest::designMonthRevenueMatchesDesign()
 {
     SageMallCompareCard card;
     card.setPeriod(SageSalesPeriod::RecentMonth);
-    card.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSales()),
+    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
                  allStatuses(SageMallSalesState::Normal));
     const QList<SageMallCompareRow>& rows = card.rows();
 
@@ -161,7 +162,7 @@ void SageMallCompareCardTest::conversionShowsReferenceAndNotProvidedMall()
 {
     SageMallCompareCard card;
     card.setPeriod(SageSalesPeriod::RecentMonth);
-    card.setData(SageSalesSummary(SageSalesMetric::ConversionRate, designMonthSales()),
+    card.setData(SageSalesSummary(SageSalesMetric::ConversionRate, SageSalesBasis{}, designMonthSales()),
                  statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal, SageMallSalesState::Normal,
                             SageMallSalesState::NotProvided));
     const QList<SageMallCompareRow>& rows = card.rows();
@@ -187,7 +188,7 @@ void SageMallCompareCardTest::periodTextShowsMetricUnit()
 {
     SageMallCompareCard visitorsCard;
     visitorsCard.setPeriod(SageSalesPeriod::RecentWeek);
-    visitorsCard.setData(SageSalesSummary(SageSalesMetric::Visitors, designMonthSales()),
+    visitorsCard.setData(SageSalesSummary(SageSalesMetric::Visitors, SageSalesBasis{}, designMonthSales()),
                          allStatuses(SageMallSalesState::Normal));
     QCOMPARE(visitorsCard.periodText(), QStringLiteral("최근 7일 · 합계 · 단위 명"));
     for (const SageMallCompareRow& row : visitorsCard.rows()) {
@@ -196,7 +197,7 @@ void SageMallCompareCardTest::periodTextShowsMetricUnit()
 
     SageMallCompareCard averageCard;
     averageCard.setPeriod(SageSalesPeriod::RecentWeek);
-    averageCard.setData(SageSalesSummary(SageSalesMetric::AverageOrderValue, designMonthSales()),
+    averageCard.setData(SageSalesSummary(SageSalesMetric::AverageOrderValue, SageSalesBasis{}, designMonthSales()),
                         allStatuses(SageMallSalesState::Normal));
     QCOMPARE(averageCard.periodText(), QStringLiteral("최근 7일 · 기간 평균 · 단위 원"));
     for (const SageMallCompareRow& row : averageCard.rows()) {
@@ -208,7 +209,7 @@ void SageMallCompareCardTest::periodTextShowsMetricUnit()
 void SageMallCompareCardTest::refreshingBarsAreDimmed()
 {
     SageMallCompareCard card;
-    card.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSales()),
+    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
                  statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal, SageMallSalesState::Refreshing,
                             SageMallSalesState::Refreshing));
     const QList<SageMallCompareRow>& rows = card.rows();
@@ -225,7 +226,8 @@ void SageMallCompareCardTest::refreshingBarsAreDimmed()
 void SageMallCompareCardTest::firstLoadShowsDashAndStatus()
 {
     SageMallCompareCard card;
-    card.setData(SageSalesSummary(SageSalesMetric::Revenue, {}), allStatuses(SageMallSalesState::Loading));
+    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}),
+                 allStatuses(SageMallSalesState::Loading));
     const QList<SageMallCompareRow>& rows = card.rows();
 
     QCOMPARE(rows.size(), 4);
@@ -242,7 +244,8 @@ void SageMallCompareCardTest::noNormalMallShowsStatusForEveryMall()
 {
     const QString cause = QStringLiteral("네트워크 연결 실패");
     SageMallCompareCard card;
-    card.setData(SageSalesSummary(SageSalesMetric::Revenue, {}), allStatuses(SageMallSalesState::Error, cause));
+    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}),
+                 allStatuses(SageMallSalesState::Error, cause));
 
     for (const SageMallCompareRow& row : card.rows()) {
         QCOMPARE(row.m_status, QStringLiteral("연동 오류 · 네트워크 연결 실패"));
@@ -255,7 +258,8 @@ void SageMallCompareCardTest::emptyRangeShowsRangeStatus()
 {
     SageMallCompareCard card;
     card.setPeriodRange(SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(0, 0), QTime(0, 0)));
-    card.setData(SageSalesSummary(SageSalesMetric::Revenue, {}), allStatuses(SageMallSalesState::EmptyRange));
+    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}),
+                 allStatuses(SageMallSalesState::EmptyRange));
 
     for (const SageMallCompareRow& row : card.rows()) {
         QCOMPARE(row.m_value, QStringLiteral("—"));
@@ -269,7 +273,8 @@ void SageMallCompareCardTest::emptyRangeShowsRangeStatus()
 void SageMallCompareCardTest::emptyRangeStatusFollowsRangeTime()
 {
     SageMallCompareCard card;
-    card.setData(SageSalesSummary(SageSalesMetric::Revenue, {}), allStatuses(SageMallSalesState::EmptyRange));
+    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}),
+                 allStatuses(SageMallSalesState::EmptyRange));
     card.setPeriodRange(SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(14, 0), QTime(14, 0)));
 
     QCOMPARE(card.rows().size(), 4);
@@ -281,7 +286,7 @@ void SageMallCompareCardTest::emptyRangeStatusFollowsRangeTime()
 void SageMallCompareCardTest::drawsHeaderBarsAndTrack()
 {
     SageMallCompareCard card;
-    card.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSales()),
+    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
                  allStatuses(SageMallSalesState::Normal));
     const QImage image = render(card);
 
@@ -303,7 +308,7 @@ void SageMallCompareCardTest::drawsHeaderBarsAndTrack()
 void SageMallCompareCardTest::drawsReferenceLine()
 {
     SageMallCompareCard card;
-    card.setData(SageSalesSummary(SageSalesMetric::ConversionRate, designMonthSales()),
+    card.setData(SageSalesSummary(SageSalesMetric::ConversionRate, SageSalesBasis{}, designMonthSales()),
                  statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal, SageMallSalesState::Normal,
                             SageMallSalesState::NotProvided));
     const QImage image = render(card);
@@ -347,7 +352,7 @@ void SageMallCompareCardTest::verifyCentered(const SageMallCompareCard& card)
 void SageMallCompareCardTest::compactLayoutStartsBelowDesignThreshold()
 {
     SageMallCompareCard revenueCard;
-    revenueCard.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSales()),
+    revenueCard.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
                         allStatuses(SageMallSalesState::Normal));
     render(revenueCard, 1 + 38 + 12 + 4 * 34 + 3 * 8 + 12 + 1);
     QCOMPARE(revenueCard.bodyRect().height() - 24, 160);
@@ -357,7 +362,7 @@ void SageMallCompareCardTest::compactLayoutStartsBelowDesignThreshold()
     QCOMPARE(revenueCard.isCompactLayout(), true);
 
     SageMallCompareCard conversionCard;
-    conversionCard.setData(SageSalesSummary(SageSalesMetric::ConversionRate, designMonthSales()),
+    conversionCard.setData(SageSalesSummary(SageSalesMetric::ConversionRate, SageSalesBasis{}, designMonthSales()),
                            statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal,
                                       SageMallSalesState::Normal, SageMallSalesState::NotProvided));
     render(conversionCard, 1 + 38 + 12 + 4 * 34 + 3 * 8 + 8 + 16 + 12 + 1);
@@ -371,7 +376,7 @@ void SageMallCompareCardTest::compactLayoutStartsBelowDesignThreshold()
 void SageMallCompareCardTest::normalLayoutReferenceRowIsSixteenHigh()
 {
     SageMallCompareCard card;
-    card.setData(SageSalesSummary(SageSalesMetric::ConversionRate, designMonthSales()),
+    card.setData(SageSalesSummary(SageSalesMetric::ConversionRate, SageSalesBasis{}, designMonthSales()),
                  statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal, SageMallSalesState::Normal,
                             SageMallSalesState::NotProvided));
     render(card);
@@ -385,7 +390,7 @@ void SageMallCompareCardTest::normalLayoutReferenceRowIsSixteenHigh()
 void SageMallCompareCardTest::minimumWindowRevenueFitsInCompactRows()
 {
     SageMallCompareCard card;
-    card.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSales()),
+    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
                  allStatuses(SageMallSalesState::Normal));
     const QImage image = render(card, 160);
 
@@ -418,7 +423,7 @@ void SageMallCompareCardTest::minimumWindowRevenueFitsInCompactRows()
 void SageMallCompareCardTest::minimumWindowConversionFitsInCompactRows()
 {
     SageMallCompareCard card;
-    card.setData(SageSalesSummary(SageSalesMetric::ConversionRate, designMonthSales()),
+    card.setData(SageSalesSummary(SageSalesMetric::ConversionRate, SageSalesBasis{}, designMonthSales()),
                  statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal, SageMallSalesState::Normal,
                             SageMallSalesState::NotProvided));
     const QImage image = render(card, 160);
@@ -441,7 +446,7 @@ void SageMallCompareCardTest::minimumWindowConversionFitsInCompactRows()
 void SageMallCompareCardTest::compactValueColumnWidensForLongValue()
 {
     SageMallCompareCard card;
-    card.setData(SageSalesSummary(SageSalesMetric::Revenue, scaledRevenueSales(100.0)),
+    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, scaledRevenueSales(100.0)),
                  allStatuses(SageMallSalesState::Normal));
     render(card, 160);
     const QFontMetrics metrics(SageFontCatalog::font(SageFontRole::ListStrong));
@@ -462,7 +467,7 @@ void SageMallCompareCardTest::compactBarsHideBelowMinimumWidth()
 void SageMallCompareCardTest::compactBarsHiddenForTrillionValues()
 {
     SageMallCompareCard card;
-    card.setData(SageSalesSummary(SageSalesMetric::Revenue, scaledRevenueSales(10000000.0)),
+    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, scaledRevenueSales(10000000.0)),
                  allStatuses(SageMallSalesState::Normal));
     const QImage image = render(card, 160);
 
@@ -479,7 +484,7 @@ void SageMallCompareCardTest::compactBarsHiddenForTrillionValues()
 void SageMallCompareCardTest::normalLayoutKeepsEightGapAndCentersRows()
 {
     SageMallCompareCard revenueCard;
-    revenueCard.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSales()),
+    revenueCard.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
                         allStatuses(SageMallSalesState::Normal));
     for (const int height : {311, 600}) {
         render(revenueCard, height);
@@ -490,7 +495,7 @@ void SageMallCompareCardTest::normalLayoutKeepsEightGapAndCentersRows()
     }
 
     SageMallCompareCard conversionCard;
-    conversionCard.setData(SageSalesSummary(SageSalesMetric::ConversionRate, designMonthSales()),
+    conversionCard.setData(SageSalesSummary(SageSalesMetric::ConversionRate, SageSalesBasis{}, designMonthSales()),
                            statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal,
                                       SageMallSalesState::Normal, SageMallSalesState::NotProvided));
     for (const int height : {311, 600}) {
@@ -505,27 +510,27 @@ void SageMallCompareCardTest::normalLayoutKeepsEightGapAndCentersRows()
 void SageMallCompareCardTest::normalLayoutHasNoSpareAtThreshold()
 {
     SageMallCompareCard revenueCard;
-    revenueCard.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSales()),
+    revenueCard.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
                         allStatuses(SageMallSalesState::Normal));
     render(revenueCard, 1 + 38 + 12 + 4 * 34 + 3 * 8 + 12 + 1);
     QCOMPARE(revenueCard.isCompactLayout(), false);
-    QCOMPARE(revenueCard.itemRects().first().top(), revenueCard.bodyRect().top() + 12);
-    QCOMPARE(revenueCard.itemRects().last().bottom(), revenueCard.bodyRect().bottom() - 12);
+    QCOMPARE(revenueCard.itemRects().constFirst().top(), revenueCard.bodyRect().top() + 12);
+    QCOMPARE(revenueCard.itemRects().constLast().bottom(), revenueCard.bodyRect().bottom() - 12);
 
     SageMallCompareCard conversionCard;
-    conversionCard.setData(SageSalesSummary(SageSalesMetric::ConversionRate, designMonthSales()),
+    conversionCard.setData(SageSalesSummary(SageSalesMetric::ConversionRate, SageSalesBasis{}, designMonthSales()),
                            statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal,
                                       SageMallSalesState::Normal, SageMallSalesState::NotProvided));
     render(conversionCard, 1 + 38 + 12 + 4 * 34 + 3 * 8 + 8 + 16 + 12 + 1);
     QCOMPARE(conversionCard.isCompactLayout(), false);
-    QCOMPARE(conversionCard.itemRects().first().top(), conversionCard.bodyRect().top() + 12);
-    QCOMPARE(conversionCard.itemRects().last().bottom(), conversionCard.bodyRect().bottom() - 12);
+    QCOMPARE(conversionCard.itemRects().constFirst().top(), conversionCard.bodyRect().top() + 12);
+    QCOMPARE(conversionCard.itemRects().constLast().bottom(), conversionCard.bodyRect().bottom() - 12);
 }
 
 void SageMallCompareCardTest::compactLayoutKeepsFourGapAndFourPadding()
 {
     SageMallCompareCard card;
-    card.setData(SageSalesSummary(SageSalesMetric::ConversionRate, designMonthSales()),
+    card.setData(SageSalesSummary(SageSalesMetric::ConversionRate, SageSalesBasis{}, designMonthSales()),
                  statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal, SageMallSalesState::Normal,
                             SageMallSalesState::NotProvided));
     render(card, 160);
@@ -533,8 +538,8 @@ void SageMallCompareCardTest::compactLayoutKeepsFourGapAndFourPadding()
     QCOMPARE(card.isCompactLayout(), true);
     QCOMPARE(card.hasReferenceLegend(), true);
     verifyItemsFitInBody(card, 5);
-    QCOMPARE(card.itemRects().first().top(), card.bodyRect().top() + 4);
-    QCOMPARE(card.itemRects().last().bottom(), card.bodyRect().bottom() - 4);
+    QCOMPARE(card.itemRects().constFirst().top(), card.bodyRect().top() + 4);
+    QCOMPARE(card.itemRects().constLast().bottom(), card.bodyRect().bottom() - 4);
 
     card.resize(card.width(), 161);
     QTRY_COMPARE(card.bodyRect().height(), 121);
@@ -546,20 +551,21 @@ void SageMallCompareCardTest::compactLayoutKeepsFourGapAndFourPadding()
 void SageMallCompareCardTest::compactLayoutCentersRowsWithoutReference()
 {
     SageMallCompareCard card;
-    card.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSales()),
+    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
                  allStatuses(SageMallSalesState::Normal));
     render(card, 160);
     QCOMPARE(card.isCompactLayout(), true);
     verifyItemsFitInBody(card, 4);
-    QCOMPARE(card.itemRects().last().bottom() - card.itemRects().first().top() + 1, 92);
+    QCOMPARE(card.itemRects().constLast().bottom() - card.itemRects().constFirst().top() + 1, 92);
     verifyCentered(card);
 }
 
 void SageMallCompareCardTest::compactHiddenBarsHideReferenceLegend()
 {
     SageMallCompareCard card;
-    card.setData(SageSalesSummary(SageSalesMetric::AverageOrderValue, scaledRevenueSales(10000000000.0)),
-                 allStatuses(SageMallSalesState::Normal));
+    card.setData(
+        SageSalesSummary(SageSalesMetric::AverageOrderValue, SageSalesBasis{}, scaledRevenueSales(10000000000.0)),
+        allStatuses(SageMallSalesState::Normal));
     const QImage image = render(card, 160);
 
     QCOMPARE(card.isCompactLayout(), true);
@@ -583,23 +589,23 @@ void SageMallCompareCardTest::compactHiddenBarsHideReferenceLegend()
 void SageMallCompareCardTest::oddSpareHeightGoesToTop()
 {
     SageMallCompareCard revenueCard;
-    revenueCard.setData(SageSalesSummary(SageSalesMetric::Revenue, designMonthSales()),
+    revenueCard.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
                         allStatuses(SageMallSalesState::Normal));
     render(revenueCard, 161);
     QCOMPARE(revenueCard.bodyRect().height(), 121);
     QCOMPARE(revenueCard.isCompactLayout(), true);
-    QCOMPARE(revenueCard.itemRects().first().top(), revenueCard.bodyRect().top() + 4 + 11);
-    QCOMPARE(revenueCard.itemRects().last().bottom(), revenueCard.bodyRect().bottom() - 4 - 10);
+    QCOMPARE(revenueCard.itemRects().constFirst().top(), revenueCard.bodyRect().top() + 4 + 11);
+    QCOMPARE(revenueCard.itemRects().constLast().bottom(), revenueCard.bodyRect().bottom() - 4 - 10);
 
     SageMallCompareCard conversionCard;
-    conversionCard.setData(SageSalesSummary(SageSalesMetric::ConversionRate, designMonthSales()),
+    conversionCard.setData(SageSalesSummary(SageSalesMetric::ConversionRate, SageSalesBasis{}, designMonthSales()),
                            statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal,
                                       SageMallSalesState::Normal, SageMallSalesState::NotProvided));
     render(conversionCard, 161);
     QCOMPARE(conversionCard.bodyRect().height(), 121);
     QCOMPARE(conversionCard.isCompactLayout(), true);
-    QCOMPARE(conversionCard.itemRects().first().top(), conversionCard.bodyRect().top() + 4 + 1);
-    QCOMPARE(conversionCard.itemRects().last().bottom(), conversionCard.bodyRect().bottom() - 4);
+    QCOMPARE(conversionCard.itemRects().constFirst().top(), conversionCard.bodyRect().top() + 4 + 1);
+    QCOMPARE(conversionCard.itemRects().constLast().bottom(), conversionCard.bodyRect().bottom() - 4);
 }
 
 QTEST_MAIN(SageMallCompareCardTest)

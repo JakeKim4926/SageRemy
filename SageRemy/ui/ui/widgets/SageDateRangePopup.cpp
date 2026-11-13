@@ -2,6 +2,7 @@
 
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageSalesFormatter.h"
+#include "core/dashboard/SageSalesPeriodRange.h"
 #include "ui/style/SageDesignDefine.h"
 #include "ui/widgets/SageButton.h"
 #include "ui/widgets/SageDateRangeCalendar.h"
@@ -209,7 +210,7 @@ void SageDateRangePopup::syncDraftRows()
     m_endEdit->setVariant(hasLastDate ? SageLineEdit::SageLineEditVariant::Normal
                                       : SageLineEdit::SageLineEditVariant::Active);
     m_hintLabel->setText(SageSalesFormatter::customRangeHint(firstDate, lastDate, m_today));
-    m_confirmButton->setEnabled(hasLastDate);
+    m_confirmButton->setEnabled(SageSalesPeriodRange::isCustomRangeAllowed(firstDate, lastDate, m_today));
 }
 
 int SageDateRangePopup::dateFieldWidth() const

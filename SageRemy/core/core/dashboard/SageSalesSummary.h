@@ -2,6 +2,7 @@
 
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesDto.h"
+#include "core/dashboard/SageSalesBasis.h"
 #include "core/dashboard/SageSalesBinDto.h"
 
 #include <QList>
@@ -21,13 +22,17 @@ struct SageSalesSummaryEntry
 class SageSalesSummary
 {
 public:
-    SageSalesSummary(SageSalesMetric metric, const QList<SageMallSalesDto>& salesList);
+    SageSalesSummary(SageSalesMetric metric, const SageSalesBasis& basis, const QList<SageMallSalesDto>& salesList);
 
-    static double calculateMetric(SageSalesMetric metric, const QList<SageSalesBinDto>& bins);
-    static QList<double> calculateSeries(SageSalesMetric metric, const QList<SageSalesBinDto>& bins);
+    static double calculateMetric(SageSalesMetric metric, const SageSalesBasis& basis,
+                                  const QList<SageSalesBinDto>& bins);
+    static QList<double> calculateSeries(SageSalesMetric metric, const SageSalesBasis& basis,
+                                         const QList<SageSalesBinDto>& bins);
     static double calculateChange(SageSalesMetric metric, double currentValue, double previousValue);
     static bool isAdditiveMetric(SageSalesMetric metric);
     static bool isVisitorsMetric(SageSalesMetric metric);
+    static bool isRefundDeductibleMetric(SageSalesMetric metric);
+    static bool isShippingFeeIncludableMetric(SageSalesMetric metric);
 
     SageSalesMetric metric() const;
     bool hasData() const;
@@ -45,6 +50,7 @@ private:
 
 private:
     SageSalesMetric m_metric = SageSalesMetric::Revenue;
+    SageSalesBasis m_basis{};
     double m_total = SAGE_SALES_EMPTY_VALUE;
     double m_previousTotal = SAGE_SALES_EMPTY_VALUE;
     QList<double> m_totalSeries{};

@@ -1,7 +1,3 @@
-qt_add_executable(SageResultTableModelTest SageResultTableModelTest.cpp)
-target_link_libraries(SageResultTableModelTest PRIVATE sage_ui Qt::Test)
-add_test(NAME SageResultTableModelTest COMMAND SageResultTableModelTest)
-
 qt_add_executable(SageMallSalesTableModelTest SageMallSalesTableModelTest.cpp ../SageTestDashboardSales.h)
 target_include_directories(SageMallSalesTableModelTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(SageMallSalesTableModelTest PRIVATE sage_ui Qt::Test)

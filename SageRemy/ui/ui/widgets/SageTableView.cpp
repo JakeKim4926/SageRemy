@@ -1,7 +1,6 @@
 #include "ui/widgets/SageTableView.h"
 
 #include "ui/style/SageDesignDefine.h"
-#include "ui/widgets/SageResultTableDelegate.h"
 
 #include <QAbstractItemDelegate>
 #include <QAbstractItemModel>
@@ -15,8 +14,6 @@
 SageTableView::SageTableView(QWidget* parent)
     : QTableView(parent)
 {
-    m_delegate = new SageResultTableDelegate(this);
-    setItemDelegate(m_delegate);
     setFrameShape(QFrame::Box);
     setFrameShadow(QFrame::Plain);
     setLineWidth(SAGE_BORDER_THICKNESS);
@@ -41,12 +38,6 @@ void SageTableView::setColumnSpecs(const QList<SageTableColumnSpec>& columnSpecs
 {
     m_columnSpecs = columnSpecs;
     applyColumnWidths();
-}
-
-void SageTableView::setRowSeparator(bool enabled)
-{
-    m_delegate->setRowSeparator(enabled);
-    viewport()->update();
 }
 
 void SageTableView::setFooterLineOverlap(bool enabled)

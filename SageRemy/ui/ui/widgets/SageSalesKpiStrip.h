@@ -11,10 +11,12 @@
 #include <QList>
 #include <QRect>
 #include <QString>
+#include <QStringList>
 #include <QWidget>
 
 #include <optional>
 
+class QFontMetrics;
 class QHBoxLayout;
 class QPaintEvent;
 class QPainter;
@@ -24,6 +26,7 @@ class SageBadge;
 struct SageSalesKpiCell
 {
     QString m_label{};
+    QStringList m_labelForms{};
     QString m_tag{};
     bool m_hasMarker = false;
     SageMall m_mall = SageMall::Naver;
@@ -47,6 +50,8 @@ public:
 
     const QList<SageSalesKpiCell>& cells() const;
     int valuePixelSize(int cellIndex) const;
+    int labelWidth(int cellIndex) const;
+    QString displayedLabel(int cellIndex) const;
     void setPeriodRange(const SageSalesPeriodRange& range);
     void setData(const SageSalesSummary& summary, const QList<SageMallSalesStatusDto>& statuses);
 
@@ -62,9 +67,12 @@ private:
     SageSalesKpiCell mallCell(const SageSalesSummary& summary, const SageMallSalesBoardRow& row) const;
     static QColor deltaColor(SageSalesMetric metric, double change);
     static int dividerWidth(int cellIndex);
+    bool hasDrawnCell(int cellIndex) const;
     QRect contentRect(int cellIndex) const;
     QFont valueFont(int cellIndex) const;
     void drawCell(QPainter& painter, int cellIndex) const;
+    static int labelTextWidth(const SageSalesKpiCell& cell, const QFontMetrics& metrics, int rowWidth);
+    static QString fittedLabel(const SageSalesKpiCell& cell, const QFontMetrics& metrics, int width);
     static void drawLabelRow(QPainter& painter, const QRect& row, const SageSalesKpiCell& cell);
     void drawValueRow(QPainter& painter, const QRect& row, int cellIndex) const;
     static void drawDeltaRow(QPainter& painter, const QRect& row, const SageSalesKpiCell& cell);

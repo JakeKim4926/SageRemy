@@ -1,8 +1,6 @@
 #include "ui/panels/SageSidebarPanel.h"
 
 #include "SageDefine.h"
-#include "core/auth/SageAuthSession.h"
-#include "ui/dialogs/SageMessageBoxDlg.h"
 #include "ui/models/SageSidebarModel.h"
 #include "ui/style/SageDesignDefine.h"
 #include "ui/widgets/SageLabel.h"
@@ -16,9 +14,8 @@
 #include <QTreeView>
 #include <QVBoxLayout>
 
-SageSidebarPanel::SageSidebarPanel(const SageAuthSession& authSession, QWidget* parent)
+SageSidebarPanel::SageSidebarPanel(QWidget* parent)
     : QWidget(parent)
-    , m_authSession(authSession)
 {
     setFixedWidth(SAGE_SIDEBAR_WIDTH);
     createWidgets();
@@ -46,15 +43,8 @@ void SageSidebarPanel::onMenuTreeSelectionChanged(const QItemSelection& selected
         return;
     }
 
-    if (index.data(static_cast<int>(SageSidebarRole::LoginRequired)).toBool() && !m_authSession.isLoggedIn()) {
-        SageMessageBoxDlg warningDialog(SageMessageIcon::Warning, SAGE_UI_LOGIN_REQUIRED, this);
-        warningDialog.exec();
-        restoreLastMetric();
-        return;
-    }
-
-    if (kind == SageSidebarItemKind::ChangePassword) {
-        emit passwordChangeRequested();
+    if (kind == SageSidebarItemKind::MallConnection) {
+        emit mallConnectionRequested(index.data(static_cast<int>(SageSidebarRole::Mall)).value<SageMall>());
         restoreLastMetric();
         return;
     }

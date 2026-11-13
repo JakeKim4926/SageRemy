@@ -18,8 +18,10 @@ const SageMallSalesDto* findMallSales(const QList<SageMallSalesDto>& salesList, 
 
 }
 
-SageSalesSummary::SageSalesSummary(SageSalesMetric metric, const QList<SageMallSalesDto>& salesList)
+SageSalesSummary::SageSalesSummary(SageSalesMetric metric, const SageSalesBasis& basis,
+                                   const QList<SageMallSalesDto>& salesList)
     : m_metric(metric)
+    , m_basis(basis)
 {
     QList<SageMallSalesDto> includedSales;
     for (const SageMall mall : SAGE_MALLS) {
@@ -35,25 +37,38 @@ SageSalesSummary::SageSalesSummary(SageSalesMetric metric, const QList<SageMallS
     rankEntries();
 }
 
-double SageSalesSummary::calculateMetric(SageSalesMetric metric, const QList<SageSalesBinDto>& bins)
+double SageSalesSummary::calculateMetric(SageSalesMetric metric, const SageSalesBasis& basis,
+                                         const QList<SageSalesBinDto>& bins)
 {
     double visitors = SAGE_SALES_EMPTY_VALUE;
-    double orders = SAGE_SALES_EMPTY_VALUE;
-    double revenue = SAGE_SALES_EMPTY_VALUE;
+    double productOrders = SAGE_SALES_EMPTY_VALUE;
+    double refundedProductOrders = SAGE_SALES_EMPTY_VALUE;
+    double paidProductAmount = SAGE_SALES_EMPTY_VALUE;
+    double refundedProductAmount = SAGE_SALES_EMPTY_VALUE;
+    double shippingFee = SAGE_SALES_EMPTY_VALUE;
     for (const SageSalesBinDto& bin : bins) {
         visitors += bin.m_visitors;
-        orders += bin.m_orders;
-        revenue += bin.m_revenue;
+        productOrders += bin.m_productOrders;
+        refundedProductOrders += bin.m_refundedProductOrders;
+        paidProductAmount += bin.m_paidProductAmount;
+        refundedProductAmount += bin.m_refundedProductAmount;
+        shippingFee += bin.m_shippingFee;
     }
 
+    const bool isRefundDeducted = basis.m_isRefundDeducted && isRefundDeductibleMetric(metric);
+    const bool isShippingFeeIncluded = basis.m_isShippingFeeIncluded && isShippingFeeIncludableMetric(metric);
+    const double orders = isRefundDeducted ? productOrders - refundedProductOrders : productOrders;
+    const double productAmount = isRefundDeducted ? paidProductAmount - refundedProductAmount : paidProductAmount;
+    const double amount = isShippingFeeIncluded ? productAmount + shippingFee : productAmount;
+
     if (metric == SageSalesMetric::Revenue) {
-        return revenue;
+        return amount;
     }
     if (metric == SageSalesMetric::Visitors) {
         return visitors;
     }
     if (metric == SageSalesMetric::AverageOrderValue) {
-        return orders != SAGE_SALES_EMPTY_VALUE ? revenue / orders : SAGE_SALES_EMPTY_VALUE;
+        return orders != SAGE_SALES_EMPTY_VALUE ? amount / orders : SAGE_SALES_EMPTY_VALUE;
     }
     if (visitors == SAGE_SALES_EMPTY_VALUE) {
         return SAGE_SALES_EMPTY_VALUE;
@@ -62,11 +77,12 @@ double SageSalesSummary::calculateMetric(SageSalesMetric metric, const QList<Sag
     return conversionRatio * SAGE_PERCENT_SCALE;
 }
 
-QList<double> SageSalesSummary::calculateSeries(SageSalesMetric metric, const QList<SageSalesBinDto>& bins)
+QList<double> SageSalesSummary::calculateSeries(SageSalesMetric metric, const SageSalesBasis& basis,
+                                                const QList<SageSalesBinDto>& bins)
 {
     QList<double> series;
     for (const SageSalesBinDto& bin : bins) {
-        series.append(calculateMetric(metric, {bin}));
+        series.append(calculateMetric(metric, basis, {bin}));
     }
     return series;
 }
@@ -91,6 +107,16 @@ bool SageSalesSummary::isAdditiveMetric(SageSalesMetric metric)
 bool SageSalesSummary::isVisitorsMetric(SageSalesMetric metric)
 {
     return metric == SageSalesMetric::Visitors || metric == SageSalesMetric::ConversionRate;
+}
+
+bool SageSalesSummary::isRefundDeductibleMetric(SageSalesMetric metric)
+{
+    return metric != SageSalesMetric::Visitors;
+}
+
+bool SageSalesSummary::isShippingFeeIncludableMetric(SageSalesMetric metric)
+{
+    return metric == SageSalesMetric::Revenue;
 }
 
 SageSalesMetric SageSalesSummary::metric() const
@@ -141,17 +167,17 @@ void SageSalesSummary::addEntries(const QList<SageMallSalesDto>& includedSales)
         currentBins.append(sales.m_currentBins);
         previousBins.append(sales.m_previousBins);
     }
-    m_total = calculateMetric(m_metric, currentBins);
-    m_previousTotal = calculateMetric(m_metric, previousBins);
+    m_total = calculateMetric(m_metric, m_basis, currentBins);
+    m_previousTotal = calculateMetric(m_metric, m_basis, previousBins);
     addTotalSeries(includedSales);
 
     for (const SageMallSalesDto& sales : includedSales) {
         SageSalesSummaryEntry entry;
         entry.m_mall = sales.m_mall;
-        entry.m_value = calculateMetric(m_metric, sales.m_currentBins);
-        entry.m_previousValue = calculateMetric(m_metric, sales.m_previousBins);
+        entry.m_value = calculateMetric(m_metric, m_basis, sales.m_currentBins);
+        entry.m_previousValue = calculateMetric(m_metric, m_basis, sales.m_previousBins);
         entry.m_change = calculateChange(m_metric, entry.m_value, entry.m_previousValue);
-        entry.m_series = calculateSeries(m_metric, sales.m_currentBins);
+        entry.m_series = calculateSeries(m_metric, m_basis, sales.m_currentBins);
         if (m_total != SAGE_SALES_EMPTY_VALUE) {
             const double shareRatio = entry.m_value / m_total;
             entry.m_sharePercent = shareRatio * SAGE_PERCENT_SCALE;
@@ -176,7 +202,7 @@ void SageSalesSummary::addTotalSeries(const QList<SageMallSalesDto>& includedSal
                 binsAtIndex.append(sales.m_currentBins.at(binIndex));
             }
         }
-        m_totalSeries.append(calculateMetric(m_metric, binsAtIndex));
+        m_totalSeries.append(calculateMetric(m_metric, m_basis, binsAtIndex));
     }
 }
 

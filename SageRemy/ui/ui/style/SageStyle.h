@@ -49,7 +49,9 @@ private:
     static QColor surfaceColor(const QStyleOption* option, const QWidget* widget);
     static int secondaryButtonWidth(const QStyleOptionButton& option);
     static void drawPushButtonIconLabel(const QStyleOptionButton& option, QPainter* painter, const QColor& textColor);
-    static void drawCheckIndicator(const QStyleOption* option, QPainter* painter);
+    static bool isPopupCheckBox(const QWidget* widget);
+    static int checkBoxSize(const QWidget* widget);
+    static void drawCheckIndicator(const QStyleOption* option, QPainter* painter, int boxSize);
     static void drawComboBox(const QStyleOptionComplex* option, QPainter* painter);
     static QRect comboArrowRect(const QRect& comboRect);
     static void drawComboMenuItem(const QStyleOption* option, QPainter* painter);
@@ -68,5 +70,6 @@ private:
     static bool isComboPopupFrame(const QWidget* widget);
     static void polishSurface(QWidget* widget);
     static void polishLabel(QWidget* widget);
+    static void polishCheckBox(QWidget* widget);
     static void setTextColor(QWidget* widget, const QColor& color);
 };

@@ -26,7 +26,6 @@ public:
 
 private:
     SageMallSalesDto demoSalesAt(const SageSalesRequest& request, const QDate& referenceDate) const;
-    static bool waitForResponse(int delayMs, const std::function<bool()>& isCanceled);
     static void waitForCancel(const std::function<bool()>& isCanceled);
 
 private:

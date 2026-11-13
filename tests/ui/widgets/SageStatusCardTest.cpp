@@ -101,7 +101,7 @@ void SageStatusCardTest::completedWithPathShowsOpenFolder()
     QCOMPARE(card.variant(), SageStatusCard::SageStatusCardVariant::Completed);
     const SageButton* button = card.findChild<SageButton*>();
     QVERIFY(button->isVisible());
-    QCOMPARE(button->text(), SAGE_UI_STATUS_CARD_OPEN_FOLDER);
+    QCOMPARE(button->text(), SAGE_UI_OPEN_FOLDER);
     QCOMPARE(button->geometry().right(), 600 - 16 - 1);
     QCOMPARE(button->geometry().center().y(), 70 / 2 - 1);
     QVERIFY(card.findChild<QProgressBar*>()->isHidden());

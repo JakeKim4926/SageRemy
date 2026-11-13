@@ -1,0 +1,37 @@
+#pragma once
+
+#include <QByteArray>
+#include <QDate>
+#include <QDateTime>
+#include <QJsonValue>
+#include <QString>
+
+#include <functional>
+#include <optional>
+
+class SageMallProbeReport;
+class SageMallRequestLimiter;
+struct SageMallHttpReply;
+
+struct SageCafe24ProbeTimeRange
+{
+    QDateTime m_start{};
+    QDateTime m_end{};
+};
+
+class SageCafe24ApiProbe
+{
+public:
+    static bool run(const QString& mallId, const QString& accessToken, const QByteArray& tokenBody, const QDate& today,
+                    SageMallRequestLimiter& limiter, const std::function<bool()>& isCanceled,
+                    SageMallProbeReport& report);
+    static SageCafe24ProbeTimeRange halfDayRange(const QDate& day);
+    static QString ordersCountQuery(const QString& startDate, const QString& endDate);
+    static QString ordersQuery(const QDate& startDate, const QDate& endDate);
+    static std::optional<int> orderCount(const QByteArray& body);
+    static QJsonValue firstOrder(const QByteArray& body);
+    static QString countComparison(const std::optional<int>& dayCount, const std::optional<int>& halfDayCount);
+    static QString visitorsQuery(const QString& mallId, const QDate& day);
+    static void addVisitorsReply(const QString& label, const SageMallHttpReply& reply, SageMallProbeReport& report);
+    static void addVisitorsItems(const QByteArray& body, SageMallProbeReport& report);
+};

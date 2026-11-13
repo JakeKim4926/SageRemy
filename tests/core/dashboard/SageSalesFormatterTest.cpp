@@ -1,14 +1,63 @@
 #include "core/dashboard/SageSalesFormatter.h"
 
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageMallSalesBoard.h"
+#include "core/dashboard/SageMallSalesDto.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
+#include "core/dashboard/SageSalesBasis.h"
+#include "core/dashboard/SageSalesBinDto.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
+#include "core/dashboard/SageSalesSummary.h"
 
 #include <QDate>
+#include <QList>
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QTest>
 #include <QTime>
+
+namespace {
+
+SageMallSalesDto makeSales(SageMall mall)
+{
+    SageSalesBinDto bin;
+    bin.m_visitors = 1000.0;
+    bin.m_productOrders = 10.0;
+    bin.m_paidProductAmount = 100000.0;
+    SageMallSalesDto sales;
+    sales.m_mall = mall;
+    sales.m_currentBins = {bin};
+    sales.m_previousBins = {bin};
+    return sales;
+}
+
+QList<SageMallSalesStatusDto> makeStatuses(SageMallSalesState naver, SageMallSalesState coupang,
+                                           SageMallSalesState cafe24, SageMallSalesState kurly)
+{
+    QList<SageMallSalesStatusDto> statuses;
+    const QList<SageMallSalesState> states = {naver, coupang, cafe24, kurly};
+    for (int mallIndex = 0; mallIndex < SAGE_MALLS.size(); ++mallIndex) {
+        SageMallSalesStatusDto status;
+        status.m_mall = SAGE_MALLS.at(mallIndex);
+        status.m_state = states.at(mallIndex);
+        statuses.append(status);
+    }
+    return statuses;
+}
+
+QStringList totalLabelFormsOf(SageSalesMetric metric, const QList<SageMall>& dataMalls,
+                              const QList<SageMallSalesStatusDto>& statuses)
+{
+    QList<SageMallSalesDto> salesList;
+    for (const SageMall mall : dataMalls) {
+        salesList.append(makeSales(mall));
+    }
+    const SageMallSalesBoard board(SageSalesSummary(metric, SageSalesBasis{}, salesList), statuses);
+    return SageSalesFormatter::totalLabelForms(metric, board);
+}
+
+}
 
 class SageSalesFormatterTest : public QObject
 {
@@ -37,6 +86,9 @@ private slots:
     void previousPeriodLabelFollowsBinUnit();
     void totalLabelNamesSumOrOverall();
     void joinedMallShortNamesKeepsOrder();
+    void totalLabelFormsShortenInDesignOrder();
+    void totalLabelFormsCountStatesInDesignOrder();
+    void totalLabelFormsKeepHeadOnlyWithoutExclusion();
     void mallStateCauseMatchesDesign();
     void emptyRangeCauseWritesRangeTime();
     void dayBinLabelsMatchDesign();
@@ -55,6 +107,9 @@ private slots:
     void hourLabelWritesTimeOnly();
     void currentTimeLabelMarksCurrentTime();
     void calendarTitlesMatchDesign();
+    void shippingFeeBasisNoteMatchesDesign();
+    void salesBasisLabelMatchesDesign_data();
+    void salesBasisLabelMatchesDesign();
 };
 
 void SageSalesFormatterTest::formatValueWritesAllDigitsWithCommas_data()
@@ -351,6 +406,52 @@ void SageSalesFormatterTest::joinedMallShortNamesKeepsOrder()
     QCOMPARE(SageSalesFormatter::joinedMallShortNames({}), QString());
 }
 
+void SageSalesFormatterTest::totalLabelFormsShortenInDesignOrder()
+{
+    const QStringList forms =
+        totalLabelFormsOf(SageSalesMetric::Visitors, {SageMall::Cafe24},
+                          makeStatuses(SageMallSalesState::NotProvided, SageMallSalesState::NotProvided,
+                                       SageMallSalesState::Normal, SageMallSalesState::Unlinked));
+
+    QCOMPARE(forms, QStringList({QStringLiteral("합계 · 1곳 (스마트스토어 · 쿠팡 윙 · 마켓컬리 제외)"),
+                                 QStringLiteral("합계 · 1곳 (1곳 미연동 · 2곳 미제공)"),
+                                 QStringLiteral("합계 · 1곳 (3곳 제외)"), QStringLiteral("합계 · 1곳")}));
+}
+
+void SageSalesFormatterTest::totalLabelFormsCountStatesInDesignOrder()
+{
+    const QStringList everyStateForms =
+        totalLabelFormsOf(SageSalesMetric::ConversionRate, {SageMall::Naver},
+                          makeStatuses(SageMallSalesState::Normal, SageMallSalesState::EmptyRange,
+                                       SageMallSalesState::Error, SageMallSalesState::Loading));
+    QCOMPARE(everyStateForms.at(1), QStringLiteral("전체 · 1곳 (1곳 불러오는 중 · 1곳 연동 오류 · 1곳 범위 없음)"));
+    QCOMPARE(everyStateForms.at(2), QStringLiteral("전체 · 1곳 (3곳 제외)"));
+
+    const QStringList singleStateForms =
+        totalLabelFormsOf(SageSalesMetric::Visitors, {SageMall::Cafe24, SageMall::Kurly},
+                          makeStatuses(SageMallSalesState::NotProvided, SageMallSalesState::NotProvided,
+                                       SageMallSalesState::Normal, SageMallSalesState::Normal));
+    QCOMPARE(singleStateForms.at(1), QStringLiteral("합계 · 2곳 (2곳 미제공)"));
+
+    const QStringList unlinkedFirstForms =
+        totalLabelFormsOf(SageSalesMetric::Revenue, {SageMall::Naver},
+                          makeStatuses(SageMallSalesState::Normal, SageMallSalesState::Error,
+                                       SageMallSalesState::Unlinked, SageMallSalesState::Normal));
+    QCOMPARE(unlinkedFirstForms.at(1), QStringLiteral("합계 · 1곳 (1곳 미연동 · 1곳 불러오는 중 · 1곳 연동 오류)"));
+}
+
+void SageSalesFormatterTest::totalLabelFormsKeepHeadOnlyWithoutExclusion()
+{
+    QCOMPARE(totalLabelFormsOf(SageSalesMetric::Revenue, SAGE_MALLS,
+                               makeStatuses(SageMallSalesState::Normal, SageMallSalesState::Normal,
+                                            SageMallSalesState::Normal, SageMallSalesState::Normal)),
+             QStringList({QStringLiteral("합계 · 4곳")}));
+    QCOMPARE(totalLabelFormsOf(SageSalesMetric::AverageOrderValue, {},
+                               makeStatuses(SageMallSalesState::Error, SageMallSalesState::Unlinked,
+                                            SageMallSalesState::Loading, SageMallSalesState::Error)),
+             QStringList({QStringLiteral("전체 · 0곳")}));
+}
+
 void SageSalesFormatterTest::mallStateCauseMatchesDesign()
 {
     const SageSalesPeriodRange range = SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(0, 0), QTime(0, 0));
@@ -524,6 +625,8 @@ void SageSalesFormatterTest::customRangeHintWithStartOnlyShowsLimit()
              QStringLiteral("종료일을 고르세요 — 최대 366일 (2022.12.06 ~ 2024.12.04)"));
     QCOMPARE(SageSalesFormatter::customRangeHint(QDate(2026, 3, 10), QDate(), QDate(2026, 10, 7)),
              QStringLiteral("종료일을 고르세요 — 최대 365일 (2025.03.11 ~ 2026.10.07)"));
+    QCOMPARE(SageSalesFormatter::customRangeHint(QDate(2016, 6, 1), QDate(), QDate(2026, 10, 7)),
+             QStringLiteral("종료일을 고르세요 — 최대 365일 (2016.01.01 ~ 2017.05.31)"));
 }
 
 void SageSalesFormatterTest::customRangeHintWithBothDatesShowsDayCount()
@@ -549,6 +652,52 @@ void SageSalesFormatterTest::calendarTitlesMatchDesign()
     QCOMPARE(SageSalesFormatter::calendarMonthTitle(QDate(2026, 10, 1)), QStringLiteral("2026년 10월"));
     QCOMPARE(SageSalesFormatter::calendarMonthTitle(QDate(2026, 9, 1)), QStringLiteral("2026년 9월"));
     QCOMPARE(SageSalesFormatter::todayPopupTitle(QDate(2026, 10, 7)), QStringLiteral("오늘 · 2026.10.07 (수)"));
+}
+
+void SageSalesFormatterTest::shippingFeeBasisNoteMatchesDesign()
+{
+    QCOMPARE(SageSalesFormatter::shippingFeeBasisNote(SageSalesMetric::Revenue),
+             QStringLiteral("결제 금액에 배송비를 더합니다"));
+    QCOMPARE(SageSalesFormatter::shippingFeeBasisNote(SageSalesMetric::AverageOrderValue),
+             QStringLiteral("상품결제단가는 늘 배송비를 빼고 계산합니다"));
+    QCOMPARE(SageSalesFormatter::shippingFeeBasisNote(SageSalesMetric::ConversionRate),
+             QStringLiteral("구매전환율에는 적용되지 않습니다"));
+    QCOMPARE(SageSalesFormatter::shippingFeeBasisNote(SageSalesMetric::Visitors),
+             QStringLiteral("방문고객수에는 적용되지 않습니다"));
+}
+
+void SageSalesFormatterTest::salesBasisLabelMatchesDesign_data()
+{
+    QTest::addColumn<int>("metric");
+    QTest::addColumn<bool>("isRefundDeducted");
+    QTest::addColumn<bool>("isShippingFeeIncluded");
+    QTest::addColumn<QString>("expected");
+
+    const int revenue = static_cast<int>(SageSalesMetric::Revenue);
+    const int averageOrderValue = static_cast<int>(SageSalesMetric::AverageOrderValue);
+    const int conversionRate = static_cast<int>(SageSalesMetric::ConversionRate);
+    QTest::newRow("revenue-default") << revenue << true << false << QStringLiteral("취소·반품 차감 · 배송비 제외");
+    QTest::newRow("revenue-both") << revenue << true << true << QStringLiteral("취소·반품 차감 · 배송비 포함");
+    QTest::newRow("revenue-none") << revenue << false << false << QStringLiteral("취소·반품 포함 · 배송비 제외");
+    QTest::newRow("revenue-shipping") << revenue << false << true << QStringLiteral("취소·반품 포함 · 배송비 포함");
+    QTest::newRow("averageOrderValue-deducted")
+        << averageOrderValue << true << true << QStringLiteral("취소·반품 차감");
+    QTest::newRow("averageOrderValue-included")
+        << averageOrderValue << false << true << QStringLiteral("취소·반품 포함");
+    QTest::newRow("conversionRate-deducted") << conversionRate << true << false << QStringLiteral("취소·반품 차감");
+}
+
+void SageSalesFormatterTest::salesBasisLabelMatchesDesign()
+{
+    QFETCH(int, metric);
+    QFETCH(bool, isRefundDeducted);
+    QFETCH(bool, isShippingFeeIncluded);
+    QFETCH(QString, expected);
+    SageSalesBasis basis;
+    basis.m_isRefundDeducted = isRefundDeducted;
+    basis.m_isShippingFeeIncluded = isShippingFeeIncluded;
+
+    QCOMPARE(SageSalesFormatter::salesBasisLabel(static_cast<SageSalesMetric>(metric), basis), expected);
 }
 
 QTEST_GUILESS_MAIN(SageSalesFormatterTest)

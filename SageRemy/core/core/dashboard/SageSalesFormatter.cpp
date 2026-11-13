@@ -1,5 +1,6 @@
 #include "core/dashboard/SageSalesFormatter.h"
 
+#include "core/dashboard/SageMallSalesBoard.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesSummary.h"
 
@@ -254,6 +255,29 @@ QString SageSalesFormatter::metricLabel(SageSalesMetric metric)
     return QString();
 }
 
+QString SageSalesFormatter::salesBasisLabel(SageSalesMetric metric, const SageSalesBasis& basis)
+{
+    const QString refundText =
+        basis.m_isRefundDeducted ? SAGE_UI_SALES_BASIS_REFUND_DEDUCTED : SAGE_UI_SALES_BASIS_REFUND_INCLUDED;
+    if (!SageSalesSummary::isShippingFeeIncludableMetric(metric)) {
+        return refundText;
+    }
+    const QString shippingFeeText = basis.m_isShippingFeeIncluded ? SAGE_UI_SALES_BASIS_SHIPPING_FEE_INCLUDED
+                                                                  : SAGE_UI_SALES_BASIS_SHIPPING_FEE_EXCLUDED;
+    return SAGE_UI_SALES_PAIR_FORMAT.arg(refundText, shippingFeeText);
+}
+
+QString SageSalesFormatter::shippingFeeBasisNote(SageSalesMetric metric)
+{
+    if (SageSalesSummary::isShippingFeeIncludableMetric(metric)) {
+        return SAGE_UI_SALES_BASIS_SHIPPING_FEE_NOTE;
+    }
+    if (metric == SageSalesMetric::AverageOrderValue) {
+        return SAGE_UI_SALES_BASIS_SHIPPING_FEE_EXCLUDED_FORMAT.arg(metricLabel(metric));
+    }
+    return SAGE_UI_SALES_BASIS_NOT_APPLIED_FORMAT.arg(metricLabel(metric));
+}
+
 SageSalesUnit SageSalesFormatter::metricUnit(SageSalesMetric metric)
 {
     if (metric == SageSalesMetric::Visitors) {
@@ -306,6 +330,20 @@ QString SageSalesFormatter::totalLabel(SageSalesMetric metric, int mallCount)
     const QString totalName =
         SageSalesSummary::isAdditiveMetric(metric) ? SAGE_UI_SALES_TOTAL_SUM : SAGE_UI_SALES_TOTAL_OVERALL;
     return SAGE_UI_SALES_TOTAL_LABEL_FORMAT.arg(totalName).arg(mallCount);
+}
+
+QStringList SageSalesFormatter::totalLabelForms(SageSalesMetric metric, const SageMallSalesBoard& board)
+{
+    const int dataMallCount = board.dataMallCount();
+    const QString totalHead = totalLabel(metric, dataMallCount);
+    const QList<SageMall> noDataMalls = board.noDataMalls();
+    if (dataMallCount == SAGE_SALES_MALL_COUNT_NONE || noDataMalls.isEmpty()) {
+        return {totalHead};
+    }
+    return {SAGE_UI_SALES_EXCLUDED_LABEL_FORMAT.arg(totalHead, joinedMallShortNames(noDataMalls)),
+            SAGE_UI_SALES_PARENTHESIZED_LABEL_FORMAT.arg(totalHead, excludedStateCounts(board)),
+            SAGE_UI_SALES_EXCLUDED_LABEL_FORMAT.arg(totalHead, SAGE_UI_SALES_MALL_COUNT_FORMAT.arg(noDataMalls.size())),
+            totalHead};
 }
 
 QString SageSalesFormatter::joinedMallShortNames(const QList<SageMall>& malls)
@@ -390,7 +428,8 @@ QString SageSalesFormatter::customRangeHint(const QDate& firstDate, const QDate&
     const QDate lastLimit = SageSalesPeriodRange::customLastDateLimit(firstDate);
     const qint64 limitDayCount = firstDate.daysTo(lastLimit) + SAGE_SALES_ONE_DAY;
     return SAGE_UI_PERIOD_HINT_PICK_END_FORMAT.arg(limitDayCount)
-        .arg(formatPeriodDate(SageSalesPeriodRange::customFirstDateLimit(firstDate)),
+        .arg(formatPeriodDate(std::max(SageSalesPeriodRange::customFirstDateLimit(firstDate),
+                                       SageSalesPeriodRange::customEarliestDate(referenceDate))),
              formatPeriodDate(std::min(lastLimit, referenceDate)));
 }
 
@@ -434,4 +473,16 @@ QString SageSalesFormatter::formatGroupedInteger(double value)
 QString SageSalesFormatter::emptyRangeCause(const SageSalesPeriodRange& range)
 {
     return SAGE_UI_SALES_CAUSE_EMPTY_RANGE_FORMAT.arg(hourLabel(range.startTime()), hourLabel(range.endTime()));
+}
+
+QString SageSalesFormatter::excludedStateCounts(const SageMallSalesBoard& board)
+{
+    QStringList stateCounts;
+    for (const SageMallSalesState state : SAGE_SALES_EXCLUDED_STATE_ORDER) {
+        const int mallCount = board.noDataMallCount(state);
+        if (mallCount > SAGE_SALES_MALL_COUNT_NONE) {
+            stateCounts.append(SAGE_UI_SALES_STATE_MALL_COUNT_FORMAT.arg(mallCount).arg(mallStateLabel(state)));
+        }
+    }
+    return stateCounts.join(SAGE_UI_SALES_NAME_SEPARATOR);
 }

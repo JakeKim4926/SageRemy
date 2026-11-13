@@ -1,22 +1,26 @@
 #include "ui/window/SageMainWindow.h"
 
-#include "SageTestAuth.h"
 #include "SageTestDashboardSources.h"
-#include "core/auth/SageAuthSession.h"
-#include "core/auth/SageUserService.h"
+#include "core/dashboard/ISageMallConnectionChecker.h"
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageSalesBasis.h"
 #include "ui/dashboard/SageDashboardController.h"
 #include "ui/panels/SageDashboardPanel.h"
 #include "ui/panels/SageHeaderPanel.h"
 #include "ui/panels/SageSidebarPanel.h"
 #include "ui/style/SageFontRegistry.h"
 #include "ui/style/SageStyle.h"
+#include "ui/widgets/SageCheckBox.h"
 #include "ui/widgets/SageLabel.h"
+#include "ui/widgets/SagePeriodField.h"
+#include "ui/widgets/SageSalesBasisPopup.h"
+#include "ui/widgets/SageSalesKpiStrip.h"
 
 #include <QAbstractItemModel>
 #include <QApplication>
 #include <QChar>
 #include <QColor>
+#include <QDialog>
 #include <QFontMetrics>
 #include <QImage>
 #include <QLatin1Char>
@@ -29,9 +33,57 @@
 #include <QSize>
 #include <QStatusBar>
 #include <QString>
+#include <QStringList>
 #include <QTest>
 #include <QThreadPool>
+#include <QTimer>
 #include <QTreeView>
+#include <QUrl>
+
+#include <functional>
+
+class SageTestMallConnectionChecker final : public ISageMallConnectionChecker
+{
+public:
+    SageMall mall() const override
+    {
+        return SageMall::Coupang;
+    }
+
+    QString title() const override
+    {
+        return QStringLiteral("test connection");
+    }
+
+    QList<SageMallConnectionField> fields() const override
+    {
+        return {};
+    }
+
+    bool hasAuthorizationStep() const override
+    {
+        return false;
+    }
+
+    bool authorizationUrl(const QStringList& values, QUrl& outUrl, QString& outError) const override
+    {
+        Q_UNUSED(values)
+        Q_UNUSED(outUrl)
+        Q_UNUSED(outError)
+        return false;
+    }
+
+    bool check(const QStringList& values, const std::function<bool()>& isCanceled, SageMallProbeFileDto& outProbeFile,
+               SageMallCredentialsSaveDto& outCredentialsSave, QString& outError) const override
+    {
+        Q_UNUSED(values)
+        Q_UNUSED(isCanceled)
+        Q_UNUSED(outProbeFile)
+        Q_UNUSED(outCredentialsSave)
+        Q_UNUSED(outError)
+        return false;
+    }
+};
 
 class SageMainWindowTest : public QObject
 {
@@ -46,7 +98,10 @@ private slots:
     void fittedClientGeometryAlignsLeftWhenWidthOverflows();
     void minimumSizeIsDesignMinimum();
     void sidebarListsMetricsAndEtc();
+    void mallConnectionOpensCheckerDialog();
     void headerFollowsSelectedMetric();
+    void headerShowsSavedSalesBasisAtStart();
+    void basisCheckInHeaderRecalculatesDashboard();
     void statusBarShowsDashboardStatus();
     void statusBarElidesLongTextWithFullTextToolTip();
     void drawsSidebarDividerAndAlignedLines();
@@ -55,10 +110,9 @@ private:
     static SageLabel* headerLabel(const SageMainWindow& window, SageLabel::SageLabelVariant variant);
 
 private:
-    SageTestUserRepository m_userRepository{};
-    SageTestPasswordHasher m_passwordHasher{};
     SageTestMallSettingsRepository m_mallSettings{};
     SageTestMallSalesSource m_mallSource{};
+    QThreadPool m_mallRequestPool{};
 };
 
 void SageMainWindowTest::initTestCase()
@@ -71,7 +125,7 @@ void SageMainWindowTest::initTestCase()
 
 void SageMainWindowTest::cleanup()
 {
-    QVERIFY(QThreadPool::globalInstance()->waitForDone(5000));
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 
 SageLabel* SageMainWindowTest::headerLabel(const SageMainWindow& window, SageLabel::SageLabelVariant variant)
@@ -118,10 +172,8 @@ void SageMainWindowTest::fittedClientGeometryAlignsLeftWhenWidthOverflows()
 
 void SageMainWindowTest::minimumSizeIsDesignMinimum()
 {
-    const SageUserService userService(m_userRepository, m_passwordHasher);
-    SageAuthSession session;
-    SageDashboardController controller(m_mallSource, m_mallSettings);
-    SageMainWindow window(userService, session, controller);
+    SageDashboardController controller(m_mallSource, m_mallSettings, m_mallRequestPool);
+    SageMainWindow window(controller, m_mallRequestPool, {});
 
     QCOMPARE(window.minimumSize(), QSize(1229, 709));
     window.resize(1000, 600);
@@ -133,10 +185,8 @@ void SageMainWindowTest::minimumSizeIsDesignMinimum()
 
 void SageMainWindowTest::sidebarListsMetricsAndEtc()
 {
-    const SageUserService userService(m_userRepository, m_passwordHasher);
-    SageAuthSession session;
-    SageDashboardController controller(m_mallSource, m_mallSettings);
-    const SageMainWindow window(userService, session, controller);
+    SageDashboardController controller(m_mallSource, m_mallSettings, m_mallRequestPool);
+    const SageMainWindow window(controller, m_mallRequestPool, {});
 
     const QAbstractItemModel* model = window.findChild<SageSidebarPanel*>()->findChild<QTreeView*>()->model();
     const QModelIndex salesGroup = model->index(0, 0);
@@ -146,15 +196,36 @@ void SageMainWindowTest::sidebarListsMetricsAndEtc()
     QCOMPARE(model->index(2, 0, salesGroup).data().toString(), QStringLiteral("상품결제단가"));
     QCOMPARE(model->index(3, 0, salesGroup).data().toString(), QStringLiteral("구매전환율"));
     QCOMPARE(model->index(1, 0).data().toString(), QStringLiteral("기타"));
-    QCOMPARE(model->index(0, 0, model->index(1, 0)).data().toString(), QStringLiteral("비밀번호 변경"));
+    QCOMPARE(model->rowCount(model->index(1, 0)), 3);
+    QCOMPARE(model->index(0, 0, model->index(1, 0)).data().toString(), QStringLiteral("네이버 연결 확인"));
+    QCOMPARE(model->index(1, 0, model->index(1, 0)).data().toString(), QStringLiteral("쿠팡 연결 확인"));
+    QCOMPARE(model->index(2, 0, model->index(1, 0)).data().toString(), QStringLiteral("CAFE24 연결 확인"));
+}
+
+void SageMainWindowTest::mallConnectionOpensCheckerDialog()
+{
+    SageDashboardController controller(m_mallSource, m_mallSettings, m_mallRequestPool);
+    const SageTestMallConnectionChecker connectionChecker;
+    const SageMainWindow window(controller, m_mallRequestPool, {&connectionChecker});
+    QTreeView* tree = window.findChild<SageSidebarPanel*>()->findChild<QTreeView*>();
+    QString openedTitle;
+    QTimer::singleShot(0, &window, [&openedTitle]() {
+        QDialog* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+        if (dialog != nullptr) {
+            openedTitle = dialog->windowTitle();
+            dialog->reject();
+        }
+    });
+
+    tree->setCurrentIndex(tree->model()->index(1, 0, tree->model()->index(1, 0)));
+
+    QCOMPARE(openedTitle, QStringLiteral("test connection"));
 }
 
 void SageMainWindowTest::headerFollowsSelectedMetric()
 {
-    const SageUserService userService(m_userRepository, m_passwordHasher);
-    SageAuthSession session;
-    SageDashboardController controller(m_mallSource, m_mallSettings);
-    const SageMainWindow window(userService, session, controller);
+    SageDashboardController controller(m_mallSource, m_mallSettings, m_mallRequestPool);
+    const SageMainWindow window(controller, m_mallRequestPool, {});
     QTreeView* tree = window.findChild<SageSidebarPanel*>()->findChild<QTreeView*>();
 
     QCOMPARE(headerLabel(window, SageLabel::SageLabelVariant::Title)->text(), QStringLiteral("총매출"));
@@ -166,12 +237,53 @@ void SageMainWindowTest::headerFollowsSelectedMetric()
     QCOMPARE(controller.metric(), SageSalesMetric::Visitors);
 }
 
+void SageMainWindowTest::headerShowsSavedSalesBasisAtStart()
+{
+    SageTestMallSettingsRepository settings;
+    SageSalesBasis savedBasis;
+    savedBasis.m_isRefundDeducted = false;
+    savedBasis.m_isShippingFeeIncluded = true;
+    settings.setSalesBasis(savedBasis);
+    SageTestMallSalesSource source;
+    SageDashboardController controller(source, settings, m_mallRequestPool);
+
+    SageMainWindow window(controller, m_mallRequestPool, {});
+
+    QCOMPARE(window.findChild<SageHeaderPanel*>()->basisField().text(), QStringLiteral("취소·반품 포함 · 배송비 포함"));
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
+}
+
+void SageMainWindowTest::basisCheckInHeaderRecalculatesDashboard()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    source.setShippingFeePerBin(3000.0);
+    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageMainWindow window(controller, m_mallRequestPool, {});
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTRY_VERIFY(!controller.isBusy());
+    SageHeaderPanel* headerPanel = window.findChild<SageHeaderPanel*>();
+    const SageSalesKpiStrip* kpiStrip = window.findChild<SageSalesKpiStrip*>();
+    const QString totalBefore = kpiStrip->cells().at(0).m_value;
+    const int requestCount = source.requests().size();
+
+    QTest::mouseClick(&headerPanel->basisField(), Qt::LeftButton, Qt::NoModifier, QPoint(10, 16));
+    QTest::mouseClick(&headerPanel->basisPopup().shippingFeeCheck(), Qt::LeftButton, Qt::NoModifier, QPoint(8, 16));
+
+    QCOMPARE(controller.salesBasis().m_isShippingFeeIncluded, true);
+    QVERIFY(kpiStrip->cells().at(0).m_value != totalBefore);
+    QCOMPARE(source.requests().size(), requestCount);
+    QTRY_COMPARE(settings.salesBasisSaveCount(), 1);
+    QCOMPARE(settings.salesBasis().m_isShippingFeeIncluded, true);
+    headerPanel->basisPopup().close();
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
+}
+
 void SageMainWindowTest::statusBarShowsDashboardStatus()
 {
-    const SageUserService userService(m_userRepository, m_passwordHasher);
-    SageAuthSession session;
-    SageDashboardController controller(m_mallSource, m_mallSettings);
-    SageMainWindow window(userService, session, controller);
+    SageDashboardController controller(m_mallSource, m_mallSettings, m_mallRequestPool);
+    SageMainWindow window(controller, m_mallRequestPool, {});
     window.show();
 
     const SageLabel* statusLabel = window.statusBar()->findChild<SageLabel*>();
@@ -188,13 +300,11 @@ void SageMainWindowTest::statusBarShowsDashboardStatus()
 
 void SageMainWindowTest::statusBarElidesLongTextWithFullTextToolTip()
 {
-    const SageUserService userService(m_userRepository, m_passwordHasher);
-    SageAuthSession session;
     SageTestMallSettingsRepository settings;
     settings.m_filePath = QStringLiteral("/settings/%1.ini").arg(QString(120, QLatin1Char('a')));
     settings.setUnlinkedMalls({SageMall::Coupang});
-    SageDashboardController controller(m_mallSource, settings);
-    SageMainWindow window(userService, session, controller);
+    SageDashboardController controller(m_mallSource, settings, m_mallRequestPool);
+    SageMainWindow window(controller, m_mallRequestPool, {});
     window.resize(1229, 709);
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
@@ -216,10 +326,8 @@ void SageMainWindowTest::statusBarElidesLongTextWithFullTextToolTip()
 
 void SageMainWindowTest::drawsSidebarDividerAndAlignedLines()
 {
-    const SageUserService userService(m_userRepository, m_passwordHasher);
-    SageAuthSession session;
-    SageDashboardController controller(m_mallSource, m_mallSettings);
-    SageMainWindow window(userService, session, controller);
+    SageDashboardController controller(m_mallSource, m_mallSettings, m_mallRequestPool);
+    SageMainWindow window(controller, m_mallRequestPool, {});
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     const SageHeaderPanel* header = window.findChild<SageHeaderPanel*>();

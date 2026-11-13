@@ -16,12 +16,12 @@
 | 타깃 | 폴더 | 링크 |
 |---|---|---|
 | `sage_define` | `SageRemy/define` | `Qt::Core` |
-| `sage_common` | `SageRemy/common` | `sage_define`, `Qt::Core` |
-| `sage_core` | `SageRemy/core` | `sage_common`, `sage_define`, `Qt::Core` |
-| `sage_infra` | `SageRemy/infra` | `sage_core`, `sage_common`, `sage_define`, `Qt::Core`, `Qt::Sql`(PRIVATE), `Qt::Network`(PRIVATE — `QPasswordDigestor`, 결정 기록 2026-09-27) |
-| `sage_ui` | `SageRemy/ui` | `sage_core`, `sage_common`, `sage_define`, `Qt::Widgets`, `Qt::Concurrent` |
-| `SageRemy` | `SageRemy/` (`main.cpp`) | 위 전부 |
-| 테스트 | `tests/` | 대상 타깃 + `Qt::Test`. 저장된 행을 직접 읽어야 검증되는 infra 테스트만 `Qt::Sql` · `Qt::Concurrent`를 더 링크할 수 있다 (사용자 결정 2026-10-03) |
+| `sage_common` | `SageRemy/common` | `sage_define`, `Qt::Core` — **아직 없음** (2026-11-10 코드 확인 — 폴더 · 타깃이 없고 다른 타깃도 링크하지 않는다) |
+| `sage_core` | `SageRemy/core` | `sage_define`, `Qt::Core` |
+| `sage_infra` | `SageRemy/infra` | `sage_core`, `sage_define`, `Qt::Core`, `Qt::Sql`(PRIVATE — `infra/db`: 매출 저장소 · 스키마 초기화(T23 PR5), 쓰는 곳 없이 남긴 `SageUserRepository`), `Qt::Network`(PRIVATE — `QPasswordDigestor`(쓰는 곳 없이 남긴 `infra/auth`), 결정 기록 2026-09-27 · 몰 API 연결 확인의 `QNetworkAccessManager`(HTTPS), T22) |
+| `sage_ui` | `SageRemy/ui` | `sage_core`, `sage_define`, `Qt::Widgets`, `Qt::Concurrent`(PRIVATE — `QtConcurrent::run`: 대시보드 컨트롤러(T21) · 몰 연결 확인 창(T22) · 쓰는 곳 없이 남긴 로그인 · 비밀번호 변경 창) |
+| `SageRemy` | `SageRemy/` (`main.cpp`) | `sage_core`, `sage_define`, `sage_infra`, `sage_ui`, `Qt::Widgets` (모두 PRIVATE) |
+| 테스트 | `tests/` | 대상 타깃 + `Qt::Test`. 저장된 행을 직접 읽어야 검증되는 infra 테스트만 `Qt::Sql` · `Qt::Concurrent`를 더 링크할 수 있다 (사용자 결정 2026-10-03). HTTP 코드(`SageMallHttp`) 자체를 확인하는 infra 테스트(`SageMallHttpTest`)는 로컬 `QTcpServer`(응답하지 않는 서버 · 429를 돌려주는 서버)를 띄우기 위해 `Qt::Network`를 링크할 수 있다 (사용자 결정 2026-11-11, T23 PR4). 몰 주문 조회 테스트(`Sage*MallSalesSourceTest` — 몰 API에 주문을 조회하는 소스의 테스트. 저장 · 데모 소스 테스트는 들지 않는다)도 같은 예외로 `Qt::Network`를 링크할 수 있다 — 로컬 `QTcpServer`로 몰 API 응답(토큰 · 여러 페이지 · HTTP 오류)을 흉내 내 요청 순서 · 서명 · 실패 · 취소를 확인하기 위해서다. 앱은 몰 데이터를 조회(GET)만 하고, 이 테스트는 실제 몰에 요청하지 않는다 (사용자 결정 2026-11-12 — T23 PR6에서 네이버 테스트만 허용했던 것을 T23 PR7에서 이 범주로 넓힘). 몰 토큰 공급 테스트(`SageCafe24AccessTokenSourceTest`)도 같은 예외로 `Qt::Network`를 링크할 수 있다 — 로컬 `QTcpServer`로 CAFE24 토큰 재발급 응답을 흉내 내 재발급 직렬화 · 저장 · 만료 · 실패를 확인하기 위해서다. 실제 몰에는 요청하지 않는다 (사용자 결정 2026-11-12, T23 PR8). 요청 간격(`SageMallRequestLimiterTest`)은 네트워크 없이 확인하므로 이 예외에 들지 않는다 |
 | 개발 도구 | `tools/<도구>/` | 필요한 Qt 모듈만. 앱 계층 타깃은 링크하지 않는다 |
 
 - `sage_core`는 `Qt::Gui` / `Qt::Widgets`를 링크하지 않는다 → `core`에서 `<QWidget>`을 include하면 컴파일 에러
@@ -42,6 +42,7 @@
 - 조립은 **`main.cpp`에서 한다**
 
 같은 계층 안에서는 여전히 두 번째 구현이 실제로 필요해질 때 인터페이스를 추출한다.
+구현이 여럿으로 계획에 정해진 같은 계층 인터페이스는 먼저 둘 수 있다 — `ISageMallHourlySalesSource`(몰 소스 T23 PR6 ~ PR8 세 곳, 저장 소스 테스트의 가짜 자리) (사용자 결정 2026-11-12)
 
 ---
 
@@ -49,7 +50,7 @@
 
 1. **디스크에 파일 생성** — 위 폴더 구조에 맞는 경로에 생성한다.
 2. **그 계층 타깃의 `CMakeLists.txt` 소스 목록에 추가한다.**
-   `SageRemy/core/core/workflow/SageWorkflowRegistry.cpp` → `SageRemy/core/CMakeLists.txt`
+   `SageRemy/core/core/dashboard/SageSalesSummary.cpp` → `SageRemy/core/CMakeLists.txt`
 
 `core` · `infra` 클래스를 추가하거나 동작을 바꾸면 `tests/`의 같은 계층 경로에 테스트를 추가하거나 고친다.
 

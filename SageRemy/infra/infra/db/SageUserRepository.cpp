@@ -1,9 +1,8 @@
 #include "infra/db/SageUserRepository.h"
 
 #include "infra/db/SageDbConnection.h"
-#include "infra/db/SageDbDefine.h"
+#include "infra/db/SageDbQuery.h"
 
-#include <QSqlError>
 #include <QSqlQuery>
 #include <QVariant>
 
@@ -29,24 +28,6 @@ constexpr int SAGE_USER_COLUMN_COUNT = 0;
 constexpr int SAGE_USER_MUST_CHANGE_PW_REQUIRED = 1;
 constexpr int SAGE_USER_MUST_CHANGE_PW_NONE = 0;
 
-bool executePrepared(QSqlQuery& query, QString& outError)
-{
-    if (!query.exec()) {
-        outError = SAGE_DB_ERROR_EXECUTE.arg(query.lastError().text());
-        return false;
-    }
-    return true;
-}
-
-bool prepare(QSqlQuery& query, const QString& sql, QString& outError)
-{
-    if (!query.prepare(sql)) {
-        outError = SAGE_DB_ERROR_EXECUTE.arg(query.lastError().text());
-        return false;
-    }
-    return true;
-}
-
 }
 
 SageUserRepository::SageUserRepository(const SageDbConfig& config)
@@ -64,11 +45,11 @@ bool SageUserRepository::selectByLoginId(const QString& loginId, std::optional<S
         return false;
     }
     QSqlQuery query(connection.database());
-    if (!prepare(query, SAGE_USER_SQL_SELECT_BY_LOGIN_ID, outError)) {
+    if (!SageDbQuery::prepare(query, SAGE_USER_SQL_SELECT_BY_LOGIN_ID, outError)) {
         return false;
     }
     query.addBindValue(loginId);
-    if (!executePrepared(query, outError)) {
+    if (!SageDbQuery::execute(query, outError)) {
         return false;
     }
     if (!query.next()) {
@@ -95,11 +76,11 @@ bool SageUserRepository::existsByLoginId(const QString& loginId, bool& outExists
         return false;
     }
     QSqlQuery query(connection.database());
-    if (!prepare(query, SAGE_USER_SQL_COUNT_BY_LOGIN_ID, outError)) {
+    if (!SageDbQuery::prepare(query, SAGE_USER_SQL_COUNT_BY_LOGIN_ID, outError)) {
         return false;
     }
     query.addBindValue(loginId);
-    if (!executePrepared(query, outError)) {
+    if (!SageDbQuery::execute(query, outError)) {
         return false;
     }
 
@@ -116,7 +97,7 @@ bool SageUserRepository::insert(const SageUserDto& user, int& outUserId, QString
         return false;
     }
     QSqlQuery query(connection.database());
-    if (!prepare(query, SAGE_USER_SQL_INSERT, outError)) {
+    if (!SageDbQuery::prepare(query, SAGE_USER_SQL_INSERT, outError)) {
         return false;
     }
     query.addBindValue(user.m_loginId);
@@ -124,7 +105,7 @@ bool SageUserRepository::insert(const SageUserDto& user, int& outUserId, QString
     query.addBindValue(static_cast<int>(user.m_role));
     query.addBindValue(user.m_isPasswordChangeRequired ? SAGE_USER_MUST_CHANGE_PW_REQUIRED
                                                        : SAGE_USER_MUST_CHANGE_PW_NONE);
-    if (!executePrepared(query, outError)) {
+    if (!SageDbQuery::execute(query, outError)) {
         return false;
     }
 
@@ -139,10 +120,10 @@ bool SageUserRepository::updatePassword(int userId, const QString& passwordHash,
         return false;
     }
     QSqlQuery query(connection.database());
-    if (!prepare(query, SAGE_USER_SQL_UPDATE_PASSWORD, outError)) {
+    if (!SageDbQuery::prepare(query, SAGE_USER_SQL_UPDATE_PASSWORD, outError)) {
         return false;
     }
     query.addBindValue(passwordHash);
     query.addBindValue(userId);
-    return executePrepared(query, outError);
+    return SageDbQuery::execute(query, outError);
 }
