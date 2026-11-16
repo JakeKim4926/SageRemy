@@ -81,6 +81,13 @@ jobs:
               licenses=$dir/SageRemy.app/Contents/Resources/licenses
               test "$(plutil -extract CFBundleIconFile raw "$plist")" = "sageremy.icns"
               test -f "$dir/SageRemy.app/Contents/Resources/sageremy.icns"
+              minimum=$(sed -nE 's/.*"CMAKE_OSX_DEPLOYMENT_TARGET": "([0-9.]+)".*/\1/p' CMakePresets.json)
+              plist_minimum=$(plutil -extract LSMinimumSystemVersion raw "$plist")
+              binary_minimum=$(otool -l "$dir/SageRemy.app/Contents/MacOS/SageRemy" | awk '/LC_BUILD_VERSION/ {found = 1} found && $1 == "minos" && !printed {print $2; printed = 1}')
+              echo "minimum macOS: expected $minimum, plist $plist_minimum, binary $binary_minimum"
+              test -n "$minimum"
+              test "$plist_minimum" = "$minimum"
+              test "$binary_minimum" = "$minimum"
               ;;
             Linux)
               actual=$(sed -n 's/^X-AppVersion=//p' "$dir/SageRemy.desktop")
