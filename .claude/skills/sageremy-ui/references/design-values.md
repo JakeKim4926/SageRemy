@@ -313,8 +313,8 @@ T21(매출 대시보드)에서 Claude Design 디자인을 옮긴 값이다. 위 
 
 - 근거의 줄 번호(:NNN)는 디자인 사본 기준이다 — 따로 적지 않으면 2026-10-07 사본 `DashboardScreenB3.dc.html`, 「10-08」 ~ 「10-08f」는 그날 사본이다(`sageremy-plan` T21 주제 파일 *시작 전에* 3). 「규격표 2 · 3」은 `SageRemy Dashboard B v3.dc.html`의 규격표이고, 원문은 T21 주제 파일 *디자인 새 값* · *시리즈*에 있다
 - 「PR2」 · 「4차」 · 「PR3」 · 「PR4」 · 「PR5」는 T21 주제 파일 *확인한 사실*의 「… 디자인에서 읽은 값」 항목, 「답 규격 17 · 18 · 19」는 *Claude Design 답*, 「사용자 결정」은 *결정 기록*이다
-- 0 · 1 · 2 같은 기하 공통 상수(`SAGE_NO_MARGIN` · `SAGE_CENTER_DIVISOR` · `SAGE_RECT_EDGE_OFFSET` · `SAGE_LAYOUT_STRETCH` · `SAGE_LAYOUT_NO_STRETCH` · `SAGE_GRID_SINGLE_ROW_SPAN` · `SAGE_TABLE_STRIPE_PERIOD` · `SAGE_TABLE_STRIPED_REMAINDER`)도 `SageDesignDefine.h`에 있지만 디자인 값이 아니다 — 목록은 `coding-rules/references/values-and-platform.md` *숫자 리터럴*
-- 몰 연결 확인 창 폭 `SAGE_MALL_CONNECT_DLG_WIDTH`(T22)는 Claude Design 답 대기라 이 목록에 넣지 않는다 — 답을 받은 뒤 적는다 (T22 주제 파일 *시작 전에*, 사용자 결정 2026-11-06)
+- 0 · 1 · 2 같은 기하 공통 상수(`SAGE_NO_MARGIN` · `SAGE_CENTER_DIVISOR` · `SAGE_RECT_EDGE_OFFSET` · `SAGE_LAYOUT_STRETCH` · `SAGE_LAYOUT_NO_STRETCH` · `SAGE_GRID_SINGLE_ROW_SPAN` · `SAGE_TABLE_STRIPE_PERIOD` · `SAGE_TABLE_STRIPED_REMAINDER` · `SAGE_NO_MINIMUM_SIZE`)도 `SageDesignDefine.h`에 있지만 디자인 값이 아니다 — 목록은 `coding-rules/references/values-and-platform.md` *숫자 리터럴*
+- 몰 연결 확인 창 폭 `SAGE_MALL_CONNECT_DLG_WIDTH`(T22, 480)는 아래 *T23 CAFE24 주문 경로 구역 값*에 적었다 — 최소값이고, 창은 내용 크기로 고정한다 (T23 리뷰 결정 2026-11-17. T22 때는 Claude Design 답 대기라 이 목록에 넣지 않았다)
 - `SAGE_TIME_POPUP_WIDTH` · `SAGE_HOUR_COMBO_WIDTH` · `SAGE_COMBO_FIELD_PAD_X` · `SAGE_COMBO_ARROW_BOX_WIDTH` · `SAGE_COMBO_ARROW_BOX_HEIGHT` · `SAGE_BUTTON_PAD_X` · `SAGE_MAIN_WINDOW_*`는 위 *SageRemy에서 정한 값*에 있다
 
 ### 색 (9개)
@@ -480,3 +480,22 @@ T23 PR3(계산 기준 버튼 · 펼친 창)에서 Claude Design 5차 디자인�
 | `SAGE_BASIS_NOTE_INDENT` | `= SAGE_POPUP_CHECK_BOX_SIZE + SAGE_POPUP_CHECK_TEXT_GAP` (24) | 고정 | 설명 왼쪽 들여 씀 — 11-10 v3 :66 「왼쪽 24 들여 씀」 · 11-10 :59 `padding-left:24px` |
 | `SAGE_BASIS_OPTION_GAP` | `8` | 고정 | 칸 사이 — 11-10 v3 :66 「칸 사이 8」 · 11-10 :52 `gap:8px` |
 
+
+## T23 CAFE24 주문 경로 구역 값
+
+CAFE24 연결 확인 창(`SageMallConnectionDlg`)의 주문 경로 구역 값이다 — 구분선 · 라벨 「주문 경로」는 창이, 오른쪽 열(자사몰 줄 · 소제목 · 체크 3개 · 설명 · 안내 줄)은 `SageOrderPlacePanel`이 그린다. 표의 값 근거는 모두 「T23 Claude Design 답 2026-11-17 — CAFE24 주문 경로 구역」(사용자 전달)이고, 창 크기 정책(아래 둘째 줄)만 근거가 다르다. 위 합계에 들지 않는다.
+
+- 구분선 두께는 `SAGE_LIST_GRID_THICKNESS`(1), 색은 `SAGE_COLOR_LIST_GRID`(#EDE8E0) — 다른 구분선과 같은 `QFrame::HLine`을 `SageStyle`이 팔레트 `Mid`로 그리고, 색은 감싼 `SageSurface` `DialogBody` 변형이 정한다 (`style-scope.md` *팔레트 역할*). 라벨 「주문 경로」는 입력칸 라벨과 같은 `SageLabel` `FormLabel` · 최소 폭 `SAGE_PASSWORD_DLG_LABEL_WIDTH`, 체크 상자는 `SageCheckBox` `List`(상자 `SAGE_LIST_CHECK_BOX_SIZE` 14 · 사이 6), 구역 → 버튼 줄은 기존 `SAGE_ROW_GAP`
+- 창 크기 — 폭 `SAGE_MALL_CONNECT_DLG_WIDTH` 480은 **최소값**이고, 창은 내용 크기(`sizeHint`)로 `setFixedSize`한다. 안내 줄이 보이고 숨을 때 다시 맞춘다. 근거: 기존 CAFE24 창이 인증 안내 줄 때문에 이미 499px(offscreen 측정)이다 — 글자 폭은 최소값 규칙(SKILL.md *레이아웃 정책*). 창 위치는 Qt 기본 처리에 맡기고 창이 스스로 옮기지 않는다
+
+| 이름 | 값 | 쓰는 방식 | 근거 |
+|---|---|---|---|
+| `SAGE_ORDER_PLACE_DIVIDER_GAP` | `16` | 고정 | 구분선 위 · 아래 |
+| `SAGE_ORDER_PLACE_LEAD_HEIGHT` | `20` | 고정 | 「자사몰 주문은 항상 넣습니다」(본문 14) 줄 · 라벨 「주문 경로」 줄 |
+| `SAGE_ORDER_PLACE_NOTE_HEIGHT` | `16` | 고정 | 캡션(`SecondaryCaption`) 줄 — 자사몰 설명 · 소제목 · 항목 설명 · 안내 줄. 안내 줄 높이 16은 디자인 답의 높이 식 「(+8+16)」의 16 |
+| `SAGE_ORDER_PLACE_GROUP_GAP` | `12` | 고정 | 자사몰 → 소제목 「마켓플러스로 들어온 주문」 |
+| `SAGE_ORDER_PLACE_TITLE_GAP` | `4` | 고정 | 소제목 아래 |
+| `SAGE_ORDER_PLACE_OPTION_HEIGHT` | `24` | 고정 | 체크 상자 줄 |
+| `SAGE_ORDER_PLACE_NOTE_INDENT` | `= SAGE_SELECTION_CHECK_GLYPH_WIDTH` (20) | 고정 | 항목 설명 왼쪽 들여 씀 = 상자 14 + 사이 6 |
+| `SAGE_ORDER_PLACE_OPTION_GAP` | `8` | 고정 | 항목 사이 |
+| `SAGE_ORDER_PLACE_HINT_GAP` | `8` | 고정 | 마지막 항목 → 안내 줄 — 디자인 답의 높이 식 「(+8+16)」의 8 (안내 줄이 숨으면 함께 빠짐) |

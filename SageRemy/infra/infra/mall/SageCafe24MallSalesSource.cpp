@@ -1,6 +1,8 @@
 #include "infra/mall/SageCafe24MallSalesSource.h"
 
 #include "SageDefine.h"
+#include "core/dashboard/ISageMallSettingsRepository.h"
+#include "core/dashboard/SageCafe24OrderPlaces.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageSalesBinDto.h"
 #include "infra/mall/SageCafe24AccessTokenSource.h"
@@ -22,6 +24,20 @@
 #include <utility>
 
 namespace {
+
+bool isOrderPlaceIncluded(const QString& orderPlaceId, const SageCafe24OrderPlaces& orderPlaces)
+{
+    if (SAGE_CAFE24_SMARTSTORE_ORDER_PLACE_IDS.contains(orderPlaceId)) {
+        return orderPlaces.m_isSmartstoreIncluded;
+    }
+    if (SAGE_CAFE24_COUPANG_ORDER_PLACE_IDS.contains(orderPlaceId)) {
+        return orderPlaces.m_isCoupangIncluded;
+    }
+    if (SAGE_CAFE24_OTHER_MARKET_ORDER_PLACE_IDS.contains(orderPlaceId)) {
+        return orderPlaces.m_isOtherMarketIncluded;
+    }
+    return true;
+}
 
 QString shownValue(const QJsonValue& value)
 {
@@ -276,11 +292,12 @@ bool readVisitCount(const QJsonObject& item, double& outVisitCount, QString& out
 SageCafe24MallSalesSource::SageCafe24MallSalesSource(
     const std::function<bool(const QString& mallId, const QString& path, QUrl& outUrl, QString& outError)>& buildApiUrl,
     const std::function<QUrl(const QString& path)>& buildAnalyticsApiUrl, SageMallRequestLimiter& requestLimiter,
-    const SageCafe24AccessTokenSource& accessTokenSource)
+    const SageCafe24AccessTokenSource& accessTokenSource, const ISageMallSettingsRepository& settingsRepository)
     : m_buildApiUrl(buildApiUrl)
     , m_buildAnalyticsApiUrl(buildAnalyticsApiUrl)
     , m_requestLimiter(requestLimiter)
     , m_accessTokenSource(accessTokenSource)
+    , m_settingsRepository(settingsRepository)
 {
 }
 
@@ -297,6 +314,7 @@ bool SageCafe24MallSalesSource::fetchHourlySales(const SageHourlySalesRequest& r
         outError = SAGE_MALL_ERROR_UNTIL_INVALID.arg(mallSectionName(SageMall::Cafe24));
         return false;
     }
+    const SageCafe24OrderPlaces orderPlaces = m_settingsRepository.cafe24OrderPlaces();
     QList<SageSalesDayDto> days = emptySalesDays(request.m_firstDate, request.m_lastDate);
     const QDate lastPaymentDate = std::min(request.m_lastDate, request.m_until.toTimeZone(kstTimeZone()).date());
     const QList<SageCafe24PaymentDateRange> ranges = paymentDateRanges(request.m_firstDate, lastPaymentDate);
@@ -310,8 +328,8 @@ bool SageCafe24MallSalesSource::fetchHourlySales(const SageHourlySalesRequest& r
     }
     QSet<QString> seenOrderIds;
     for (const SageCafe24PaymentDateRange& paymentDateRange : ranges) {
-        if (!fetchRangePages(paymentDateRange, request.m_until, isCanceled, accessToken, seenOrderIds, days,
-                             outError)) {
+        if (!fetchRangePages(paymentDateRange, request.m_until, orderPlaces, isCanceled, accessToken, seenOrderIds,
+                             days, outError)) {
             return false;
         }
     }
@@ -368,7 +386,8 @@ QList<SageCafe24PaymentDateRange> SageCafe24MallSalesSource::paymentDateRanges(c
     return ranges;
 }
 
-bool SageCafe24MallSalesSource::addOrders(const QByteArray& body, const QDateTime& until, QSet<QString>& seenOrderIds,
+bool SageCafe24MallSalesSource::addOrders(const QByteArray& body, const QDateTime& until,
+                                          const SageCafe24OrderPlaces& orderPlaces, QSet<QString>& seenOrderIds,
                                           QList<SageSalesDayDto>& days, qsizetype& outOrderCount, QString& outError)
 {
     const QJsonDocument document = QJsonDocument::fromJson(body);
@@ -391,7 +410,7 @@ bool SageCafe24MallSalesSource::addOrders(const QByteArray& body, const QDateTim
         if (dayIndex == SAGE_INDEX_NONE || paymentDate > dayWindowEnd(kstPaymentDate.date(), until)) {
             continue;
         }
-        if (SAGE_CAFE24_DUPLICATE_ORDER_PLACE_IDS.contains(order.value(SAGE_CAFE24_KEY_ORDER_PLACE_ID).toString())) {
+        if (!isOrderPlaceIncluded(order.value(SAGE_CAFE24_KEY_ORDER_PLACE_ID).toString(), orderPlaces)) {
             continue;
         }
         QString orderId;
@@ -481,7 +500,8 @@ bool SageCafe24MallSalesSource::requestPage(
 }
 
 bool SageCafe24MallSalesSource::fetchRangePages(const SageCafe24PaymentDateRange& paymentDateRange,
-                                                const QDateTime& until, const std::function<bool()>& isCanceled,
+                                                const QDateTime& until, const SageCafe24OrderPlaces& orderPlaces,
+                                                const std::function<bool()>& isCanceled,
                                                 SageCafe24AccessToken& accessToken, QSet<QString>& seenOrderIds,
                                                 QList<SageSalesDayDto>& days, QString& outError) const
 {
@@ -513,7 +533,7 @@ bool SageCafe24MallSalesSource::fetchRangePages(const SageCafe24PaymentDateRange
             outError = SageMallHttp::failureMessage(reply);
             return false;
         }
-        if (!addOrders(reply.m_body, until, seenOrderIds, days, orderCount, outError)) {
+        if (!addOrders(reply.m_body, until, orderPlaces, seenOrderIds, days, orderCount, outError)) {
             return false;
         }
         offset += SAGE_CAFE24_ORDERS_PAGE_SIZE;

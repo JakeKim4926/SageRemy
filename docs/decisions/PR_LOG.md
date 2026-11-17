@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-17] feature/t23-cafe24-order-place-setting
+- **목적**: CAFE24 매출에 넣을 마켓플러스 주문 경로를 사용자가 고른다 — 네이버 · 쿠팡과 두 번 세지 않으면서 다른 마켓 주문은 빠뜨리지 않게 (사용자 요청 2026-11-17, 승인 계획 13번, 디자인은 Claude Design 답 2026-11-17)
+- **변경 내용**: core `SageCafe24OrderPlaces` · `SageCafe24OrderPlaceSettingDto` · 경계 `ISageMallSalesStore`, 설정 저장소 `[cafe24_order_places]`(기본 끔 · 끔 · 켬), CAFE24 매출 소스가 받을 때마다 설정대로 거름(모르는 경로는 자사몰), 매출 저장소 `deleteStoredSales`. 컨트롤러 `orderPlaceSetting` · `changeOrderPlaces` — 바뀌면 CAFE24 받기(이미 취소된 것 포함)가 모두 끝난 뒤 지우기 → 저장 → 다시 받기(`QtFuture::whenAll` + `then`, 사용자 결정 「기다렸다 진행」). 연결 확인 창에 구분선 · 「주문 경로」 라벨 · 새 패널 `SageOrderPlacePanel`, 창 크기 내용 고정. `SageSurface` `DialogBody` 변형, `SAGE_NO_MINIMUM_SIZE`. 테스트: 설정 · 거르기(설정 조합 20행) · 설정 파일 읽기 · 삭제 · 컨트롤러 경합(취소된 받기 뒤 지우기, 종료, 변경 중 새로고침 · 기간 변경, 실패 경로) · 창 · 패널, 연결 확인 창의 기존 DEBT 테스트. 스크린샷 `docs/screenshots/T23/6a ~ 6c`
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 1 (리뷰 3회 — 1회차 반려 Major 2 · Minor 5: 창 자기 move 삭제, 패널 분리, 상태 문구, 경합 · 설정 읽기 테스트, 근거 표기, 구분선 방식 / 2회차 통과 Minor 1: 최소 크기 상수 / 3회차 통과 Minor 1: 값을 돌려주는 함수 이름 — 상한에 닿아 메인 세션이 이름만 바꾸고 빌드 · ctest 61 · clang-tidy · clang-format · check_rules 다시 확인). 새 DEBT [2026-11-17] 안내 줄 판단 가정
+- **결과**: merged (develop, 2026-11-17, 로컬 — push 안 함)
+
 ## [2026-11-17] docs/design-values-hand-managed
 - **목적**: DEBT [2026-09-28] 「design-values.md 생성 스크립트와 입력 분류표가 저장소 밖에 있다」 해소 (사용자 승인 계획 2026-11-17 ④ — 처음 결정 「tools/로 옮김」은 확인 결과를 보고 「직접 관리로 확정」으로 바뀜)
 - **변경 내용**: sageremy-ui `design-values.md` 머리말에 관리 방식(T07 처음만 생성, 이후 직접 · 스크립트는 저장소에 두지 않음 · 표와 `SageDesignDefine.h`를 함께 고침). 확인: 저장소 밖 스크립트를 임시 출력으로 돌리면 216행, 지금 표 345행, 상수 131개 다름

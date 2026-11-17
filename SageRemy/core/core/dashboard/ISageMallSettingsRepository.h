@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/dashboard/SageCafe24OrderPlaces.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageSalesBasis.h"
 
@@ -19,4 +20,6 @@ public:
     virtual bool saveLastSuccess(SageMall mall, const QDateTime& successTime, QString& outError) const = 0;
     virtual SageSalesBasis salesBasis() const = 0;
     virtual bool saveSalesBasis(const SageSalesBasis& basis, QString& outError) const = 0;
+    virtual SageCafe24OrderPlaces cafe24OrderPlaces() const = 0;
+    virtual bool saveCafe24OrderPlaces(const SageCafe24OrderPlaces& places, QString& outError) const = 0;
 };

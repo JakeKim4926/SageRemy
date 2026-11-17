@@ -55,7 +55,7 @@ SageMainWindow                          조립과 최상위 배치만
 
   새 화면 영역 패널은 여기에 형제로 추가한다.
 
-SageDashboardController                 몰별 받기 · 취소 · 상태 문구, 백그라운드 작업 수명
+SageDashboardController                 몰별 받기 · 취소 · 상태 문구, 백그라운드 작업 수명, 주문 경로 변경(T23)
 ```
 
 새 화면 영역이 필요하면 **창에 넣지 않고 패널을 추가한다.**

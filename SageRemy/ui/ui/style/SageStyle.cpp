@@ -572,6 +572,10 @@ void SageStyle::polishSurface(QWidget* widget)
     if (surface->variant() == SageSurface::SageSurfaceVariant::Panel) {
         palette.setColor(QPalette::Window, SAGE_COLOR_PANEL);
     }
+    if (surface->variant() == SageSurface::SageSurfaceVariant::DialogBody) {
+        palette.setColor(QPalette::Window, SAGE_COLOR_PANEL);
+        palette.setColor(QPalette::Mid, SAGE_COLOR_LIST_GRID);
+    }
     widget->setPalette(palette);
     widget->setAutoFillBackground(true);
 }

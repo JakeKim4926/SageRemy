@@ -5,6 +5,12 @@
 
 ## 열린 항목
 
+### [2026-11-17] 가정 — 주문 경로 안내 줄을 「받아 둔 매출이 있을 때」 대신 ini 값으로 판단한다
+- 위치: SageRemy/ui/ui/dashboard/SageDashboardController.cpp `orderPlaceSetting` (`m_hasFetchedSales`), SageRemy/ui/ui/panels/SageOrderPlacePanel.cpp
+- 설명: Claude Design 답은 안내 줄 「창을 닫으면 받아 둔 CAFE24 매출을 지우고 새 기준으로 다시 받습니다」를 받아 둔 매출이 있을 때만 보이라고 했다. UI 스레드에서 DB를 읽지 않는 규칙(threads-and-db.md) 때문에 「CAFE24 연동 && ini의 마지막 성공 시각 있음」으로 대신했다. 그래서 「오늘」만 받아 DB에 저장된 날이 없거나, 고객이 `sageremy.db`를 지운 뒤 아직 받지 않았을 때도 안내 줄이 보인다(그때도 닫으면 실제로 다시 받으므로 동작 안내로는 맞다). 데모 상태에서도 보일 수 있다
+- 위험도: 낮음 — 문구가 조금 앞서 나올 뿐 데이터는 같다
+- 후속: 저장된 날 수를 컨트롤러가 받기 결과로 함께 알게 되면 그 값으로 바꾼다
+
 ### [2026-11-17] 가정 — 설정 저장 실패 되돌리기의 남은 한계(손으로 고친 값 덮어쓰기 · 드문 스레드 경쟁)
 - 위치: SageRemy/infra/infra/mall/SageMallSettingsRepository.cpp `writeValues`
 - 설명: 되돌린 키는 Qt `QSettings`의 같은 파일 공유 캐시에 「바꾼 값」으로 남아, 파일을 쓸 수 있게 된 뒤 처음 열리는 `QSettings`가 그 값(=원래 값)을 파일에 다시 쓴다 — 그 사이 사용자가 ini의 같은 키를 손으로 고쳤다면 원래 값으로 덮인다. 또 이전 값 읽기 · 쓰기 · 되돌리기가 한 잠금 안에 있지 않아, 두 스레드가 같은 키(CAFE24 `refresh_token`을 토큰 소스와 연결 확인이 동시에, 같은 몰 `last_success`)를 저장하다 둘 다 실패하면 캐시가 디스크와 어긋날 수 있다. 파일을 쓸 수 없는 상황까지 겹쳐야 하고, 고치기 전보다 나빠지지 않았다(리뷰 1회차 분석 — Qt 소스는 직접 보지 못함)
@@ -12,7 +18,7 @@
 - 후속: 같은 키 저장이 겹치는 경로가 늘면 설정 저장소에 파일 단위 잠금을 둔다
 
 ### [2026-11-17] 검증누락 — CI(macOS) 없이 반영한 브랜치 (2026-11-16 이후)
-- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` · `refactor/period-bar-renew` · `refactor/table-view-overlap` · `fix/settings-save-failure-cache` · `test/connection-check-cancel` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
+- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` · `refactor/period-bar-renew` · `refactor/table-view-overlap` · `fix/settings-save-failure-cache` · `test/connection-check-cancel` · `feature/t23-cafe24-order-place-setting` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
 - 설명: push와 CI는 사용자가 지시할 때만 한다(사용자 지시 2026-11-17 「push도 하지마」). 위 브랜치는 Windows 로컬 검증(전체 빌드 경고 0 · ctest 전체 · `check_rules.py` · clang-format · 바뀐 cpp clang-tidy)과 리뷰만으로 로컬 develop에 반영했다. clazy · macOS 빌드 · 정적 분석 job은 돌지 않았다
 - 위험도: 낮음 ~ 중 — macOS 컴파일러 경고 · clazy 위반이 다음 CI에서 드러날 수 있다
 - 후속: 다음 push · CI 지시 때 develop HEAD의 macOS CI가 모두 통과하면 해결로 옮긴다. 결과물 저장 공간(artifact quota)이 차 있으니 그 전에 정리가 필요하다
@@ -146,13 +152,6 @@
 - 위험도: 낮음 — 앱 값이 바뀌어도 앱은 그대로이고, 도구가 엉뚱한 자리를 누르거나 창을 못 찾아 CI 스크린샷 결과만 틀어진다
 - 후속: 사이드바(폭 · 제목 높이 · 위 여백 · 행 높이 · 지표 수 · 「기타」 항목 순서) · 대화상자 캡션(색 · 높이) · 데모 설정(몰 수 · 지연)을 바꾸는 브랜치에서 capture.py도 함께 고친다
 
-### [2026-11-06] 검증누락 — 연결 확인 창(SageMallConnectionDlg)을 화면 없이(offscreen) 시험하지 않았다
-- 위치: SageRemy/ui/ui/dialogs/SageMallConnectionDlg.cpp (`onAuthorizeButtonClicked` · `onCheckButtonClicked` · `onCheckWatcherFinished` — T23 PR1에서 더한 측정 파일 저장 · 저장 실패 문구 조합 포함), tests/ui/dialogs/ (테스트 없음)
-- 설명: 빈 칸 · 인증 코드 칸 제외 검사, 인라인 오류(쇼핑몰 ID · 브라우저 열기 실패), 확인 중 버튼 끄기, true면 「연결되었습니다.」 · false면 오류 문구를 띄우는 흐름을 테스트하지 않았다. checker 쪽(infra)과 사이드바 · 메인 창에서 창이 열리는 것까지만 시험했다 (재리뷰 S5)
-- 위험도: 낮음 — 창 코드가 짧고 checker는 시험했다
-- 후속: 연결 확인 창 폭 · 배치를 Claude Design 답으로 고칠 때 `SageMallConnectionDlgTest`를 가짜 checker로 만들어 위 흐름을 시험한다
-- 결정: [2026-11-12] 일부 해소 — T23 PR5 `feature/t23-mall-credentials`에서 `SageMallConnectionDlgTest`에 연결 성공 문구 테스트 3개(`connectedMessageHasNoCredentialsNoteWhenSaved` · `connectedMessageTellsCredentialsSaveFailure` · `connectedMessageKeepsProbeAndCredentialsFailuresApart`)가 생겼다. 빈 칸 검사 · 인라인 오류 · 확인 중 버튼 끄기는 아직 테스트가 없다
-
 ### [2026-11-06] 가정 — IP 미등록 판정이 대문자 「IP」만 찾는다
 - 위치: SageRemy/infra/infra/mall/SageMallDefine.h `SAGE_HTTP_IP_WORD_PATTERN`, SageRemy/infra/infra/mall/SageMallHttp.cpp `failureMessage`
 - 설명: 네이버 · 쿠팡의 403 응답 본문이 IP를 대문자로 쓴다고 가정했다. 실제 응답 본문은 받아 보지 않았다. 소문자(`ip`)로 오면 IP 미등록 대신 「권한이 없습니다」로 안내한다 (재리뷰 S7)
@@ -229,6 +228,14 @@
 - 후속: aqtinstall 3.4.0 이상이 릴리스되면 aqtsource를 지우고 aqtversion으로 되돌린다
 
 ## 해결됨
+
+### [2026-11-06] 검증누락 — 연결 확인 창(SageMallConnectionDlg)을 화면 없이(offscreen) 시험하지 않았다
+- 위치: SageRemy/ui/ui/dialogs/SageMallConnectionDlg.cpp (`onAuthorizeButtonClicked` · `onCheckButtonClicked` · `onCheckWatcherFinished` — T23 PR1에서 더한 측정 파일 저장 · 저장 실패 문구 조합 포함), tests/ui/dialogs/ (테스트 없음)
+- 설명: 빈 칸 · 인증 코드 칸 제외 검사, 인라인 오류(쇼핑몰 ID · 브라우저 열기 실패), 확인 중 버튼 끄기, true면 「연결되었습니다.」 · false면 오류 문구를 띄우는 흐름을 테스트하지 않았다. checker 쪽(infra)과 사이드바 · 메인 창에서 창이 열리는 것까지만 시험했다 (재리뷰 S5)
+- 위험도: 낮음 — 창 코드가 짧고 checker는 시험했다
+- 후속: 연결 확인 창 폭 · 배치를 Claude Design 답으로 고칠 때 `SageMallConnectionDlgTest`를 가짜 checker로 만들어 위 흐름을 시험한다
+- 결정: [2026-11-12] 일부 해소 — T23 PR5 `feature/t23-mall-credentials`에서 `SageMallConnectionDlgTest`에 연결 성공 문구 테스트 3개(`connectedMessageHasNoCredentialsNoteWhenSaved` · `connectedMessageTellsCredentialsSaveFailure` · `connectedMessageKeepsProbeAndCredentialsFailuresApart`)가 생겼다. 빈 칸 검사 · 인라인 오류 · 확인 중 버튼 끄기는 아직 테스트가 없다
+- 해결: [2026-11-17] `feature/t23-cafe24-order-place-setting` — `SageMallConnectionDlgTest`에 빈 칸 검사(인증 코드 칸 제외 포함) · 인라인 오류(인증 주소 오류) · 확인 중 버튼 끄기 테스트를 더했다. 주문 경로 구역은 창 테스트와 `SageOrderPlacePanelTest`
 
 ### [2026-09-28] 임시구현 — design-values.md 생성 스크립트와 입력 분류표가 저장소 밖(임시 폴더)에 있다
 - 위치: .claude/skills/sageremy-ui/references/design-values.md (생성물), 생성 스크립트 gen_design_values.py · t07-constants.md (`D:\ClaudeWork\SageQt\scratch\29665854-ab1b-4256-8f1f-688b9eeceb19\`)

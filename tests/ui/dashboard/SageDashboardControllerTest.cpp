@@ -1,6 +1,8 @@
 #include "ui/dashboard/SageDashboardController.h"
 
 #include "SageTestDashboardSources.h"
+#include "core/dashboard/SageCafe24OrderPlaceSettingDto.h"
+#include "core/dashboard/SageCafe24OrderPlaces.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesDto.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
@@ -13,9 +15,11 @@
 #include <QDateTime>
 #include <QList>
 #include <QObject>
+#include <QRegularExpression>
 #include <QSemaphore>
 #include <QSignalSpy>
 #include <QString>
+#include <QStringList>
 #include <QTest>
 #include <QThreadPool>
 #include <QTime>
@@ -45,6 +49,37 @@ QList<SageMallSalesState> statesOf(const SageDashboardController& controller)
         states.append(status.m_state);
     }
     return states;
+}
+
+QStringList cafe24Events(const SageTestEventLog& eventLog)
+{
+    QStringList events;
+    const QStringList allEvents = eventLog.events();
+    for (const QString& event : allEvents) {
+        if (event.endsWith(QStringLiteral("cafe24")) || event == QStringLiteral("save order places")) {
+            events.append(event);
+        }
+    }
+    return events;
+}
+
+int cafe24RequestCount(const SageTestMallSalesSource& source)
+{
+    int count = 0;
+    const QList<SageSalesRequest> requests = source.requests();
+    for (const SageSalesRequest& request : requests) {
+        if (request.m_mall == SageMall::Cafe24) {
+            ++count;
+        }
+    }
+    return count;
+}
+
+SageCafe24OrderPlaces smartstoreIncludedPlaces()
+{
+    SageCafe24OrderPlaces places;
+    places.m_isSmartstoreIncluded = true;
+    return places;
 }
 
 QList<SageMall> mallsOf(const QList<SageMallSalesDto>& salesList)
@@ -85,11 +120,28 @@ private slots:
     void sameSalesBasisIsIgnored();
     void salesBasisStaysWhenMetricChanges();
     void salesBasisSavesRunOnMallRequestPool();
+    void orderPlaceSettingIsOnlyForCafe24();
+    void sameOrderPlacesIsIgnored();
+    void orderPlacesChangeDeletesAfterCanceledFetchEndsThenSavesThenFetches();
+    void orderPlacesChangeKeepsSettingsWhenDeleteFails();
+    void orderPlacesDeleteFailureUpdatesLastSyncLikeFetchFailure();
+    void orderPlacesChangeShowsErrorWhenSaveFails();
+    void periodChangeDuringOrderPlacesChangeFetchesCafe24AfterSave();
+    void orderPlacesChangedBackDuringChangeSavesLatestPlaces();
+    void orderPlacesChangeOfUnlinkedCafe24OnlySaves();
+    void orderPlacesChangeShowsRefreshCaptionWhileCafe24Waits();
+    void orderPlacesChangeDuringFirstLoadKeepsFirstLoadCaption();
+    void orderPlacesChangeFailureKeepsStateWithoutCafe24Fetch_data();
+    void orderPlacesChangeFailureKeepsStateWithoutCafe24Fetch();
+    void orderPlacesChangeWaitsForCafe24FetchCanceledByPeriodChange();
+    void cancelRequestsDuringOrderPlacesChangeFinishesDeleteAndSaveWithoutNewFetch();
+    void refreshDuringOrderPlacesChangeIsIgnoredAndCafe24FetchesAfterChange();
 
 private:
     static void waitUntilIdle(const SageDashboardController& controller);
 
 private:
+    SageTestMallSalesStore m_mallSalesStore{};
     QThreadPool m_mallRequestPool{};
 };
 
@@ -114,7 +166,7 @@ void SageDashboardControllerTest::firstLoadRequestsLinkedMallsOnly()
     settings.setUnlinkedMalls({SageMall::Coupang});
     SageTestMallSalesSource source;
     source.setAllBehaviors(SageTestFetchBehavior::WaitForCancel);
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
 
     controller.start(monthRange());
@@ -141,7 +193,7 @@ void SageDashboardControllerTest::firstLoadCompletesWithDenominatorOfLinkedMalls
     SageTestMallSettingsRepository settings;
     settings.setUnlinkedMalls({SageMall::Coupang});
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
     QSignalSpy statusSpy(&controller, &SageDashboardController::statusTextChanged);
 
@@ -164,7 +216,7 @@ void SageDashboardControllerTest::failedMallShowsCauseAndLastSuccess()
     settings.setLastSuccess(SageMall::Cafe24, QDateTime(QDate(2026, 10, 6), QTime(23, 10)));
     SageTestMallSalesSource source;
     source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::Fail);
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
 
     controller.start(monthRange());
@@ -185,7 +237,7 @@ void SageDashboardControllerTest::successSavesLastSuccessTime()
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
     source.setBehavior(SageMall::Kurly, SageTestFetchBehavior::Fail);
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
 
     controller.start(monthRange());
@@ -203,7 +255,7 @@ void SageDashboardControllerTest::refreshKeepsPreviousValuesAsRefreshing()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
     controller.start(monthRange());
     waitUntilIdle(controller);
@@ -229,7 +281,7 @@ void SageDashboardControllerTest::periodChangeClearsValuesAndDropsOldResults()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
     controller.start(monthRange());
     waitUntilIdle(controller);
@@ -255,7 +307,7 @@ void SageDashboardControllerTest::metricChangeRecalculatesWithoutRequest()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
     controller.start(monthRange());
     waitUntilIdle(controller);
@@ -275,7 +327,7 @@ void SageDashboardControllerTest::knownNotProvidedMallStaysNotProvidedOnErrorAnd
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
     controller.start(monthRange());
     waitUntilIdle(controller);
@@ -300,7 +352,7 @@ void SageDashboardControllerTest::notProvidedIsUnknownBeforeFirstResponse()
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
     source.setBehavior(SageMall::Kurly, SageTestFetchBehavior::WaitForCancel);
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
     controller.setMetric(SageSalesMetric::Visitors);
 
@@ -316,7 +368,7 @@ void SageDashboardControllerTest::emptyRangeSkipsRequests()
     SageTestMallSettingsRepository settings;
     settings.setUnlinkedMalls({SageMall::Coupang});
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
     controller.start(monthRange());
     waitUntilIdle(controller);
@@ -337,7 +389,7 @@ void SageDashboardControllerTest::neverSyncedShowsNoLastSync()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
 
     controller.start(SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(14, 0), QTime(14, 0)));
@@ -352,7 +404,7 @@ void SageDashboardControllerTest::noLinkedMallShowsNoLinkedMallWithoutRecordingS
     SageTestMallSettingsRepository settings;
     settings.setUnlinkedMalls({SageMall::Naver, SageMall::Coupang, SageMall::Cafe24, SageMall::Kurly});
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
 
     controller.start(monthRange());
@@ -374,7 +426,7 @@ void SageDashboardControllerTest::noLinkedMallComesBeforeEmptyRange()
     SageTestMallSettingsRepository settings;
     settings.setUnlinkedMalls({SageMall::Naver, SageMall::Coupang, SageMall::Cafe24, SageMall::Kurly});
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
 
     controller.start(SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(14, 0), QTime(14, 0)));
@@ -390,7 +442,7 @@ void SageDashboardControllerTest::cancelRequestsLetsWaitingSourcesFinish()
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
     source.setAllBehaviors(SageTestFetchBehavior::WaitForCancel);
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     controller.start(monthRange());
     QTRY_COMPARE(source.requests().size(), 4);
 
@@ -406,7 +458,7 @@ void SageDashboardControllerTest::mallRequestsRunOnMallRequestPool()
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
     source.setAllBehaviors(SageTestFetchBehavior::WaitForCancel);
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
 
     controller.start(monthRange());
 
@@ -426,7 +478,7 @@ void SageDashboardControllerTest::salesBasisStartsFromSettings()
     settings.setSalesBasis(savedBasis);
     SageTestMallSalesSource source;
 
-    const SageDashboardController controller(source, settings, m_mallRequestPool);
+    const SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
 
     QCOMPARE(controller.salesBasis().m_isRefundDeducted, false);
     QCOMPARE(controller.salesBasis().m_isShippingFeeIncluded, true);
@@ -437,7 +489,7 @@ void SageDashboardControllerTest::salesBasisChangeSavesAndRecalculatesWithoutReq
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
     controller.start(monthRange());
     waitUntilIdle(controller);
@@ -472,7 +524,7 @@ void SageDashboardControllerTest::sameSalesBasisIsIgnored()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     QSignalSpy stateSpy(&controller, &SageDashboardController::stateChanged);
 
     controller.setSalesBasis(SageSalesBasis{});
@@ -486,7 +538,7 @@ void SageDashboardControllerTest::salesBasisStaysWhenMetricChanges()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     SageSalesBasis basis;
     basis.m_isRefundDeducted = false;
     basis.m_isShippingFeeIncluded = true;
@@ -508,7 +560,7 @@ void SageDashboardControllerTest::salesBasisSavesRunOnMallRequestPool()
     QThreadPool requestPool;
     requestPool.setMaxThreadCount(1);
     requestPool.start([&blockerRelease]() { blockerRelease.acquire(); });
-    SageDashboardController controller(source, settings, requestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, requestPool);
     SageSalesBasis basis;
     basis.m_isRefundDeducted = false;
 
@@ -525,6 +577,433 @@ void SageDashboardControllerTest::salesBasisSavesRunOnMallRequestPool()
     QCOMPARE(settings.salesBasisSaveCount(), 2);
     QCOMPARE(settings.salesBasis().m_isRefundDeducted, false);
     QCOMPARE(settings.salesBasis().m_isShippingFeeIncluded, true);
+}
+
+void SageDashboardControllerTest::orderPlaceSettingIsOnlyForCafe24()
+{
+    SageTestMallSettingsRepository settings;
+    settings.setUnlinkedMalls({SageMall::Coupang});
+    settings.setLastSuccess(SageMall::Cafe24, QDateTime(QDate(2026, 10, 6), QTime(23, 10)));
+    SageCafe24OrderPlaces places;
+    places.m_isCoupangIncluded = true;
+    places.m_isOtherMarketIncluded = false;
+    settings.setCafe24OrderPlaces(places);
+    SageTestMallSalesSource source;
+    const SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
+
+    QVERIFY(!controller.orderPlaceSetting(SageMall::Naver).has_value());
+    QVERIFY(!controller.orderPlaceSetting(SageMall::Coupang).has_value());
+    QVERIFY(!controller.orderPlaceSetting(SageMall::Kurly).has_value());
+    const std::optional<SageCafe24OrderPlaceSettingDto> setting = controller.orderPlaceSetting(SageMall::Cafe24);
+    QVERIFY(setting.has_value());
+    QVERIFY(setting->m_places == places);
+    QCOMPARE(setting->m_isNaverLinked, true);
+    QCOMPARE(setting->m_isCoupangLinked, false);
+    QCOMPARE(setting->m_hasFetchedSales, true);
+
+    settings.setUnlinkedMalls({SageMall::Naver, SageMall::Cafe24});
+    const std::optional<SageCafe24OrderPlaceSettingDto> unlinkedSetting =
+        controller.orderPlaceSetting(SageMall::Cafe24);
+    QVERIFY(unlinkedSetting.has_value());
+    QCOMPARE(unlinkedSetting->m_isNaverLinked, false);
+    QCOMPARE(unlinkedSetting->m_isCoupangLinked, true);
+    QCOMPARE(unlinkedSetting->m_hasFetchedSales, false);
+
+    SageTestMallSettingsRepository neverFetchedSettings;
+    const SageDashboardController neverFetchedController(source, neverFetchedSettings, m_mallSalesStore,
+                                                         m_mallRequestPool);
+    QCOMPARE(neverFetchedController.orderPlaceSetting(SageMall::Cafe24)->m_hasFetchedSales, false);
+}
+
+void SageDashboardControllerTest::sameOrderPlacesIsIgnored()
+{
+    SageTestMallSettingsRepository settings;
+    settings.setCafe24OrderPlaces(smartstoreIncludedPlaces());
+    SageTestMallSalesSource source;
+    SageTestMallSalesStore store;
+    SageDashboardController controller(source, settings, store, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    controller.start(monthRange());
+    waitUntilIdle(controller);
+    QSignalSpy stateSpy(&controller, &SageDashboardController::stateChanged);
+
+    controller.changeOrderPlaces(smartstoreIncludedPlaces());
+
+    QCOMPARE(stateSpy.count(), 0);
+    QVERIFY(!controller.isBusy());
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
+    QVERIFY(store.deletedMalls().isEmpty());
+    QCOMPARE(settings.cafe24OrderPlacesSaveCount(), 0);
+    QCOMPARE(source.requests().size(), 4);
+}
+
+void SageDashboardControllerTest::orderPlacesChangeDeletesAfterCanceledFetchEndsThenSavesThenFetches()
+{
+    SageTestEventLog eventLog;
+    SageTestMallSettingsRepository settings;
+    settings.setEventLog(&eventLog);
+    SageTestMallSalesSource source;
+    source.setEventLog(&eventLog);
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::FinishLateAfterCancel);
+    SageTestMallSalesStore store;
+    store.setEventLog(&eventLog);
+    SageDashboardController controller(source, settings, store, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    controller.start(monthRange());
+    QTRY_VERIFY(eventLog.events().contains(QStringLiteral("fetch start cafe24")));
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::Succeed);
+
+    controller.changeOrderPlaces(smartstoreIncludedPlaces());
+
+    QVERIFY(controller.isBusy());
+    QCOMPARE(controller.statuses().at(2).m_state, SageMallSalesState::Loading);
+    QVERIFY(controller.orderPlaceSetting(SageMall::Cafe24)->m_places == smartstoreIncludedPlaces());
+    QTRY_COMPARE_WITH_TIMEOUT(statesOf(controller),
+                              QList<SageMallSalesState>({SageMallSalesState::Normal, SageMallSalesState::Normal,
+                                                         SageMallSalesState::Loading, SageMallSalesState::Normal}),
+                              5000);
+    QVERIFY(!mallsOf(controller.salesList()).contains(SageMall::Cafe24));
+    waitUntilIdle(controller);
+    QCOMPARE(cafe24Events(eventLog),
+             QStringList({QStringLiteral("fetch start cafe24"), QStringLiteral("fetch end cafe24"),
+                          QStringLiteral("delete cafe24"), QStringLiteral("save order places"),
+                          QStringLiteral("fetch start cafe24"), QStringLiteral("fetch end cafe24")}));
+    QVERIFY(settings.cafe24OrderPlaces() == smartstoreIncludedPlaces());
+    QCOMPARE(store.deletedMalls(), QList<SageMall>({SageMall::Cafe24}));
+    QCOMPARE(statesOf(controller), QList<SageMallSalesState>(4, SageMallSalesState::Normal));
+    QVERIFY(mallsOf(controller.salesList()).contains(SageMall::Cafe24));
+    QCOMPARE(cafe24RequestCount(source), 2);
+}
+
+void SageDashboardControllerTest::orderPlacesChangeKeepsSettingsWhenDeleteFails()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    SageTestMallSalesStore store;
+    store.setFailing(true);
+    SageDashboardController controller(source, settings, store, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    controller.start(monthRange());
+    waitUntilIdle(controller);
+
+    controller.changeOrderPlaces(smartstoreIncludedPlaces());
+    waitUntilIdle(controller);
+
+    QCOMPARE(store.deletedMalls(), QList<SageMall>({SageMall::Cafe24}));
+    QCOMPARE(settings.cafe24OrderPlacesSaveCount(), 0);
+    QVERIFY(settings.cafe24OrderPlaces() == SageCafe24OrderPlaces{});
+    QVERIFY(controller.orderPlaceSetting(SageMall::Cafe24)->m_places == SageCafe24OrderPlaces{});
+    const SageMallSalesStatusDto cafe24 = controller.statuses().at(2);
+    QCOMPARE(cafe24.m_state, SageMallSalesState::Error);
+    QCOMPARE(cafe24.m_errorCause, QStringLiteral("매출 기록 파일을 열 수 없습니다."));
+    QVERIFY(!mallsOf(controller.salesList()).contains(SageMall::Cafe24));
+    QCOMPARE(cafe24RequestCount(source), 1);
+}
+
+void SageDashboardControllerTest::orderPlacesDeleteFailureUpdatesLastSyncLikeFetchFailure()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    SageTestMallSalesStore store;
+    store.setFailing(true);
+    SageDashboardController controller(source, settings, store, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    controller.start(monthRange());
+    waitUntilIdle(controller);
+    controller.setFixedNow(SAGE_TEST_NOW.addSecs(3600));
+
+    controller.changeOrderPlaces(smartstoreIncludedPlaces());
+    waitUntilIdle(controller);
+
+    QCOMPARE(controller.statuses().at(2).m_state, SageMallSalesState::Error);
+    QCOMPARE(controller.syncText(), QStringLiteral("마지막 동기화 2026.10.07 15:32"));
+    QCOMPARE(controller.statusText(), QStringLiteral("동기화 완료 3 / 4곳 · 2026.10.07 15:32 · CAFE24 연동 오류 — "
+                                                     "매출 기록 파일을 열 수 없습니다."));
+}
+
+void SageDashboardControllerTest::orderPlacesChangeShowsErrorWhenSaveFails()
+{
+    SageTestMallSettingsRepository settings;
+    settings.setCafe24OrderPlacesSaveFailing(true);
+    SageTestMallSalesSource source;
+    SageTestMallSalesStore store;
+    SageDashboardController controller(source, settings, store, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    controller.start(monthRange());
+    waitUntilIdle(controller);
+
+    controller.changeOrderPlaces(smartstoreIncludedPlaces());
+    waitUntilIdle(controller);
+
+    QCOMPARE(store.deletedMalls(), QList<SageMall>({SageMall::Cafe24}));
+    QCOMPARE(settings.cafe24OrderPlacesSaveCount(), 1);
+    QVERIFY(settings.cafe24OrderPlaces() == SageCafe24OrderPlaces{});
+    const SageMallSalesStatusDto cafe24 = controller.statuses().at(2);
+    QCOMPARE(cafe24.m_state, SageMallSalesState::Error);
+    QCOMPARE(cafe24.m_errorCause, QStringLiteral("설정 파일 저장 실패. File=/settings/sageremy.ini"));
+    QCOMPARE(cafe24RequestCount(source), 1);
+}
+
+void SageDashboardControllerTest::periodChangeDuringOrderPlacesChangeFetchesCafe24AfterSave()
+{
+    SageTestEventLog eventLog;
+    SageTestMallSettingsRepository settings;
+    settings.setEventLog(&eventLog);
+    SageTestMallSalesSource source;
+    source.setEventLog(&eventLog);
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::FinishLateAfterCancel);
+    SageTestMallSalesStore store;
+    store.setEventLog(&eventLog);
+    SageDashboardController controller(source, settings, store, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    controller.start(monthRange());
+    QTRY_VERIFY(eventLog.events().contains(QStringLiteral("fetch start cafe24")));
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::Succeed);
+
+    controller.changeOrderPlaces(smartstoreIncludedPlaces());
+    controller.changePeriod(weekRange());
+    waitUntilIdle(controller);
+
+    QCOMPARE(cafe24Events(eventLog),
+             QStringList({QStringLiteral("fetch start cafe24"), QStringLiteral("fetch end cafe24"),
+                          QStringLiteral("delete cafe24"), QStringLiteral("save order places"),
+                          QStringLiteral("fetch start cafe24"), QStringLiteral("fetch end cafe24")}));
+    QCOMPARE(cafe24RequestCount(source), 2);
+    QCOMPARE(source.requests().constLast().m_mall, SageMall::Cafe24);
+    QCOMPARE(source.requests().constLast().m_range.firstDate(), weekRange().firstDate());
+    QCOMPARE(statesOf(controller), QList<SageMallSalesState>(4, SageMallSalesState::Normal));
+}
+
+void SageDashboardControllerTest::orderPlacesChangedBackDuringChangeSavesLatestPlaces()
+{
+    SageTestEventLog eventLog;
+    SageTestMallSettingsRepository settings;
+    settings.setEventLog(&eventLog);
+    SageTestMallSalesSource source;
+    source.setEventLog(&eventLog);
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::FinishLateAfterCancel);
+    SageTestMallSalesStore store;
+    store.setEventLog(&eventLog);
+    SageDashboardController controller(source, settings, store, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    controller.start(monthRange());
+    QTRY_VERIFY(eventLog.events().contains(QStringLiteral("fetch start cafe24")));
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::Succeed);
+
+    controller.changeOrderPlaces(smartstoreIncludedPlaces());
+    controller.changeOrderPlaces(SageCafe24OrderPlaces{});
+    waitUntilIdle(controller);
+
+    QCOMPARE(cafe24Events(eventLog),
+             QStringList({QStringLiteral("fetch start cafe24"), QStringLiteral("fetch end cafe24"),
+                          QStringLiteral("delete cafe24"), QStringLiteral("save order places"),
+                          QStringLiteral("delete cafe24"), QStringLiteral("save order places"),
+                          QStringLiteral("fetch start cafe24"), QStringLiteral("fetch end cafe24")}));
+    QVERIFY(settings.cafe24OrderPlaces() == SageCafe24OrderPlaces{});
+    QVERIFY(controller.orderPlaceSetting(SageMall::Cafe24)->m_places == SageCafe24OrderPlaces{});
+    QCOMPARE(statesOf(controller), QList<SageMallSalesState>(4, SageMallSalesState::Normal));
+}
+
+void SageDashboardControllerTest::orderPlacesChangeOfUnlinkedCafe24OnlySaves()
+{
+    SageTestMallSettingsRepository settings;
+    settings.setUnlinkedMalls({SageMall::Cafe24});
+    SageTestMallSalesSource source;
+    SageTestMallSalesStore store;
+    SageDashboardController controller(source, settings, store, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    controller.start(monthRange());
+    waitUntilIdle(controller);
+    controller.setFixedNow(SAGE_TEST_NOW.addSecs(3600));
+    QSignalSpy stateSpy(&controller, &SageDashboardController::stateChanged);
+
+    controller.changeOrderPlaces(smartstoreIncludedPlaces());
+
+    QVERIFY(!controller.isBusy());
+    QTRY_COMPARE(stateSpy.count(), 2);
+    QVERIFY(settings.cafe24OrderPlaces() == smartstoreIncludedPlaces());
+    QCOMPARE(store.deletedMalls(), QList<SageMall>({SageMall::Cafe24}));
+    QCOMPARE(controller.statuses().at(2).m_state, SageMallSalesState::Unlinked);
+    QCOMPARE(cafe24RequestCount(source), 0);
+    QCOMPARE(controller.syncText(), QStringLiteral("마지막 동기화 2026.10.07 14:32"));
+}
+
+void SageDashboardControllerTest::orderPlacesChangeShowsRefreshCaptionWhileCafe24Waits()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    SageTestMallSalesStore store;
+    SageDashboardController controller(source, settings, store, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    controller.start(monthRange());
+    waitUntilIdle(controller);
+
+    controller.changeOrderPlaces(smartstoreIncludedPlaces());
+
+    QVERIFY(controller.isBusy());
+    QCOMPARE(controller.syncText(), QStringLiteral("동기화 중…"));
+    QCOMPARE(controller.statusText(), QStringLiteral("동기화 중 — 3 / 4곳 완료"));
+    waitUntilIdle(controller);
+    QCOMPARE(statesOf(controller), QList<SageMallSalesState>(4, SageMallSalesState::Normal));
+}
+
+void SageDashboardControllerTest::orderPlacesChangeDuringFirstLoadKeepsFirstLoadCaption()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    source.setAllBehaviors(SageTestFetchBehavior::WaitForCancel);
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::Succeed);
+    SageTestMallSalesStore store;
+    SageDashboardController controller(source, settings, store, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    controller.start(monthRange());
+    QTRY_COMPARE(controller.statuses().at(2).m_state, SageMallSalesState::Normal);
+
+    controller.changeOrderPlaces(smartstoreIncludedPlaces());
+
+    QVERIFY(controller.isBusy());
+    QCOMPARE(controller.syncText(), QStringLiteral("처음 데이터를 받는 중…"));
+    QCOMPARE(controller.statusText(), QStringLiteral("처음 데이터를 받는 중 — 0 / 4곳 완료"));
+    QTRY_COMPARE_WITH_TIMEOUT(controller.statuses().at(2).m_state, SageMallSalesState::Normal, 5000);
+    QCOMPARE(controller.syncText(), QStringLiteral("처음 데이터를 받는 중…"));
+
+    controller.cancelRequests();
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
+}
+
+void SageDashboardControllerTest::orderPlacesChangeFailureKeepsStateWithoutCafe24Fetch_data()
+{
+    QTest::addColumn<bool>("isCafe24Linked");
+
+    QTest::newRow("unlinked") << false;
+    QTest::newRow("empty range") << true;
+}
+
+void SageDashboardControllerTest::orderPlacesChangeFailureKeepsStateWithoutCafe24Fetch()
+{
+    QFETCH(bool, isCafe24Linked);
+    SageTestMallSettingsRepository settings;
+    if (!isCafe24Linked) {
+        settings.setUnlinkedMalls({SageMall::Cafe24});
+    }
+    SageTestMallSalesSource source;
+    SageTestMallSalesStore store;
+    store.setFailing(true);
+    SageDashboardController controller(source, settings, store, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    controller.start(monthRange());
+    waitUntilIdle(controller);
+    if (isCafe24Linked) {
+        controller.changePeriod(SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(14, 0), QTime(14, 0)));
+    }
+    controller.setFixedNow(SAGE_TEST_NOW.addSecs(3600));
+    QSignalSpy stateSpy(&controller, &SageDashboardController::stateChanged);
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("^매출 기록 파일을 열 수 없습니다[.]$")));
+
+    controller.changeOrderPlaces(smartstoreIncludedPlaces());
+
+    QVERIFY(!controller.isBusy());
+    QTRY_COMPARE(stateSpy.count(), 2);
+    QCOMPARE(store.deletedMalls(), QList<SageMall>({SageMall::Cafe24}));
+    QCOMPARE(settings.cafe24OrderPlacesSaveCount(), 0);
+    const SageMallSalesStatusDto cafe24 = controller.statuses().at(2);
+    QCOMPARE(cafe24.m_state, isCafe24Linked ? SageMallSalesState::EmptyRange : SageMallSalesState::Unlinked);
+    QVERIFY(cafe24.m_errorCause.isEmpty());
+    QCOMPARE(controller.syncText(), QStringLiteral("마지막 동기화 2026.10.07 14:32"));
+    QCOMPARE(cafe24RequestCount(source), isCafe24Linked ? 1 : 0);
+}
+
+void SageDashboardControllerTest::orderPlacesChangeWaitsForCafe24FetchCanceledByPeriodChange()
+{
+    SageTestEventLog eventLog;
+    SageTestMallSettingsRepository settings;
+    settings.setEventLog(&eventLog);
+    SageTestMallSalesSource source;
+    source.setEventLog(&eventLog);
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::FinishLateAfterCancel);
+    SageTestMallSalesStore store;
+    store.setEventLog(&eventLog);
+    SageDashboardController controller(source, settings, store, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    controller.start(monthRange());
+    QTRY_VERIFY(eventLog.events().contains(QStringLiteral("fetch start cafe24")));
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::WaitForCancel);
+    controller.changePeriod(weekRange());
+    QTRY_COMPARE(cafe24Events(eventLog).count(QStringLiteral("fetch start cafe24")), 2);
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::Succeed);
+
+    controller.changeOrderPlaces(smartstoreIncludedPlaces());
+    waitUntilIdle(controller);
+
+    QCOMPARE(cafe24Events(eventLog),
+             QStringList({QStringLiteral("fetch start cafe24"), QStringLiteral("fetch start cafe24"),
+                          QStringLiteral("fetch end cafe24"), QStringLiteral("fetch end cafe24"),
+                          QStringLiteral("delete cafe24"), QStringLiteral("save order places"),
+                          QStringLiteral("fetch start cafe24"), QStringLiteral("fetch end cafe24")}));
+    QCOMPARE(source.requests().constLast().m_mall, SageMall::Cafe24);
+    QCOMPARE(source.requests().constLast().m_range.firstDate(), weekRange().firstDate());
+    QCOMPARE(statesOf(controller), QList<SageMallSalesState>(4, SageMallSalesState::Normal));
+}
+
+void SageDashboardControllerTest::cancelRequestsDuringOrderPlacesChangeFinishesDeleteAndSaveWithoutNewFetch()
+{
+    SageTestEventLog eventLog;
+    SageTestMallSettingsRepository settings;
+    settings.setEventLog(&eventLog);
+    SageTestMallSalesSource source;
+    source.setEventLog(&eventLog);
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::FinishLateAfterCancel);
+    SageTestMallSalesStore store;
+    store.setEventLog(&eventLog);
+    QThreadPool requestPool;
+    requestPool.setMaxThreadCount(8);
+    SageDashboardController controller(source, settings, store, requestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    controller.start(monthRange());
+    QTRY_VERIFY(eventLog.events().contains(QStringLiteral("fetch start cafe24")));
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::Succeed);
+    controller.changeOrderPlaces(smartstoreIncludedPlaces());
+
+    controller.cancelRequests();
+    QVERIFY(requestPool.waitForDone(5000));
+
+    QCOMPARE(cafe24Events(eventLog),
+             QStringList({QStringLiteral("fetch start cafe24"), QStringLiteral("fetch end cafe24"),
+                          QStringLiteral("delete cafe24"), QStringLiteral("save order places")}));
+    QVERIFY(settings.cafe24OrderPlaces() == smartstoreIncludedPlaces());
+    QCOMPARE(store.deletedMalls(), QList<SageMall>({SageMall::Cafe24}));
+    QCOMPARE(cafe24RequestCount(source), 1);
+}
+
+void SageDashboardControllerTest::refreshDuringOrderPlacesChangeIsIgnoredAndCafe24FetchesAfterChange()
+{
+    SageTestEventLog eventLog;
+    SageTestMallSettingsRepository settings;
+    settings.setEventLog(&eventLog);
+    SageTestMallSalesSource source;
+    source.setEventLog(&eventLog);
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::FinishLateAfterCancel);
+    SageTestMallSalesStore store;
+    store.setEventLog(&eventLog);
+    SageDashboardController controller(source, settings, store, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    controller.start(monthRange());
+    QTRY_COMPARE(source.requests().size(), 4);
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::Succeed);
+    controller.changeOrderPlaces(smartstoreIncludedPlaces());
+
+    controller.refresh(monthRange());
+
+    QVERIFY(controller.isBusy());
+    QCOMPARE(controller.syncText(), QStringLiteral("처음 데이터를 받는 중…"));
+    waitUntilIdle(controller);
+    QCOMPARE(source.requests().size(), 5);
+    QCOMPARE(source.requests().constLast().m_mall, SageMall::Cafe24);
+    QCOMPARE(cafe24Events(eventLog),
+             QStringList({QStringLiteral("fetch start cafe24"), QStringLiteral("fetch end cafe24"),
+                          QStringLiteral("delete cafe24"), QStringLiteral("save order places"),
+                          QStringLiteral("fetch start cafe24"), QStringLiteral("fetch end cafe24")}));
+    QCOMPARE(statesOf(controller), QList<SageMallSalesState>(4, SageMallSalesState::Normal));
 }
 
 QTEST_MAIN(SageDashboardControllerTest)

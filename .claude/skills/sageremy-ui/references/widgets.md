@@ -38,7 +38,7 @@
 | (체크 상자) | 기본 위젯 + SageStyle | `QCheckBox` — 상자 `SAGE_LIST_CHECK_BOX_SIZE` 14 · 글자 사이 6 (`style-scope.md` *미정*의 체크 상자 행). 크기가 다른 곳만 `SageCheckBox : QCheckBox`(변형 속성만, `paintEvent` 없음) — `Popup`은 상자 `SAGE_POPUP_CHECK_BOX_SIZE` 16 · 사이 `SAGE_POPUP_CHECK_TEXT_GAP` 8. 쓰는 곳: 계산 기준 펼친 창(T23, 사용자 결정 2026-11-11 A) | `SageCheckBoxVariant { List, Popup }` — 폰트 · 팔레트를 바꾸지 않고 크기만 바꾸지만 `SageLabel`처럼 생성자에서 받는다(`CONSTANT`). `List`는 기본 `QCheckBox`와 같다 | T15 · T23 |
 | (표의 공통 설정) | 기본 위젯 + SageStyle | `SageTableView : QTableView` — 테두리 · 행 높이 · 헤더 · 선택 · 행 hover · 열 폭 규칙 (`model-view.md` 예외) · 합계 줄 위 선과 마지막 행 아래선 겹침(`setFooterLineOverlap` — 마지막 행 높이 −1 · 아래선 생략, 헤더 + 행 수의 높이는 `contentHeightForRows`, T21 — 모델의 리셋 · 행 추가 · 삭제 · 정렬(`layoutChanged`) 때 마지막 행 높이를 다시 맞춤). 누른 칸과 다른 칸에서 마우스를 놓으면 누른 칸 delegate의 `editorEvent`에 놓기를 넘긴다 — delegate가 눌림 상태를 풀 수 있게(몰별 상세 표 「폴더 열기」, T21 PR2 리뷰 S1, `mouseReleaseEvent`). delegate는 표마다 설치한다 — 결과 표 delegate를 기본으로 넣던 것은 T21 PR7에서 뺐다 | — | T15 · T16 |
 | `SageSidebarTree` | delegate | `QTreeView` + `SageSidebarDelegate` | — | T11 |
-| (SageSDI의 패널 `OnEraseBkgnd` 면 칠하기) | 기본 위젯 + SageStyle | `SageSurface : QWidget` | `SageSurfaceVariant { Sidebar, Panel }` — `Panel`은 흰 면(헤더 · 탭 줄) | T11 · T12 · T13 |
+| (SageSDI의 패널 `OnEraseBkgnd` 면 칠하기) | 기본 위젯 + SageStyle | `SageSurface : QWidget` | `SageSurfaceVariant { Sidebar, Panel, DialogBody }` — `Panel`은 흰 면(헤더 · 탭 줄), `DialogBody`는 다이얼로그 흰 면 위 구분선을 `SAGE_COLOR_LIST_GRID`로 (T23) | T11 · T12 · T13 |
 | `SageUiResources` | 공용 자원 | 앱 폰트 · 역할 폰트 · `QPalette` · `SageDesignDefine.h` | — | T08 |
 | `SageUiStyle` | 공용 자원 | `SageStyle` 요소 그리기 + `ui/style/` 공용 조각 | — | T08 |
 | `SageComboBox` | 옮기지 않음 | — | — | 사용처 0 |

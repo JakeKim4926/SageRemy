@@ -1,5 +1,6 @@
 #include "infra/mall/SageMallSettingsRepository.h"
 
+#include "core/dashboard/SageCafe24OrderPlaces.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageSalesBasis.h"
 #include "infra/mall/SageMallDefine.h"
@@ -11,6 +12,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileDevice>
+#include <QList>
 #include <QMap>
 #include <QObject>
 #include <QStandardPaths>
@@ -71,6 +73,10 @@ private slots:
     void readsSavedSalesBasis();
     void saveSalesBasisWritesBasisSection();
     void saveSalesBasisKeepsMallValues();
+    void missingCafe24OrderPlacesMeansDefaultPlaces();
+    void readsSavedCafe24OrderPlaces();
+    void saveCafe24OrderPlacesWritesOrderPlacesSection();
+    void failedCafe24OrderPlacesSaveKeepsSavedPlaces();
     void emptyCredentialIsMissing();
     void saveCredentialsWritesMallSection();
     void saveCredentialsKeepsOtherValues();
@@ -352,6 +358,89 @@ void SageMallSettingsRepositoryTest::saveSalesBasisKeepsMallValues()
 
     QCOMPARE(repository.demoState(SageMall::Naver), SageMallDemoState::Error);
     QCOMPARE(repository.lastSuccess(SageMall::Naver).value(), QDateTime(QDate(2026, 10, 6), QTime(23, 10)));
+}
+
+void SageMallSettingsRepositoryTest::missingCafe24OrderPlacesMeansDefaultPlaces()
+{
+    QVERIFY(writeIni(iniPath(), "[cafe24]\ndemo_state=normal\n"));
+    const SageMallSettingsRepository missingFileRepository(QDir(iniPath()).filePath(QStringLiteral("none.ini")));
+    const SageMallSettingsRepository repository(iniPath());
+
+    const QList<SageCafe24OrderPlaces> readPlaces = {missingFileRepository.cafe24OrderPlaces(),
+                                                     repository.cafe24OrderPlaces()};
+    for (const SageCafe24OrderPlaces& places : readPlaces) {
+        QCOMPARE(places.m_isSmartstoreIncluded, false);
+        QCOMPARE(places.m_isCoupangIncluded, false);
+        QCOMPARE(places.m_isOtherMarketIncluded, true);
+    }
+}
+
+void SageMallSettingsRepositoryTest::readsSavedCafe24OrderPlaces()
+{
+    QVERIFY(writeIni(iniPath(), "[cafe24_order_places]\nsmartstore_included=true\ncoupang_included=true\n"
+                                "other_market_included=false\n"));
+    const SageMallSettingsRepository repository(iniPath());
+
+    const SageCafe24OrderPlaces places = repository.cafe24OrderPlaces();
+
+    QCOMPARE(places.m_isSmartstoreIncluded, true);
+    QCOMPARE(places.m_isCoupangIncluded, true);
+    QCOMPARE(places.m_isOtherMarketIncluded, false);
+}
+
+void SageMallSettingsRepositoryTest::saveCafe24OrderPlacesWritesOrderPlacesSection()
+{
+    QVERIFY(writeIni(iniPath(), "[cafe24]\nmall_id=myshop\n\n[sales_basis]\nrefund_deducted=false\n"));
+    const SageMallSettingsRepository repository(iniPath());
+    SageCafe24OrderPlaces places;
+    places.m_isSmartstoreIncluded = true;
+    places.m_isOtherMarketIncluded = false;
+    QString error;
+
+    QCOMPARE(repository.saveCafe24OrderPlaces(places, error), true);
+
+    QVERIFY(error.isEmpty());
+    const SageMallSettingsRepository reopenedRepository(iniPath());
+    QVERIFY(reopenedRepository.cafe24OrderPlaces() == places);
+    const QByteArray content = readIni(iniPath());
+    QVERIFY(content.contains("[cafe24_order_places]"));
+    QVERIFY(content.contains("smartstore_included=true"));
+    QVERIFY(content.contains("coupang_included=false"));
+    QVERIFY(content.contains("other_market_included=false"));
+    QCOMPARE(reopenedRepository.credential(SageMall::Cafe24, QStringLiteral("mall_id")).value(),
+             QStringLiteral("myshop"));
+    QCOMPARE(reopenedRepository.salesBasis().m_isRefundDeducted, false);
+
+    QCOMPARE(repository.saveCafe24OrderPlaces(SageCafe24OrderPlaces{}, error), true);
+    QVERIFY(reopenedRepository.cafe24OrderPlaces() == SageCafe24OrderPlaces{});
+}
+
+void SageMallSettingsRepositoryTest::failedCafe24OrderPlacesSaveKeepsSavedPlaces()
+{
+    const QByteArray savedText("[cafe24_order_places]\nsmartstore_included=true\n");
+    QVERIFY(writeIni(iniPath(), savedText));
+    const QFile::Permissions writablePermissions = QFile::permissions(iniPath());
+    QVERIFY(QFile::setPermissions(iniPath(), SAGE_TEST_READ_ONLY_PERMISSIONS));
+    const SageMallSettingsRepository repository(iniPath());
+    SageCafe24OrderPlaces places;
+    places.m_isCoupangIncluded = true;
+    places.m_isOtherMarketIncluded = false;
+    QString error;
+
+    const bool isSaved = repository.saveCafe24OrderPlaces(places, error);
+    const QList<SageCafe24OrderPlaces> readPlaces = {repository.cafe24OrderPlaces(),
+                                                     SageMallSettingsRepository(iniPath()).cafe24OrderPlaces()};
+    const QByteArray fileText = readIni(iniPath());
+    QVERIFY(QFile::setPermissions(iniPath(), writablePermissions));
+
+    QVERIFY(!isSaved);
+    QCOMPARE(error, QStringLiteral("설정 파일 저장 실패. File=%1").arg(iniPath()));
+    for (const SageCafe24OrderPlaces& read : readPlaces) {
+        QCOMPARE(read.m_isSmartstoreIncluded, true);
+        QCOMPARE(read.m_isCoupangIncluded, false);
+        QCOMPARE(read.m_isOtherMarketIncluded, true);
+    }
+    QCOMPARE(fileText, savedText);
 }
 
 void SageMallSettingsRepositoryTest::emptyCredentialIsMissing()

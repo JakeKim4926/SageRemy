@@ -20,6 +20,7 @@ inline constexpr char SAGE_LOG_CATEGORY_UI[] = "sage.ui";
 
 inline constexpr int SAGE_MALL_REQUEST_POOL_CONNECTION_CHECK_THREADS = 1;
 inline constexpr int SAGE_MALL_REQUEST_POOL_SALES_BASIS_SAVE_THREADS = 1;
+inline constexpr int SAGE_MALL_REQUEST_POOL_ORDER_PLACE_RELOAD_THREADS = 1;
 
 inline const QString SAGE_UI_MAIN_WINDOW_TITLE = QStringLiteral("SageRemy");
 inline const QString SAGE_UI_APP_TITLE = QStringLiteral("SageRemy");
@@ -70,6 +71,26 @@ inline const QString SAGE_UI_MALL_CONNECT_NO_ACCESS_TOKEN = QStringLiteral("토�
 inline const QString SAGE_UI_MALL_CONNECT_CAFE24_AUTH_EXPIRED =
     QStringLiteral("CAFE24 인증이 만료되었습니다. 연결 확인 창에서 다시 인증하세요.");
 inline const QString SAGE_UI_MALL_CONNECT_DETAIL = QStringLiteral("%1\n\n서버 응답: %2");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_LABEL = QStringLiteral("주문 경로");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_OWN_MALL = QStringLiteral("자사몰 주문은 항상 넣습니다");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_OWN_MALL_NOTE =
+    QStringLiteral("PC · 모바일웹 · 모바일앱 · 네이버페이 결제");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_MARKET_PLUS = QStringLiteral("마켓플러스로 들어온 주문");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_SMARTSTORE = QStringLiteral("스마트스토어");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_NAVER_LINKED_NOTE =
+    QStringLiteral("네이버 칸에서 이미 받고 있어 켜면 두 번 셉니다");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_NAVER_UNLINKED_NOTE =
+    QStringLiteral("네이버를 따로 연동하지 않았다면 켜도 됩니다");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_COUPANG = QStringLiteral("쿠팡");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_COUPANG_LINKED_NOTE =
+    QStringLiteral("쿠팡 칸에서 이미 받고 있어 켜면 두 번 셉니다");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_COUPANG_UNLINKED_NOTE =
+    QStringLiteral("쿠팡을 따로 연동하지 않았다면 켜도 됩니다");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_OTHER_MARKET = QStringLiteral("그 밖의 마켓");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_OTHER_MARKET_NOTE_FORMAT =
+    QStringLiteral("11번가 · G마켓 · 옥션 · 인터파크 · %1가 따로 받지 않는 곳");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_RELOAD_HINT_FORMAT =
+    QStringLiteral("창을 닫으면 받아 둔 %1 매출을 지우고 새 기준으로 다시 받습니다");
 inline const QString SAGE_UI_LOGIN_DLG_TITLE = QStringLiteral("로그인");
 inline const QString SAGE_UI_LOGIN_ID_LABEL = QStringLiteral("아이디");
 inline const QString SAGE_UI_LOGIN_PW_LABEL = QStringLiteral("비밀번호");

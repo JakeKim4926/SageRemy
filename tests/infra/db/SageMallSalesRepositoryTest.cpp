@@ -95,6 +95,8 @@ private slots:
     void saveDaysRejectsDayWithoutTwentyFourHourBins();
     void saveDaysRollsBackWhenLaterDayFails();
     void saveDaysFromFourMallsAtOnceSavesEveryDay();
+    void deleteStoredSalesDeletesOnlyThatMall();
+    void deleteStoredSalesFailsWithoutSchema();
 
 private:
     QTemporaryDir m_temporaryDirectory{};
@@ -200,6 +202,41 @@ void SageMallSalesRepositoryTest::visitorsNotProvidedIsSavedAsNullAndRestored()
     QCOMPARE(selected.size(), 1);
     QCOMPARE(selected.at(0).m_isVisitorsProvided, false);
     QCOMPARE(selected.at(0).m_hourBins.at(12).m_visitors, 0.0);
+}
+
+void SageMallSalesRepositoryTest::deleteStoredSalesDeletesOnlyThatMall()
+{
+    const SageMallSalesRepository repository(m_config);
+    const QList<SageSalesDayDto> cafe24Days = {makeDay(QDate(2025, 1, 1), 3000.0, true),
+                                               makeDay(QDate(2026, 9, 1), 5000.0, false)};
+    const QList<SageSalesDayDto> naverDays = {makeDay(QDate(2026, 9, 1), 9000.0, false)};
+    QString error;
+    QVERIFY2(repository.saveDays(SageMall::Cafe24, cafe24Days, error), qPrintable(error));
+    QVERIFY2(repository.saveDays(SageMall::Naver, naverDays, error), qPrintable(error));
+
+    QVERIFY2(repository.deleteStoredSales(SageMall::Cafe24, error), qPrintable(error));
+
+    QList<SageSalesDayDto> selected;
+    QVERIFY2(repository.selectDays(SageMall::Cafe24, QDate(2000, 1, 1), QDate(2099, 12, 31), selected, error),
+             qPrintable(error));
+    QVERIFY(selected.isEmpty());
+    QVERIFY2(repository.selectDays(SageMall::Naver, QDate(2000, 1, 1), QDate(2099, 12, 31), selected, error),
+             qPrintable(error));
+    QCOMPARE(selected.size(), 1);
+    compareDays(selected.at(0), naverDays.at(0));
+    QVERIFY2(repository.deleteStoredSales(SageMall::Cafe24, error), qPrintable(error));
+}
+
+void SageMallSalesRepositoryTest::deleteStoredSalesFailsWithoutSchema()
+{
+    SageDbConfig config;
+    config.m_databasePath = m_temporaryDirectory.filePath(QStringLiteral("empty-delete.db"));
+    const SageMallSalesRepository repository(config);
+    QString error;
+
+    QVERIFY(!repository.deleteStoredSales(SageMall::Cafe24, error));
+
+    QVERIFY(!error.isEmpty());
 }
 
 void SageMallSalesRepositoryTest::saveDaysFailsWithoutSchema()

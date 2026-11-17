@@ -25,6 +25,7 @@
 |---|---|---|---|
 | `Sidebar` | `SAGE_COLOR_SIDEBAR` | `SAGE_COLOR_SIDEBAR_TEXT` | `SAGE_COLOR_SIDEBAR_DIVIDER` |
 | `Panel` | `SAGE_COLOR_PANEL` | 앱 팔레트 그대로 | 앱 팔레트 그대로 |
+| `DialogBody` | `Window`만 `SAGE_COLOR_PANEL` (다이얼로그 흰 면) | 앱 팔레트 그대로 | `SAGE_COLOR_LIST_GRID` — 다이얼로그 본문 안 구역 구분선 (CAFE24 연결 확인 창 주문 경로, T23) |
 
 `SageLabel`의 변형은 polish에서 폰트와 글자색(`WindowText`)을 받는다 — `Title`(화면 제목 · 팔레트 그대로), `SecondaryCaption`(캡션 · `SAGE_COLOR_SECONDARY_TEXT`), `MutedCaption`(캡션 · `SAGE_COLOR_TEXT_MUTED`), `Section`(섹션 제목 · 면 `SAGE_COLOR_LIST_HEADER` 채움), `FormLabel`(본문 · `SAGE_COLOR_TEXT_MUTED`), `SidebarLogo`(로고 · 면 팔레트 그대로).
 

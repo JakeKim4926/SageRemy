@@ -1,5 +1,6 @@
 #include "infra/mall/SageMallSettingsRepository.h"
 
+#include "core/dashboard/SageCafe24OrderPlaces.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageSalesBasis.h"
 
@@ -97,6 +98,31 @@ bool SageMallSettingsRepository::saveSalesBasis(const SageSalesBasis& basis, QSt
     return writeValues(SAGE_SALES_BASIS_SECTION,
                        {{SAGE_SALES_BASIS_KEY_REFUND_DEDUCTED, basis.m_isRefundDeducted},
                         {SAGE_SALES_BASIS_KEY_SHIPPING_FEE_INCLUDED, basis.m_isShippingFeeIncluded}},
+                       outError);
+}
+
+SageCafe24OrderPlaces SageMallSettingsRepository::cafe24OrderPlaces() const
+{
+    const SageCafe24OrderPlaces defaultPlaces{};
+    QSettings settings(m_filePath, QSettings::IniFormat);
+    settings.beginGroup(SAGE_CAFE24_ORDER_PLACES_SECTION);
+    SageCafe24OrderPlaces places;
+    places.m_isSmartstoreIncluded =
+        settings.value(SAGE_CAFE24_ORDER_PLACES_KEY_SMARTSTORE_INCLUDED, defaultPlaces.m_isSmartstoreIncluded).toBool();
+    places.m_isCoupangIncluded =
+        settings.value(SAGE_CAFE24_ORDER_PLACES_KEY_COUPANG_INCLUDED, defaultPlaces.m_isCoupangIncluded).toBool();
+    places.m_isOtherMarketIncluded =
+        settings.value(SAGE_CAFE24_ORDER_PLACES_KEY_OTHER_MARKET_INCLUDED, defaultPlaces.m_isOtherMarketIncluded)
+            .toBool();
+    return places;
+}
+
+bool SageMallSettingsRepository::saveCafe24OrderPlaces(const SageCafe24OrderPlaces& places, QString& outError) const
+{
+    return writeValues(SAGE_CAFE24_ORDER_PLACES_SECTION,
+                       {{SAGE_CAFE24_ORDER_PLACES_KEY_SMARTSTORE_INCLUDED, places.m_isSmartstoreIncluded},
+                        {SAGE_CAFE24_ORDER_PLACES_KEY_COUPANG_INCLUDED, places.m_isCoupangIncluded},
+                        {SAGE_CAFE24_ORDER_PLACES_KEY_OTHER_MARKET_INCLUDED, places.m_isOtherMarketIncluded}},
                        outError);
 }
 

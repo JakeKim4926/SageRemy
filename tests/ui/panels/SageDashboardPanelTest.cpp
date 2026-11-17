@@ -79,6 +79,7 @@ private:
 
 private:
     QUrl m_openedUrl{};
+    SageTestMallSalesStore m_mallSalesStore{};
     QThreadPool m_mallRequestPool{};
 };
 
@@ -115,7 +116,7 @@ void SageDashboardPanelTest::assemblesWidgetsInDesignLayout()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
     SageDashboardPanel panel(controller);
     panel.resize(1219, 779);
@@ -149,7 +150,7 @@ void SageDashboardPanelTest::firstLoadShowsCaptionAndBusyRefreshButton()
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
     source.setAllBehaviors(SageTestFetchBehavior::WaitForCancel);
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     SageDashboardPanel panel(controller);
 
     QCOMPARE(syncLabel(panel)->text(), QStringLiteral("처음 데이터를 받는 중…"));
@@ -169,7 +170,7 @@ void SageDashboardPanelTest::noLinkedMallKeepsRefreshButtonEnabled()
     SageTestMallSettingsRepository settings;
     settings.setUnlinkedMalls({SageMall::Naver, SageMall::Coupang, SageMall::Cafe24, SageMall::Kurly});
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     SageDashboardPanel panel(controller);
 
     QCOMPARE(syncLabel(panel)->text(), QStringLiteral("연동된 쇼핑몰 없음"));
@@ -187,7 +188,7 @@ void SageDashboardPanelTest::refreshKeepsValuesAsRefreshing()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     SageDashboardPanel panel(controller);
     QTRY_VERIFY(!controller.isBusy());
     source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::WaitForCancel);
@@ -217,7 +218,7 @@ void SageDashboardPanelTest::periodChangeShowsRefetchCaptionAndClearsValues()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     SageDashboardPanel panel(controller);
     QTRY_VERIFY(!controller.isBusy());
     source.setAllBehaviors(SageTestFetchBehavior::WaitForCancel);
@@ -242,7 +243,7 @@ void SageDashboardPanelTest::emptyRangeShowsCurrentTimeInCompareCard()
     SageTestMallSettingsRepository settings;
     settings.setUnlinkedMalls({SageMall::Coupang});
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     SageDashboardPanel panel(controller);
     QTRY_VERIFY(!controller.isBusy());
     SageSalesPeriodBar* periodBar = panel.findChild<SageSalesPeriodBar*>();
@@ -267,7 +268,7 @@ void SageDashboardPanelTest::refreshRenewsCurrentTimeRange()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     SageDashboardPanel panel(controller);
     QTRY_VERIFY(!controller.isBusy());
     SageSalesPeriodBar* periodBar = panel.findChild<SageSalesPeriodBar*>();
@@ -295,7 +296,7 @@ void SageDashboardPanelTest::refreshOnNextDayClearsValuesAndRefetches()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     SageDashboardPanel panel(controller);
     QTRY_VERIFY(!controller.isBusy());
     SageSalesPeriodBar* periodBar = panel.findChild<SageSalesPeriodBar*>();
@@ -330,7 +331,7 @@ void SageDashboardPanelTest::refreshAfterEmptyRangeRequestsNextMinute()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     SageDashboardPanel panel(controller);
     QTRY_VERIFY(!controller.isBusy());
     SageSalesPeriodBar* periodBar = panel.findChild<SageSalesPeriodBar*>();
@@ -356,7 +357,7 @@ void SageDashboardPanelTest::refreshKeepsWholeHourRange()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     SageDashboardPanel panel(controller);
     QTRY_VERIFY(!controller.isBusy());
     SageSalesPeriodBar* periodBar = panel.findChild<SageSalesPeriodBar*>();
@@ -378,7 +379,7 @@ void SageDashboardPanelTest::openFolderRequestOpensSettingsFolder()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     SageDashboardPanel panel(controller);
     QDesktopServices::setUrlHandler(QStringLiteral("file"), this, "onFileUrlOpened");
     m_openedUrl.clear();
@@ -395,7 +396,7 @@ void SageDashboardPanelTest::salesBasisChangeRecalculatesWithoutRequest()
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
     source.setShippingFeePerBin(3000.0);
-    SageDashboardController controller(source, settings, m_mallRequestPool);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
     SageDashboardPanel panel(controller);
     panel.resize(1219, 779);

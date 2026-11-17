@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/dashboard/ISageMallSettingsRepository.h"
+#include "core/dashboard/SageCafe24OrderPlaces.h"
 #include "core/dashboard/SageSalesBasis.h"
 #include "infra/mall/SageMallDefine.h"
 
@@ -26,6 +27,8 @@ public:
     bool saveLastSuccess(SageMall mall, const QDateTime& successTime, QString& outError) const override;
     SageSalesBasis salesBasis() const override;
     bool saveSalesBasis(const SageSalesBasis& basis, QString& outError) const override;
+    SageCafe24OrderPlaces cafe24OrderPlaces() const override;
+    bool saveCafe24OrderPlaces(const SageCafe24OrderPlaces& places, QString& outError) const override;
 
     SageMallDemoState demoState(SageMall mall) const;
     bool hasRequiredCredentials(SageMall mall) const;

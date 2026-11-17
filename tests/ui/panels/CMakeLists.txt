@@ -41,3 +41,13 @@ target_include_directories(SageDashboardPanelTest PRIVATE ${CMAKE_CURRENT_SOURCE
 target_link_libraries(SageDashboardPanelTest PRIVATE sage_ui Qt::Test)
 add_test(NAME SageDashboardPanelTest COMMAND SageDashboardPanelTest)
 set_tests_properties(SageDashboardPanelTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+qt_add_executable(SageOrderPlacePanelTest SageOrderPlacePanelTest.cpp)
+qt_add_resources(SageOrderPlacePanelTest "sage_test_fonts"
+    PREFIX "/fonts"
+    BASE ${SAGE_FONT_RESOURCE_DIR}
+    FILES ${SAGE_FONT_RESOURCES}
+)
+target_link_libraries(SageOrderPlacePanelTest PRIVATE sage_ui Qt::Test)
+add_test(NAME SageOrderPlacePanelTest COMMAND SageOrderPlacePanelTest)
+set_tests_properties(SageOrderPlacePanelTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)

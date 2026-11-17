@@ -2,35 +2,55 @@
 
 #include "SageDefine.h"
 #include "core/dashboard/ISageMallConnectionChecker.h"
+#include "core/dashboard/SageCafe24OrderPlaceSettingDto.h"
+#include "core/dashboard/SageCafe24OrderPlaces.h"
+#include "core/dashboard/SageSalesFormatter.h"
 #include "ui/dialogs/SageMessageBoxDlg.h"
+#include "ui/panels/SageOrderPlacePanel.h"
 #include "ui/style/SageDesignDefine.h"
 #include "ui/widgets/SageButton.h"
 #include "ui/widgets/SageInlineMessage.h"
 #include "ui/widgets/SageLabel.h"
 #include "ui/widgets/SageLineEdit.h"
+#include "ui/widgets/SageSurface.h"
 
 #include <QDesktopServices>
+#include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
+#include <QLayout>
 #include <QLineEdit>
 #include <QList>
 #include <QPromise>
 #include <QString>
 #include <QThreadPool>
 #include <QUrl>
+#include <QVBoxLayout>
 #include <QWidget>
 #include <QtConcurrentRun>
 
+#include <optional>
+
 SageMallConnectionDlg::SageMallConnectionDlg(const ISageMallConnectionChecker& connectionChecker,
-                                             QThreadPool& mallRequestPool, QWidget* parent)
+                                             QThreadPool& mallRequestPool,
+                                             const std::optional<SageCafe24OrderPlaceSettingDto>& orderPlaceSetting,
+                                             QWidget* parent)
     : SageFramelessDlg(connectionChecker.title(), parent)
     , m_connectionChecker(connectionChecker)
     , m_mallRequestPool(mallRequestPool)
 {
-    setMinimumWidth(SAGE_MALL_CONNECT_DLG_WIDTH);
-    createWidgets();
+    createWidgets(orderPlaceSetting);
     createLayout();
     connectSignals();
+    fitToContent();
+}
+
+std::optional<SageCafe24OrderPlaces> SageMallConnectionDlg::orderPlaces() const
+{
+    if (m_orderPlacePanel == nullptr) {
+        return std::nullopt;
+    }
+    return m_orderPlacePanel->orderPlaces();
 }
 
 void SageMallConnectionDlg::done(int result)
@@ -106,6 +126,19 @@ void SageMallConnectionDlg::onCheckWatcherFinished()
     errorDialog.exec();
 }
 
+void SageMallConnectionDlg::onOrderPlacePanelReloadHintVisibilityChanged()
+{
+    QWidget* layoutOwner = m_orderPlacePanel;
+    while (layoutOwner != nullptr) {
+        QLayout* ownerLayout = layoutOwner->layout();
+        if (ownerLayout != nullptr) {
+            ownerLayout->activate();
+        }
+        layoutOwner = layoutOwner == this ? nullptr : layoutOwner->parentWidget();
+    }
+    fitToContent();
+}
+
 void SageMallConnectionDlg::checkConnection(QPromise<SageMallConnectionAttempt>& promise,
                                             const ISageMallConnectionChecker& connectionChecker,
                                             const QStringList& values)
@@ -120,7 +153,7 @@ void SageMallConnectionDlg::checkConnection(QPromise<SageMallConnectionAttempt>&
     promise.addResult(attempt);
 }
 
-void SageMallConnectionDlg::createWidgets()
+void SageMallConnectionDlg::createWidgets(const std::optional<SageCafe24OrderPlaceSettingDto>& orderPlaceSetting)
 {
     const QList<SageMallConnectionField> fields = m_connectionChecker.fields();
     for (const SageMallConnectionField& field : fields) {
@@ -152,6 +185,20 @@ void SageMallConnectionDlg::createWidgets()
     m_closeButton->setMinimumWidth(SAGE_LOGIN_DLG_BTN_WIDTH);
 
     m_checkWatcher = new QFutureWatcher<SageMallConnectionAttempt>(this);
+
+    if (!orderPlaceSetting.has_value()) {
+        return;
+    }
+    m_orderPlaceDividerSurface = new SageSurface(SageSurface::SageSurfaceVariant::DialogBody, contentWidget());
+    m_orderPlaceDivider = new QFrame(m_orderPlaceDividerSurface);
+    m_orderPlaceDivider->setFrameShape(QFrame::HLine);
+    m_orderPlaceDivider->setFixedHeight(SAGE_LIST_GRID_THICKNESS);
+    m_orderPlaceLabel =
+        new SageLabel(SageLabel::SageLabelVariant::FormLabel, SAGE_UI_MALL_CONNECT_ORDER_PLACE_LABEL, contentWidget());
+    m_orderPlaceLabel->setMinimumWidth(SAGE_PASSWORD_DLG_LABEL_WIDTH);
+    m_orderPlaceLabel->setFixedHeight(SAGE_ORDER_PLACE_LEAD_HEIGHT);
+    m_orderPlacePanel = new SageOrderPlacePanel(
+        *orderPlaceSetting, SageSalesFormatter::mallShortName(m_connectionChecker.mall()), contentWidget());
 }
 
 void SageMallConnectionDlg::createLayout()
@@ -173,6 +220,9 @@ void SageMallConnectionDlg::createLayout()
     }
     layout->addWidget(m_errorMessage, row++, editColumn);
     layout->addWidget(m_hintLabel, row++, editColumn);
+    if (m_orderPlacePanel != nullptr) {
+        row = placeOrderPlaceRows(*layout, row);
+    }
     layout->setRowMinimumHeight(row++, SAGE_ROW_GAP);
     layout->addWidget(m_buttonRow, row, labelColumn, SAGE_GRID_SINGLE_ROW_SPAN, columnCount);
     layout->setColumnStretch(editColumn, SAGE_LAYOUT_STRETCH);
@@ -186,6 +236,24 @@ void SageMallConnectionDlg::createLayout()
     buttonLayout->addWidget(m_closeButton);
 }
 
+int SageMallConnectionDlg::placeOrderPlaceRows(QGridLayout& layout, int firstRow)
+{
+    const int labelColumn = static_cast<int>(SageMallConnectionDlgGridColumn::Label);
+    const int editColumn = static_cast<int>(SageMallConnectionDlgGridColumn::Edit);
+    const int columnCount = editColumn + SAGE_LAST_INDEX_OFFSET;
+    int row = firstRow;
+    layout.setRowMinimumHeight(row++, SAGE_ORDER_PLACE_DIVIDER_GAP);
+    layout.addWidget(m_orderPlaceDividerSurface, row++, labelColumn, SAGE_GRID_SINGLE_ROW_SPAN, columnCount);
+    layout.setRowMinimumHeight(row++, SAGE_ORDER_PLACE_DIVIDER_GAP);
+    layout.addWidget(m_orderPlaceLabel, row, labelColumn, Qt::AlignTop);
+    layout.addWidget(m_orderPlacePanel, row++, editColumn);
+
+    QVBoxLayout* dividerLayout = new QVBoxLayout(m_orderPlaceDividerSurface);
+    dividerLayout->setContentsMargins(SAGE_NO_MARGIN, SAGE_NO_MARGIN, SAGE_NO_MARGIN, SAGE_NO_MARGIN);
+    dividerLayout->addWidget(m_orderPlaceDivider);
+    return row;
+}
+
 void SageMallConnectionDlg::connectSignals()
 {
     connect(m_authorizeButton, &SageButton::clicked, this, &SageMallConnectionDlg::onAuthorizeButtonClicked);
@@ -193,6 +261,11 @@ void SageMallConnectionDlg::connectSignals()
     connect(m_closeButton, &SageButton::clicked, this, &SageMallConnectionDlg::reject);
     connect(m_checkWatcher, &QFutureWatcher<SageMallConnectionAttempt>::finished, this,
             &SageMallConnectionDlg::onCheckWatcherFinished);
+    if (m_orderPlacePanel == nullptr) {
+        return;
+    }
+    connect(m_orderPlacePanel, &SageOrderPlacePanel::reloadHintVisibilityChanged, this,
+            &SageMallConnectionDlg::onOrderPlacePanelReloadHintVisibilityChanged);
 }
 
 QStringList SageMallConnectionDlg::fieldValues() const
@@ -202,4 +275,12 @@ QStringList SageMallConnectionDlg::fieldValues() const
         values.append(edit->text().trimmed());
     }
     return values;
+}
+
+void SageMallConnectionDlg::fitToContent()
+{
+    ensurePolished();
+    setMinimumSize(SAGE_MALL_CONNECT_DLG_WIDTH, SAGE_NO_MINIMUM_SIZE);
+    setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+    setFixedSize(sizeHint());
 }

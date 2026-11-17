@@ -82,7 +82,7 @@ SageRemy/                                 ← 저장소 루트
     ├── core/                           ← sage_core 타깃 폴더
     │   └── core/
     │       ├── auth/                   ← 인증 (세션 · 사용자 서비스 · 저장소 · 해시 경계 인터페이스, T05) — 쓰는 곳 없음, 남김 (T21 PR6, 사용자 결정 2026-11-09)
-    │       └── dashboard/              ← 매출 대시보드 — 몰 · 지표 · 기간 타입, 기간 계산 · 집계 · 표기, 데이터 소스 · 설정 경계 인터페이스 (T21), 몰 API 연결 확인 경계 인터페이스 ISageMallConnectionChecker (T22), 총매출 기준 전환 SageSalesBasis (T23)
+    │       └── dashboard/              ← 매출 대시보드 — 몰 · 지표 · 기간 타입, 기간 계산 · 집계 · 표기, 데이터 소스 · 설정 경계 인터페이스 (T21), 몰 API 연결 확인 경계 인터페이스 ISageMallConnectionChecker (T22), 총매출 기준 전환 SageSalesBasis (T23), CAFE24 주문 경로 설정 SageCafe24OrderPlaces · 저장 매출 지우기 경계 ISageMallSalesStore (T23)
     │
     ├── infra/                          ← sage_infra 타깃 폴더
     │   └── infra/
@@ -102,7 +102,7 @@ SageRemy/                                 ← 저장소 루트
     │       ├── widgets/                ← 커스텀 위젯 · delegate
     │       ├── models/                 ← item model · model과 위젯이 함께 쓰는 표시 타입 (SageResultTotalCell.h — 표 합계 줄, T21 PR7)
     │       ├── style/                  ← SageStyle · 팔레트 · SageDesignDefine.h · 여러 위젯이 함께 쓰는 그리기 조각 (SageTableRowPainter 등, T21 — sageremy-ui widgets.md)
-    │       └── dashboard/              ← SageDashboardController — 매출 대시보드 몰별 받기 · 취소 · 상태 문구 (T21)
+    │       └── dashboard/              ← SageDashboardController — 매출 대시보드 몰별 받기 · 취소 · 상태 문구 (T21), CAFE24 주문 경로 변경(지우고 다시 받기, T23)
     │
     ├── resources/                      ← 폰트 · 아이콘 · 폰트 라이선스 (실행 파일 타깃에 등록)
     └── packaging/                      ← OS별 배포 틀 (windows/ 버전 리소스, linux/ .desktop, T18 설치 설정) — CMake가 configure_file로 채운다

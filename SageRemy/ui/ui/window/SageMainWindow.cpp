@@ -2,6 +2,7 @@
 
 #include "SageDefine.h"
 #include "core/dashboard/ISageMallConnectionChecker.h"
+#include "core/dashboard/SageCafe24OrderPlaces.h"
 #include "ui/dashboard/SageDashboardController.h"
 #include "ui/dialogs/SageMallConnectionDlg.h"
 #include "ui/panels/SageDashboardPanel.h"
@@ -24,6 +25,7 @@
 #include <QWidget>
 
 #include <algorithm>
+#include <optional>
 
 SageMainWindow::SageMainWindow(SageDashboardController& dashboardController, QThreadPool& mallRequestPool,
                                const QList<const ISageMallConnectionChecker*>& mallConnectionCheckers, QWidget* parent)
@@ -73,8 +75,12 @@ void SageMainWindow::onSidebarPanelMallConnectionRequested(SageMall mall)
     if (connectionChecker == nullptr) {
         return;
     }
-    SageMallConnectionDlg connectionDialog(*connectionChecker, m_mallRequestPool, this);
+    SageMallConnectionDlg connectionDialog(*connectionChecker, m_mallRequestPool,
+                                           m_dashboardController.orderPlaceSetting(mall), this);
     connectionDialog.exec();
+    if (const std::optional<SageCafe24OrderPlaces> orderPlaces = connectionDialog.orderPlaces()) {
+        m_dashboardController.changeOrderPlaces(*orderPlaces);
+    }
 }
 
 void SageMainWindow::createWidgets()

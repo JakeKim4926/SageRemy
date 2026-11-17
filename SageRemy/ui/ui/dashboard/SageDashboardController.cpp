@@ -2,6 +2,7 @@
 
 #include "SageDefine.h"
 #include "core/dashboard/ISageMallSalesSource.h"
+#include "core/dashboard/ISageMallSalesStore.h"
 #include "core/dashboard/ISageMallSettingsRepository.h"
 #include "core/dashboard/SageSalesFormatter.h"
 #include "core/dashboard/SageSalesSummary.h"
@@ -27,10 +28,12 @@ QDateTime currentDateTimeOf(const QDateTime& fixedNow)
 
 SageDashboardController::SageDashboardController(const ISageMallSalesSource& salesSource,
                                                  const ISageMallSettingsRepository& settingsRepository,
-                                                 QThreadPool& mallRequestPool, QObject* parent)
+                                                 const ISageMallSalesStore& salesStore, QThreadPool& mallRequestPool,
+                                                 QObject* parent)
     : QObject(parent)
     , m_salesSource(salesSource)
     , m_settingsRepository(settingsRepository)
+    , m_salesStore(salesStore)
     , m_mallRequestPool(mallRequestPool)
     , m_salesBasis(settingsRepository.salesBasis())
 {
@@ -150,6 +153,20 @@ QString SageDashboardController::statusText() const
     return text;
 }
 
+std::optional<SageCafe24OrderPlaceSettingDto> SageDashboardController::orderPlaceSetting(SageMall mall) const
+{
+    if (mall != SAGE_ORDER_PLACE_SETTING_MALL) {
+        return std::nullopt;
+    }
+    SageCafe24OrderPlaceSettingDto setting;
+    setting.m_places = currentOrderPlaces();
+    setting.m_isNaverLinked = m_settingsRepository.isLinked(SageMall::Naver);
+    setting.m_isCoupangLinked = m_settingsRepository.isLinked(SageMall::Coupang);
+    setting.m_hasFetchedSales =
+        m_settingsRepository.isLinked(mall) && m_settingsRepository.lastSuccess(mall).has_value();
+    return setting;
+}
+
 void SageDashboardController::start(const SageSalesPeriodRange& range)
 {
     m_range = range;
@@ -173,12 +190,31 @@ void SageDashboardController::refresh(const SageSalesPeriodRange& range)
 
 void SageDashboardController::cancelRequests()
 {
-    for (QFutureWatcher<SageMallFetchResult>* watcher : std::as_const(m_watchers)) {
-        watcher->disconnect(this);
-        watcher->cancel();
-        watcher->deleteLater();
+    for (const SageMallFetchWatcher& fetchWatcher : std::as_const(m_watchers)) {
+        fetchWatcher.m_watcher->disconnect(this);
+        fetchWatcher.m_watcher->cancel();
+        fetchWatcher.m_watcher->deleteLater();
     }
     m_watchers.clear();
+}
+
+void SageDashboardController::changeOrderPlaces(const SageCafe24OrderPlaces& places)
+{
+    if (places == currentOrderPlaces()) {
+        return;
+    }
+    cancelMallRequest(SAGE_ORDER_PLACE_SETTING_MALL);
+    SageMallFetchState& state = mallState(SAGE_ORDER_PLACE_SETTING_MALL);
+    if (m_settingsRepository.isLinked(state.m_mall) && !m_range.isEmpty()) {
+        if (!isBusy()) {
+            m_syncMode = SageSyncMode::Refresh;
+        }
+        state.m_requestState = SageMallRequestState::Pending;
+        state.m_errorCause.clear();
+        state.m_sales.reset();
+    }
+    startOrderPlaceChange(places);
+    emitStateChanged();
 }
 
 void SageDashboardController::setMetric(SageSalesMetric metric)
@@ -235,6 +271,20 @@ void SageDashboardController::writeSalesBasis(const ISageMallSettingsRepository&
     }
 }
 
+SageOrderPlaceChangeResult
+SageDashboardController::replaceOrderPlaces(const ISageMallSalesStore& salesStore,
+                                            const ISageMallSettingsRepository& settingsRepository,
+                                            const SageCafe24OrderPlaces& places)
+{
+    SageOrderPlaceChangeResult result;
+    if (!salesStore.deleteStoredSales(SAGE_ORDER_PLACE_SETTING_MALL, result.m_error) ||
+        !settingsRepository.saveCafe24OrderPlaces(places, result.m_error)) {
+        return result;
+    }
+    result.m_isChanged = true;
+    return result;
+}
+
 void SageDashboardController::saveSalesBasis()
 {
     const std::function<void()> saveTask = [&settingsRepository = m_settingsRepository, basis = m_salesBasis]() {
@@ -273,6 +323,9 @@ void SageDashboardController::requestAll(SageSyncMode mode, bool isKeepingValues
 void SageDashboardController::requestMall(SageMallFetchState& state)
 {
     state.m_requestState = SageMallRequestState::Pending;
+    if (state.m_mall == SAGE_ORDER_PLACE_SETTING_MALL && isOrderPlaceChanging()) {
+        return;
+    }
     SageSalesRequest request;
     request.m_mall = state.m_mall;
     request.m_range = m_range;
@@ -280,24 +333,89 @@ void SageDashboardController::requestMall(SageMallFetchState& state)
     QFutureWatcher<SageMallFetchResult>* watcher = new QFutureWatcher<SageMallFetchResult>(this);
     connect(watcher, &QFutureWatcher<SageMallFetchResult>::finished, this,
             [this, watcher]() { applyFetchResult(*watcher); });
-    m_watchers.append(watcher);
-    watcher->setFuture(
+    m_watchers.append(SageMallFetchWatcher{state.m_mall, watcher});
+    const QFuture<SageMallFetchResult> future =
         QtConcurrent::run(&m_mallRequestPool, [&salesSource = m_salesSource, &settingsRepository = m_settingsRepository,
                                                request, fixedNow = m_fixedNow](QPromise<SageMallFetchResult>& promise) {
             fetchMall(promise, salesSource, settingsRepository, request, fixedNow);
-        }));
+        });
+    watcher->setFuture(future);
+    if (state.m_mall == SAGE_ORDER_PLACE_SETTING_MALL) {
+        m_orderPlaceMallFetches.removeIf([](const QFuture<void>& fetch) { return fetch.isFinished(); });
+        m_orderPlaceMallFetches.append(future);
+    }
+}
+
+void SageDashboardController::cancelMallRequest(SageMall mall)
+{
+    for (const SageMallFetchWatcher& fetchWatcher : std::as_const(m_watchers)) {
+        if (fetchWatcher.m_mall == mall) {
+            fetchWatcher.m_watcher->disconnect(this);
+            fetchWatcher.m_watcher->cancel();
+            fetchWatcher.m_watcher->deleteLater();
+        }
+    }
+    m_watchers.removeIf([mall](const SageMallFetchWatcher& fetchWatcher) { return fetchWatcher.m_mall == mall; });
+}
+
+void SageDashboardController::startOrderPlaceChange(const SageCafe24OrderPlaces& places)
+{
+    QList<QFuture<void>> pendingTasks = m_orderPlaceMallFetches;
+    m_orderPlaceMallFetches.clear();
+    pendingTasks.removeIf([](const QFuture<void>& task) { return task.isFinished(); });
+    if (m_orderPlaceChangeWatcher != nullptr) {
+        pendingTasks.append(m_orderPlaceChangeWatcher->future());
+        m_orderPlaceChangeWatcher->disconnect(this);
+        m_orderPlaceChangeWatcher->deleteLater();
+    }
+    m_requestedOrderPlaces = places;
+    m_orderPlaceChangeWatcher = new QFutureWatcher<SageOrderPlaceChangeResult>(this);
+    connect(m_orderPlaceChangeWatcher, &QFutureWatcher<SageOrderPlaceChangeResult>::finished, this,
+            &SageDashboardController::onOrderPlaceChangeWatcherFinished);
+    m_orderPlaceChangeWatcher->setFuture(
+        QtFuture::whenAll(pendingTasks.begin(), pendingTasks.end())
+            .then(&m_mallRequestPool, [&salesStore = m_salesStore, &settingsRepository = m_settingsRepository,
+                                       places](const QList<QFuture<void>>&) {
+                return replaceOrderPlaces(salesStore, settingsRepository, places);
+            }));
+}
+
+void SageDashboardController::onOrderPlaceChangeWatcherFinished()
+{
+    const SageOrderPlaceChangeResult result = m_orderPlaceChangeWatcher->result();
+    m_orderPlaceChangeWatcher->deleteLater();
+    m_orderPlaceChangeWatcher = nullptr;
+    m_requestedOrderPlaces.reset();
+
+    SageMallFetchState& state = mallState(SAGE_ORDER_PLACE_SETTING_MALL);
+    const bool isLinked = m_settingsRepository.isLinked(state.m_mall);
+    if (!isLinked || m_range.isEmpty()) {
+        state.m_requestState = isLinked ? SageMallRequestState::Skipped : SageMallRequestState::Unlinked;
+        if (!result.m_isChanged) {
+            qCWarning(sageUiLog).noquote() << result.m_error;
+        }
+    } else if (!result.m_isChanged) {
+        state.m_requestState = SageMallRequestState::Failed;
+        state.m_sales.reset();
+        state.m_errorCause = result.m_error;
+        finishBatchIfDone();
+    } else {
+        requestMall(state);
+    }
+    emitStateChanged();
 }
 
 void SageDashboardController::applyFetchResult(QFutureWatcher<SageMallFetchResult>& watcher)
 {
-    m_watchers.removeOne(&watcher);
+    m_watchers.removeIf(
+        [&watcher](const SageMallFetchWatcher& fetchWatcher) { return fetchWatcher.m_watcher == &watcher; });
     watcher.deleteLater();
     if (!watcher.future().isResultReadyAt(SAGE_FIRST_INDEX)) {
         return;
     }
 
     const SageMallFetchResult result = watcher.result();
-    SageMallFetchState& state = m_mallStates[SAGE_MALLS.indexOf(result.m_mall)];
+    SageMallFetchState& state = mallState(result.m_mall);
     state.m_lastSuccess = result.m_lastSuccess;
     if (result.m_isFetched) {
         state.m_requestState = SageMallRequestState::Succeeded;
@@ -328,6 +446,24 @@ void SageDashboardController::emitStateChanged()
 QDateTime SageDashboardController::currentDateTime() const
 {
     return currentDateTimeOf(m_fixedNow);
+}
+
+SageDashboardController::SageMallFetchState& SageDashboardController::mallState(SageMall mall)
+{
+    return m_mallStates[SAGE_MALLS.indexOf(mall)];
+}
+
+SageCafe24OrderPlaces SageDashboardController::currentOrderPlaces() const
+{
+    if (m_requestedOrderPlaces.has_value()) {
+        return *m_requestedOrderPlaces;
+    }
+    return m_settingsRepository.cafe24OrderPlaces();
+}
+
+bool SageDashboardController::isOrderPlaceChanging() const
+{
+    return m_orderPlaceChangeWatcher != nullptr;
 }
 
 SageMallSalesState SageDashboardController::displayState(const SageMallFetchState& state) const

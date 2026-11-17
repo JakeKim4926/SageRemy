@@ -24,6 +24,8 @@ qt_add_library(sage_ui STATIC
     ui/panels/SageHeaderPanel.h
     ui/panels/SageMallSalesTablePanel.cpp
     ui/panels/SageMallSalesTablePanel.h
+    ui/panels/SageOrderPlacePanel.cpp
+    ui/panels/SageOrderPlacePanel.h
     ui/panels/SageSidebarPanel.cpp
     ui/panels/SageSidebarPanel.h
     ui/style/SageBadgePainter.cpp

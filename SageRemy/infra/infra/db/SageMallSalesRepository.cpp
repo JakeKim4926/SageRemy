@@ -23,6 +23,7 @@ const QString SAGE_MALL_SALES_SQL_SELECT_DAYS =
                    "ORDER BY sales_date, sales_hour;");
 const QString SAGE_MALL_SALES_SQL_DELETE_DAY =
     QStringLiteral("DELETE FROM SageMallSalesHour WHERE mall = ? AND sales_date = ?;");
+const QString SAGE_MALL_SALES_SQL_DELETE_MALL = QStringLiteral("DELETE FROM SageMallSalesHour WHERE mall = ?;");
 const QString SAGE_MALL_SALES_SQL_INSERT_HOUR =
     QStringLiteral("INSERT INTO SageMallSalesHour "
                    "(mall, sales_date, sales_hour, paid_product_amount, refunded_product_amount, shipping_fee, "
@@ -180,4 +181,18 @@ bool SageMallSalesRepository::saveDays(SageMall mall, const QList<SageSalesDayDt
         return false;
     }
     return true;
+}
+
+bool SageMallSalesRepository::deleteStoredSales(SageMall mall, QString& outError) const
+{
+    SageDbConnection connection(m_config);
+    if (!connection.open(outError)) {
+        return false;
+    }
+    QSqlQuery query(connection.database());
+    if (!SageDbQuery::prepare(query, SAGE_MALL_SALES_SQL_DELETE_MALL, outError)) {
+        return false;
+    }
+    query.addBindValue(mallSectionName(mall));
+    return SageDbQuery::execute(query, outError);
 }
