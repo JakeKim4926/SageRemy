@@ -101,8 +101,8 @@
 - 위치: SageRemy/infra/infra/mall/SageNaverMallSalesSource.cpp (`accessTokenReuseMs` · `renewAccessToken`), SageMallDefine.h `SAGE_NAVER_ACCESS_TOKEN_EXPIRY_MARGIN_SECONDS`
 - 설명: 토큰을 기억하는 것은 사용자 결정(2026-11-12)이지만, 만료 60초 전부터 새로 받기 · `expires_in`이 정수일 때만 기억 · 기억한 토큰으로 401이면 한 번만 다시 보내기는 네이버 문서 근거 없이 구현 때 정했다. `expires_in`이 비정상적으로 큰 정수면 `seconds − 60s`와 밀리초 변환에서 부호 있는 정수가 넘칠 수 있다(정의되지 않은 동작) — 상한 값을 추측해야 해서 두지 않았다 (`refactor/t23-mall-source-common` 리뷰 2회차 제안)
 - 위험도: 낮음 — 네이버 토큰 유효시간은 시간 단위로 알려져 있어(미확인) 넘칠 값과는 거리가 멀다
-- 후속: 고객 PC 측정 파일의 `expires_in`으로 실제 값을 확인해 T23 확인한 사실에 적고, 상한(넘으면 기억 안 함)을 정한다
-
+- 후속: 고객 PC 측정 파일의 `expires_in`으로 실제 값을 확인해 T23 확인한 사실에 적고, 기억 규칙(여유 60초 · 정수일 때만 · 401이면 한 번)의 근거를 확인한다
+- 경과: [2026-11-17] 넘침은 해소 — `fix/naver-token-expiry-overflow`에서 여유 이하이거나 밀리초로 바꾸면 qint64를 넘는 값은 기억하지 않는다(상한 숫자를 추측하지 않고 `std::chrono::milliseconds::max()`로). 아주 큰 값(9.007e18ms)에서도 QDeadlineTimer가 만료로 잘못 보지 않음을 테스트로 확인. 남은 것: 기억 규칙의 근거(측정 파일)
 ### [2026-11-12] 가정 — 네이버 주문 응답의 결제 시각 필드 · pageSize · 조회 경계를 실기에서 확인하지 않았다
 - 위치: SageRemy/infra/infra/mall/SageNaverMallSalesSource.cpp (`addProductOrders` · `readPaidAt` · `fetchDay`), SageMallDefine.h (결제 시각 키 · `SAGE_NAVER_ORDERS_PAGE_SIZE`), SageRemy/infra/infra/mall/SageStoredMallSalesSource.cpp `previousDayUntil`(어제 비교 끝 — T23 PR7에서 옮김)
 - 설명: 결제 시각 필드 `content.order.paymentDate`(+09:00)는 GitHub discussions에도 없어 가정했다. pageSize 300은 #3614 예시 값이고 최대값은 미확인이다. 서버가 `to` 경계 시각을 포함한다고 보고 어제 비교 창 끝을 정했다. 착불이 아닌 상품주문에서 배송비 세 필드가 빠질 수 있는지도 미확인이다. 형식이 다르면 조용히 틀리지 않고 결제 시각 · 금액 · 응답 오류로 끝나 네이버가 「연동 오류」로 보인다. 다만 창 밖 결제 시각도 「결제 시각을 읽을 수 없습니다」 문구로 나와, 형식 문제와 범위 문제를 Value 원문만으로 구분해야 한다(리뷰 3회차 제안). 같은 묶음배송(`packageNumber`)이 결제일 두 날에 걸치지 않는다고도 가정했다 — 「오늘」 보기는 T23 PR7부터 어제 · 오늘을 따로 받아 묶음 중복 제거가 날 사이에 공유되지 않는다. 가정이 틀리면 어제 배송비가 「오늘」 보기와 일 단위 보기에서 달라질 수 있다 (`refactor/t23-mall-source-common` 리뷰 1회차 R3)

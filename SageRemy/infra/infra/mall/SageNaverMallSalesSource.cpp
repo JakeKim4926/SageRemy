@@ -173,12 +173,14 @@ bool SageNaverMallSalesSource::addProductOrders(const QByteArray& body, const QD
 std::optional<qint64> SageNaverMallSalesSource::accessTokenReuseMs(const QByteArray& tokenBody)
 {
     const QJsonValue expiresInValue = QJsonDocument::fromJson(tokenBody).object().value(SAGE_NAVER_KEY_EXPIRES_IN);
-    const std::chrono::seconds reuseDuration = std::chrono::seconds(expiresInValue.toInteger()) -
-                                               std::chrono::seconds(SAGE_NAVER_ACCESS_TOKEN_EXPIRY_MARGIN_SECONDS);
-    if (reuseDuration <= std::chrono::seconds::zero()) {
+    const std::chrono::seconds expiresIn(expiresInValue.toInteger());
+    const std::chrono::seconds margin(SAGE_NAVER_ACCESS_TOKEN_EXPIRY_MARGIN_SECONDS);
+    constexpr std::chrono::seconds largestReuseDuration =
+        std::chrono::duration_cast<std::chrono::seconds>(std::chrono::milliseconds::max());
+    if (expiresIn <= margin || expiresIn - margin > largestReuseDuration) {
         return std::nullopt;
     }
-    return std::chrono::milliseconds(reuseDuration).count();
+    return std::chrono::milliseconds(expiresIn - margin).count();
 }
 
 bool SageNaverMallSalesSource::readCredentials(QString& outClientId, QString& outClientSecret, QString& outError) const

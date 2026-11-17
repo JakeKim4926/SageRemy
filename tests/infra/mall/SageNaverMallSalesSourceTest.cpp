@@ -208,6 +208,7 @@ private slots:
     void accessTokenReuseMsIsExpiresInMinusMargin();
     void accessTokenReuseMsIsEmptyWhenExpiresInCannotBeReused_data();
     void accessTokenReuseMsIsEmptyWhenExpiresInCannotBeReused();
+    void fetchHourlySalesReusesAccessTokenOnNextCall_data();
     void fetchHourlySalesReusesAccessTokenOnNextCall();
     void fetchHourlySalesRequestsAccessTokenEachCallWithoutExpiresIn();
     void fetchHourlySalesRequestsAccessTokenAgainAfterReuseExpires();
@@ -776,6 +777,9 @@ void SageNaverMallSalesSourceTest::accessTokenReuseMsIsExpiresInMinusMargin_data
                                  << static_cast<qint64>(10740000);
     QTest::newRow("one second over margin")
         << QByteArray("{\"access_token\":\"t\",\"expires_in\":61}") << static_cast<qint64>(1000);
+    QTest::newRow("largest exact json integer")
+        << QByteArray("{\"access_token\":\"t\",\"expires_in\":9007199254740991}")
+        << static_cast<qint64>(9007199254740931000);
 }
 
 void SageNaverMallSalesSourceTest::accessTokenReuseMsIsExpiresInMinusMargin()
@@ -800,6 +804,9 @@ void SageNaverMallSalesSourceTest::accessTokenReuseMsIsEmptyWhenExpiresInCannotB
     QTest::newRow("below margin") << QByteArray("{\"access_token\":\"t\",\"expires_in\":59}");
     QTest::newRow("zero") << QByteArray("{\"access_token\":\"t\",\"expires_in\":0}");
     QTest::newRow("negative") << QByteArray("{\"access_token\":\"t\",\"expires_in\":-10800}");
+    QTest::newRow("too large for milliseconds")
+        << QByteArray("{\"access_token\":\"t\",\"expires_in\":9000000000000000000}");
+    QTest::newRow("most negative") << QByteArray("{\"access_token\":\"t\",\"expires_in\":-9223372036854775808}");
     QTest::newRow("not json") << QByteArray("<html>busy</html>");
 }
 
@@ -810,8 +817,17 @@ void SageNaverMallSalesSourceTest::accessTokenReuseMsIsEmptyWhenExpiresInCannotB
     QVERIFY(!SageNaverMallSalesSource::accessTokenReuseMs(tokenBody).has_value());
 }
 
+void SageNaverMallSalesSourceTest::fetchHourlySalesReusesAccessTokenOnNextCall_data()
+{
+    QTest::addColumn<QByteArray>("tokenBody");
+    QTest::newRow("three hours") << SAGE_TEST_TOKEN_BODY;
+    QTest::newRow("largest exact json integer")
+        << QByteArray("{\"access_token\":\"token-1\",\"expires_in\":9007199254740991}");
+}
+
 void SageNaverMallSalesSourceTest::fetchHourlySalesReusesAccessTokenOnNextCall()
 {
+    QFETCH(QByteArray, tokenBody);
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
     const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
@@ -820,9 +836,7 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesReusesAccessTokenOnNextCall()
     QVERIFY(server.listen(QHostAddress::LocalHost));
     SageTestServedRequests served;
     serveResponses(
-        server,
-        {okResponse(SAGE_TEST_TOKEN_BODY), okResponse(ordersPage({}, false)), okResponse(ordersPage({}, false))},
-        served);
+        server, {okResponse(tokenBody), okResponse(ordersPage({}, false)), okResponse(ordersPage({}, false))}, served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageNaverMallSalesSource source(localHost(server), limiter, settings);
     QString error;

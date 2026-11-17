@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-17] fix/naver-token-expiry-overflow
+- **목적**: DEBT [2026-11-12] 네이버 토큰 기억 항목의 「`expires_in`이 아주 크면 계산이 넘친다」 해소 (사용자 승인 계획 2026-11-17 ②)
+- **변경 내용**: `SageNaverMallSalesSource::accessTokenReuseMs`가 여유 이하 값은 빼기 전에 거르고, 밀리초로 바꾸면 qint64를 넘는 값은 기억하지 않음(`constexpr` 상한 = `milliseconds::max()`를 초로). 테스트: JSON 정수 최대 · 밀리초 한계 초과 · 가장 작은 음수, 아주 큰 유효시간에서도 다음 호출이 토큰을 다시 씀
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 1회차 통과 — 제안 S2 `constexpr` 반영, S1 상한 경계 행은 2^53을 넘어 JSON 정밀도를 확인하지 못해 넣지 않음). DEBT 항목은 경과만 적고 열어 둠(기억 규칙 근거)
+- **결과**: merged (develop, 2026-11-17, 로컬 — push 안 함)
+
 ## [2026-11-17] fix/t23-cafe24-token-overwrite
 - **목적**: DEBT [2026-11-12] 「연결 확인과 CAFE24 토큰 재발급이 겹치면 연결 확인이 저장한 refresh token을 덮어쓸 수 있다」 해소 (사용자 승인 계획 2026-11-17 ②)
 - **변경 내용**: `SageCafe24AccessTokenSource::requestAccessToken`이 재발급 응답을 저장하기 직전에 ini의 refresh token이 보낸 값과 같을 때만 쓴다(`storedRefreshToken`으로 읽기를 모음, `isSaveFailed`). 테스트 `accessTokenKeepsRefreshTokenSavedDuringRenewal`(재발급 중 저장 · 다음 호출의 재사용)
