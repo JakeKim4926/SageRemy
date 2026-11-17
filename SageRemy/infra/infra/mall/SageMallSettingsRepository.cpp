@@ -75,17 +75,8 @@ std::optional<QDateTime> SageMallSettingsRepository::lastSuccess(SageMall mall) 
 
 bool SageMallSettingsRepository::saveLastSuccess(SageMall mall, const QDateTime& successTime, QString& outError) const
 {
-    QSettings settings(m_filePath, QSettings::IniFormat);
-    settings.beginGroup(mallSectionName(mall));
-    settings.setValue(SAGE_MALL_KEY_LAST_SUCCESS, successTime.toString(Qt::ISODate));
-    settings.endGroup();
-    settings.sync();
-
-    if (settings.status() != QSettings::NoError) {
-        outError = SAGE_MALL_ERROR_SAVE.arg(m_filePath);
-        return false;
-    }
-    return true;
+    return writeValues(mallSectionName(mall), {{SAGE_MALL_KEY_LAST_SUCCESS, successTime.toString(Qt::ISODate)}},
+                       outError);
 }
 
 SageSalesBasis SageMallSettingsRepository::salesBasis() const
@@ -103,18 +94,10 @@ SageSalesBasis SageMallSettingsRepository::salesBasis() const
 
 bool SageMallSettingsRepository::saveSalesBasis(const SageSalesBasis& basis, QString& outError) const
 {
-    QSettings settings(m_filePath, QSettings::IniFormat);
-    settings.beginGroup(SAGE_SALES_BASIS_SECTION);
-    settings.setValue(SAGE_SALES_BASIS_KEY_REFUND_DEDUCTED, basis.m_isRefundDeducted);
-    settings.setValue(SAGE_SALES_BASIS_KEY_SHIPPING_FEE_INCLUDED, basis.m_isShippingFeeIncluded);
-    settings.endGroup();
-    settings.sync();
-
-    if (settings.status() != QSettings::NoError) {
-        outError = SAGE_MALL_ERROR_SAVE.arg(m_filePath);
-        return false;
-    }
-    return true;
+    return writeValues(SAGE_SALES_BASIS_SECTION,
+                       {{SAGE_SALES_BASIS_KEY_REFUND_DEDUCTED, basis.m_isRefundDeducted},
+                        {SAGE_SALES_BASIS_KEY_SHIPPING_FEE_INCLUDED, basis.m_isShippingFeeIncluded}},
+                       outError);
 }
 
 SageMallDemoState SageMallSettingsRepository::demoState(SageMall mall) const
@@ -158,19 +141,42 @@ std::optional<QString> SageMallSettingsRepository::credential(SageMall mall, con
 bool SageMallSettingsRepository::saveCredentials(SageMall mall, const QMap<QString, QString>& credentials,
                                                  QString& outError) const
 {
-    QSettings settings(m_filePath, QSettings::IniFormat);
-    settings.beginGroup(mallSectionName(mall));
+    QMap<QString, QVariant> values;
     for (QMap<QString, QString>::const_iterator entry = credentials.cbegin(); entry != credentials.cend(); ++entry) {
+        values.insert(entry.key(), entry.value());
+    }
+    return writeValues(mallSectionName(mall), values, outError);
+}
+
+bool SageMallSettingsRepository::writeValues(const QString& section, const QMap<QString, QVariant>& values,
+                                             QString& outError) const
+{
+    QSettings settings(m_filePath, QSettings::IniFormat);
+    settings.beginGroup(section);
+    QMap<QString, QVariant> previousValues;
+    for (QMap<QString, QVariant>::const_iterator entry = values.cbegin(); entry != values.cend(); ++entry) {
+        previousValues.insert(entry.key(), settings.value(entry.key()));
         settings.setValue(entry.key(), entry.value());
     }
     settings.endGroup();
     settings.sync();
-
-    if (settings.status() != QSettings::NoError) {
-        outError = SAGE_MALL_ERROR_SAVE.arg(m_filePath);
-        return false;
+    if (settings.status() == QSettings::NoError) {
+        return true;
     }
-    return true;
+
+    settings.beginGroup(section);
+    for (QMap<QString, QVariant>::const_iterator entry = previousValues.cbegin(); entry != previousValues.cend();
+         ++entry) {
+        if (entry.value().isValid()) {
+            settings.setValue(entry.key(), entry.value());
+        } else {
+            settings.remove(entry.key());
+        }
+    }
+    settings.endGroup();
+    settings.sync();
+    outError = SAGE_MALL_ERROR_SAVE.arg(m_filePath);
+    return false;
 }
 
 QString SageMallSettingsRepository::readValue(SageMall mall, const QString& key) const

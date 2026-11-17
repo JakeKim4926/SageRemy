@@ -7,6 +7,7 @@
 #include <QDateTime>
 #include <QMap>
 #include <QString>
+#include <QVariant>
 
 #include <optional>
 
@@ -33,6 +34,7 @@ public:
 
 private:
     QString readValue(SageMall mall, const QString& key) const;
+    bool writeValues(const QString& section, const QMap<QString, QVariant>& values, QString& outError) const;
 
 private:
     QString m_filePath{};

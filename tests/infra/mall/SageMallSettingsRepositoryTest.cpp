@@ -10,6 +10,7 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
+#include <QFileDevice>
 #include <QMap>
 #include <QObject>
 #include <QStandardPaths>
@@ -17,10 +18,13 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTime>
+#include <QTimeZone>
 
 #include <optional>
 
 namespace {
+
+const QFileDevice::Permissions SAGE_TEST_READ_ONLY_PERMISSIONS = QFileDevice::ReadOwner | QFileDevice::ReadUser;
 
 bool writeIni(const QString& filePath, const QByteArray& content)
 {
@@ -72,6 +76,7 @@ private slots:
     void saveCredentialsKeepsOtherValues();
     void saveCredentialsOverwritesSavedValue();
     void saveCredentialsReportsUnwritableFile();
+    void failedSaveKeepsReadsEqualToFile();
 
 private:
     QString iniPath() const;
@@ -435,6 +440,48 @@ void SageMallSettingsRepositoryTest::saveCredentialsReportsUnwritableFile()
 
     QCOMPARE(error, QStringLiteral("설정 파일 저장 실패. File=%1").arg(filePath));
     QCOMPARE(QFile::exists(filePath), false);
+}
+
+void SageMallSettingsRepositoryTest::failedSaveKeepsReadsEqualToFile()
+{
+    QVERIFY(writeIni(iniPath(), "[naver]\nclient_id=client-1\n\n[sales_basis]\nrefund_deducted=false\n"));
+    const QFile::Permissions writablePermissions = QFile::permissions(iniPath());
+    QVERIFY(QFile::setPermissions(iniPath(), SAGE_TEST_READ_ONLY_PERMISSIONS));
+    const SageMallSettingsRepository repository(iniPath());
+    SageSalesBasis basis;
+    basis.m_isRefundDeducted = true;
+    basis.m_isShippingFeeIncluded = true;
+    QString credentialsError;
+    QString basisError;
+    QString lastSuccessError;
+
+    const bool isCredentialsSaved =
+        repository.saveCredentials(SageMall::Naver,
+                                   {{QStringLiteral("client_id"), QStringLiteral("client-2")},
+                                    {QStringLiteral("client_secret"), QStringLiteral("secret-2")}},
+                                   credentialsError);
+    const bool isBasisSaved = repository.saveSalesBasis(basis, basisError);
+    const bool isLastSuccessSaved = repository.saveLastSuccess(
+        SageMall::Naver, QDateTime(QDate(2026, 11, 17), QTime(10, 0), QTimeZone::UTC), lastSuccessError);
+    const SageMallSettingsRepository freshRepository(iniPath());
+    const QString clientId =
+        freshRepository.credential(SageMall::Naver, QStringLiteral("client_id")).value_or(QString());
+    const bool hasClientSecret =
+        freshRepository.credential(SageMall::Naver, QStringLiteral("client_secret")).has_value();
+    const SageSalesBasis readBasis = freshRepository.salesBasis();
+    const bool hasLastSuccess = freshRepository.lastSuccess(SageMall::Naver).has_value();
+    const QByteArray fileText = readIni(iniPath());
+    QVERIFY(QFile::setPermissions(iniPath(), writablePermissions));
+
+    QVERIFY(!isCredentialsSaved);
+    QVERIFY(!isBasisSaved);
+    QVERIFY(!isLastSuccessSaved);
+    QCOMPARE(clientId, QStringLiteral("client-1"));
+    QVERIFY(!hasClientSecret);
+    QVERIFY(!readBasis.m_isRefundDeducted);
+    QVERIFY(!readBasis.m_isShippingFeeIncluded);
+    QVERIFY(!hasLastSuccess);
+    QCOMPARE(fileText, QByteArray("[naver]\nclient_id=client-1\n\n[sales_basis]\nrefund_deducted=false\n"));
 }
 
 QString SageMallSettingsRepositoryTest::iniPath() const

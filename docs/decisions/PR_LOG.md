@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-17] fix/settings-save-failure-cache
+- **목적**: DEBT [2026-11-12] 「QSettings가 저장에 실패한 값을 프로그램 안 캐시에 남긴다」 해소 (사용자 승인 계획 2026-11-17 ③)
+- **변경 내용**: `SageMallSettingsRepository`의 `saveCredentials` · `saveSalesBasis` · `saveLastSuccess`를 `writeValues`로 모으고, sync 실패 때 이전 값으로 되돌리고 없던 키는 지움. 테스트 `failedSaveKeepsReadsEqualToFile`(쓸 수 없는 동안 읽기 · 파일 내용). coding-design · T23의 캐시 설명 갱신
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 2 (리뷰 1회차 통과 — R1 `<QFileDevice>` · 읽기 전용 상수, R2 남은 한계 기록 · 문서 반영, 제안: 권한을 되돌리기 전에 읽고 파일 내용 확인 반영). 남은 한계는 DEBT [2026-11-17] 새 항목
+- **결과**: merged (develop, 2026-11-17, 로컬 — push 안 함)
+
 ## [2026-11-17] refactor/table-view-overlap
 - **목적**: DEBT [2026-10-08] 「SageTableView 겹침 설정의 상수 뜻 · 함수 이름 · 갱신 신호」 해소 (사용자 승인 계획 2026-11-17 ②)
 - **변경 내용**: 행 수를 개수 0 상수와 비교, `rowAreaHeight` → `contentHeightForRows`(호출부 · 테스트 · sageremy-ui widgets.md), `layoutChanged`에도 `onModelRowsChanged`. 테스트 `footerLineOverlapFollowsSortedRows`

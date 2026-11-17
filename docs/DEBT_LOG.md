@@ -5,8 +5,14 @@
 
 ## 열린 항목
 
+### [2026-11-17] 가정 — 설정 저장 실패 되돌리기의 남은 한계(손으로 고친 값 덮어쓰기 · 드문 스레드 경쟁)
+- 위치: SageRemy/infra/infra/mall/SageMallSettingsRepository.cpp `writeValues`
+- 설명: 되돌린 키는 Qt `QSettings`의 같은 파일 공유 캐시에 「바꾼 값」으로 남아, 파일을 쓸 수 있게 된 뒤 처음 열리는 `QSettings`가 그 값(=원래 값)을 파일에 다시 쓴다 — 그 사이 사용자가 ini의 같은 키를 손으로 고쳤다면 원래 값으로 덮인다. 또 이전 값 읽기 · 쓰기 · 되돌리기가 한 잠금 안에 있지 않아, 두 스레드가 같은 키(CAFE24 `refresh_token`을 토큰 소스와 연결 확인이 동시에, 같은 몰 `last_success`)를 저장하다 둘 다 실패하면 캐시가 디스크와 어긋날 수 있다. 파일을 쓸 수 없는 상황까지 겹쳐야 하고, 고치기 전보다 나빠지지 않았다(리뷰 1회차 분석 — Qt 소스는 직접 보지 못함)
+- 위험도: 낮음
+- 후속: 같은 키 저장이 겹치는 경로가 늘면 설정 저장소에 파일 단위 잠금을 둔다
+
 ### [2026-11-17] 검증누락 — CI(macOS) 없이 반영한 브랜치 (2026-11-16 이후)
-- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` · `refactor/period-bar-renew` · `refactor/table-view-overlap` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
+- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` · `refactor/period-bar-renew` · `refactor/table-view-overlap` · `fix/settings-save-failure-cache` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
 - 설명: push와 CI는 사용자가 지시할 때만 한다(사용자 지시 2026-11-17 「push도 하지마」). 위 브랜치는 Windows 로컬 검증(전체 빌드 경고 0 · ctest 전체 · `check_rules.py` · clang-format · 바뀐 cpp clang-tidy)과 리뷰만으로 로컬 develop에 반영했다. clazy · macOS 빌드 · 정적 분석 job은 돌지 않았다
 - 위험도: 낮음 ~ 중 — macOS 컴파일러 경고 · clazy 위반이 다음 CI에서 드러날 수 있다
 - 후속: 다음 push · CI 지시 때 develop HEAD의 macOS CI가 모두 통과하면 해결로 옮긴다. 결과물 저장 공간(artifact quota)이 차 있으니 그 전에 정리가 필요하다
@@ -66,12 +72,6 @@
 - 위험도: 중
 - 후속: 고객 PC PR1 측정 파일(주문 필드 이름 · 건수)과 CAFE24 관리자 화면의 같은 기간 값으로 확인해 T23 확인한 사실에 적고 맞춘다
 - 경과: [2026-11-17] 실기로 바뀐 것 — 품주 `payment_amount`는 「할인금액 자동계산」을 안 쓰는 쇼핑몰에서 null이라 판매가 · 할인 칸으로 계산하고, 완료 상태의 `claim_quantity` null은 수량 전체로 보고, `market_id` 대신 주문경로로 스마트스토어 · 쿠팡만 거른다(`fix/t23-cafe24-real-response`). 「완료 상태인데 `claim_quantity`가 0」은 여전히 차감 0. 남은 것: 페이지 끝 판단 · `shop_no` · API 버전 헤더, 관리자 화면 숫자 대조
-
-### [2026-11-12] 기존부채 — QSettings가 저장에 실패한 값을 프로그램 안 캐시에 남긴다
-- 위치: SageRemy/infra/infra/mall/SageMallSettingsRepository.cpp (`saveCredentials` · `credential` · `hasRequiredCredentials` · `saveLastSuccess` 등 QSettings 쓰기 전반)
-- 설명: Qt `QSettings`는 sync에 실패한 값도 같은 프로세스의 캐시에 남겨, 다음 읽기가 디스크에 없는 값을 돌려준다(T23 PR8 토큰 테스트에서 실측). 예를 들어 연결 확인의 연동 정보 저장이 실패해도 같은 실행 동안에는 그 몰이 연동된 것처럼 보이고 키를 읽는다. CAFE24 토큰 소스는 이 동작을 피하도록 고쳤지만(4315044), 설정 저장소 전체는 그대로다
-- 위험도: 중
-- 후속: 저장 실패 때 캐시를 되돌리는 방법(실패한 키를 되돌려 쓰기, 새 `QSettings`로 디스크 값을 다시 읽어 비교 등)을 찾아 설정 저장소에서 한 번에 막는다
 
 ### [2026-11-12] 임시구현 — CAFE24 재발급 요청을 보낸 뒤 응답을 잃으면 다시 인증해야 한다
 - 위치: SageRemy/infra/infra/mall/SageCafe24AccessTokenSource.cpp (재발급 요청)
@@ -247,6 +247,13 @@
 - 후속: aqtinstall 3.4.0 이상이 릴리스되면 aqtsource를 지우고 aqtversion으로 되돌린다
 
 ## 해결됨
+
+### [2026-11-12] 기존부채 — QSettings가 저장에 실패한 값을 프로그램 안 캐시에 남긴다
+- 위치: SageRemy/infra/infra/mall/SageMallSettingsRepository.cpp (`saveCredentials` · `credential` · `hasRequiredCredentials` · `saveLastSuccess` 등 QSettings 쓰기 전반)
+- 설명: Qt `QSettings`는 sync에 실패한 값도 같은 프로세스의 캐시에 남겨, 다음 읽기가 디스크에 없는 값을 돌려준다(T23 PR8 토큰 테스트에서 실측). 예를 들어 연결 확인의 연동 정보 저장이 실패해도 같은 실행 동안에는 그 몰이 연동된 것처럼 보이고 키를 읽는다. CAFE24 토큰 소스는 이 동작을 피하도록 고쳤지만(4315044), 설정 저장소 전체는 그대로다
+- 위험도: 중
+- 후속: 저장 실패 때 캐시를 되돌리는 방법(실패한 키를 되돌려 쓰기, 새 `QSettings`로 디스크 값을 다시 읽어 비교 등)을 찾아 설정 저장소에서 한 번에 막는다
+- 해결: [2026-11-17] `fix/settings-save-failure-cache` — 세 저장 함수를 `writeValues`로 모으고 sync가 실패하면 바꾼 키를 이전 값으로 되돌리고 원래 없던 키는 지운다. 테스트 `failedSaveKeepsReadsEqualToFile`(되돌리기가 없으면 실패). 남은 한계는 [2026-11-17] 「설정 저장 실패 되돌리기의 남은 한계」 항목
 
 ### [2026-10-08] 패턴불일치 — SageTableView 겹침 설정의 상수 뜻 · 함수 이름 · 갱신 신호
 - 위치: SageRemy/ui/ui/widgets/SageTableView.h:30 · SageTableView.cpp:63-81
