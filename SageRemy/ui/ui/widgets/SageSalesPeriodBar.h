@@ -31,7 +31,7 @@ public:
     SagePeriodField& periodField();
     SageDateRangePopup& dateRangePopup();
     SageHourRangePopup& hourRangePopup();
-    bool renewRangeToNow();
+    void renewRangeToNow();
 
 signals:
     void periodChanged(SageSalesPeriod period, const SageSalesPeriodRange& range);

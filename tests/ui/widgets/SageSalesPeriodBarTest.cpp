@@ -747,9 +747,10 @@ void SageSalesPeriodBarTest::renewRangeToNowMovesOnlyCurrentEnd()
     QCOMPARE(bar.periodField().text(), QStringLiteral("00:00 ~ 현재 14:32"));
 
     bar.setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(14, 40)));
-    QVERIFY(!bar.renewRangeToNow());
+    bar.renewRangeToNow();
 
     QCOMPARE(host.m_changes.size(), 1);
+    QCOMPARE(bar.periodRange().lastDate(), QDate(2026, 10, 7));
     QCOMPARE(bar.periodRange().startTime(), QTime(0, 0));
     QCOMPARE(bar.periodRange().endTime(), QTime(14, 40));
     QVERIFY(bar.periodRange().isEndCurrentTime());
@@ -758,8 +759,9 @@ void SageSalesPeriodBarTest::renewRangeToNowMovesOnlyCurrentEnd()
 
     emit bar.hourRangePopup().rangeAccepted(QTime(9, 0), QTime(13, 0), false);
     bar.setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(14, 50)));
-    QVERIFY(!bar.renewRangeToNow());
+    bar.renewRangeToNow();
 
+    QCOMPARE(bar.periodRange().lastDate(), QDate(2026, 10, 7));
     QCOMPARE(bar.periodRange().endTime(), QTime(13, 0));
     QCOMPARE(bar.periodField().text(), QStringLiteral("09:00 ~ 13:00"));
     QCOMPARE(bar.caption(), QStringLiteral("비교: 어제 09:00 ~ 13:00"));
@@ -776,9 +778,10 @@ void SageSalesPeriodBarTest::renewRangeToNowResetsTodayOnNextDay()
     QCOMPARE(bar.periodField().text(), QStringLiteral("09:00 ~ 현재 14:32"));
 
     bar.setFixedNow(QDateTime(QDate(2026, 10, 8), QTime(0, 5)));
-    QVERIFY(bar.renewRangeToNow());
+    bar.renewRangeToNow();
 
     QCOMPARE(host.m_changes.size(), 2);
+    QCOMPARE(bar.periodRange().lastDate(), QDate(2026, 10, 8));
     QCOMPARE(bar.period(), SageSalesPeriod::Today);
     QCOMPARE(bar.periodRange().firstDate(), QDate(2026, 10, 8));
     QCOMPARE(bar.periodRange().startTime(), QTime(0, 0));
@@ -807,7 +810,7 @@ void SageSalesPeriodBarTest::renewRangeToNowMovesRecentDaysButKeepsCustomOnNextD
 
     emit bar.dateRangePopup().rangeAccepted(QDate(2026, 9, 1), QDate(2026, 9, 14));
     bar.setFixedNow(QDateTime(QDate(2026, 10, 9), QTime(0, 5)));
-    QVERIFY(!bar.renewRangeToNow());
+    bar.renewRangeToNow();
 
     QCOMPARE(host.m_changes.size(), 2);
     QCOMPARE(bar.period(), SageSalesPeriod::Custom);

@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-17] refactor/period-bar-renew
+- **목적**: DEBT [2026-10-09] 「renewRangeToNow가 상태를 바꾸면서 마지막 날이 바뀌었는지를 bool로 돌려준다」 해소 (사용자 승인 계획 2026-11-17 ②)
+- **변경 내용**: `SageSalesPeriodBar::renewRangeToNow` void, `SageDashboardPanel::onRefreshButtonClicked`가 호출 전후 마지막 날을 비교. 테스트는 마지막 날로 확인
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 1 (리뷰 1회차 통과 — R1 마지막 날 확인 2곳 반영 뒤 포맷 · 테스트 · clang-tidy 다시 돌림)
+- **결과**: merged (develop, 2026-11-17, 로컬 — push 안 함)
+
 ## [2026-11-17] fix/naver-reuse-duration-name
 - **목적**: `fix/naver-token-expiry-overflow`에서 리뷰 제안(S2)으로 붙인 `constexpr`이 clang-tidy 이름 규칙(`ConstexprVariableCase: UPPER_CASE` · 접두사 `SAGE_`)에 걸림 — 제안 반영 뒤 clang-tidy를 다시 돌리지 않아 놓쳤고, 다음 브랜치 점검에서 발견
 - **변경 내용**: `SageNaverMallSalesSource::accessTokenReuseMs`의 `largestReuseDuration`을 리뷰 전처럼 `const`로 되돌림(동작 같음)

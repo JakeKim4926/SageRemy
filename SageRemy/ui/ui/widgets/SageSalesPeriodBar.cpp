@@ -69,13 +69,12 @@ SageHourRangePopup& SageSalesPeriodBar::hourRangePopup()
     return *m_hourRangePopup;
 }
 
-bool SageSalesPeriodBar::renewRangeToNow()
+void SageSalesPeriodBar::renewRangeToNow()
 {
     if (m_period == SageSalesPeriod::Custom) {
-        return false;
+        return;
     }
     const QDateTime now = currentDateTime();
-    const QDate previousLastDate = m_range.lastDate();
     const QTime currentTime(now.time().hour(), now.time().minute());
     if (m_period != SageSalesPeriod::Today) {
         m_range = SageSalesPeriodRange::fromRecentDays(m_range.dayCount(), now.date());
@@ -87,7 +86,6 @@ bool SageSalesPeriodBar::renewRangeToNow()
     }
     syncField();
     syncCaption();
-    return m_range.lastDate() != previousLastDate;
 }
 
 void SageSalesPeriodBar::onPillBarPillClicked(int index)

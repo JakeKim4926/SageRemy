@@ -13,6 +13,7 @@
 #include "ui/widgets/SageSalesPeriodBar.h"
 #include "ui/widgets/SageSalesTrendCard.h"
 
+#include <QDate>
 #include <QDesktopServices>
 #include <QFileInfo>
 #include <QHBoxLayout>
@@ -41,9 +42,10 @@ void SageDashboardPanel::onPeriodBarPeriodChanged(SageSalesPeriod period, const 
 
 void SageDashboardPanel::onRefreshButtonClicked()
 {
-    const bool isDateChanged = m_periodBar->renewRangeToNow();
+    const QDate previousLastDate = m_periodBar->periodRange().lastDate();
+    m_periodBar->renewRangeToNow();
     applyPeriod(m_periodBar->period(), m_periodBar->periodRange());
-    if (isDateChanged) {
+    if (m_periodBar->periodRange().lastDate() != previousLastDate) {
         m_controller.changePeriod(m_periodBar->periodRange());
         return;
     }

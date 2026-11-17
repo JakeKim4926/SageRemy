@@ -6,7 +6,7 @@
 ## 열린 항목
 
 ### [2026-11-17] 검증누락 — CI(macOS) 없이 반영한 브랜치 (2026-11-16 이후)
-- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
+- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` · `refactor/period-bar-renew` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
 - 설명: push와 CI는 사용자가 지시할 때만 한다(사용자 지시 2026-11-17 「push도 하지마」). 위 브랜치는 Windows 로컬 검증(전체 빌드 경고 0 · ctest 전체 · `check_rules.py` · clang-format · 바뀐 cpp clang-tidy)과 리뷰만으로 로컬 develop에 반영했다. clazy · macOS 빌드 · 정적 분석 job은 돌지 않았다
 - 위험도: 낮음 ~ 중 — macOS 컴파일러 경고 · clazy 위반이 다음 CI에서 드러날 수 있다
 - 후속: 다음 push · CI 지시 때 develop HEAD의 macOS CI가 모두 통과하면 해결로 옮긴다. 결과물 저장 공간(artifact quota)이 차 있으니 그 전에 정리가 필요하다
@@ -191,13 +191,6 @@
 - 위험도: 중
 - 후속: macOS 실제 PC(Mac mini)에서 1440 × 860보다 작은 화면으로 띄워 제목줄까지 가용 영역 안에 드는지 확인한다. Linux(X11 · Wayland)는 (Linux는 2026-11-10부터 검증 대상이 아니다 — 다시 대상에 넣을 때 한다)
 
-### [2026-10-09] 구조불일치 — SageSalesPeriodBar::renewRangeToNow가 상태를 바꾸면서 「마지막 날이 바뀌었는지」를 bool로 돌려준다
-- 위치: SageRemy/ui/ui/widgets/SageSalesPeriodBar.h:34 · SageSalesPeriodBar.cpp:72, 호출부 SageRemy/ui/ui/panels/SageDashboardPanel.cpp:41-49 (줄 번호 develop 8970ea9 기준)
-- 설명: `feature/t21-dashboard-screen` 리뷰 3회차(상한)에서 남긴 Minor. coding-rules api-shape.md *반환 규약*은 상태 변경 함수를 void로, bool을 실패 가능 함수의 성공 여부로 쓴다. 이 함수의 true는 실패가 아니라 「날짜가 바뀜」이라 호출부 `!renewRangeToNow()`가 실패 검사처럼 읽힌다
-- 위험도: 낮음 — 동작은 맞고 테스트가 있다(refreshOnNextDayClearsValuesAndRefetches)
-- 후속: 다음에 기간 줄을 고칠 때 void로 되돌리고, 패널이 호출 전후 `periodRange().lastDate()`를 비교해 changePeriod/refresh를 고른다. 테스트의 반환값 확인도 lastDate 비교로 바꾼다
-- 결정: [2026-11-10] T21 범위 밖으로 남김(사용자 결정 2026-11-10) — T21 PR8에서 고치지 않고 위 후속대로 다음에 기간 줄을 고칠 때 한다. 지금 호출부는 `!renewRangeToNow()`가 아니라 `const bool isDateChanged = m_periodBar->renewRangeToNow();`로 받아 `if (isDateChanged)`로 쓴다 — 반환값이 「실패」가 아니라 「날짜가 바뀜」이라는 점은 같다
-
 ### [2026-10-08] 중복로직 — 디자인 데모 생성식이 테스트 헤더와 infra 두 곳
 - 위치: tests/ui/SageTestDashboardSales.h:35-141 · SageRemy/infra/infra/mall/SageDemoMallSalesSource.cpp
 - 설명: 디자인 `rng(seed)` 난수 · 요일 효과 · 시간대 가중치로 데모 매출을 만드는 식이 ui 테스트 헤더와 `SageDemoMallSalesSource`에 따로 있다. ui 테스트는 `sage_infra`를 링크하지 않고(ui는 infra를 모른다), 디자인 고정일(2026-10-07) 숫자와 대조하는 용도라 그대로 두었다 (T21 PR3 리뷰 R6)
@@ -260,6 +253,14 @@
 - 후속: aqtinstall 3.4.0 이상이 릴리스되면 aqtsource를 지우고 aqtversion으로 되돌린다
 
 ## 해결됨
+
+### [2026-10-09] 구조불일치 — SageSalesPeriodBar::renewRangeToNow가 상태를 바꾸면서 「마지막 날이 바뀌었는지」를 bool로 돌려준다
+- 위치: SageRemy/ui/ui/widgets/SageSalesPeriodBar.h:34 · SageSalesPeriodBar.cpp:72, 호출부 SageRemy/ui/ui/panels/SageDashboardPanel.cpp:41-49 (줄 번호 develop 8970ea9 기준)
+- 설명: `feature/t21-dashboard-screen` 리뷰 3회차(상한)에서 남긴 Minor. coding-rules api-shape.md *반환 규약*은 상태 변경 함수를 void로, bool을 실패 가능 함수의 성공 여부로 쓴다. 이 함수의 true는 실패가 아니라 「날짜가 바뀜」이라 호출부 `!renewRangeToNow()`가 실패 검사처럼 읽힌다
+- 위험도: 낮음 — 동작은 맞고 테스트가 있다(refreshOnNextDayClearsValuesAndRefetches)
+- 후속: 다음에 기간 줄을 고칠 때 void로 되돌리고, 패널이 호출 전후 `periodRange().lastDate()`를 비교해 changePeriod/refresh를 고른다. 테스트의 반환값 확인도 lastDate 비교로 바꾼다
+- 결정: [2026-11-10] T21 범위 밖으로 남김(사용자 결정 2026-11-10) — T21 PR8에서 고치지 않고 위 후속대로 다음에 기간 줄을 고칠 때 한다. 지금 호출부는 `!renewRangeToNow()`가 아니라 `const bool isDateChanged = m_periodBar->renewRangeToNow();`로 받아 `if (isDateChanged)`로 쓴다 — 반환값이 「실패」가 아니라 「날짜가 바뀜」이라는 점은 같다
+- 해결: [2026-11-17] `refactor/period-bar-renew` — `renewRangeToNow`를 void로, 패널이 호출 전후 `periodRange().lastDate()`를 비교해 `changePeriod` · `refresh`를 고른다. 테스트도 반환값 대신 마지막 날로 확인. 이력 문서(`docs/plans/done/T21-sales-dashboard.md` :135 · PR_LOG)의 bool 반환 설명은 고치지 않음
 
 ### [2026-11-12] 중복로직 — 「0인 24칸 날」 만들기가 네이버 소스와 매출 저장소에 따로 있다
 - 위치: SageRemy/infra/infra/mall/SageNaverMallSalesSource.cpp `fetchDay`, SageRemy/infra/infra/db/SageMallSalesRepository.cpp (빈 날 만들기)
