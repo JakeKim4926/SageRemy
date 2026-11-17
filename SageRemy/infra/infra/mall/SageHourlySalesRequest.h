@@ -27,15 +27,20 @@ inline QDateTime dayWindowEnd(const QDate& date, const QDateTime& until)
     return std::min(date.endOfDay(kstZone), until.toTimeZone(kstZone));
 }
 
+inline SageSalesDayDto emptySalesDay(const QDate& date)
+{
+    SageSalesDayDto day;
+    day.m_date = date;
+    day.m_hourBins = QList<SageSalesBinDto>(SAGE_SALES_HOURS_PER_DAY);
+    day.m_isVisitorsProvided = false;
+    return day;
+}
+
 inline QList<SageSalesDayDto> emptySalesDays(const QDate& firstDate, const QDate& lastDate)
 {
     QList<SageSalesDayDto> days;
     for (QDate date = firstDate; date <= lastDate; date = date.addDays(SAGE_SALES_ONE_DAY)) {
-        SageSalesDayDto day;
-        day.m_date = date;
-        day.m_hourBins = QList<SageSalesBinDto>(SAGE_SALES_HOURS_PER_DAY);
-        day.m_isVisitorsProvided = false;
-        days.append(day);
+        days.append(emptySalesDay(date));
     }
     return days;
 }

@@ -5,6 +5,12 @@
 
 ## 열린 항목
 
+### [2026-11-17] 검증누락 — CI(macOS) 없이 반영한 브랜치 (2026-11-16 이후)
+- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
+- 설명: push와 CI는 사용자가 지시할 때만 한다(사용자 지시 2026-11-17 「push도 하지마」). 위 브랜치는 Windows 로컬 검증(전체 빌드 경고 0 · ctest 전체 · `check_rules.py` · clang-format · 바뀐 cpp clang-tidy)과 리뷰만으로 로컬 develop에 반영했다. clazy · macOS 빌드 · 정적 분석 job은 돌지 않았다
+- 위험도: 낮음 ~ 중 — macOS 컴파일러 경고 · clazy 위반이 다음 CI에서 드러날 수 있다
+- 후속: 다음 push · CI 지시 때 develop HEAD의 macOS CI가 모두 통과하면 해결로 옮긴다. 결과물 저장 공간(artifact quota)이 차 있으니 그 전에 정리가 필요하다
+
 ### [2026-11-17] 가정 — CAFE24 품주 금액 계산식은 공개 자료의 해석이고 주문 전체 할인을 빼지 않는다
 - 위치: SageRemy/infra/infra/mall/SageCafe24MallSalesSource.cpp `readItemPaymentAmount`
 - 설명: 품주 `payment_amount`가 비면 `(판매가 + 옵션가) × 수량 − 추가할인 − 쿠폰할인 − 앱할인`으로 계산한다. 판매가가 개당 값 · 할인 칸이 줄 전체 값이라는 해석은 API 문서 설명과 운영 중인 집계(linkmerce)를 근거로 했고 고객 쇼핑몰 숫자와 대조하지 않았다. 「전체 금액 기준」 쇼핑몰은 주문 전체에 붙은 쿠폰 · 회원 할인이 품주 칸에 없을 수 있어 CAFE24 매출이 약간 많게 잡힐 수 있다
@@ -60,12 +66,6 @@
 - 위험도: 중
 - 후속: 고객 PC PR1 측정 파일(주문 필드 이름 · 건수)과 CAFE24 관리자 화면의 같은 기간 값으로 확인해 T23 확인한 사실에 적고 맞춘다
 - 경과: [2026-11-17] 실기로 바뀐 것 — 품주 `payment_amount`는 「할인금액 자동계산」을 안 쓰는 쇼핑몰에서 null이라 판매가 · 할인 칸으로 계산하고, 완료 상태의 `claim_quantity` null은 수량 전체로 보고, `market_id` 대신 주문경로로 스마트스토어 · 쿠팡만 거른다(`fix/t23-cafe24-real-response`). 「완료 상태인데 `claim_quantity`가 0」은 여전히 차감 0. 남은 것: 페이지 끝 판단 · `shop_no` · API 버전 헤더, 관리자 화면 숫자 대조
-
-### [2026-11-12] 중복로직 — 「0인 24칸 날」 만들기가 네이버 소스와 매출 저장소에 따로 있다
-- 위치: SageRemy/infra/infra/mall/SageNaverMallSalesSource.cpp `fetchDay`, SageRemy/infra/infra/db/SageMallSalesRepository.cpp (빈 날 만들기)
-- 설명: 쿠팡 · CAFE24는 T23 PR8에서 `SageHourlySalesRequest.h`의 `emptySalesDays`로 모았지만, 네이버 소스와 매출 저장소는 같은 일을 직접 한다 (`feature/t23-cafe24-orders` 리뷰 2회차 제안)
-- 위험도: 낮음
-- 후속: 다음에 그 코드를 고칠 때 `emptySalesDays`를 쓰게 한다
 
 ### [2026-11-12] 기존부채 — QSettings가 저장에 실패한 값을 프로그램 안 캐시에 남긴다
 - 위치: SageRemy/infra/infra/mall/SageMallSettingsRepository.cpp (`saveCredentials` · `credential` · `hasRequiredCredentials` · `saveLastSuccess` 등 QSettings 쓰기 전반)
@@ -260,6 +260,13 @@
 - 후속: aqtinstall 3.4.0 이상이 릴리스되면 aqtsource를 지우고 aqtversion으로 되돌린다
 
 ## 해결됨
+
+### [2026-11-12] 중복로직 — 「0인 24칸 날」 만들기가 네이버 소스와 매출 저장소에 따로 있다
+- 위치: SageRemy/infra/infra/mall/SageNaverMallSalesSource.cpp `fetchDay`, SageRemy/infra/infra/db/SageMallSalesRepository.cpp (빈 날 만들기)
+- 설명: 쿠팡 · CAFE24는 T23 PR8에서 `SageHourlySalesRequest.h`의 `emptySalesDays`로 모았지만, 네이버 소스와 매출 저장소는 같은 일을 직접 한다 (`feature/t23-cafe24-orders` 리뷰 2회차 제안)
+- 위험도: 낮음
+- 후속: 다음에 그 코드를 고칠 때 `emptySalesDays`를 쓰게 한다
+- 해결: [2026-11-17] `refactor/empty-sales-days` — 하루짜리 `emptySalesDay`를 두고 네이버 `fetchDay` · `emptySalesDays`가 함께 쓴다. 매출 저장소 `emptyDay`는 방문자를 「제공됨」으로 시작해 NULL이면 끄는 다른 뜻이라 일부러 남김(리뷰 1회차 판단)
 
 ### [2026-11-12] 가정 — 스키마 버전이 앱보다 높은 DB를 열어도 막지 않는다
 - 위치: SageRemy/infra/infra/db/SageSchemaInitializer.cpp `prepare` (`PRAGMA user_version`, `SAGE_DB_SCHEMA_VERSION` 1)

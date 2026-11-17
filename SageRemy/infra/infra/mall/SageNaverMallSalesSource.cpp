@@ -291,10 +291,7 @@ bool SageNaverMallSalesSource::fetchDay(SageNaverAccessToken& accessToken, const
                                         QSet<QString>& seenPackageNumbers, SageSalesDayDto& outDay,
                                         QString& outError) const
 {
-    SageSalesDayDto day;
-    day.m_date = date;
-    day.m_hourBins = QList<SageSalesBinDto>(SAGE_SALES_HOURS_PER_DAY);
-    day.m_isVisitorsProvided = false;
+    SageSalesDayDto day = emptySalesDay(date);
     const QDateTime windowStart = date.startOfDay(kstTimeZone());
     bool hasNext = windowEnd >= windowStart;
     for (int page = SAGE_NAVER_ORDERS_FIRST_PAGE; hasNext; ++page) {
