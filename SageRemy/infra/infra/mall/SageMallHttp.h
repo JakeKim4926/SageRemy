@@ -22,6 +22,7 @@ struct SageMallHttpReply
     QString m_networkError{};
     QList<std::pair<QByteArray, QByteArray>> m_rateLimitHeaders{};
     bool m_isCanceled = false;
+    bool m_isTimedOut = false;
     std::optional<qint64> m_rateLimitHoldRemainingMs{};
 };
 
@@ -43,10 +44,15 @@ public:
     static bool waitForInterval(qint64 intervalMs, const std::function<bool()>& isCanceled);
     static bool waitForDeadline(const QDeadlineTimer& deadline, const std::function<bool()>& isCanceled);
     static bool isSuccessStatus(int status);
+    static bool isTransientFailure(const SageMallHttpReply& reply);
     static SageMallRetryDecision retryDecision(const SageMallHttpReply& reply);
     static QString failureMessage(const SageMallHttpReply& reply);
+    static QString tokenFailureMessage(const SageMallHttpReply& reply);
     static bool readAccessToken(const SageMallHttpReply& reply, QString& outAccessToken, QString& outError);
     static QByteArray formBody(const QList<std::pair<QString, QString>>& fields);
     static QList<std::pair<QByteArray, QByteArray>>
     rateLimitHeaders(const QList<std::pair<QByteArray, QByteArray>>& rawHeaders);
+
+private:
+    static QString failureMessage(const SageMallHttpReply& reply, const QString& badRequestReason);
 };

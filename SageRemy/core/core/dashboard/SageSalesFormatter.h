@@ -42,6 +42,7 @@ public:
     static QString mallStateLabel(const SageMallSalesStatusDto& status);
     static QString mallErrorLabel(SageMallErrorKind errorKind);
     static QString mallStateCause(const SageMallSalesStatusDto& status, const SageSalesPeriodRange& range);
+    static QString singleLineCause(const QString& cause);
     static QString metricLabel(SageSalesMetric metric);
     static SageSalesUnit metricUnit(SageSalesMetric metric);
     static QString unitLabel(SageSalesUnit unit);

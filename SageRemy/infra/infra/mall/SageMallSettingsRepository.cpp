@@ -103,18 +103,61 @@ bool SageMallSettingsRepository::saveSalesBasis(const SageSalesBasis& basis, QSt
 
 SageCafe24OrderPlaces SageMallSettingsRepository::cafe24OrderPlaces() const
 {
-    const SageCafe24OrderPlaces defaultPlaces{};
-    QSettings settings(m_filePath, QSettings::IniFormat);
-    settings.beginGroup(SAGE_CAFE24_ORDER_PLACES_SECTION);
     SageCafe24OrderPlaces places;
-    places.m_isSmartstoreIncluded =
-        settings.value(SAGE_CAFE24_ORDER_PLACES_KEY_SMARTSTORE_INCLUDED, defaultPlaces.m_isSmartstoreIncluded).toBool();
-    places.m_isCoupangIncluded =
-        settings.value(SAGE_CAFE24_ORDER_PLACES_KEY_COUPANG_INCLUDED, defaultPlaces.m_isCoupangIncluded).toBool();
-    places.m_isOtherMarketIncluded =
-        settings.value(SAGE_CAFE24_ORDER_PLACES_KEY_OTHER_MARKET_INCLUDED, defaultPlaces.m_isOtherMarketIncluded)
-            .toBool();
+    QString error;
+    if (!readCafe24OrderPlaces(places, error)) {
+        return SageCafe24OrderPlaces{};
+    }
     return places;
+}
+
+bool SageMallSettingsRepository::readCafe24OrderPlaces(SageCafe24OrderPlaces& outPlaces, QString& outError) const
+{
+    const SageCafe24OrderPlaces defaultPlaces{};
+    SageCafe24OrderPlaces places;
+    if (!readSectionFlag(SAGE_CAFE24_ORDER_PLACES_SECTION, SAGE_CAFE24_ORDER_PLACES_KEY_SMARTSTORE_INCLUDED,
+                         defaultPlaces.m_isSmartstoreIncluded, places.m_isSmartstoreIncluded, outError) ||
+        !readSectionFlag(SAGE_CAFE24_ORDER_PLACES_SECTION, SAGE_CAFE24_ORDER_PLACES_KEY_COUPANG_INCLUDED,
+                         defaultPlaces.m_isCoupangIncluded, places.m_isCoupangIncluded, outError) ||
+        !readSectionFlag(SAGE_CAFE24_ORDER_PLACES_SECTION, SAGE_CAFE24_ORDER_PLACES_KEY_OTHER_MARKET_INCLUDED,
+                         defaultPlaces.m_isOtherMarketIncluded, places.m_isOtherMarketIncluded, outError)) {
+        return false;
+    }
+    outPlaces = places;
+    return true;
+}
+
+bool SageMallSettingsRepository::readSectionFlag(const QString& section, const QString& key, bool defaultFlag,
+                                                 bool& outFlag, QString& outError) const
+{
+    QSettings settings(m_filePath, QSettings::IniFormat);
+    settings.beginGroup(section);
+    const QVariant value = settings.value(key);
+    if (!readFlag(value, defaultFlag, outFlag)) {
+        outError = SAGE_MALL_ERROR_FLAG_VALUE.arg(
+            (SAGE_MALL_FLAG_TRUE_TEXTS + SAGE_MALL_FLAG_FALSE_TEXTS).join(SAGE_MALL_FLAG_TEXT_SEPARATOR), section, key,
+            value.toString());
+        return false;
+    }
+    return true;
+}
+
+bool SageMallSettingsRepository::readFlag(const QVariant& value, bool defaultFlag, bool& outFlag)
+{
+    if (!value.isValid()) {
+        outFlag = defaultFlag;
+        return true;
+    }
+    const QString text = value.toString().toLower();
+    if (SAGE_MALL_FLAG_TRUE_TEXTS.contains(text)) {
+        outFlag = true;
+        return true;
+    }
+    if (SAGE_MALL_FLAG_FALSE_TEXTS.contains(text)) {
+        outFlag = false;
+        return true;
+    }
+    return false;
 }
 
 bool SageMallSettingsRepository::saveCafe24OrderPlaces(const SageCafe24OrderPlaces& places, QString& outError) const

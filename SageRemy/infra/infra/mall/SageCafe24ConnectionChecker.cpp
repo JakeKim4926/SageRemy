@@ -101,7 +101,7 @@ bool SageCafe24ConnectionChecker::check(const QStringList& values, const std::fu
         return false;
     }
     if (tokenReply.m_status != SAGE_HTTP_OK) {
-        outError = SageMallHttp::failureMessage(tokenReply);
+        outError = SageMallHttp::tokenFailureMessage(tokenReply);
         return false;
     }
     QString accessToken;

@@ -14,6 +14,14 @@ class SageMallRequestLimiter;
 class SageMallSettingsRepository;
 struct SageMallHttpReply;
 
+enum class SageCafe24TokenFailure
+{
+    None,
+    Other,
+    AuthExpired,
+    CredentialsSaveFailed
+};
+
 struct SageCafe24Keys
 {
     QString m_mallId{};
@@ -48,7 +56,8 @@ public:
     bool accessToken(const std::function<bool()>& isCanceled, SageCafe24AccessToken& outAccessToken,
                      QString& outError) const;
     bool renewAccessToken(const QString& rejectedAccessToken, const std::function<bool()>& isCanceled,
-                          SageCafe24AccessToken& outAccessToken, QString& outError) const;
+                          SageCafe24AccessToken& outAccessToken, SageCafe24TokenFailure& outFailure,
+                          QString& outError) const;
 
     static std::optional<qint64> accessTokenReuseMs(const QByteArray& tokenBody);
     static bool isInvalidGrant(const SageMallHttpReply& reply);
@@ -56,12 +65,15 @@ public:
 private:
     bool readKeys(SageCafe24Keys& outKeys, QString& outError) const;
     bool provideAccessToken(const std::optional<QString>& rejectedAccessToken, const std::function<bool()>& isCanceled,
-                            SageCafe24AccessToken& outAccessToken, QString& outError) const;
+                            SageCafe24AccessToken& outAccessToken, SageCafe24TokenFailure& outFailure,
+                            QString& outError) const;
     bool saveUnsavedRefreshToken(const SageCafe24Keys& keys, QString& outError) const;
     QString storedRefreshToken() const;
     std::optional<QString> rememberedAccessToken(const SageCafe24Keys& keys) const;
     bool requestAccessToken(const SageCafe24Keys& keys, const std::function<bool()>& isCanceled,
-                            SageCafe24AccessToken& outAccessToken, QString& outError) const;
+                            SageCafe24AccessToken& outAccessToken, SageCafe24TokenFailure& outFailure,
+                            QString& outError) const;
+    void rememberAccessToken(const SageCafe24Keys& keys, const QString& accessToken, const QByteArray& tokenBody) const;
     SageMallHttpReply requestTokenRenewal(const QUrl& tokenUrl, const SageCafe24Keys& keys, const QString& refreshToken,
                                           const std::function<bool()>& isCanceled) const;
 

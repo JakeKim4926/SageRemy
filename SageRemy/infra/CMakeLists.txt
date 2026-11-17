@@ -1,4 +1,6 @@
 qt_add_library(sage_infra STATIC
+    infra/SageInfraLog.cpp
+    infra/SageInfraLog.h
     infra/auth/SagePasswordHashDefine.h
     infra/auth/SagePbkdf2PasswordHasher.cpp
     infra/auth/SagePbkdf2PasswordHasher.h
@@ -40,6 +42,7 @@ qt_add_library(sage_infra STATIC
     infra/mall/SageMallDefine.h
     infra/mall/SageMallHttp.cpp
     infra/mall/SageMallHttp.h
+    infra/mall/SageMallJsonValue.h
     infra/mall/SageMallProbeReport.cpp
     infra/mall/SageMallProbeReport.h
     infra/mall/SageMallRequestLimiter.cpp

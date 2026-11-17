@@ -13,6 +13,7 @@
 #include <QDir>
 #include <QFile>
 #include <QHostAddress>
+#include <QJsonValue>
 #include <QList>
 #include <QMap>
 #include <QNetworkRequest>
@@ -38,6 +39,7 @@ using SageTestMallServer::serveResponses;
 namespace {
 
 constexpr int SAGE_TEST_CHECK_REQUEST_COUNT = 1;
+const QByteArray SAGE_TEST_CHECK_ORDERS_BODY = QByteArray(R"({"code":200,"message":"OK","data":[],"nextToken":""})");
 
 QStringList coupangValues()
 {
@@ -59,6 +61,12 @@ private slots:
     void checkReportsCancelWithoutRequest();
     void checkSavesCredentialsAndProbeFileWhenConnected();
     void checkReportsCancelDuringProbeWithoutProbeFile();
+    void checkFailsWithoutSavingWhenOrdersReplyIsNotOrders_data();
+    void checkFailsWithoutSavingWhenOrdersReplyIsNotOrders();
+    void isSuccessResponseCodeAcceptsOnly200OrMissing_data();
+    void isSuccessResponseCodeAcceptsOnly200OrMissing();
+    void probeStopsRocketGrowthPagesWhenNextTokenRepeats();
+    void probeStopsRocketGrowthPagesWhenNextTokenReturnsToEarlierPage();
     void probeSendsRocketGrowthRequestsThroughRocketGrowthLimiter();
     void probeAsksRocketGrowthLikeSalesSourceAndComparesYesterdayReply();
     void probeCannotCompareOverlapWhenRocketGrowthReplyHasNoData();
@@ -168,7 +176,7 @@ void SageCoupangConnectionCheckerTest::checkSavesCredentialsAndProbeFileWhenConn
     QTcpServer server;
     QVERIFY(server.listen(QHostAddress::LocalHost));
     SageTestServedRequests served;
-    serveResponses(server, {okResponse(QByteArray("{}"))}, served);
+    serveResponses(server, {okResponse(SAGE_TEST_CHECK_ORDERS_BODY), okResponse(QByteArray("{}"))}, served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCoupangConnectionChecker checker{localHost(server), probeDir.path(), limiter, limiter,
                                                settingsRepository};
@@ -202,7 +210,7 @@ void SageCoupangConnectionCheckerTest::checkReportsCancelDuringProbeWithoutProbe
     QTcpServer server;
     QVERIFY(server.listen(QHostAddress::LocalHost));
     SageTestServedRequests served;
-    serveResponses(server, {okResponse(QByteArray("{}"))}, served);
+    serveResponses(server, {okResponse(SAGE_TEST_CHECK_ORDERS_BODY), okResponse(QByteArray("{}"))}, served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCoupangConnectionChecker checker{localHost(server), probeDir.path(), limiter, limiter,
                                                settingsRepository};
@@ -221,6 +229,154 @@ void SageCoupangConnectionCheckerTest::checkReportsCancelDuringProbeWithoutProbe
     QVERIFY2(credentialsSave.m_isSaved, qPrintable(credentialsSave.m_error));
     QCOMPARE(settingsRepository.credential(SageMall::Coupang, QStringLiteral("vendor_id")).value(),
              QStringLiteral("A00012345"));
+}
+
+void SageCoupangConnectionCheckerTest::checkFailsWithoutSavingWhenOrdersReplyIsNotOrders_data()
+{
+    QTest::addColumn<QByteArray>("body");
+    QTest::addColumn<QString>("expectedError");
+
+    QTest::newRow("no data") << QByteArray("{}") << QStringLiteral("쿠팡 발주서 응답을 읽을 수 없습니다. Body={}");
+    QTest::newRow("data object") << QByteArray(R"({"code":200,"data":{}})")
+                                 << QStringLiteral(
+                                        "쿠팡 발주서 응답을 읽을 수 없습니다. Body={\"code\":200,\"data\":{}}");
+    QTest::newRow("html") << QByteArray("<html>ok</html>")
+                          << QStringLiteral("쿠팡 발주서 응답을 읽을 수 없습니다. Body=<html>ok</html>");
+    QTest::newRow("error code") << QByteArray(R"({"code":"ERROR","message":"x","data":[]})")
+                                << QStringLiteral(
+                                       "쿠팡 응답의 결과 코드가 성공이 아닙니다. Key=code Value=ERROR (string) "
+                                       "Body={\"code\":\"ERROR\",\"message\":\"x\",\"data\":[]}");
+}
+
+void SageCoupangConnectionCheckerTest::checkFailsWithoutSavingWhenOrdersReplyIsNotOrders()
+{
+    QFETCH(QByteArray, body);
+    QFETCH(QString, expectedError);
+    const QTemporaryDir settingsDir;
+    QVERIFY(settingsDir.isValid());
+    const QTemporaryDir probeDir;
+    QVERIFY(probeDir.isValid());
+    const SageMallSettingsRepository settingsRepository(settingsDir.filePath(QStringLiteral("sageremy.ini")));
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    serveResponses(server, {okResponse(body), okResponse(SAGE_TEST_CHECK_ORDERS_BODY)}, served);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageCoupangConnectionChecker checker{localHost(server), probeDir.path(), limiter, limiter,
+                                               settingsRepository};
+    SageMallProbeFileDto probeFile;
+    SageMallCredentialsSaveDto credentialsSave;
+    QString error;
+
+    QVERIFY(!checker.check(coupangValues(), []() { return false; }, probeFile, credentialsSave, error));
+
+    QCOMPARE(error, expectedError);
+    QCOMPARE(served.m_connectionCount, SAGE_TEST_CHECK_REQUEST_COUNT);
+    QVERIFY(!credentialsSave.m_isSaved);
+    QVERIFY(!settingsRepository.credential(SageMall::Coupang, QStringLiteral("vendor_id")).has_value());
+    QVERIFY(!probeFile.m_isSaved);
+}
+
+void SageCoupangConnectionCheckerTest::isSuccessResponseCodeAcceptsOnly200OrMissing_data()
+{
+    QTest::addColumn<QJsonValue>("code");
+    QTest::addColumn<bool>("isSuccess");
+
+    QTest::newRow("missing") << QJsonValue(QJsonValue::Undefined) << true;
+    QTest::newRow("number 200") << QJsonValue(200) << true;
+    QTest::newRow("text 200") << QJsonValue(QStringLiteral("200")) << true;
+    QTest::newRow("number 400") << QJsonValue(400) << false;
+    QTest::newRow("number 500") << QJsonValue(500) << false;
+    QTest::newRow("text SUCCESS") << QJsonValue(QStringLiteral("SUCCESS")) << false;
+    QTest::newRow("text ERROR") << QJsonValue(QStringLiteral("ERROR")) << false;
+    QTest::newRow("null") << QJsonValue(QJsonValue::Null) << false;
+    QTest::newRow("true") << QJsonValue(true) << false;
+    QTest::newRow("number 200.5") << QJsonValue(200.5) << false;
+}
+
+void SageCoupangConnectionCheckerTest::isSuccessResponseCodeAcceptsOnly200OrMissing()
+{
+    QFETCH(QJsonValue, code);
+    QFETCH(bool, isSuccess);
+
+    QCOMPARE(SageCoupangConnectionChecker::isSuccessResponseCode(code), isSuccess);
+}
+
+void SageCoupangConnectionCheckerTest::probeStopsRocketGrowthPagesWhenNextTokenRepeats()
+{
+    const QTemporaryDir settingsDir;
+    QVERIFY(settingsDir.isValid());
+    const QTemporaryDir probeDir;
+    QVERIFY(probeDir.isValid());
+    const SageMallSettingsRepository settingsRepository(settingsDir.filePath(QStringLiteral("sageremy.ini")));
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    QList<QByteArray> responses = {okResponse(SAGE_TEST_CHECK_ORDERS_BODY)};
+    responses.append(QList<QByteArray>(5, okResponse(QByteArray("{}"))));
+    responses.append(QList<QByteArray>(3, okResponse(QByteArray(R"({"code":200,"data":[],"nextToken":"rg-2"})"))));
+    responses.append(okResponse(SAGE_TEST_CHECK_ORDERS_BODY));
+    serveResponses(server, responses, served);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageCoupangConnectionChecker checker{localHost(server), probeDir.path(), limiter, limiter,
+                                               settingsRepository};
+    SageMallProbeFileDto probeFile;
+    SageMallCredentialsSaveDto credentialsSave;
+    QString error;
+
+    QVERIFY2(
+        checker.check(coupangValues(), []() { return false; }, probeFile, credentialsSave, error), qPrintable(error));
+
+    const QList<QByteArray> lines = requestLines(served);
+    QCOMPARE(lines.at(7).contains("&nextToken=rg-2"), true);
+    QCOMPARE(lines.at(8).contains("&nextToken="), false);
+    QVERIFY2(probeFile.m_isSaved, qPrintable(probeFile.m_error));
+    QFile file(QDir(probeDir.path()).filePath(probeFile.m_fileName));
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QString content = QString::fromUtf8(file.readAll());
+    QVERIFY2(content.contains(QStringLiteral(
+                 " · 2쪽: 쿠팡 응답의 다음 쪽 값을 이번 조회에서 이미 보냈습니다. Key=nextToken Value=rg-2")),
+             qPrintable(content));
+}
+
+void SageCoupangConnectionCheckerTest::probeStopsRocketGrowthPagesWhenNextTokenReturnsToEarlierPage()
+{
+    const QTemporaryDir settingsDir;
+    QVERIFY(settingsDir.isValid());
+    const QTemporaryDir probeDir;
+    QVERIFY(probeDir.isValid());
+    const SageMallSettingsRepository settingsRepository(settingsDir.filePath(QStringLiteral("sageremy.ini")));
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    QList<QByteArray> responses = {okResponse(SAGE_TEST_CHECK_ORDERS_BODY)};
+    responses.append(QList<QByteArray>(5, okResponse(QByteArray("{}"))));
+    responses.append(okResponse(QByteArray(R"({"code":200,"data":[],"nextToken":"rg-2"})")));
+    responses.append(okResponse(QByteArray(R"({"code":200,"data":[],"nextToken":"rg-3"})")));
+    responses.append(okResponse(QByteArray(R"({"code":200,"data":[],"nextToken":"rg-2"})")));
+    responses.append(okResponse(SAGE_TEST_CHECK_ORDERS_BODY));
+    serveResponses(server, responses, served);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageCoupangConnectionChecker checker{localHost(server), probeDir.path(), limiter, limiter,
+                                               settingsRepository};
+    SageMallProbeFileDto probeFile;
+    SageMallCredentialsSaveDto credentialsSave;
+    QString error;
+
+    QVERIFY2(
+        checker.check(coupangValues(), []() { return false; }, probeFile, credentialsSave, error), qPrintable(error));
+
+    const QList<QByteArray> lines = requestLines(served);
+    QCOMPARE(lines.at(7).contains("&nextToken=rg-2"), true);
+    QCOMPARE(lines.at(8).contains("&nextToken=rg-3"), true);
+    QCOMPARE(lines.at(9).contains("&nextToken="), false);
+    QVERIFY2(probeFile.m_isSaved, qPrintable(probeFile.m_error));
+    QFile file(QDir(probeDir.path()).filePath(probeFile.m_fileName));
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QString content = QString::fromUtf8(file.readAll());
+    QVERIFY2(content.contains(QStringLiteral(
+                 " · 3쪽: 쿠팡 응답의 다음 쪽 값을 이번 조회에서 이미 보냈습니다. Key=nextToken Value=rg-2")),
+             qPrintable(content));
 }
 
 void SageCoupangConnectionCheckerTest::probeSendsRocketGrowthRequestsThroughRocketGrowthLimiter()
@@ -272,7 +428,8 @@ void SageCoupangConnectionCheckerTest::probeAsksRocketGrowthLikeSalesSourceAndCo
     const QDate yesterday = today.addDays(-1);
     const qint64 yesterdayNight = QDateTime(yesterday, QTime(23, 30), kstTimeZone()).toMSecsSinceEpoch();
     const qint64 todayMorning = QDateTime(today, QTime(0, 10), kstTimeZone()).toMSecsSinceEpoch();
-    QList<QByteArray> responses(6, okResponse(QByteArray("{}")));
+    QList<QByteArray> responses = {okResponse(SAGE_TEST_CHECK_ORDERS_BODY)};
+    responses.append(QList<QByteArray>(5, okResponse(QByteArray("{}"))));
     responses.append(okResponse(QByteArray(R"({"code":200,"data":[],"nextToken":null})")));
     responses.append(
         okResponse(QString::fromLatin1(R"({"code":200,"data":[)"
@@ -344,7 +501,7 @@ void SageCoupangConnectionCheckerTest::probeCannotCompareOverlapWhenRocketGrowth
     QTcpServer server;
     QVERIFY(server.listen(QHostAddress::LocalHost));
     SageTestServedRequests served;
-    serveResponses(server, {okResponse(QByteArray("{}"))}, served);
+    serveResponses(server, {okResponse(SAGE_TEST_CHECK_ORDERS_BODY), okResponse(QByteArray("{}"))}, served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCoupangConnectionChecker checker{localHost(server), probeDir.path(), limiter, limiter,
                                                settingsRepository};
@@ -380,7 +537,8 @@ void SageCoupangConnectionCheckerTest::probeRecordsReturnRequestsWithTimeFrameAn
     QTcpServer server;
     QVERIFY(server.listen(QHostAddress::LocalHost));
     SageTestServedRequests served;
-    QList<QByteArray> responses(6, okResponse(QByteArray("{}")));
+    QList<QByteArray> responses = {okResponse(SAGE_TEST_CHECK_ORDERS_BODY)};
+    responses.append(QList<QByteArray>(5, okResponse(QByteArray("{}"))));
     responses.append(okResponse(QByteArray(R"({"code":200,"data":[],"nextToken":null})")));
     responses.append(
         okResponse(QByteArray(R"({"code":200,"data":[{"orderId":31000000001,"paidAt":1,"orderItems":[]},)"
@@ -412,7 +570,7 @@ void SageCoupangConnectionCheckerTest::probeRecordsReturnRequestsWithTimeFrameAn
         ],
         "nextToken": ""
     })")));
-    responses.append(httpResponse(QByteArray("500 Internal Server Error"), QByteArray("oops")));
+    responses.append(QList<QByteArray>(2, httpResponse(QByteArray("500 Internal Server Error"), QByteArray("oops"))));
     responses.append(QList<QByteArray>(3, okResponse(QByteArray(R"({"code":200,"data":[],"nextToken":""})"))));
     serveResponses(server, responses, served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
@@ -425,7 +583,7 @@ void SageCoupangConnectionCheckerTest::probeRecordsReturnRequestsWithTimeFrameAn
     QVERIFY2(
         checker.check(coupangValues(), []() { return false; }, probeFile, credentialsSave, error), qPrintable(error));
 
-    QCOMPARE(served.m_connectionCount, 21);
+    QCOMPARE(served.m_connectionCount, 22);
     const QDate today = QDate::currentDate();
     const QByteArray timeFrame = QByteArray("GET /v2/providers/openapi/apis/api/v6/vendors/A00012345/returnRequests?"
                                             "searchType=timeFrame&createdAtFrom=") +
@@ -439,8 +597,9 @@ void SageCoupangConnectionCheckerTest::probeRecordsReturnRequestsWithTimeFrameAn
         "T00%3A00&createdAtTo=" + today.toString(Qt::ISODate).toLatin1() + "T00%3A00&";
     QCOMPARE(lines.mid(15),
              QList<QByteArray>({timeFrame + "cancelType=CANCEL HTTP/1.1", timeFrame + "status=RU HTTP/1.1",
-                                timeFrame + "status=UC HTTP/1.1", timeFrame + "status=CC HTTP/1.1",
-                                timeFrame + "status=PR HTTP/1.1", oneDayTimeFrame + "cancelType=CANCEL HTTP/1.1"}));
+                                timeFrame + "status=RU HTTP/1.1", timeFrame + "status=UC HTTP/1.1",
+                                timeFrame + "status=CC HTTP/1.1", timeFrame + "status=PR HTTP/1.1",
+                                oneDayTimeFrame + "cancelType=CANCEL HTTP/1.1"}));
     QVERIFY2(probeFile.m_isSaved, qPrintable(probeFile.m_error));
     QFile file(QDir(probeDir.path()).filePath(probeFile.m_fileName));
     QVERIFY(file.open(QIODevice::ReadOnly));

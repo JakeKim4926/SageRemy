@@ -2,6 +2,7 @@
 
 #include "SageDefine.h"
 #include "core/dashboard/SageDashboardDefine.h"
+#include "infra/SageInfraLog.h"
 #include "infra/mall/SageCafe24ConnectionChecker.h"
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallHttp.h"
@@ -55,14 +56,16 @@ SageCafe24AccessTokenSource::SageCafe24AccessTokenSource(
 bool SageCafe24AccessTokenSource::accessToken(const std::function<bool()>& isCanceled,
                                               SageCafe24AccessToken& outAccessToken, QString& outError) const
 {
-    return provideAccessToken(std::nullopt, isCanceled, outAccessToken, outError);
+    SageCafe24TokenFailure failure = SageCafe24TokenFailure::None;
+    return provideAccessToken(std::nullopt, isCanceled, outAccessToken, failure, outError);
 }
 
 bool SageCafe24AccessTokenSource::renewAccessToken(const QString& rejectedAccessToken,
                                                    const std::function<bool()>& isCanceled,
-                                                   SageCafe24AccessToken& outAccessToken, QString& outError) const
+                                                   SageCafe24AccessToken& outAccessToken,
+                                                   SageCafe24TokenFailure& outFailure, QString& outError) const
 {
-    return provideAccessToken(rejectedAccessToken, isCanceled, outAccessToken, outError);
+    return provideAccessToken(rejectedAccessToken, isCanceled, outAccessToken, outFailure, outError);
 }
 
 std::optional<qint64> SageCafe24AccessTokenSource::accessTokenReuseMs(const QByteArray& tokenBody)
@@ -111,8 +114,10 @@ bool SageCafe24AccessTokenSource::readKeys(SageCafe24Keys& outKeys, QString& out
 
 bool SageCafe24AccessTokenSource::provideAccessToken(const std::optional<QString>& rejectedAccessToken,
                                                      const std::function<bool()>& isCanceled,
-                                                     SageCafe24AccessToken& outAccessToken, QString& outError) const
+                                                     SageCafe24AccessToken& outAccessToken,
+                                                     SageCafe24TokenFailure& outFailure, QString& outError) const
 {
+    outFailure = SageCafe24TokenFailure::Other;
     SageCafe24Keys keys;
     if (!readKeys(keys, outError)) {
         return false;
@@ -122,6 +127,7 @@ bool SageCafe24AccessTokenSource::provideAccessToken(const std::optional<QString
         m_rememberedAccessToken.clear();
     }
     if (!saveUnsavedRefreshToken(keys, outError)) {
+        outFailure = SageCafe24TokenFailure::CredentialsSaveFailed;
         return false;
     }
     const std::optional<QString> rememberedToken = rememberedAccessToken(keys);
@@ -129,9 +135,10 @@ bool SageCafe24AccessTokenSource::provideAccessToken(const std::optional<QString
         outAccessToken.m_value = rememberedToken.value();
         outAccessToken.m_mallId = keys.m_mallId;
         outAccessToken.m_isReused = true;
+        outFailure = SageCafe24TokenFailure::None;
         return true;
     }
-    return requestAccessToken(keys, isCanceled, outAccessToken, outError);
+    return requestAccessToken(keys, isCanceled, outAccessToken, outFailure, outError);
 }
 
 bool SageCafe24AccessTokenSource::saveUnsavedRefreshToken(const SageCafe24Keys& keys, QString& outError) const
@@ -172,7 +179,8 @@ std::optional<QString> SageCafe24AccessTokenSource::rememberedAccessToken(const 
 
 bool SageCafe24AccessTokenSource::requestAccessToken(const SageCafe24Keys& keys,
                                                      const std::function<bool()>& isCanceled,
-                                                     SageCafe24AccessToken& outAccessToken, QString& outError) const
+                                                     SageCafe24AccessToken& outAccessToken,
+                                                     SageCafe24TokenFailure& outFailure, QString& outError) const
 {
     const std::optional<QString> refreshToken =
         m_settingsRepository.credential(SageMall::Cafe24, SAGE_MALL_KEY_REFRESH_TOKEN);
@@ -190,16 +198,18 @@ bool SageCafe24AccessTokenSource::requestAccessToken(const SageCafe24Keys& keys,
         return false;
     }
     if (isInvalidGrant(reply)) {
+        outFailure = SageCafe24TokenFailure::AuthExpired;
         outError = SAGE_UI_MALL_CONNECT_CAFE24_AUTH_EXPIRED;
         return false;
     }
     if (reply.m_status != SAGE_HTTP_OK) {
-        outError = SageMallHttp::failureMessage(reply);
+        outError = SageMallHttp::tokenFailureMessage(reply);
         return false;
     }
 
     QMap<QString, QString> refreshTokenCredentials;
     if (!SageCafe24ConnectionChecker::refreshTokenCredentials(reply.m_body, refreshTokenCredentials, outError)) {
+        outFailure = SageCafe24TokenFailure::CredentialsSaveFailed;
         return false;
     }
     QString saveError;
@@ -211,23 +221,37 @@ bool SageCafe24AccessTokenSource::requestAccessToken(const SageCafe24Keys& keys,
         m_unsavedRefreshToken = SageCafe24UnsavedRefreshToken{keys, refreshToken.value(), refreshTokenCredentials};
     }
     QString accessToken;
-    if (!SageMallHttp::readAccessToken(reply, accessToken, outError)) {
-        return false;
-    }
-    const std::optional<qint64> reuseMs = accessTokenReuseMs(reply.m_body);
-    if (reuseMs.has_value()) {
-        m_rememberedAccessToken = accessToken;
-        m_rememberedKeys = keys;
-        m_rememberedAccessTokenDeadline = QDeadlineTimer(reuseMs.value(), Qt::PreciseTimer);
+    const bool hasAccessToken = SageMallHttp::readAccessToken(reply, accessToken, outError);
+    if (hasAccessToken) {
+        rememberAccessToken(keys, accessToken, reply.m_body);
     }
     if (isSaveFailed) {
+        outFailure = SageCafe24TokenFailure::CredentialsSaveFailed;
         outError = SAGE_UI_MALL_CONNECT_CREDENTIALS_SAVE_FAILED.arg(saveError);
+        return false;
+    }
+    if (!hasAccessToken) {
         return false;
     }
     outAccessToken.m_value = accessToken;
     outAccessToken.m_mallId = keys.m_mallId;
     outAccessToken.m_isReused = false;
+    outFailure = SageCafe24TokenFailure::None;
     return true;
+}
+
+void SageCafe24AccessTokenSource::rememberAccessToken(const SageCafe24Keys& keys, const QString& accessToken,
+                                                      const QByteArray& tokenBody) const
+{
+    const std::optional<qint64> reuseMs = accessTokenReuseMs(tokenBody);
+    if (!reuseMs.has_value()) {
+        qCWarning(sageInfraLog).noquote()
+            << SAGE_CAFE24_LOG_ACCESS_TOKEN_NOT_REMEMBERED.arg(SAGE_CAFE24_KEY_ISSUED_AT, SAGE_CAFE24_KEY_EXPIRES_AT);
+        return;
+    }
+    m_rememberedAccessToken = accessToken;
+    m_rememberedKeys = keys;
+    m_rememberedAccessTokenDeadline = QDeadlineTimer(reuseMs.value(), Qt::PreciseTimer);
 }
 
 SageMallHttpReply SageCafe24AccessTokenSource::requestTokenRenewal(const QUrl& tokenUrl, const SageCafe24Keys& keys,

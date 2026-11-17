@@ -47,7 +47,7 @@ inline QList<SageSalesDayDto> emptySalesDays(const QDate& firstDate, const QDate
 
 inline qsizetype salesDayIndex(const QList<SageSalesDayDto>& days, const QDate& date)
 {
-    if (days.isEmpty()) {
+    if (days.isEmpty() || !date.isValid()) {
         return SAGE_INDEX_NONE;
     }
     const qint64 index = days.constFirst().m_date.daysTo(date);

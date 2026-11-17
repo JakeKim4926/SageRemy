@@ -5,6 +5,36 @@
 
 ## 열린 항목
 
+### [2026-11-18] 가정 — CAFE24 주문 수 조회(orders/count)와 주문 목록이 같은 주문을 센다는 것을 실기에서 확인하지 않았다
+- 위치: SageRemy/infra/infra/mall/SageCafe24MallSalesSource.cpp (결제일 덩어리마다 count 대조)
+- 설명: 받은 주문 수(중복 제거)가 count보다 적으면 그 실행을 오류로 멈춘다. 삭제 주문 · 다른 쇼핑몰 · 상태 때문에 한쪽에만 세어지는 주문이 있으면 CAFE24 받기가 매번 「Expected · Received」 오류로 멈춘다. 공식 문서로는 date_type=pay_date 지원까지만 확인했다
+- 위험도: 높음
+- 후속: 고객 PC 연결 확인 측정 파일의 「orders/count와 orders 1쪽」 줄이 「같음」인지 확인. 「다름」이면 대조 규칙을 고친다
+
+### [2026-11-18] 가정 — CAFE24 결제일 조회에 입금전 상태(N00 · N02) 품주가 오지 않는다는 것을 실기에서 확인하지 않았다
+- 위치: SageRemy/infra/infra/mall/SageCafe24MallSalesSource.cpp (`SAGE_CAFE24_BEFORE_PAYMENT_STATUSES` → 오류)
+- 설명: 사용자 결정으로 결제일 조회에 N00 · N02가 나오면 오류로 멈춘다. 실제로 섞여 오면(문서에 N02가 「주문접수중」 · 「입금전 - 카드결제대기」 두 뜻으로 적혀 있음) 그 주문이 든 기간의 CAFE24 받기가 상태가 바뀔 때까지 계속 실패한다
+- 위험도: 중
+- 후속: 측정 파일의 「결제 전 상태 · 입금전취소 품주 줄」 수로 확인하고, 0이 아니면 처리 규칙을 다시 정한다
+
+### [2026-11-18] 기존부채 — 계산 기준 설정([sales_basis])의 불리언을 느슨하게 읽는다
+- 위치: SageRemy/infra/infra/mall/SageMallSettingsRepository.cpp (`salesBasis` — QVariant::toBool)
+- 설명: ini를 손으로 고쳐 `refund_deducted=no`처럼 쓰면 Qt가 참으로 읽는다(빈 값 · "0" · "false"만 거짓). 주문 경로 설정은 이번에 엄격하게 바꿨지만 계산 기준은 범위 밖이라 두었다
+- 위험도: 낮음
+- 후속: 계산 기준도 true/false/1/0만 받게 한다
+
+### [2026-11-18] 검증누락 — 실제 오류 원인(서버 응답 포함)이 길어 상세 표의 로켓그로스 오류 설명이 잘린다
+- 위치: SageRemy/ui/ui/widgets/SageMallSalesTableDelegate.cpp (원인 · 설명 한 칸), Claude Design 6차 규격 23
+- 설명: 원인 문구를 한 줄로 잇게 고친 뒤 실제 HTTP 실패 문구로 캡처하니, 원인 「인증 만료 (HTTP 401) · 서버 응답: …」이 칸 폭을 거의 다 써서 디자인이 「사유를 맨 앞에」로 정한 설명이 「로켓그로스 주문을 …」으로 잘렸다. 디자인 답의 폭 계산은 짧은 원인을 전제로 했다
+- 위험도: 중
+- 후속: Claude Design에 표시 규칙(원인 첫 부분만 · 원인 최대 폭 · 그대로)을 묻는 중 — 답대로 고친다
+
+### [2026-11-18] 가정 — GET 일시 오류 재시도가 쿠팡 오류 폭주 집계를 빨리 채운다
+- 위치: SageRemy/infra/infra/mall/SageMallHttp.cpp (재시도도 오류 1건으로 셈)
+- 설명: 5xx · 네트워크 오류를 한 번 다시 보내고 그 실패도 오류로 세므로, 쿠팡 「오류 폭주 멈춤」 규칙에 닿는 속도가 두 배가 된다
+- 위험도: 낮음
+- 후속: 실기에서 일시 오류가 잦으면 재시도 실패를 집계에서 뺄지 정한다
+
 ### [2026-11-17] 가정 — 쿠팡 로켓그로스 요청의 X-MARKET 헤더 · 종료일 포함 여부 · 미래 날짜 수용을 실기에서 확인하지 않았다
 - 위치: SageRemy/infra/infra/mall/SageCoupangMallSalesSource.cpp (로켓그로스 덩어리 · 질의), SageCoupangConnectionChecker::rocketGrowthRequest
 - 설명: `X-MARKET: KR` 헤더는 공식 문서에 없고 비공식 공개 사례(github kyw1984-code/hoonpro PR #115)를 근거로 붙였다(사용자 승인 2026-11-17, 서명에 헤더가 안 들어가 서명엔 영향 없음). Qt가 헤더 이름을 「X-Market」으로 바꿔 보낸다 — HTTP 헤더 이름은 대소문자를 가리지 않지만 쿠팡 게이트웨이가 받는지는 모른다. 종료일이 포함되지 않을 수 있어 덩어리마다 paidDateTo를 하루 넉넉히(오늘을 받을 때는 내일 날짜) 보낸다 — 서버가 미래 날짜를 거부하면 오늘이 든 모든 기간에서 쿠팡 전체가 「로켓그로스 오류」로 빠진다(반쪽 숫자 대신 빠지는 쪽). 문서의 「Order API는 [출고일] 이후의 주문을 지원합니다」 뜻도 모른다 — 미출고 주문이 늦게 잡힐 수 있으나 최근 7일은 다시 받는다
@@ -54,7 +84,7 @@
 - 후속: 같은 키 저장이 겹치는 경로가 늘면 설정 저장소에 파일 단위 잠금을 둔다
 
 ### [2026-11-17] 검증누락 — CI(macOS) 없이 반영한 브랜치 (2026-11-16 이후)
-- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` · `refactor/period-bar-renew` · `refactor/table-view-overlap` · `fix/settings-save-failure-cache` · `test/connection-check-cancel` · `feature/t23-cafe24-order-place-setting` · `fix/table-view-model-connections` · `test/mall-test-http-helpers` · `test/mall-test-shared-helpers` · `test/mall-test-more-helpers` · `feature/t23-coupang-rocket-growth` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
+- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` · `refactor/period-bar-renew` · `refactor/table-view-overlap` · `fix/settings-save-failure-cache` · `test/connection-check-cancel` · `feature/t23-cafe24-order-place-setting` · `fix/table-view-model-connections` · `test/mall-test-http-helpers` · `test/mall-test-shared-helpers` · `test/mall-test-more-helpers` · `feature/t23-coupang-rocket-growth` · `fix/t23-mall-response-guards` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
 - 설명: push와 CI는 사용자가 지시할 때만 한다(사용자 지시 2026-11-17 「push도 하지마」). 위 브랜치는 Windows 로컬 검증(전체 빌드 경고 0 · ctest 전체 · `check_rules.py` · clang-format · 바뀐 cpp clang-tidy)과 리뷰만으로 로컬 develop에 반영했다. clazy · macOS 빌드 · 정적 분석 job은 돌지 않았다
 - 위험도: 낮음 ~ 중 — macOS 컴파일러 경고 · clazy 위반이 다음 CI에서 드러날 수 있다
 - 후속: 다음 push · CI 지시 때 develop HEAD의 macOS CI가 모두 통과하면 해결로 옮긴다. 결과물 저장 공간(artifact quota)이 차 있으니 그 전에 정리가 필요하다
@@ -95,6 +125,7 @@
 - 위험도: 중
 - 후속: 고객 PC 실기에서 애널리틱스 이용 여부 · 측정 파일의 과거 날짜 결과를 보고 403 처리 · 빈 배열 처리를 맞춘다
 - 경과: [2026-11-17] 고객 쇼핑몰은 애널리틱스를 쓴다(200). 과거 한도 — 1095일 전은 빈 배열(200 → 방문자 0을 「제공」으로 저장), 3650일 전은 **400** 「date 범위를 초과하였습니다.」라 403이 아니어서 그 기간을 고르면 CAFE24 매출까지 연동 오류가 된다(아주 오래된 기간만)
+- 경과: [2026-11-18] `fix/t23-mall-response-guards` — 방문자 요청이 어떤 이유로 실패해도(403 · 400 · 5xx · 형식 등) 매출은 그대로 내고 그 실행의 방문자만 미제공으로 둔다(사용자 결정). 3650일 전 400도 이제 매출을 가리지 않는다. 단 방문자 경로의 토큰 재발급이 저장 실패 · 인증 만료로 끝나면 CAFE24 받기 전체 실패
 
 ### [2026-11-13] 가정 — 「오늘」 비교에서 현재 시 방문자는 오늘은 지금까지, 어제는 한 시간 전체다
 - 위치: SageRemy/infra/infra/mall/SageStoredMallSalesSource.cpp (「오늘」 시간 칸 자르기), SageCafe24MallSalesSource.cpp (방문자 시 단위)
@@ -114,6 +145,7 @@
 - 위험도: 중
 - 후속: 고객 PC PR1 측정 파일(주문 필드 이름 · 건수)과 CAFE24 관리자 화면의 같은 기간 값으로 확인해 T23 확인한 사실에 적고 맞춘다
 - 경과: [2026-11-17] 실기로 바뀐 것 — 품주 `payment_amount`는 「할인금액 자동계산」을 안 쓰는 쇼핑몰에서 null이라 판매가 · 할인 칸으로 계산하고, 완료 상태의 `claim_quantity` null은 수량 전체로 보고, `market_id` 대신 주문경로로 스마트스토어 · 쿠팡만 거른다(`fix/t23-cafe24-real-response`). 「완료 상태인데 `claim_quantity`가 0」은 여전히 차감 0. 남은 것: 페이지 끝 판단 · `shop_no` · API 버전 헤더, 관리자 화면 숫자 대조
+- 경과: [2026-11-18] `fix/t23-mall-response-guards` — 완료 상태인데 `claim_quantity`가 0이면 이제 오류로 멈춘다(사용자 결정). 페이지 잘림은 결제일 덩어리마다 `orders/count`(date_type=pay_date)와 받은 주문 수를 대조해 「받은 수 < count」면 오류로 잡는다 — 두 API가 같은 주문을 센다는 가정은 [2026-11-18] 새 항목. 상태 코드는 공식 문서 55개 허용 목록 밖이면 오류, 입금전취소 C47~C49 제외, 빈 items · 음수 금액 · 소수 수량은 오류
 
 ### [2026-11-12] 임시구현 — CAFE24 재발급 요청을 보낸 뒤 응답을 잃으면 다시 인증해야 한다
 - 위치: SageRemy/infra/infra/mall/SageCafe24AccessTokenSource.cpp (재발급 요청)

@@ -4,6 +4,7 @@
 
 #include <QByteArray>
 #include <QDate>
+#include <QJsonValue>
 #include <QList>
 #include <QString>
 #include <QStringList>
@@ -67,6 +68,8 @@ public:
                                          const QString& path, const QString& query);
     static QNetworkRequest rocketGrowthRequest(const QString& host, const SageCoupangCredentials& credentials,
                                                const QString& path, const QString& query);
+    static bool isSuccessResponseCode(const QJsonValue& code);
+    static bool readOrdersResponse(const QByteArray& body, QString& outError);
 
 private:
     QString m_host{};

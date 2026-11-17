@@ -7,6 +7,7 @@
 #include <QByteArray>
 #include <QDate>
 #include <QDateTime>
+#include <QJsonObject>
 #include <QList>
 #include <QSet>
 #include <QString>
@@ -52,6 +53,7 @@ public:
     static QList<SageCoupangPaidDateRange> paidDateRanges(const QDate& firstPaidDate, const QDate& lastPaidDate);
     static bool addRocketGrowthOrders(const QByteArray& body, const QDateTime& until, QSet<QString>& seenOrderItemKeys,
                                       QList<SageSalesDayDto>& days, QString& outNextToken, QString& outError);
+    static bool readNextToken(const QJsonObject& response, QString& outNextToken, QString& outError);
 
 private:
     bool readCredentials(SageCoupangCredentials& outCredentials, QString& outError) const;

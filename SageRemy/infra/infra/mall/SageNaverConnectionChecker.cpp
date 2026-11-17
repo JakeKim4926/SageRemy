@@ -159,7 +159,7 @@ bool SageNaverConnectionChecker::requestAccessToken(const QString& host, const Q
         return false;
     }
     if (tokenReply.m_status != SAGE_HTTP_OK) {
-        outError = SageMallHttp::failureMessage(tokenReply);
+        outError = SageMallHttp::tokenFailureMessage(tokenReply);
         return false;
     }
     if (!SageMallHttp::readAccessToken(tokenReply, outAccessToken, outError)) {

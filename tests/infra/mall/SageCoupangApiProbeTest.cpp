@@ -36,6 +36,7 @@ private slots:
     void isInKstDayChecksKstBoundaries();
     void rocketGrowthSummaryCountsDataOrListsTopFields();
     void rocketGrowthSummaryCountsKstPaidDatesAndRepeatedOrderItemKeys();
+    void rocketGrowthSummaryCountsZeroQuantityAndZeroPriceLines();
     void orderIdsReadOrderIdOfEveryOrder();
     void rocketGrowthFieldNamesListTopAndFirstItemNamesOnly();
     void nextTokenIsEmptyWhenMissingOrNull();
@@ -228,10 +229,12 @@ void SageCoupangApiProbeTest::rocketGrowthSummaryCountsDataOrListsTopFields()
     QCOMPARE(SageCoupangApiProbe::rocketGrowthSummary(
                  QByteArray(R"({"code":"SUCCESS","data":[{"orderId":1},{"orderId":2}],"nextToken":null})")),
              QStringLiteral("건수 2 · paidAt(KST) 날짜별 읽을 수 없음 2건 · "
-                            "한 응답 안에서 같은 orderId+vendorItemId 키가 다시 나온 수 0"));
+                            "한 응답 안에서 같은 orderId+vendorItemId 키가 다시 나온 수 0 · "
+                            "salesQuantity 0인 줄 0 · unitSalesPrice 0인 줄 0"));
     QCOMPARE(SageCoupangApiProbe::rocketGrowthSummary(QByteArray(R"({"code":"SUCCESS","data":[]})")),
              QStringLiteral(
-                 "건수 0 · paidAt(KST) 날짜별 없음 · 한 응답 안에서 같은 orderId+vendorItemId 키가 다시 나온 수 0"));
+                 "건수 0 · paidAt(KST) 날짜별 없음 · 한 응답 안에서 같은 orderId+vendorItemId 키가 다시 나온 수 0 · "
+                 "salesQuantity 0인 줄 0 · unitSalesPrice 0인 줄 0"));
     QCOMPARE(SageCoupangApiProbe::rocketGrowthSummary(QByteArray(R"({"message":"unknown","code":"ERROR"})")),
              QStringLiteral("data 배열 없음 · 최상위 필드 code, message"));
 }
@@ -253,7 +256,22 @@ void SageCoupangApiProbeTest::rocketGrowthSummaryCountsKstPaidDatesAndRepeatedOr
 
     QCOMPARE(SageCoupangApiProbe::rocketGrowthSummary(body),
              QStringLiteral("건수 4 · paidAt(KST) 날짜별 2026-11-16 1건, 2026-11-17 2건, 읽을 수 없음 1건 · "
-                            "한 응답 안에서 같은 orderId+vendorItemId 키가 다시 나온 수 2"));
+                            "한 응답 안에서 같은 orderId+vendorItemId 키가 다시 나온 수 2 · "
+                            "salesQuantity 0인 줄 0 · unitSalesPrice 0인 줄 0"));
+}
+
+void SageCoupangApiProbeTest::rocketGrowthSummaryCountsZeroQuantityAndZeroPriceLines()
+{
+    const QByteArray body =
+        QByteArray(R"({"data":[{"orderId":1,"paidAt":1,"orderItems":[)"
+                   R"({"vendorItemId":1,"salesQuantity":0,"unitSalesPrice":"27800"},)"
+                   R"({"vendorItemId":2,"salesQuantity":1,"unitSalesPrice":"0"},)"
+                   R"({"vendorItemId":3,"salesQuantity":0,"unitSalesPrice":"0.00"},)"
+                   R"({"vendorItemId":4,"salesQuantity":2,"unitSalesPrice":"100"}]}],"nextToken":null})");
+
+    QVERIFY2(SageCoupangApiProbe::rocketGrowthSummary(body).endsWith(
+                 QStringLiteral(" · salesQuantity 0인 줄 2 · unitSalesPrice 0인 줄 2")),
+             qPrintable(SageCoupangApiProbe::rocketGrowthSummary(body)));
 }
 
 void SageCoupangApiProbeTest::orderIdsReadOrderIdOfEveryOrder()

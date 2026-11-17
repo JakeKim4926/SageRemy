@@ -11,6 +11,8 @@
 #include <QDir>
 #include <QFile>
 #include <QHostAddress>
+#include <QIODevice>
+#include <QList>
 #include <QMap>
 #include <QString>
 #include <QStringList>
@@ -23,6 +25,7 @@
 using SageTestMallServer::localAnalyticsApiUrl;
 using SageTestMallServer::localApiUrl;
 using SageTestMallServer::okResponse;
+using SageTestMallServer::requestLines;
 using SageTestMallServer::SageTestServedRequests;
 using SageTestMallServer::serveResponses;
 
@@ -54,6 +57,7 @@ private slots:
     void checkReportsCancelWithoutRequest();
     void checkSavesCredentialsAndProbeFileWhenConnected();
     void checkReportsCancelDuringProbeWithoutProbeFile();
+    void checkProbeAsksPayDateCountForListRangeAndWritesComparison();
     void authorizationCodeReadsPastedAddress();
     void authorizationCodeKeepsPlainCode();
     void saveCredentialsWritesFieldValuesAndRefreshToken();
@@ -227,6 +231,61 @@ void SageCafe24ConnectionCheckerTest::checkReportsCancelDuringProbeWithoutProbeF
     QVERIFY2(credentialsSave.m_isSaved, qPrintable(credentialsSave.m_error));
     QCOMPARE(settingsRepository.credential(SageMall::Cafe24, QStringLiteral("refresh_token")).value(),
              QStringLiteral("refresh-1"));
+}
+
+void SageCafe24ConnectionCheckerTest::checkProbeAsksPayDateCountForListRangeAndWritesComparison()
+{
+    const QTemporaryDir settingsDir;
+    QVERIFY(settingsDir.isValid());
+    const QTemporaryDir probeDir;
+    QVERIFY(probeDir.isValid());
+    const SageMallSettingsRepository settingsRepository(settingsDir.filePath(QStringLiteral("sageremy.ini")));
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    serveResponses(server,
+                   {okResponse(SAGE_TEST_TOKEN_BODY),
+                    okResponse(QByteArray(R"({"count":1,"orders":[{"order_id":"20261020-0000001","items":[)"
+                                          R"({"order_status":"N00"},{"order_status":"C47"},)"
+                                          R"({"order_status":"N40"}]}]})"))},
+                   served);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageCafe24ConnectionChecker checker{localApiUrl(server), localAnalyticsApiUrl(server), probeDir.path(),
+                                              limiter, settingsRepository};
+    SageMallProbeFileDto probeFile;
+    SageMallCredentialsSaveDto credentialsSave;
+    QString error;
+
+    QVERIFY2(checker.check(
+                 pastedAddressValues(), []() { return false; }, probeFile, credentialsSave, error),
+             qPrintable(error));
+
+    const QList<QByteArray> lines = requestLines(served);
+    qsizetype listIndex = -1;
+    for (qsizetype index = 0; index < lines.size(); ++index) {
+        if (lines.at(index).startsWith("GET /api/v2/admin/orders?date_type=pay_date&")) {
+            listIndex = index;
+            break;
+        }
+    }
+    QVERIFY(listIndex >= 0);
+    QVERIFY(listIndex + 1 < lines.size());
+    const QUrlQuery listQuery(QUrl(QString::fromLatin1(lines.at(listIndex).split(' ').at(1))));
+    const QByteArray startDate = listQuery.queryItemValue(QStringLiteral("start_date")).toLatin1();
+    const QByteArray endDate = listQuery.queryItemValue(QStringLiteral("end_date")).toLatin1();
+    QVERIFY(!startDate.isEmpty());
+    QVERIFY(!endDate.isEmpty());
+    QCOMPARE(lines.at(listIndex + 1), QByteArray("GET /api/v2/admin/orders/count?date_type=pay_date&start_date=") +
+                                          startDate + "&end_date=" + endDate + " HTTP/1.1");
+    QVERIFY2(probeFile.m_isSaved, qPrintable(probeFile.m_error));
+    QFile probeTextFile(QDir(probeDir.path()).filePath(probeFile.m_fileName));
+    QVERIFY(probeTextFile.open(QIODevice::ReadOnly));
+    const QStringList probeLines = QString::fromUtf8(probeTextFile.readAll()).split(QStringLiteral("\n"));
+    QVERIFY(
+        probeLines.contains(QStringLiteral("orders/count와 orders 1쪽 (7일 전 ~ 어제 date_type=pay_date): count 1 · "
+                                           "목록 order_id 1건(중복 제거) · 목록 덜 참(limit=1000) · 같음")));
+    QVERIFY(probeLines.contains(QStringLiteral("orders 1쪽 결제 전 상태(N00, N02) · 입금전취소(C47, C48, C49) 품주 줄: "
+                                               "결제 전 1줄 · 입금전취소 1줄 / 전체 3줄")));
 }
 
 void SageCafe24ConnectionCheckerTest::authorizationCodeReadsPastedAddress()

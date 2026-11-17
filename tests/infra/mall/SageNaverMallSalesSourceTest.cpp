@@ -679,7 +679,7 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesReportsHttpFailure()
                                      notCanceled(), days, errorKind, error));
 
     QVERIFY2(error.startsWith(QStringLiteral("연결 실패 (HTTP 500)")), qPrintable(error));
-    QCOMPARE(served.m_connectionCount, 2);
+    QCOMPARE(served.m_connectionCount, 3);
 }
 
 void SageNaverMallSalesSourceTest::fetchHourlySalesEndsWhenCanceled()

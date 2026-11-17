@@ -12,6 +12,9 @@
 #include <QByteArray>
 #include <QDate>
 #include <QElapsedTimer>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QString>
 #include <QStringList>
 #include <QTest>
@@ -33,6 +36,8 @@ private slots:
     void firstOrderListsFieldNamesOnly();
     void countComparisonNeedsBothCounts();
     void countComparisonIsNotComparableWhenDayHasNoOrders();
+    void countListComparisonComparesCountWithDistinctOrderIds_data();
+    void countListComparisonComparesCountWithDistinctOrderIds();
     void runSkipsRemainingStepsWhenCanceled();
     void visitorsQueryAsksOneDayByHour();
     void addVisitorsReplyListsTopKeysArrayCountAndLimitHeaders();
@@ -40,6 +45,10 @@ private slots:
     void addVisitorsItemsWritesStringHourType();
     void addVisitorsReplyWritesOnlyForbiddenLineFor403();
     void addVisitorsReplyReportsMissingArrayKey();
+    void orderAmountsSummaryCountsOrdersWhoseItemsAndShippingDifferFromPayment();
+    void unknownOrderPlaceIdsListsOnlyUnknownCodes();
+    void discountedItemsSummaryCountsLinesWithNonZeroDiscount();
+    void beforePaymentItemsSummaryCountsBeforePaymentAndCanceledBeforePaymentLines();
 
 private:
     static QByteArray ordersShapedLikeApidocsGetOrders();
@@ -133,6 +142,43 @@ void SageCafe24ApiProbeTest::countComparisonIsNotComparableWhenDayHasNoOrders()
     QCOMPARE(SageCafe24ApiProbe::countComparison(std::nullopt, 0), QStringLiteral("비교 불가"));
 }
 
+void SageCafe24ApiProbeTest::countListComparisonComparesCountWithDistinctOrderIds_data()
+{
+    QTest::addColumn<std::optional<int>>("count");
+    QTest::addColumn<int>("listOrderCount");
+    QTest::addColumn<QString>("expected");
+
+    QTest::newRow("same") << std::optional<int>(2) << 2
+                          << QStringLiteral("count 2 · 목록 order_id 2건(중복 제거) · 목록 덜 참(limit=1000) · 같음");
+    QTest::newRow("different") << std::optional<int>(3) << 2
+                               << QStringLiteral(
+                                      "count 3 · 목록 order_id 2건(중복 제거) · 목록 덜 참(limit=1000) · 다름");
+    QTest::newRow("no count") << std::optional<int>() << 2
+                              << QStringLiteral(
+                                     "count 없음 · 목록 order_id 2건(중복 제거) · 목록 덜 참(limit=1000) · 비교 불가");
+    QTest::newRow("full list")
+        << std::optional<int>(1500) << 1000
+        << QStringLiteral("count 1500 · 목록 order_id 1000건(중복 제거) · 목록 꽉 참(limit=1000) · 비교 불가");
+}
+
+void SageCafe24ApiProbeTest::countListComparisonComparesCountWithDistinctOrderIds()
+{
+    QFETCH(std::optional<int>, count);
+    QFETCH(int, listOrderCount);
+    QFETCH(QString, expected);
+    QJsonArray orders;
+    for (int number = 1; number <= listOrderCount; ++number) {
+        orders.append(QJsonObject{{QStringLiteral("order_id"), QStringLiteral("20261020-%1").arg(number)}});
+    }
+    if (listOrderCount < 1000) {
+        orders.append(QJsonObject{{QStringLiteral("order_id"), QStringLiteral("20261020-1")}});
+    }
+    const QByteArray body =
+        QJsonDocument(QJsonObject{{QStringLiteral("orders"), orders}}).toJson(QJsonDocument::Compact);
+
+    QCOMPARE(SageCafe24ApiProbe::countListComparison(count, body), expected);
+}
+
 void SageCafe24ApiProbeTest::runSkipsRemainingStepsWhenCanceled()
 {
     static_assert(SAGE_TEST_CANCELED_PROBE_LIMIT_MS < SAGE_CAFE24_REQUEST_INTERVAL_MS);
@@ -148,7 +194,8 @@ void SageCafe24ApiProbeTest::runSkipsRemainingStepsWhenCanceled()
 
     QVERIFY(!isCompleted);
     QVERIFY(elapsed.elapsed() < SAGE_TEST_CANCELED_PROBE_LIMIT_MS);
-    QCOMPARE(report.lines().size(), headerLineCount + SAGE_CAFE24_PROBE_TOKEN_KEYS.size());
+    QCOMPARE(report.lines().size(), headerLineCount + SAGE_CAFE24_PROBE_TOKEN_KEYS.size() + 1);
+    QCOMPARE(report.lines().constLast(), QStringLiteral("토큰 응답 필드 이름: 없음"));
 }
 
 void SageCafe24ApiProbeTest::visitorsQueryAsksOneDayByHour()
@@ -238,8 +285,66 @@ void SageCafe24ApiProbeTest::addVisitorsReplyReportsMissingArrayKey()
     QCOMPARE(report.lines().mid(headerLineCount),
              QStringList({QStringLiteral("visitors: HTTP 200 · 최상위 키 count, mall_id · 배열 없음"),
                           QStringLiteral("visitors/view 항목 필드 이름: 없음"),
-                          QStringLiteral("visitors/view hour 최소 ~ 최대: 없음 · 첫 항목 JSON 형 없음"),
+                          QStringLiteral("visitors/view hour 최소 ~ 최대: 없음 · 첫 항목 JSON 형 missing"),
                           QStringLiteral("not json: HTTP 200 · 최상위 키 없음 · 배열 없음")}));
+}
+
+void SageCafe24ApiProbeTest::orderAmountsSummaryCountsOrdersWhoseItemsAndShippingDifferFromPayment()
+{
+    const QByteArray body = QByteArray(R"({"orders":[)"
+                                       R"({"order_id":"1","initial_order_amount":{"shipping_fee":"2500.00",)"
+                                       R"("shipping_fee_discount_amount":"0.00","coupon_shipping_fee_amount":"0.00",)"
+                                       R"("payment_amount":"12500.00","order_price_amount":"10000.00"},)"
+                                       R"("items":[{"payment_amount":"4000.00"},{"payment_amount":"6000.00"}]},)"
+                                       R"({"order_id":"2","initial_order_amount":{"shipping_fee":"2500.00",)"
+                                       R"("shipping_fee_discount_amount":"0.00","coupon_shipping_fee_amount":"0.00",)"
+                                       R"("payment_amount":"9500.00","order_price_amount":"10000.00",)"
+                                       R"("points_spent_amount":"3000.00","membership_discount_amount":"0.00"},)"
+                                       R"("items":[{"payment_amount":"10000.00"}]},)"
+                                       R"({"order_id":"3","initial_order_amount":{"shipping_fee":"0.00",)"
+                                       R"("shipping_fee_discount_amount":"0.00","coupon_shipping_fee_amount":"0.00",)"
+                                       R"("payment_amount":"5000.00"},"items":[{"payment_amount":null}]}]})");
+
+    QCOMPARE(SageCafe24ApiProbe::orderAmountsSummary(body),
+             QStringLiteral("주문 3건 · 품주 payment_amount 합 + 배송비가 initial_order_amount.payment_amount과 다른 "
+                            "주문 1건 · 비교 불가 1건 · 다른 주문에서 0이 아닌 그 밖의 initial_order_amount 필드 "
+                            "order_price_amount, points_spent_amount"));
+}
+
+void SageCafe24ApiProbeTest::unknownOrderPlaceIdsListsOnlyUnknownCodes()
+{
+    const QByteArray body = QByteArray(R"({"orders":[{"order_place_id":"cafe24"},{"order_place_id":"shopn"},)"
+                                       R"({"order_place_id":"NCHECKOUT"},{"order_place_id":"newmarket"},)"
+                                       R"({"order_place_id":"newmarket"},{"order_place_id":"inpark"},{},)"
+                                       R"({"order_place_id":"talkstore"}]})");
+
+    QCOMPARE(SageCafe24ApiProbe::unknownOrderPlaceIds(body), QStringLiteral("newmarket, talkstore"));
+    QCOMPARE(SageCafe24ApiProbe::unknownOrderPlaceIds(QByteArray(R"({"orders":[{"order_place_id":"mobile"}]})")),
+             QStringLiteral("없음"));
+}
+
+void SageCafe24ApiProbeTest::discountedItemsSummaryCountsLinesWithNonZeroDiscount()
+{
+    const QByteArray body = QByteArray(R"({"orders":[{"items":[)"
+                                       R"({"additional_discount_price":"0.00","coupon_discount_price":"0.00"},)"
+                                       R"({"additional_discount_price":"1000.00"},)"
+                                       R"({"app_item_discount_amount":null,"coupon_discount_price":"500.00"}]},)"
+                                       R"({"items":[{"additional_discount_price":""}]}]})");
+
+    QCOMPARE(SageCafe24ApiProbe::discountedItemsSummary(body), QStringLiteral("2줄 / 전체 4줄"));
+}
+
+void SageCafe24ApiProbeTest::beforePaymentItemsSummaryCountsBeforePaymentAndCanceledBeforePaymentLines()
+{
+    const QByteArray body = QByteArray(R"({"orders":[{"items":[)"
+                                       R"({"order_status":"N00"},{"order_status":"N02"},{"order_status":"N10"},)"
+                                       R"({"order_status":"C47"}]},)"
+                                       R"({"items":[{"order_status":"C49"},{"order_status":"C40"},{}]}]})");
+
+    QCOMPARE(SageCafe24ApiProbe::beforePaymentItemsSummary(body),
+             QStringLiteral("결제 전 2줄 · 입금전취소 2줄 / 전체 7줄"));
+    QCOMPARE(SageCafe24ApiProbe::beforePaymentItemsSummary(QByteArray(R"({"orders":[]})")),
+             QStringLiteral("결제 전 0줄 · 입금전취소 0줄 / 전체 0줄"));
 }
 
 QTEST_APPLESS_MAIN(SageCafe24ApiProbeTest)

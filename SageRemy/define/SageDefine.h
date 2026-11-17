@@ -17,6 +17,7 @@ inline constexpr int SAGE_TABLE_SINGLE_ROW_SPAN = 1;
 inline const QString SAGE_APP_ICON_RESOURCE = QStringLiteral(":/icons/sageremy-256.png");
 inline constexpr char SAGE_LOG_CATEGORY_APP[] = "sage.app";
 inline constexpr char SAGE_LOG_CATEGORY_UI[] = "sage.ui";
+inline constexpr char SAGE_LOG_CATEGORY_INFRA[] = "sage.infra";
 
 inline constexpr int SAGE_MALL_REQUEST_POOL_CONNECTION_CHECK_THREADS = 1;
 inline constexpr int SAGE_MALL_REQUEST_POOL_SALES_BASIS_SAVE_THREADS = 1;
@@ -62,6 +63,8 @@ inline const QString SAGE_UI_MALL_CONNECT_BAD_IP =
 inline const QString SAGE_UI_MALL_CONNECT_FORBIDDEN = QStringLiteral("권한이 없습니다. API 사용 권한을 확인하세요.");
 inline const QString SAGE_UI_MALL_CONNECT_NETWORK = QStringLiteral("네트워크 오류: %1");
 inline const QString SAGE_UI_MALL_CONNECT_FAILED = QStringLiteral("연결 실패 (HTTP %1)");
+inline const QString SAGE_UI_MALL_CONNECT_REQUEST_REJECTED = QStringLiteral("요청을 서버가 거부했습니다 (HTTP %1)");
+inline const QString SAGE_UI_MALL_CONNECT_TIMEOUT = QStringLiteral("응답 시간 초과 (%1초)");
 inline const QString SAGE_UI_MALL_CONNECT_RATE_LIMIT_HELD =
     QStringLiteral("요청 제한으로 %1초 뒤에 다시 요청할 수 있습니다.");
 inline const QString SAGE_UI_MALL_CONNECT_BAD_MALL_ID =

@@ -21,6 +21,7 @@
 #include <QTest>
 #include <QTime>
 #include <QTimeZone>
+#include <QVariant>
 
 #include <optional>
 
@@ -67,6 +68,11 @@ private slots:
     void saveSalesBasisKeepsMallValues();
     void missingCafe24OrderPlacesMeansDefaultPlaces();
     void readsSavedCafe24OrderPlaces();
+    void readsCafe24OrderPlaceFlagsCaseInsensitively();
+    void readCafe24OrderPlacesFailsForUnknownFlag_data();
+    void readCafe24OrderPlacesFailsForUnknownFlag();
+    void readFlagAcceptsOnlyTrueFalseOneZero_data();
+    void readFlagAcceptsOnlyTrueFalseOneZero();
     void saveCafe24OrderPlacesWritesOrderPlacesSection();
     void failedCafe24OrderPlacesSaveKeepsSavedPlaces();
     void emptyCredentialIsMissing();
@@ -378,6 +384,88 @@ void SageMallSettingsRepositoryTest::readsSavedCafe24OrderPlaces()
     QCOMPARE(places.m_isSmartstoreIncluded, true);
     QCOMPARE(places.m_isCoupangIncluded, true);
     QCOMPARE(places.m_isOtherMarketIncluded, false);
+}
+
+void SageMallSettingsRepositoryTest::readsCafe24OrderPlaceFlagsCaseInsensitively()
+{
+    QVERIFY(writeIni(iniPath(), "[cafe24_order_places]\nsmartstore_included=TRUE\ncoupang_included=1\n"
+                                "other_market_included=False\n"));
+    const SageMallSettingsRepository repository(iniPath());
+    SageCafe24OrderPlaces places;
+    QString error;
+
+    QVERIFY2(repository.readCafe24OrderPlaces(places, error), qPrintable(error));
+
+    QCOMPARE(places.m_isSmartstoreIncluded, true);
+    QCOMPARE(places.m_isCoupangIncluded, true);
+    QCOMPARE(places.m_isOtherMarketIncluded, false);
+}
+
+void SageMallSettingsRepositoryTest::readCafe24OrderPlacesFailsForUnknownFlag_data()
+{
+    QTest::addColumn<QByteArray>("iniText");
+    QTest::addColumn<QString>("expectedError");
+
+    QTest::newRow("no") << QByteArray("[cafe24_order_places]\nsmartstore_included=no\n")
+                        << QStringLiteral("설정 파일의 값을 읽을 수 없습니다 (true · 1 · false · 0만 받음). "
+                                          "Section=cafe24_order_places Key=smartstore_included Value=no");
+    QTest::newRow("yes") << QByteArray("[cafe24_order_places]\ncoupang_included=yes\n")
+                         << QStringLiteral("설정 파일의 값을 읽을 수 없습니다 (true · 1 · false · 0만 받음). "
+                                           "Section=cafe24_order_places Key=coupang_included Value=yes");
+    QTest::newRow("empty") << QByteArray("[cafe24_order_places]\nother_market_included=\n")
+                           << QStringLiteral("설정 파일의 값을 읽을 수 없습니다 (true · 1 · false · 0만 받음). "
+                                             "Section=cafe24_order_places Key=other_market_included Value=");
+    QTest::newRow("two") << QByteArray("[cafe24_order_places]\nsmartstore_included=2\n")
+                         << QStringLiteral("설정 파일의 값을 읽을 수 없습니다 (true · 1 · false · 0만 받음). "
+                                           "Section=cafe24_order_places Key=smartstore_included Value=2");
+}
+
+void SageMallSettingsRepositoryTest::readCafe24OrderPlacesFailsForUnknownFlag()
+{
+    QFETCH(QByteArray, iniText);
+    QFETCH(QString, expectedError);
+    QVERIFY(writeIni(iniPath(), iniText));
+    const SageMallSettingsRepository repository(iniPath());
+    SageCafe24OrderPlaces places;
+    QString error;
+
+    QVERIFY(!repository.readCafe24OrderPlaces(places, error));
+
+    QCOMPARE(error, expectedError);
+    QVERIFY(repository.cafe24OrderPlaces() == SageCafe24OrderPlaces{});
+}
+
+void SageMallSettingsRepositoryTest::readFlagAcceptsOnlyTrueFalseOneZero_data()
+{
+    QTest::addColumn<QVariant>("value");
+    QTest::addColumn<bool>("isRead");
+    QTest::addColumn<bool>("expectedFlag");
+
+    QTest::newRow("missing uses default") << QVariant() << true << true;
+    QTest::newRow("true") << QVariant(QStringLiteral("true")) << true << true;
+    QTest::newRow("True") << QVariant(QStringLiteral("True")) << true << true;
+    QTest::newRow("1") << QVariant(QStringLiteral("1")) << true << true;
+    QTest::newRow("false") << QVariant(QStringLiteral("false")) << true << false;
+    QTest::newRow("FALSE") << QVariant(QStringLiteral("FALSE")) << true << false;
+    QTest::newRow("0") << QVariant(QStringLiteral("0")) << true << false;
+    QTest::newRow("bool false") << QVariant(false) << true << false;
+    QTest::newRow("no") << QVariant(QStringLiteral("no")) << false << false;
+    QTest::newRow("on") << QVariant(QStringLiteral("on")) << false << false;
+    QTest::newRow("spaced true") << QVariant(QStringLiteral(" true")) << false << false;
+}
+
+void SageMallSettingsRepositoryTest::readFlagAcceptsOnlyTrueFalseOneZero()
+{
+    QFETCH(QVariant, value);
+    QFETCH(bool, isRead);
+    QFETCH(bool, expectedFlag);
+    bool flag = false;
+
+    QCOMPARE(SageMallSettingsRepository::readFlag(value, true, flag), isRead);
+
+    if (isRead) {
+        QCOMPARE(flag, expectedFlag);
+    }
 }
 
 void SageMallSettingsRepositoryTest::saveCafe24OrderPlacesWritesOrderPlacesSection()

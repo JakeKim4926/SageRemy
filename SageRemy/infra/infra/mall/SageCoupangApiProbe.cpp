@@ -113,6 +113,30 @@ QString paidDateCountsText(const QJsonArray& orders)
     return counts.isEmpty() ? SAGE_MALL_PROBE_NONE : counts.join(SAGE_MALL_PROBE_LIST_SEPARATOR);
 }
 
+QString zeroLinesText(const QString& summary, const QJsonArray& orders)
+{
+    int zeroQuantityCount = SAGE_MALL_PROBE_COUNT_NONE;
+    int zeroPriceCount = SAGE_MALL_PROBE_COUNT_NONE;
+    for (const QJsonValue& order : orders) {
+        const QJsonArray orderItems = order.toObject().value(SAGE_COUPANG_KEY_ORDER_ITEMS).toArray();
+        for (const QJsonValue& orderItem : orderItems) {
+            const QJsonObject item = orderItem.toObject();
+            const QJsonValue quantity = item.value(SAGE_COUPANG_KEY_SALES_QUANTITY);
+            if (quantity.isDouble() && quantity.toDouble() == SAGE_COUPANG_PROBE_ZERO_VALUE) {
+                ++zeroQuantityCount;
+            }
+            bool isNumber = false;
+            const double unitSalesPrice = item.value(SAGE_COUPANG_KEY_UNIT_SALES_PRICE).toString().toDouble(&isNumber);
+            if (isNumber && unitSalesPrice == SAGE_COUPANG_PROBE_ZERO_VALUE) {
+                ++zeroPriceCount;
+            }
+        }
+    }
+    return SAGE_COUPANG_PROBE_RG_ZERO_LINES_FORMAT.arg(
+        summary, SAGE_COUPANG_KEY_SALES_QUANTITY, QString::number(zeroQuantityCount), SAGE_COUPANG_KEY_UNIT_SALES_PRICE,
+        QString::number(zeroPriceCount));
+}
+
 int repeatedOrderItemKeyCount(const QJsonArray& orders)
 {
     QSet<QString> orderItemKeys;
@@ -143,8 +167,10 @@ bool probeRocketGrowthOrders(const QString& host, const SageCoupangCredentials& 
 {
     const QString path = SageCoupangConnectionChecker::rocketGrowthOrdersPath(credentials.m_vendorId);
     QString nextToken;
+    QSet<QString> sentNextTokens;
     int pageNumber = SAGE_COUPANG_PROBE_FIRST_PAGE;
     do {
+        sentNextTokens.insert(nextToken);
         const QString query = buildQuery(nextToken);
         const std::function<QNetworkRequest()> buildRequest = [&host, &credentials, &path, &query]() {
             return SageCoupangConnectionChecker::rocketGrowthRequest(host, credentials, path, query);
@@ -163,7 +189,14 @@ bool probeRocketGrowthOrders(const QString& host, const SageCoupangCredentials& 
             outFirstOrder = SageCoupangApiProbe::firstOrder(reply.m_body);
         }
         outOrderIds.m_orderIds.unite(SageCoupangApiProbe::orderIds(reply.m_body));
-        nextToken = SageCoupangApiProbe::nextToken(reply.m_body);
+        const QString pageNextToken = SageCoupangApiProbe::nextToken(reply.m_body);
+        if (!pageNextToken.isEmpty() && sentNextTokens.contains(pageNextToken)) {
+            report.addLine(pageLabel(label, pageNumber),
+                           SAGE_COUPANG_ERROR_NEXT_TOKEN_REPEATED.arg(SAGE_COUPANG_KEY_NEXT_TOKEN, pageNextToken));
+            outOrderIds.m_isComplete = false;
+            return true;
+        }
+        nextToken = pageNextToken;
         ++pageNumber;
     } while (!nextToken.isEmpty());
     return true;
@@ -177,7 +210,9 @@ bool collectOrderSheetOrderIds(const QString& host, const SageCoupangCredentials
     const QString path = SageCoupangConnectionChecker::ordersPath(credentials.m_vendorId);
     for (const QString& status : SAGE_COUPANG_ORDER_STATUSES) {
         QString nextToken;
+        QSet<QString> sentNextTokens;
         do {
+            sentNextTokens.insert(nextToken);
             const QString query = SageCoupangMallSalesSource::ordersQuery(createdDateRange, status, nextToken);
             const std::function<QNetworkRequest()> buildRequest = [&host, &credentials, &path, &query]() {
                 return SageCoupangConnectionChecker::signedRequest(host, credentials, path, query);
@@ -195,7 +230,16 @@ bool collectOrderSheetOrderIds(const QString& host, const SageCoupangCredentials
                 return true;
             }
             outOrderIds.m_orderIds.unite(SageCoupangApiProbe::orderIds(reply.m_body));
-            nextToken = SageCoupangApiProbe::nextToken(reply.m_body);
+            const QString pageNextToken = SageCoupangApiProbe::nextToken(reply.m_body);
+            if (!pageNextToken.isEmpty() && sentNextTokens.contains(pageNextToken)) {
+                report.addLine(SAGE_COUPANG_PROBE_LABEL_ORDER_IDS.arg(SAGE_COUPANG_QUERY_STATUS, status,
+                                                                      createdDateRange.m_from.toString(Qt::ISODate),
+                                                                      createdDateRange.m_to.toString(Qt::ISODate)),
+                               SAGE_COUPANG_ERROR_NEXT_TOKEN_REPEATED.arg(SAGE_COUPANG_KEY_NEXT_TOKEN, pageNextToken));
+                outOrderIds.m_isComplete = false;
+                return true;
+            }
+            nextToken = pageNextToken;
         } while (!nextToken.isEmpty());
     }
     return true;
@@ -432,10 +476,12 @@ QString SageCoupangApiProbe::rocketGrowthSummary(const QByteArray& body)
     const QJsonValue orders = root.value(SAGE_COUPANG_KEY_DATA);
     if (orders.isArray()) {
         const QJsonArray orderArray = orders.toArray();
-        return SAGE_COUPANG_PROBE_RG_SUMMARY_FORMAT.arg(QString::number(orderArray.size()), SAGE_COUPANG_KEY_PAID_AT,
-                                                        paidDateCountsText(orderArray), SAGE_COUPANG_KEY_ORDER_ID,
-                                                        SAGE_COUPANG_KEY_VENDOR_ITEM_ID,
-                                                        QString::number(repeatedOrderItemKeyCount(orderArray)));
+        return zeroLinesText(
+            SAGE_COUPANG_PROBE_RG_SUMMARY_FORMAT.arg(QString::number(orderArray.size()), SAGE_COUPANG_KEY_PAID_AT,
+                                                     paidDateCountsText(orderArray), SAGE_COUPANG_KEY_ORDER_ID,
+                                                     SAGE_COUPANG_KEY_VENDOR_ITEM_ID,
+                                                     QString::number(repeatedOrderItemKeyCount(orderArray))),
+            orderArray);
     }
     const QStringList keys = root.keys();
     return SAGE_COUPANG_PROBE_RG_NO_DATA_FORMAT.arg(

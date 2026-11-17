@@ -34,9 +34,14 @@ public:
     bool hasRequiredCredentials(SageMall mall) const;
     std::optional<QString> credential(SageMall mall, const QString& key) const;
     bool saveCredentials(SageMall mall, const QMap<QString, QString>& credentials, QString& outError) const;
+    bool readCafe24OrderPlaces(SageCafe24OrderPlaces& outPlaces, QString& outError) const;
+
+    static bool readFlag(const QVariant& value, bool defaultFlag, bool& outFlag);
 
 private:
     QString readValue(SageMall mall, const QString& key) const;
+    bool readSectionFlag(const QString& section, const QString& key, bool defaultFlag, bool& outFlag,
+                         QString& outError) const;
     bool writeValues(const QString& section, const QMap<QString, QVariant>& values, QString& outError) const;
 
 private:

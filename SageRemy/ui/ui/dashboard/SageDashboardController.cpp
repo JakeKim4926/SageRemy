@@ -86,7 +86,7 @@ QList<SageMallSalesStatusDto> SageDashboardController::statuses() const
         status.m_mall = state.m_mall;
         status.m_state = displayState(state);
         status.m_errorKind = state.m_errorKind;
-        status.m_errorCause = state.m_errorCause;
+        status.m_errorCause = SageSalesFormatter::singleLineCause(state.m_errorCause);
         status.m_lastSuccess = state.m_lastSuccess;
         status.m_canDeductAllRefunds = state.m_canDeductAllRefunds;
         statuses.append(status);
@@ -151,7 +151,7 @@ QString SageDashboardController::statusText() const
         if (state.m_requestState == SageMallRequestState::Failed) {
             text += SAGE_UI_SALES_SYNC_ERROR_FORMAT.arg(SageSalesFormatter::mallShortName(state.m_mall),
                                                         SageSalesFormatter::mallErrorLabel(state.m_errorKind),
-                                                        state.m_errorCause);
+                                                        SageSalesFormatter::singleLineCause(state.m_errorCause));
         }
     }
     for (const SageMallFetchState& state : m_mallStates) {

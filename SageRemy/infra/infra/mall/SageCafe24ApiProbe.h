@@ -35,7 +35,12 @@ public:
     static std::optional<int> orderCount(const QByteArray& body);
     static QJsonValue firstOrder(const QByteArray& body);
     static QString countComparison(const std::optional<int>& dayCount, const std::optional<int>& halfDayCount);
+    static QString countListComparison(const std::optional<int>& count, const QByteArray& listBody);
     static QString visitorsQuery(const QString& mallId, const QDate& day);
     static void addVisitorsReply(const QString& label, const SageMallHttpReply& reply, SageMallProbeReport& report);
     static void addVisitorsItems(const QByteArray& body, SageMallProbeReport& report);
+    static QString orderAmountsSummary(const QByteArray& body);
+    static QString unknownOrderPlaceIds(const QByteArray& body);
+    static QString discountedItemsSummary(const QByteArray& body);
+    static QString beforePaymentItemsSummary(const QByteArray& body);
 };

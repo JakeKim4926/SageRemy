@@ -103,6 +103,7 @@ private slots:
     void firstLoadRequestsLinkedMallsOnly();
     void firstLoadCompletesWithDenominatorOfLinkedMalls();
     void failedMallShowsCauseAndLastSuccess();
+    void multiLineFailureCauseIsJoinedIntoOneLine();
     void rocketGrowthFailureKeepsErrorKindInStatusAndStatusText();
     void nextRequestClearsRocketGrowthErrorKind();
     void refundDeductionComesFromSalesSourceAtRequest();
@@ -234,6 +235,26 @@ void SageDashboardControllerTest::failedMallShowsCauseAndLastSuccess()
     QCOMPARE(controller.statusText(), QStringLiteral("동기화 완료 2 / 3곳 · 2026.10.07 14:32 · CAFE24 연동 오류 — "
                                                      "인증 만료 (HTTP 401) · 쿠팡 윙 미연동 — sageremy.ini에 "
                                                      "연동 정보 필요"));
+}
+
+void SageDashboardControllerTest::multiLineFailureCauseIsJoinedIntoOneLine()
+{
+    SageTestMallSettingsRepository settings;
+    settings.setUnlinkedMalls({SageMall::Coupang});
+    SageTestMallSalesSource source;
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::Fail);
+    source.setFailureCause(SageMall::Cafe24, QStringLiteral("연결 실패 (HTTP 500)\n\n서버 응답: oops"));
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+
+    controller.start(monthRange());
+    waitUntilIdle(controller);
+
+    QCOMPARE(controller.statuses().at(2).m_errorCause, QStringLiteral("연결 실패 (HTTP 500) · 서버 응답: oops"));
+    QCOMPARE(controller.statusText(), QStringLiteral("동기화 완료 2 / 3곳 · 2026.10.07 14:32 · CAFE24 연동 오류 — "
+                                                     "연결 실패 (HTTP 500) · 서버 응답: oops · 쿠팡 윙 미연동 — "
+                                                     "sageremy.ini에 연동 정보 필요"));
+    QVERIFY(!controller.statusText().contains(QChar(u'\n')));
 }
 
 void SageDashboardControllerTest::rocketGrowthFailureKeepsErrorKindInStatusAndStatusText()

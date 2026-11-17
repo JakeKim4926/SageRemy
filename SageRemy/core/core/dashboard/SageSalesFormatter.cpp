@@ -251,6 +251,19 @@ QString SageSalesFormatter::mallStateCause(const SageMallSalesStatusDto& status,
     return QString();
 }
 
+QString SageSalesFormatter::singleLineCause(const QString& cause)
+{
+    QStringList lines;
+    const QStringList rawLines = cause.split(SAGE_SALES_CAUSE_LINE_BREAK);
+    for (const QString& rawLine : rawLines) {
+        const QString line = rawLine.simplified();
+        if (!line.isEmpty()) {
+            lines.append(line);
+        }
+    }
+    return lines.join(SAGE_UI_SALES_CAUSE_LINE_SEPARATOR);
+}
+
 QString SageSalesFormatter::metricLabel(SageSalesMetric metric)
 {
     switch (metric) {

@@ -100,6 +100,8 @@ private slots:
     void totalLabelFormsCountErrorKindsSeparately();
     void totalLabelFormsKeepHeadOnlyWithoutExclusion();
     void mallStateCauseMatchesDesign();
+    void singleLineCauseJoinsLinesWithMiddleDot_data();
+    void singleLineCauseJoinsLinesWithMiddleDot();
     void emptyRangeCauseWritesRangeTime();
     void dayBinLabelsMatchDesign();
     void hourBinLabelsMatchDesign();
@@ -504,6 +506,27 @@ void SageSalesFormatterTest::mallStateCauseMatchesDesign()
     QCOMPARE(SageSalesFormatter::mallStateCause(status, range), QStringLiteral("요청 중"));
     status.m_state = SageMallSalesState::Normal;
     QCOMPARE(SageSalesFormatter::mallStateCause(status, range), QString());
+}
+
+void SageSalesFormatterTest::singleLineCauseJoinsLinesWithMiddleDot_data()
+{
+    QTest::addColumn<QString>("cause");
+    QTest::addColumn<QString>("expected");
+
+    QTest::newRow("one line") << QStringLiteral("인증 만료 (HTTP 401)") << QStringLiteral("인증 만료 (HTTP 401)");
+    QTest::newRow("blank line before server reply") << QStringLiteral("연결 실패 (HTTP 500)\n\n서버 응답: oops")
+                                                    << QStringLiteral("연결 실패 (HTTP 500) · 서버 응답: oops");
+    QTest::newRow("spaces and carriage returns")
+        << QStringLiteral("  a   b \r\n\n\t \n c\r\n") << QStringLiteral("a b · c");
+    QTest::newRow("empty") << QString() << QString();
+}
+
+void SageSalesFormatterTest::singleLineCauseJoinsLinesWithMiddleDot()
+{
+    QFETCH(QString, cause);
+    QFETCH(QString, expected);
+
+    QCOMPARE(SageSalesFormatter::singleLineCause(cause), expected);
 }
 
 void SageSalesFormatterTest::emptyRangeCauseWritesRangeTime()

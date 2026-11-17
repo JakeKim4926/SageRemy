@@ -4,6 +4,7 @@
 #include "infra/mall/SageCoupangApiProbe.h"
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallHttp.h"
+#include "infra/mall/SageMallJsonValue.h"
 #include "infra/mall/SageMallProbeReport.h"
 #include "infra/mall/SageMallRequestLimiter.h"
 #include "infra/mall/SageMallSettingsRepository.h"
@@ -13,6 +14,9 @@
 #include <QCryptographicHash>
 #include <QDate>
 #include <QDateTime>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonValue>
 #include <QMap>
 #include <QMessageAuthenticationCode>
 #include <QNetworkRequest>
@@ -84,6 +88,9 @@ bool SageCoupangConnectionChecker::check(const QStringList& values, const std::f
     }
     if (reply.m_status != SAGE_HTTP_OK) {
         outError = SageMallHttp::failureMessage(reply);
+        return false;
+    }
+    if (!readOrdersResponse(reply.m_body, outError)) {
         return false;
     }
 
@@ -176,4 +183,31 @@ QNetworkRequest SageCoupangConnectionChecker::rocketGrowthRequest(const QString&
     QNetworkRequest request = signedRequest(host, credentials, path, query);
     request.setRawHeader(QByteArray(SAGE_COUPANG_HEADER_MARKET), QByteArray(SAGE_COUPANG_MARKET_KOREA));
     return request;
+}
+
+bool SageCoupangConnectionChecker::isSuccessResponseCode(const QJsonValue& code)
+{
+    if (code.isUndefined()) {
+        return true;
+    }
+    if (code.isDouble()) {
+        return code.toDouble() == SAGE_COUPANG_SUCCESS_CODE;
+    }
+    return code.isString() && code.toString() == QString::number(SAGE_COUPANG_SUCCESS_CODE);
+}
+
+bool SageCoupangConnectionChecker::readOrdersResponse(const QByteArray& body, QString& outError)
+{
+    const QString bodyPreview = QString::fromUtf8(body).left(SAGE_MALL_CONNECTION_BODY_PREVIEW);
+    const QJsonDocument document = QJsonDocument::fromJson(body);
+    const QJsonValue code = document.object().value(SAGE_COUPANG_KEY_CODE);
+    if (document.isObject() && !isSuccessResponseCode(code)) {
+        outError = SAGE_COUPANG_ERROR_RESPONSE_CODE.arg(SAGE_COUPANG_KEY_CODE, mallJsonValueText(code), bodyPreview);
+        return false;
+    }
+    if (!document.isObject() || !document.object().value(SAGE_COUPANG_KEY_DATA).isArray()) {
+        outError = SAGE_COUPANG_ERROR_ORDERS_RESPONSE.arg(bodyPreview);
+        return false;
+    }
+    return true;
 }

@@ -272,11 +272,13 @@ public:
     {
         SageTestFetchBehavior behavior = SageTestFetchBehavior::Succeed;
         double shippingFeePerBin = 0.0;
+        QString failureCause;
         {
             const QMutexLocker locker(&m_mutex);
             m_requests.append(request);
             behavior = m_behaviors.value(request.m_mall, SageTestFetchBehavior::Succeed);
             shippingFeePerBin = m_shippingFeePerBin;
+            failureCause = m_failureCauses.value(request.m_mall, QStringLiteral("인증 만료 (HTTP 401)"));
         }
         if (behavior == SageTestFetchBehavior::WaitForCancel ||
             behavior == SageTestFetchBehavior::FinishLateAfterCancel) {
@@ -290,7 +292,7 @@ public:
             return false;
         }
         if (behavior == SageTestFetchBehavior::Fail) {
-            outError = QStringLiteral("인증 만료 (HTTP 401)");
+            outError = failureCause;
             return false;
         }
         const QList<SageMallSalesDto> monthSales = SageTestDashboardSales::designMonthSales();
@@ -321,6 +323,12 @@ public:
         }
     }
 
+    void setFailureCause(SageMall mall, const QString& failureCause)
+    {
+        const QMutexLocker locker(&m_mutex);
+        m_failureCauses.insert(mall, failureCause);
+    }
+
     void setErrorKind(SageMall mall, SageMallErrorKind errorKind)
     {
         const QMutexLocker locker(&m_mutex);
@@ -349,6 +357,7 @@ private:
     mutable QMutex m_mutex{};
     QMap<SageMall, SageTestFetchBehavior> m_behaviors{};
     QMap<SageMall, SageMallErrorKind> m_errorKinds{};
+    QMap<SageMall, QString> m_failureCauses{};
     QList<SageMall> m_refundUndeductibleMalls{};
     double m_shippingFeePerBin = 0.0;
     mutable QList<SageSalesRequest> m_requests{};

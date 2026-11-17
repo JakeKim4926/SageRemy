@@ -1,14 +1,16 @@
 #include "infra/mall/SageCafe24MallSalesSource.h"
 
 #include "SageDefine.h"
-#include "core/dashboard/ISageMallSettingsRepository.h"
 #include "core/dashboard/SageCafe24OrderPlaces.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageSalesBinDto.h"
+#include "infra/SageInfraLog.h"
 #include "infra/mall/SageCafe24AccessTokenSource.h"
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallHttp.h"
+#include "infra/mall/SageMallJsonValue.h"
 #include "infra/mall/SageMallRequestLimiter.h"
+#include "infra/mall/SageMallSettingsRepository.h"
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -21,6 +23,7 @@
 #include <QVariant>
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 namespace {
@@ -48,7 +51,7 @@ bool readText(const QJsonObject& object, const QString& key, QString& outText, Q
 {
     const QJsonValue value = object.value(key);
     if (!value.isString() || value.toString().isEmpty()) {
-        outError = SAGE_CAFE24_ERROR_ORDER_VALUE.arg(key, shownValue(value));
+        outError = SAGE_CAFE24_ERROR_ORDER_VALUE.arg(key, mallJsonValueText(value));
         return false;
     }
     outText = value.toString();
@@ -61,11 +64,24 @@ bool readAmount(const QJsonObject& object, const QString& key, const QString& sh
     const QJsonValue value = object.value(key);
     bool isNumber = false;
     const double amount = value.toString().toDouble(&isNumber);
-    if (!value.isString() || !isNumber) {
-        outError = SAGE_CAFE24_ERROR_AMOUNT.arg(shownKey, shownValue(value));
+    if (!value.isString() || !isNumber || !std::isfinite(amount)) {
+        outError = SAGE_CAFE24_ERROR_AMOUNT.arg(shownKey, mallJsonValueText(value));
         return false;
     }
     outAmount = amount;
+    return true;
+}
+
+bool readNonNegativeAmount(const QJsonObject& object, const QString& key, const QString& shownKey, double& outAmount,
+                           QString& outError)
+{
+    if (!readAmount(object, key, shownKey, outAmount, outError)) {
+        return false;
+    }
+    if (outAmount < SAGE_CAFE24_MIN_AMOUNT) {
+        outError = SAGE_CAFE24_ERROR_NEGATIVE_AMOUNT.arg(shownKey, mallJsonValueText(object.value(key)));
+        return false;
+    }
     return true;
 }
 
@@ -73,8 +89,8 @@ bool readQuantity(const QJsonObject& item, const QString& key, double minimumQua
                   QString& outError)
 {
     const QJsonValue value = item.value(key);
-    if (!value.isDouble() || value.toDouble() < minimumQuantity) {
-        outError = SAGE_CAFE24_ERROR_QUANTITY.arg(key, shownValue(value));
+    if (!isMallJsonWholeNumber(value) || value.toDouble() < minimumQuantity) {
+        outError = SAGE_CAFE24_ERROR_QUANTITY.arg(key, mallJsonValueText(value));
         return false;
     }
     outQuantity = value.toDouble();
@@ -85,7 +101,7 @@ bool readShippingFee(const QJsonObject& order, double& outShippingFee, QString& 
 {
     const QJsonValue amountValue = order.value(SAGE_CAFE24_KEY_INITIAL_ORDER_AMOUNT);
     if (!amountValue.isObject()) {
-        outError = SAGE_CAFE24_ERROR_AMOUNT.arg(SAGE_CAFE24_KEY_INITIAL_ORDER_AMOUNT, shownValue(amountValue));
+        outError = SAGE_CAFE24_ERROR_AMOUNT.arg(SAGE_CAFE24_KEY_INITIAL_ORDER_AMOUNT, mallJsonValueText(amountValue));
         return false;
     }
     const QJsonObject initialOrderAmount = amountValue.toObject();
@@ -95,14 +111,14 @@ bool readShippingFee(const QJsonObject& order, double& outShippingFee, QString& 
     if (!readAmount(initialOrderAmount, SAGE_CAFE24_KEY_SHIPPING_FEE,
                     SAGE_MALL_FIELD_PATH_FORMAT.arg(SAGE_CAFE24_KEY_INITIAL_ORDER_AMOUNT, SAGE_CAFE24_KEY_SHIPPING_FEE),
                     shippingFee, outError) ||
-        !readAmount(initialOrderAmount, SAGE_CAFE24_KEY_SHIPPING_FEE_DISCOUNT_AMOUNT,
-                    SAGE_MALL_FIELD_PATH_FORMAT.arg(SAGE_CAFE24_KEY_INITIAL_ORDER_AMOUNT,
-                                                    SAGE_CAFE24_KEY_SHIPPING_FEE_DISCOUNT_AMOUNT),
-                    shippingFeeDiscount, outError) ||
-        !readAmount(initialOrderAmount, SAGE_CAFE24_KEY_COUPON_SHIPPING_FEE_AMOUNT,
-                    SAGE_MALL_FIELD_PATH_FORMAT.arg(SAGE_CAFE24_KEY_INITIAL_ORDER_AMOUNT,
-                                                    SAGE_CAFE24_KEY_COUPON_SHIPPING_FEE_AMOUNT),
-                    couponShippingFee, outError)) {
+        !readNonNegativeAmount(initialOrderAmount, SAGE_CAFE24_KEY_SHIPPING_FEE_DISCOUNT_AMOUNT,
+                               SAGE_MALL_FIELD_PATH_FORMAT.arg(SAGE_CAFE24_KEY_INITIAL_ORDER_AMOUNT,
+                                                               SAGE_CAFE24_KEY_SHIPPING_FEE_DISCOUNT_AMOUNT),
+                               shippingFeeDiscount, outError) ||
+        !readNonNegativeAmount(initialOrderAmount, SAGE_CAFE24_KEY_COUPON_SHIPPING_FEE_AMOUNT,
+                               SAGE_MALL_FIELD_PATH_FORMAT.arg(SAGE_CAFE24_KEY_INITIAL_ORDER_AMOUNT,
+                                                               SAGE_CAFE24_KEY_COUPON_SHIPPING_FEE_AMOUNT),
+                               couponShippingFee, outError)) {
         return false;
     }
     const double chargedShippingFee = shippingFee - shippingFeeDiscount - couponShippingFee;
@@ -120,35 +136,40 @@ bool isEmptyValue(const QJsonValue& value)
     return value.isNull() || value.isUndefined() || value == QJsonValue(QString());
 }
 
-bool readItemAmount(const QJsonObject& item, const QString& key, double& outAmount, QString& outError)
-{
-    return readAmount(item, key, key, outAmount, outError);
-}
-
 bool readItemAmountOrZero(const QJsonObject& item, const QString& key, double& outAmount, QString& outError)
 {
     if (isEmptyValue(item.value(key))) {
         outAmount = SAGE_SALES_EMPTY_VALUE;
         return true;
     }
-    return readItemAmount(item, key, outAmount, outError);
+    return readAmount(item, key, key, outAmount, outError);
+}
+
+bool readItemDiscountOrZero(const QJsonObject& item, const QString& key, double& outAmount, QString& outError)
+{
+    if (isEmptyValue(item.value(key))) {
+        outAmount = SAGE_SALES_EMPTY_VALUE;
+        return true;
+    }
+    return readNonNegativeAmount(item, key, key, outAmount, outError);
 }
 
 bool readItemPaymentAmount(const QJsonObject& item, double quantity, double& outPaymentAmount, QString& outError)
 {
     if (!isEmptyValue(item.value(SAGE_CAFE24_KEY_PAYMENT_AMOUNT))) {
-        return readItemAmount(item, SAGE_CAFE24_KEY_PAYMENT_AMOUNT, outPaymentAmount, outError);
+        return readNonNegativeAmount(item, SAGE_CAFE24_KEY_PAYMENT_AMOUNT, SAGE_CAFE24_KEY_PAYMENT_AMOUNT,
+                                     outPaymentAmount, outError);
     }
     double productPrice = SAGE_SALES_EMPTY_VALUE;
     double optionPrice = SAGE_SALES_EMPTY_VALUE;
     double additionalDiscount = SAGE_SALES_EMPTY_VALUE;
     double couponDiscount = SAGE_SALES_EMPTY_VALUE;
     double appItemDiscount = SAGE_SALES_EMPTY_VALUE;
-    if (!readItemAmount(item, SAGE_CAFE24_KEY_PRODUCT_PRICE, productPrice, outError) ||
+    if (!readAmount(item, SAGE_CAFE24_KEY_PRODUCT_PRICE, SAGE_CAFE24_KEY_PRODUCT_PRICE, productPrice, outError) ||
         !readItemAmountOrZero(item, SAGE_CAFE24_KEY_OPTION_PRICE, optionPrice, outError) ||
-        !readItemAmountOrZero(item, SAGE_CAFE24_KEY_ADDITIONAL_DISCOUNT_PRICE, additionalDiscount, outError) ||
-        !readItemAmountOrZero(item, SAGE_CAFE24_KEY_COUPON_DISCOUNT_PRICE, couponDiscount, outError) ||
-        !readItemAmountOrZero(item, SAGE_CAFE24_KEY_APP_ITEM_DISCOUNT_AMOUNT, appItemDiscount, outError)) {
+        !readItemDiscountOrZero(item, SAGE_CAFE24_KEY_ADDITIONAL_DISCOUNT_PRICE, additionalDiscount, outError) ||
+        !readItemDiscountOrZero(item, SAGE_CAFE24_KEY_COUPON_DISCOUNT_PRICE, couponDiscount, outError) ||
+        !readItemDiscountOrZero(item, SAGE_CAFE24_KEY_APP_ITEM_DISCOUNT_AMOUNT, appItemDiscount, outError)) {
         return false;
     }
     const double paymentAmount =
@@ -165,13 +186,40 @@ bool readItemPaymentAmount(const QJsonObject& item, double quantity, double& out
 bool readClaimQuantity(const QJsonObject& item, double quantity, const QString& orderStatus, double& outClaimQuantity,
                        QString& outError)
 {
+    const bool isRefundCompleted = SAGE_CAFE24_REFUND_COMPLETED_STATUSES.contains(orderStatus);
     if (isEmptyValue(item.value(SAGE_CAFE24_KEY_CLAIM_QUANTITY))) {
-        outClaimQuantity =
-            SAGE_CAFE24_REFUND_COMPLETED_STATUSES.contains(orderStatus) ? quantity : SAGE_CAFE24_NO_CLAIM_QUANTITY;
+        outClaimQuantity = isRefundCompleted ? quantity : SAGE_CAFE24_NO_CLAIM_QUANTITY;
         return true;
     }
-    return readQuantity(item, SAGE_CAFE24_KEY_CLAIM_QUANTITY, SAGE_CAFE24_MIN_CLAIM_QUANTITY, outClaimQuantity,
-                        outError);
+    if (!readQuantity(item, SAGE_CAFE24_KEY_CLAIM_QUANTITY, SAGE_CAFE24_MIN_CLAIM_QUANTITY, outClaimQuantity,
+                      outError)) {
+        return false;
+    }
+    if (isRefundCompleted && outClaimQuantity == SAGE_CAFE24_NO_CLAIM_QUANTITY) {
+        outError = SAGE_CAFE24_ERROR_COMPLETED_WITHOUT_CLAIM.arg(SAGE_CAFE24_KEY_CLAIM_QUANTITY,
+                                                                 QString::number(outClaimQuantity),
+                                                                 SAGE_CAFE24_KEY_ORDER_STATUS, orderStatus);
+        return false;
+    }
+    return true;
+}
+
+bool readOrderStatus(const QJsonObject& item, QString& outOrderStatus, QString& outError)
+{
+    if (!readText(item, SAGE_CAFE24_KEY_ORDER_STATUS, outOrderStatus, outError)) {
+        return false;
+    }
+    if (!SAGE_CAFE24_ORDER_STATUSES.contains(outOrderStatus)) {
+        outError = SAGE_CAFE24_ERROR_ORDER_STATUS.arg(SAGE_CAFE24_KEY_ORDER_STATUS,
+                                                      mallJsonValueText(item.value(SAGE_CAFE24_KEY_ORDER_STATUS)));
+        return false;
+    }
+    if (SAGE_CAFE24_BEFORE_PAYMENT_STATUSES.contains(outOrderStatus)) {
+        outError = SAGE_CAFE24_ERROR_BEFORE_PAYMENT_STATUS.arg(
+            SAGE_CAFE24_KEY_ORDER_STATUS, mallJsonValueText(item.value(SAGE_CAFE24_KEY_ORDER_STATUS)));
+        return false;
+    }
+    return true;
 }
 
 bool addItem(const QJsonObject& item, SageSalesBinDto& bin, QString& outError)
@@ -179,10 +227,11 @@ bool addItem(const QJsonObject& item, SageSalesBinDto& bin, QString& outError)
     double quantity = SAGE_SALES_EMPTY_VALUE;
     QString orderStatus;
     if (!readQuantity(item, SAGE_CAFE24_KEY_QUANTITY, SAGE_CAFE24_MIN_QUANTITY, quantity, outError) ||
-        !readText(item, SAGE_CAFE24_KEY_ORDER_STATUS, orderStatus, outError)) {
+        !readOrderStatus(item, orderStatus, outError)) {
         return false;
     }
-    if (orderStatus.startsWith(SAGE_CAFE24_EXCHANGE_STATUS_PREFIX)) {
+    if (orderStatus.startsWith(SAGE_CAFE24_EXCHANGE_STATUS_PREFIX) ||
+        SAGE_CAFE24_CANCELED_BEFORE_PAYMENT_STATUSES.contains(orderStatus)) {
         return true;
     }
     double paymentAmount = SAGE_SALES_EMPTY_VALUE;
@@ -212,29 +261,52 @@ bool addOrder(const QJsonObject& order, const QString& orderId, SageSalesBinDto&
 {
     const QJsonValue itemsValue = order.value(SAGE_CAFE24_KEY_ITEMS);
     if (!itemsValue.isArray()) {
-        outError = SAGE_CAFE24_ERROR_ITEMS.arg(orderId);
+        outError = SAGE_CAFE24_ERROR_ORDER_FORMAT.arg(
+            SAGE_CAFE24_ERROR_ITEMS.arg(SAGE_CAFE24_KEY_ITEMS, mallJsonValueText(itemsValue)), orderId);
+        return false;
+    }
+    const QJsonArray items = itemsValue.toArray();
+    if (items.isEmpty()) {
+        outError =
+            SAGE_CAFE24_ERROR_ORDER_FORMAT.arg(SAGE_CAFE24_ERROR_ITEMS_EMPTY.arg(SAGE_CAFE24_KEY_ITEMS), orderId);
         return false;
     }
     double shippingFee = SAGE_SALES_EMPTY_VALUE;
     if (!readShippingFee(order, shippingFee, outError)) {
+        outError = SAGE_CAFE24_ERROR_ORDER_FORMAT.arg(outError, orderId);
         return false;
     }
-    const QJsonArray items = itemsValue.toArray();
-    for (const QJsonValue& item : items) {
-        if (!addItem(item.toObject(), bin, outError)) {
+    bool hasPaidItem = false;
+    for (qsizetype index = SAGE_FIRST_INDEX; index < items.size(); ++index) {
+        const QJsonValue itemValue = items.at(index);
+        if (!itemValue.isObject()) {
+            outError = SAGE_CAFE24_ERROR_ORDER_FORMAT.arg(
+                SAGE_CAFE24_ERROR_NOT_OBJECT.arg(SAGE_CAFE24_KEY_ITEMS, QString::number(index),
+                                                 mallJsonValueText(itemValue)),
+                orderId);
             return false;
         }
+        const QJsonObject item = itemValue.toObject();
+        if (!addItem(item, bin, outError)) {
+            outError = SAGE_CAFE24_ERROR_ITEM_FORMAT.arg(outError, orderId,
+                                                         shownValue(item.value(SAGE_CAFE24_KEY_ORDER_ITEM_CODE)));
+            return false;
+        }
+        hasPaidItem = hasPaidItem || !SAGE_CAFE24_CANCELED_BEFORE_PAYMENT_STATUSES.contains(
+                                         item.value(SAGE_CAFE24_KEY_ORDER_STATUS).toString());
     }
-    bin.m_shippingFee += shippingFee;
+    if (hasPaidItem) {
+        bin.m_shippingFee += shippingFee;
+    }
     return true;
 }
 
 bool readPaymentDate(const QJsonObject& order, QDateTime& outPaymentDate, QString& outError)
 {
-    const QString paymentDateText = order.value(SAGE_CAFE24_KEY_PAYMENT_DATE).toString();
-    const QDateTime paymentDate = QDateTime::fromString(paymentDateText, Qt::ISODateWithMs);
-    if (!paymentDate.isValid() || paymentDate.timeSpec() == Qt::LocalTime) {
-        outError = SAGE_CAFE24_ERROR_PAYMENT_DATE.arg(paymentDateText);
+    const QJsonValue value = order.value(SAGE_CAFE24_KEY_PAYMENT_DATE);
+    const QDateTime paymentDate = QDateTime::fromString(value.toString(), Qt::ISODateWithMs);
+    if (!value.isString() || !paymentDate.isValid() || paymentDate.timeSpec() == Qt::LocalTime) {
+        outError = SAGE_CAFE24_ERROR_PAYMENT_DATE.arg(SAGE_CAFE24_KEY_PAYMENT_DATE, mallJsonValueText(value));
         return false;
     }
     outPaymentDate = paymentDate;
@@ -274,12 +346,18 @@ bool readVisitorsHour(const QJsonObject& item, int& outHour, QString& outError)
     return true;
 }
 
+bool endsMallFetch(SageCafe24TokenFailure tokenFailure)
+{
+    return tokenFailure == SageCafe24TokenFailure::AuthExpired ||
+           tokenFailure == SageCafe24TokenFailure::CredentialsSaveFailed;
+}
+
 bool readVisitCount(const QJsonObject& item, double& outVisitCount, QString& outError)
 {
     const QJsonValue value = item.value(SAGE_CAFE24_KEY_VISIT_COUNT);
     bool isNumber = value.isDouble();
     const double visitCount = isNumber ? value.toDouble() : value.toString().toDouble(&isNumber);
-    if (!isNumber || visitCount < SAGE_CAFE24_MIN_VISIT_COUNT) {
+    if (!isNumber || !std::isfinite(visitCount) || visitCount < SAGE_CAFE24_MIN_VISIT_COUNT) {
         outError = SAGE_CAFE24_ERROR_VISITORS_VALUE.arg(SAGE_CAFE24_KEY_VISIT_COUNT, shownValue(value));
         return false;
     }
@@ -292,7 +370,7 @@ bool readVisitCount(const QJsonObject& item, double& outVisitCount, QString& out
 SageCafe24MallSalesSource::SageCafe24MallSalesSource(
     const std::function<bool(const QString& mallId, const QString& path, QUrl& outUrl, QString& outError)>& buildApiUrl,
     const std::function<QUrl(const QString& path)>& buildAnalyticsApiUrl, SageMallRequestLimiter& requestLimiter,
-    const SageCafe24AccessTokenSource& accessTokenSource, const ISageMallSettingsRepository& settingsRepository)
+    const SageCafe24AccessTokenSource& accessTokenSource, const SageMallSettingsRepository& settingsRepository)
     : m_buildApiUrl(buildApiUrl)
     , m_buildAnalyticsApiUrl(buildAnalyticsApiUrl)
     , m_requestLimiter(requestLimiter)
@@ -321,7 +399,10 @@ bool SageCafe24MallSalesSource::fetchHourlySales(const SageHourlySalesRequest& r
         outError = SAGE_MALL_ERROR_UNTIL_INVALID.arg(mallSectionName(SageMall::Cafe24));
         return false;
     }
-    const SageCafe24OrderPlaces orderPlaces = m_settingsRepository.cafe24OrderPlaces();
+    SageCafe24OrderPlaces orderPlaces;
+    if (!m_settingsRepository.readCafe24OrderPlaces(orderPlaces, outError)) {
+        return false;
+    }
     QList<SageSalesDayDto> days = emptySalesDays(request.m_firstDate, request.m_lastDate);
     const QDate lastPaymentDate = std::min(request.m_lastDate, request.m_until.toTimeZone(kstTimeZone()).date());
     const QList<SageCafe24PaymentDateRange> ranges = paymentDateRanges(request.m_firstDate, lastPaymentDate);
@@ -367,6 +448,14 @@ QString SageCafe24MallSalesSource::ordersQuery(const SageCafe24PaymentDateRange&
                                 {SAGE_CAFE24_QUERY_OFFSET, QString::number(offset)}}));
 }
 
+QString SageCafe24MallSalesSource::ordersCountQuery(const SageCafe24PaymentDateRange& paymentDateRange)
+{
+    return QString::fromLatin1(
+        SageMallHttp::formBody({{SAGE_CAFE24_QUERY_DATE_TYPE, SAGE_CAFE24_DATE_TYPE_PAY_DATE},
+                                {SAGE_CAFE24_QUERY_START_DATE, paymentDateRange.m_from.toString(Qt::ISODate)},
+                                {SAGE_CAFE24_QUERY_END_DATE, paymentDateRange.m_to.toString(Qt::ISODate)}}));
+}
+
 QString SageCafe24MallSalesSource::visitorsQuery(const QString& mallId, const QDate& date)
 {
     const QString day = date.toString(Qt::ISODate);
@@ -395,7 +484,8 @@ QList<SageCafe24PaymentDateRange> SageCafe24MallSalesSource::paymentDateRanges(c
 
 bool SageCafe24MallSalesSource::addOrders(const QByteArray& body, const QDateTime& until,
                                           const SageCafe24OrderPlaces& orderPlaces, QSet<QString>& seenOrderIds,
-                                          QList<SageSalesDayDto>& days, qsizetype& outOrderCount, QString& outError)
+                                          QSet<QString>& receivedOrderIds, QList<SageSalesDayDto>& days,
+                                          qsizetype& outOrderCount, QString& outError)
 {
     const QJsonDocument document = QJsonDocument::fromJson(body);
     const QJsonValue ordersValue = document.object().value(SAGE_CAFE24_KEY_ORDERS);
@@ -406,10 +496,22 @@ bool SageCafe24MallSalesSource::addOrders(const QByteArray& body, const QDateTim
     }
     const QTimeZone kstZone = kstTimeZone();
     const QJsonArray orders = ordersValue.toArray();
-    for (const QJsonValue& orderValue : orders) {
+    for (qsizetype index = SAGE_FIRST_INDEX; index < orders.size(); ++index) {
+        const QJsonValue orderValue = orders.at(index);
+        if (!orderValue.isObject()) {
+            outError = SAGE_CAFE24_ERROR_NOT_OBJECT.arg(SAGE_CAFE24_KEY_ORDERS, QString::number(index),
+                                                        mallJsonValueText(orderValue));
+            return false;
+        }
         const QJsonObject order = orderValue.toObject();
+        QString orderId;
+        if (!readText(order, SAGE_CAFE24_KEY_ORDER_ID, orderId, outError)) {
+            return false;
+        }
+        receivedOrderIds.insert(orderId);
         QDateTime paymentDate;
         if (!readPaymentDate(order, paymentDate, outError)) {
+            outError = SAGE_CAFE24_ERROR_ORDER_FORMAT.arg(outError, orderId);
             return false;
         }
         const QDateTime kstPaymentDate = paymentDate.toTimeZone(kstZone);
@@ -417,14 +519,8 @@ bool SageCafe24MallSalesSource::addOrders(const QByteArray& body, const QDateTim
         if (dayIndex == SAGE_INDEX_NONE || paymentDate > dayWindowEnd(kstPaymentDate.date(), until)) {
             continue;
         }
-        if (!isOrderPlaceIncluded(order.value(SAGE_CAFE24_KEY_ORDER_PLACE_ID).toString(), orderPlaces)) {
-            continue;
-        }
-        QString orderId;
-        if (!readText(order, SAGE_CAFE24_KEY_ORDER_ID, orderId, outError)) {
-            return false;
-        }
-        if (seenOrderIds.contains(orderId)) {
+        if (!isOrderPlaceIncluded(order.value(SAGE_CAFE24_KEY_ORDER_PLACE_ID).toString(), orderPlaces) ||
+            seenOrderIds.contains(orderId)) {
             continue;
         }
         if (!addOrder(order, orderId, days[dayIndex].m_hourBins[kstPaymentDate.time().hour()], outError)) {
@@ -433,6 +529,22 @@ bool SageCafe24MallSalesSource::addOrders(const QByteArray& body, const QDateTim
         seenOrderIds.insert(orderId);
     }
     outOrderCount = orders.size();
+    return true;
+}
+
+bool SageCafe24MallSalesSource::readOrdersCount(const QByteArray& body, qint64& outCount, QString& outError)
+{
+    const QJsonDocument document = QJsonDocument::fromJson(body);
+    const QJsonValue value = document.object().value(SAGE_CAFE24_KEY_COUNT);
+    const qint64 count =
+        value.isDouble() ? value.toInteger(SAGE_CAFE24_ORDERS_COUNT_UNREADABLE) : SAGE_CAFE24_ORDERS_COUNT_UNREADABLE;
+    if (!document.isObject() || count < SAGE_CAFE24_MIN_ORDERS_COUNT) {
+        outError =
+            SAGE_CAFE24_ERROR_ORDERS_COUNT_VALUE.arg(SAGE_CAFE24_KEY_COUNT, mallJsonValueText(value),
+                                                     QString::fromUtf8(body).left(SAGE_MALL_CONNECTION_BODY_PREVIEW));
+        return false;
+    }
+    outCount = count;
     return true;
 }
 
@@ -491,7 +603,7 @@ bool SageCafe24MallSalesSource::sendRequest(
 bool SageCafe24MallSalesSource::requestPage(
     const std::function<bool(const QString& mallId, QUrl& outUrl, QString& outError)>& buildUrl,
     const std::function<bool()>& isCanceled, SageCafe24AccessToken& accessToken, SageMallHttpReply& outReply,
-    QString& outError) const
+    SageCafe24TokenFailure& outTokenFailure, QString& outError) const
 {
     if (!sendRequest(buildUrl, accessToken, isCanceled, outReply, outError)) {
         return false;
@@ -500,10 +612,54 @@ bool SageCafe24MallSalesSource::requestPage(
         return true;
     }
     const QString rejectedAccessToken = accessToken.m_value;
-    if (!m_accessTokenSource.renewAccessToken(rejectedAccessToken, isCanceled, accessToken, outError)) {
+    if (!m_accessTokenSource.renewAccessToken(rejectedAccessToken, isCanceled, accessToken, outTokenFailure,
+                                              outError)) {
         return false;
     }
     return sendRequest(buildUrl, accessToken, isCanceled, outReply, outError);
+}
+
+bool SageCafe24MallSalesSource::requestOkPage(
+    const std::function<bool(const QString& mallId, QUrl& outUrl, QString& outError)>& buildUrl,
+    const std::function<bool()>& isCanceled, SageCafe24AccessToken& accessToken, QByteArray& outBody,
+    SageCafe24TokenFailure& outTokenFailure, QString& outError) const
+{
+    SageMallHttpReply reply;
+    if (!requestPage(buildUrl, isCanceled, accessToken, reply, outTokenFailure, outError)) {
+        return false;
+    }
+    if (reply.m_isCanceled) {
+        outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(SageMall::Cafe24));
+        return false;
+    }
+    if (reply.m_status != SAGE_HTTP_OK) {
+        outError = SageMallHttp::failureMessage(reply);
+        return false;
+    }
+    outBody = reply.m_body;
+    return true;
+}
+
+bool SageCafe24MallSalesSource::fetchOrdersCount(const SageCafe24PaymentDateRange& paymentDateRange,
+                                                 const std::function<bool()>& isCanceled,
+                                                 SageCafe24AccessToken& accessToken, qint64& outCount,
+                                                 QString& outError) const
+{
+    const QString query = ordersCountQuery(paymentDateRange);
+    QByteArray body;
+    SageCafe24TokenFailure tokenFailure = SageCafe24TokenFailure::None;
+    if (!requestOkPage(
+            [this, &query](const QString& mallId, QUrl& outUrl, QString& outUrlError) {
+                if (!m_buildApiUrl(mallId, SAGE_CAFE24_ORDERS_COUNT_PATH, outUrl, outUrlError)) {
+                    return false;
+                }
+                outUrl.setQuery(query);
+                return true;
+            },
+            isCanceled, accessToken, body, tokenFailure, outError)) {
+        return false;
+    }
+    return readOrdersCount(body, outCount, outError);
 }
 
 bool SageCafe24MallSalesSource::fetchRangePages(const SageCafe24PaymentDateRange& paymentDateRange,
@@ -512,6 +668,11 @@ bool SageCafe24MallSalesSource::fetchRangePages(const SageCafe24PaymentDateRange
                                                 SageCafe24AccessToken& accessToken, QSet<QString>& seenOrderIds,
                                                 QList<SageSalesDayDto>& days, QString& outError) const
 {
+    qint64 expectedOrderCount = SAGE_CAFE24_MIN_ORDERS_COUNT;
+    if (!fetchOrdersCount(paymentDateRange, isCanceled, accessToken, expectedOrderCount, outError)) {
+        return false;
+    }
+    QSet<QString> receivedOrderIds;
     int offset = SAGE_CAFE24_ORDERS_FIRST_OFFSET;
     qsizetype orderCount = SAGE_CAFE24_ORDERS_COUNT_NONE;
     do {
@@ -520,8 +681,9 @@ bool SageCafe24MallSalesSource::fetchRangePages(const SageCafe24PaymentDateRange
             return false;
         }
         const QString query = ordersQuery(paymentDateRange, offset);
-        SageMallHttpReply reply;
-        if (!requestPage(
+        QByteArray body;
+        SageCafe24TokenFailure tokenFailure = SageCafe24TokenFailure::None;
+        if (!requestOkPage(
                 [this, &query](const QString& mallId, QUrl& outUrl, QString& outUrlError) {
                     if (!m_buildApiUrl(mallId, SAGE_CAFE24_ORDERS_PATH, outUrl, outUrlError)) {
                         return false;
@@ -529,22 +691,21 @@ bool SageCafe24MallSalesSource::fetchRangePages(const SageCafe24PaymentDateRange
                     outUrl.setQuery(query);
                     return true;
                 },
-                isCanceled, accessToken, reply, outError)) {
+                isCanceled, accessToken, body, tokenFailure, outError)) {
             return false;
         }
-        if (reply.m_isCanceled) {
-            outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(SageMall::Cafe24));
-            return false;
-        }
-        if (reply.m_status != SAGE_HTTP_OK) {
-            outError = SageMallHttp::failureMessage(reply);
-            return false;
-        }
-        if (!addOrders(reply.m_body, until, orderPlaces, seenOrderIds, days, orderCount, outError)) {
+        if (!addOrders(body, until, orderPlaces, seenOrderIds, receivedOrderIds, days, orderCount, outError)) {
             return false;
         }
         offset += SAGE_CAFE24_ORDERS_PAGE_SIZE;
     } while (orderCount >= SAGE_CAFE24_ORDERS_PAGE_SIZE);
+    if (receivedOrderIds.size() < expectedOrderCount) {
+        outError = SAGE_CAFE24_ERROR_ORDERS_COUNT.arg(SAGE_CAFE24_ORDERS_COUNT_ERROR_KEY)
+                       .arg(expectedOrderCount)
+                       .arg(receivedOrderIds.size())
+                       .arg(paymentDateRange.m_from.toString(Qt::ISODate), paymentDateRange.m_to.toString(Qt::ISODate));
+        return false;
+    }
     return true;
 }
 
@@ -556,13 +717,22 @@ bool SageCafe24MallSalesSource::fetchVisitors(const QList<SageCafe24PaymentDateR
     QList<SageSalesDayDto> visitorDays = days;
     for (const SageCafe24PaymentDateRange& dateRange : dateRanges) {
         for (QDate date = dateRange.m_from; date <= dateRange.m_to; date = date.addDays(SAGE_SALES_ONE_DAY)) {
-            bool isForbidden = false;
-            if (!fetchVisitorDay(date, isCanceled, accessToken, visitorDays, isForbidden, outError)) {
+            SageCafe24TokenFailure tokenFailure = SageCafe24TokenFailure::None;
+            QString visitorsError;
+            if (fetchVisitorDay(date, isCanceled, accessToken, visitorDays, tokenFailure, visitorsError)) {
+                continue;
+            }
+            if (isCanceled()) {
+                outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(SageMall::Cafe24));
                 return false;
             }
-            if (isForbidden) {
-                return true;
+            if (endsMallFetch(tokenFailure)) {
+                outError = visitorsError;
+                return false;
             }
+            qCWarning(sageInfraLog).noquote()
+                << SAGE_CAFE24_LOG_VISITORS_UNAVAILABLE.arg(date.toString(Qt::ISODate), visitorsError);
+            return true;
         }
     }
     days = visitorDays;
@@ -571,29 +741,17 @@ bool SageCafe24MallSalesSource::fetchVisitors(const QList<SageCafe24PaymentDateR
 
 bool SageCafe24MallSalesSource::fetchVisitorDay(const QDate& date, const std::function<bool()>& isCanceled,
                                                 SageCafe24AccessToken& accessToken, QList<SageSalesDayDto>& days,
-                                                bool& outIsForbidden, QString& outError) const
+                                                SageCafe24TokenFailure& outTokenFailure, QString& outError) const
 {
-    SageMallHttpReply reply;
-    if (!requestPage(
+    QByteArray body;
+    if (!requestOkPage(
             [this, &date](const QString& mallId, QUrl& outUrl, QString&) {
                 outUrl = m_buildAnalyticsApiUrl(SAGE_CAFE24_VISITORS_VIEW_PATH);
                 outUrl.setQuery(visitorsQuery(mallId, date));
                 return true;
             },
-            isCanceled, accessToken, reply, outError)) {
+            isCanceled, accessToken, body, outTokenFailure, outError)) {
         return false;
     }
-    if (reply.m_isCanceled) {
-        outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(SageMall::Cafe24));
-        return false;
-    }
-    if (reply.m_status == SAGE_HTTP_FORBIDDEN) {
-        outIsForbidden = true;
-        return true;
-    }
-    if (reply.m_status != SAGE_HTTP_OK) {
-        outError = SageMallHttp::failureMessage(reply);
-        return false;
-    }
-    return addVisitors(reply.m_body, date, days, outError);
+    return addVisitors(body, date, days, outError);
 }

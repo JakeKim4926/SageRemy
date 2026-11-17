@@ -14,12 +14,13 @@
 
 #include <functional>
 
-class ISageMallSettingsRepository;
 class SageCafe24AccessTokenSource;
 class SageMallRequestLimiter;
+class SageMallSettingsRepository;
 struct SageCafe24AccessToken;
 struct SageCafe24OrderPlaces;
 struct SageMallHttpReply;
+enum class SageCafe24TokenFailure;
 
 struct SageCafe24PaymentDateRange
 {
@@ -34,7 +35,7 @@ public:
         const std::function<bool(const QString& mallId, const QString& path, QUrl& outUrl, QString& outError)>&
             buildApiUrl,
         const std::function<QUrl(const QString& path)>& buildAnalyticsApiUrl, SageMallRequestLimiter& requestLimiter,
-        const SageCafe24AccessTokenSource& accessTokenSource, const ISageMallSettingsRepository& settingsRepository);
+        const SageCafe24AccessTokenSource& accessTokenSource, const SageMallSettingsRepository& settingsRepository);
 
     bool canProvideVisitors() const override;
     bool canDeductAllRefunds() const override;
@@ -44,11 +45,13 @@ public:
 
     static QUrl analyticsApiUrl(const QString& path);
     static QString ordersQuery(const SageCafe24PaymentDateRange& paymentDateRange, int offset);
+    static QString ordersCountQuery(const SageCafe24PaymentDateRange& paymentDateRange);
     static QString visitorsQuery(const QString& mallId, const QDate& date);
     static QList<SageCafe24PaymentDateRange> paymentDateRanges(const QDate& firstDate, const QDate& lastDate);
     static bool addOrders(const QByteArray& body, const QDateTime& until, const SageCafe24OrderPlaces& orderPlaces,
-                          QSet<QString>& seenOrderIds, QList<SageSalesDayDto>& days, qsizetype& outOrderCount,
-                          QString& outError);
+                          QSet<QString>& seenOrderIds, QSet<QString>& receivedOrderIds, QList<SageSalesDayDto>& days,
+                          qsizetype& outOrderCount, QString& outError);
+    static bool readOrdersCount(const QByteArray& body, qint64& outCount, QString& outError);
     static bool addVisitors(const QByteArray& body, const QDate& date, QList<SageSalesDayDto>& days, QString& outError);
 
 private:
@@ -57,7 +60,12 @@ private:
                      SageMallHttpReply& outReply, QString& outError) const;
     bool requestPage(const std::function<bool(const QString& mallId, QUrl& outUrl, QString& outError)>& buildUrl,
                      const std::function<bool()>& isCanceled, SageCafe24AccessToken& accessToken,
-                     SageMallHttpReply& outReply, QString& outError) const;
+                     SageMallHttpReply& outReply, SageCafe24TokenFailure& outTokenFailure, QString& outError) const;
+    bool requestOkPage(const std::function<bool(const QString& mallId, QUrl& outUrl, QString& outError)>& buildUrl,
+                       const std::function<bool()>& isCanceled, SageCafe24AccessToken& accessToken, QByteArray& outBody,
+                       SageCafe24TokenFailure& outTokenFailure, QString& outError) const;
+    bool fetchOrdersCount(const SageCafe24PaymentDateRange& paymentDateRange, const std::function<bool()>& isCanceled,
+                          SageCafe24AccessToken& accessToken, qint64& outCount, QString& outError) const;
     bool fetchRangePages(const SageCafe24PaymentDateRange& paymentDateRange, const QDateTime& until,
                          const SageCafe24OrderPlaces& orderPlaces, const std::function<bool()>& isCanceled,
                          SageCafe24AccessToken& accessToken, QSet<QString>& seenOrderIds, QList<SageSalesDayDto>& days,
@@ -65,12 +73,13 @@ private:
     bool fetchVisitors(const QList<SageCafe24PaymentDateRange>& dateRanges, const std::function<bool()>& isCanceled,
                        SageCafe24AccessToken& accessToken, QList<SageSalesDayDto>& days, QString& outError) const;
     bool fetchVisitorDay(const QDate& date, const std::function<bool()>& isCanceled, SageCafe24AccessToken& accessToken,
-                         QList<SageSalesDayDto>& days, bool& outIsForbidden, QString& outError) const;
+                         QList<SageSalesDayDto>& days, SageCafe24TokenFailure& outTokenFailure,
+                         QString& outError) const;
 
 private:
     std::function<bool(const QString& mallId, const QString& path, QUrl& outUrl, QString& outError)> m_buildApiUrl{};
     std::function<QUrl(const QString& path)> m_buildAnalyticsApiUrl{};
     SageMallRequestLimiter& m_requestLimiter;
     const SageCafe24AccessTokenSource& m_accessTokenSource;
-    const ISageMallSettingsRepository& m_settingsRepository;
+    const SageMallSettingsRepository& m_settingsRepository;
 };

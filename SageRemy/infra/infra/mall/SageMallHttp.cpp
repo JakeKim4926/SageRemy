@@ -34,6 +34,11 @@ enum class SageMallHttpMethod
     Post
 };
 
+bool isTransferTimeoutError(QNetworkReply::NetworkError networkError)
+{
+    return networkError == QNetworkReply::OperationCanceledError || networkError == QNetworkReply::TimeoutError;
+}
+
 SageMallHttpReply sendAndWait(const QNetworkRequest& request, SageMallHttpMethod method, const QByteArray& body,
                               const std::function<bool()>& isCanceled)
 {
@@ -59,6 +64,14 @@ SageMallHttpReply sendAndWait(const QNetworkRequest& request, SageMallHttpMethod
     result.m_body = reply->readAll();
     result.m_networkError = reply->errorString();
     result.m_rateLimitHeaders = SageMallHttp::rateLimitHeaders(reply->rawHeaderPairs());
+    const QNetworkReply::NetworkError networkError = reply->error();
+    if (!result.m_isCanceled && isTransferTimeoutError(networkError)) {
+        result.m_isTimedOut = true;
+        result.m_status = SAGE_HTTP_STATUS_NONE;
+    }
+    if (networkError != QNetworkReply::NoError && SageMallHttp::isSuccessStatus(result.m_status)) {
+        result.m_status = SAGE_HTTP_STATUS_NONE;
+    }
     return result;
 }
 
@@ -122,11 +135,15 @@ SageMallHttpReply sendWithRetry(const std::function<QNetworkRequest()>& buildReq
     const SageMallHttpReply reply = sendInTurn(buildRequest, method, buildBody, mall, limiter, isCanceled);
     const SageMallRetryDecision decision = SageMallHttp::retryDecision(reply);
     holdTurnsForRetryWait(decision, mall, limiter);
-    if (!decision.m_canRetry) {
+    const bool isTransientGetFailure = method == SageMallHttpMethod::Get && SageMallHttp::isTransientFailure(reply);
+    if (!decision.m_canRetry && !isTransientGetFailure) {
         return reply;
     }
     const SageMallHttpReply retryReply = sendInTurn(buildRequest, method, buildBody, mall, limiter, isCanceled);
     holdTurnsForRetryWait(SageMallHttp::retryDecision(retryReply), mall, limiter);
+    if (isTransientGetFailure && retryReply.m_rateLimitHoldRemainingMs.has_value()) {
+        return reply;
+    }
     return retryReply;
 }
 
@@ -172,6 +189,15 @@ bool SageMallHttp::isSuccessStatus(int status)
     return status >= SAGE_HTTP_SUCCESS_FIRST && status < SAGE_HTTP_SUCCESS_END;
 }
 
+bool SageMallHttp::isTransientFailure(const SageMallHttpReply& reply)
+{
+    if (reply.m_isCanceled || reply.m_rateLimitHoldRemainingMs.has_value()) {
+        return false;
+    }
+    return reply.m_status == SAGE_HTTP_STATUS_NONE ||
+           (reply.m_status >= SAGE_HTTP_SERVER_ERROR_FIRST && reply.m_status < SAGE_HTTP_SERVER_ERROR_END);
+}
+
 SageMallRetryDecision SageMallHttp::retryDecision(const SageMallHttpReply& reply)
 {
     SageMallRetryDecision decision;
@@ -197,18 +223,35 @@ SageMallRetryDecision SageMallHttp::retryDecision(const SageMallHttpReply& reply
 
 QString SageMallHttp::failureMessage(const SageMallHttpReply& reply)
 {
+    return failureMessage(reply, SAGE_UI_MALL_CONNECT_REQUEST_REJECTED.arg(SAGE_HTTP_BAD_REQUEST));
+}
+
+QString SageMallHttp::tokenFailureMessage(const SageMallHttpReply& reply)
+{
+    return failureMessage(reply, SAGE_UI_MALL_CONNECT_BAD_KEY);
+}
+
+QString SageMallHttp::failureMessage(const SageMallHttpReply& reply, const QString& badRequestReason)
+{
     if (reply.m_rateLimitHoldRemainingMs.has_value()) {
         const std::chrono::seconds holdSeconds = std::chrono::ceil<std::chrono::seconds>(
             std::chrono::milliseconds(reply.m_rateLimitHoldRemainingMs.value()));
         return SAGE_UI_MALL_CONNECT_RATE_LIMIT_HELD.arg(holdSeconds.count());
+    }
+    if (reply.m_isTimedOut) {
+        const std::chrono::seconds timeoutSeconds =
+            std::chrono::ceil<std::chrono::seconds>(std::chrono::milliseconds(SAGE_MALL_CONNECTION_TIMEOUT_MS));
+        return SAGE_UI_MALL_CONNECT_TIMEOUT.arg(timeoutSeconds.count());
     }
     if (reply.m_status == SAGE_HTTP_STATUS_NONE) {
         return SAGE_UI_MALL_CONNECT_NETWORK.arg(reply.m_networkError);
     }
     const QString body = QString::fromUtf8(reply.m_body);
     QString reason = SAGE_UI_MALL_CONNECT_FAILED.arg(reply.m_status);
-    if (reply.m_status == SAGE_HTTP_UNAUTHORIZED || reply.m_status == SAGE_HTTP_BAD_REQUEST) {
+    if (reply.m_status == SAGE_HTTP_UNAUTHORIZED) {
         reason = SAGE_UI_MALL_CONNECT_BAD_KEY;
+    } else if (reply.m_status == SAGE_HTTP_BAD_REQUEST) {
+        reason = badRequestReason;
     } else if (reply.m_status == SAGE_HTTP_FORBIDDEN) {
         static thread_local const QRegularExpression ipWordPattern(SAGE_HTTP_IP_WORD_PATTERN);
         const bool isIpRejected = body.contains(ipWordPattern);
