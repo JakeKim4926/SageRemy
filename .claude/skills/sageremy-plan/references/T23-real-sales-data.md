@@ -90,6 +90,8 @@ PR마다 브랜치 하나. 순서는 아래와 같다 — PR2 ~ PR5는 몰 소�
   - [x] `test/t23-macos-ci-2` — 두 번째 CI(43341181528) 실패 수정: 대시보드 컨트롤러 테스트 macOS debug SIGBUS(취소 뒤 바로 끝나 지역 가짜 소스 · 설정이 풀 작업보다 먼저 사라짐) — 컨트롤러 · 패널 · 메인 창 테스트 9곳에 풀 대기, clazy 테스트 11건(정규식 `static thread_local const` · `constLast`). 로컬 검증(ctest 60개 통과, 세 UI 테스트 5회 반복, `check_rules.py` 0, clang-tidy · clang-format 통과), 리뷰 2회차 통과(1회차 반려 Major 2 — 같은 원인 테스트 2개 파일, 사용자 결정으로 범위 넓힘 · Minor 2 반영)
   - macOS CI 통과 — develop `5a2f8b9`, 실행 43348989036 (빌드 · 테스트 · 정적 분석 · 패키지 실행), .dmg `PlugIns/tls`에 TLS 플러그인 3개(secure transport · openssl · cert only). 남은 것: Windows 결과물 확인, 방문 점검표
 - [ ] 실기 확인 — 고객 PC에서 PR1 측정 결과를 받아 조사 문서 5절 · 이 파일 *확인한 사실*에 적고, 몰 소스를 맞춘다. 세 몰 실제 값이 대시보드에 나오는지 확인
+  - [x] `fix/t23-macos-deployment-target` — macOS 최소 버전 13.0 (고객 맥에서 15 이상 전용 .dmg가 열리지 않음, develop 로컬 2026-11-16)
+  - [x] `fix/t23-coupang-check-date` — 쿠팡 연결 확인 날짜 `yyyy-MM-dd+09:00` (실제 서버가 날짜만 보낸 요청을 400으로 거부, develop 로컬 2026-11-17)
 
 ## 완료 기준
 - 고객 PC에서 세 몰 모두 「정상」이고, 총매출 · 주문수가 각 판매자 센터 화면의 같은 기간 값과 맞는다 (맞지 않으면 차이와 원인을 *확인한 사실*에 적는다)
@@ -110,7 +112,9 @@ PR마다 브랜치 하나. 순서는 아래와 같다 — PR2 ~ PR5는 몰 소�
 
 ## 확인한 사실
 몰 API 사실은 `docs/research/MALL_SALES_API_RESEARCH.md`에 출처와 함께 있다. 여기에는 구현 · 실기 중 새로 확인한 것만 적는다.
-- 쿠팡 발주서 날짜를 T22 연결 확인은 `yyyy-MM-dd`, PR1 측정은 `yyyy-MM-dd+09:00`으로 보낸다. 어느 쪽을 쓸지는 PR7에서 측정 결과로 정한다 (DEBT_LOG [2026-11-11] 가정 항목)
+- 쿠팡 발주서 날짜는 `yyyy-MM-dd+09:00`만 받는다 — 실기(2026-11-16) 연결 확인이 날짜만 보내자 `{"code":400,"message":"startTime/endTime not valid, please follow format(ISO standard): yyyy-MM-dd+0X:00."}`. `+09:00`을 `%2B09%3A00`으로 보내는 매출 소스는 실기에서 30일 매출을 받았다 (`fix/t23-coupang-check-date`)
+- macOS 결과물의 최소 버전은 빌드한 맥을 따른다 — `CMAKE_OSX_DEPLOYMENT_TARGET`이 없으면 macos-15 러너가 만든 실행 파일 minos가 15.0이 되어 고객 맥(14 이하)에서 열리지 않았다(2026-11-16). Qt 6.11 라이브러리 minos는 13.0 (`fix/t23-macos-deployment-target`)
+- 실기(2026-11-16, 고객 맥북)에서 네이버 · 쿠팡 매출이 대시보드에 나왔다 — 판매자 센터 값과의 대조는 아직
 - 네이버 조건형 조회의 `page`는 1부터 센다 — 담당자 답의 응답 예시 `"pagination": {"page": 1, "size": 300, "hasNext": true}`와 「page를 순차적으로 증가」 (#3614, 2026-11-12 확인, PR6 `SAGE_NAVER_ORDERS_FIRST_PAGE`)
 - 네이버 `shippingFeeType`의 착불 값은 문자열 「착불」, 응답 경로는 `data.contents[n].content.productOrder` (#3641, 2026-11-12 확인). 결제 시각 필드 `content.order.paymentDate`는 #3641에도 없어 **가정**으로 둔다 — 실기 때 PR1 측정의 상품주문 필드 이름으로 맞춘다
 - `SageNaverMallSalesSourceTest`의 테스트 데이터 근거 (PR6)

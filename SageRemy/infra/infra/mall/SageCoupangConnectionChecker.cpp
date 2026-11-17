@@ -17,6 +17,7 @@
 #include <QMessageAuthenticationCode>
 #include <QNetworkRequest>
 #include <QString>
+#include <QTimeZone>
 #include <QUrl>
 
 #include <functional>
@@ -111,7 +112,7 @@ QString SageCoupangConnectionChecker::ordersPath(const QString& vendorId)
 
 QString SageCoupangConnectionChecker::ordersQuery(const QDate& createdDate)
 {
-    const QString day = createdDate.toString(Qt::ISODate);
+    const QString day = createdDate.startOfDay(kstTimeZone()).toString(SAGE_COUPANG_CREATED_AT_DATE_FORMAT);
     return QString::fromLatin1(SageMallHttp::formBody(
         {{SAGE_COUPANG_QUERY_CREATED_AT_FROM, day},
          {SAGE_COUPANG_QUERY_CREATED_AT_TO, day},

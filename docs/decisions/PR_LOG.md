@@ -13,6 +13,20 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-17] fix/t23-coupang-check-date
+- **목적**: 고객 실기(2026-11-16)에서 쿠팡 연결 확인이 `{"code":400,"message":"startTime/endTime not valid, please follow format(ISO standard): yyyy-MM-dd+0X:00."}`로 실패 — 키 · 서명 · IP는 통과했고 날짜 형식만 거부됨 (사용자 승인 2026-11-16)
+- **변경 내용**: `SageCoupangConnectionChecker::ordersQuery`가 매출 소스 · 측정과 같은 KST 자정 + `SAGE_COUPANG_CREATED_AT_DATE_FORMAT`(`yyyy-MM-dd+09:00`)으로 보냄. 테스트 기대값 수정
+- **PR 링크**: 없음
+- **규칙 점검**: 리뷰 에이전트 없이 메인 세션 점검(바뀐 테스트 1개 · `check_rules.py`, 사용자 지시 「테스트도 과하게 하지 말고」 2026-11-16). 이후 CAFE24 브랜치 검증(전체 ctest 60개)에 함께 포함됨. 고객 맥에서 새 .dmg로 쿠팡 연결 · 30일 매출 정상 확인(2026-11-16)
+- **결과**: merged (develop, 2026-11-17, 로컬 — push 안 함)
+
+## [2026-11-16] fix/t23-macos-deployment-target
+- **목적**: macOS CI(macos-15 러너)에서 만든 .dmg가 고객 맥(macOS 14 이하)에서 「이 버전의 macOS에서는 응용 프로그램을 사용할 수 없습니다」 — 실행 파일 LC_BUILD_VERSION minos 15.0, Info.plist LSMinimumSystemVersion 빈 값(직접 풀어 확인) (사용자 승인 2026-11-16 「13으로 고치기」)
+- **변경 내용**: `CMakePresets.json` macos-arm64에 `CMAKE_OSX_DEPLOYMENT_TARGET` 13.0(Qt 6.11 라이브러리 minos와 같음). `build.yml` 앱 정보 확인에서 Info.plist · 실행 파일 minos가 프리셋 값과 다르면 실패. 결과물 21개 Mach-O 모두 13.0 확인
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 2 (리뷰 1회차 통과 — R1 awk `exit`의 SIGPIPE 반영, R2 CI 확인은 작업 브랜치 CI 실행 43807896681로 확인). 결과물 저장 용량(artifact quota)이 차서 .dmg는 작업 브랜치 전용 임시 단계(비공개 초안 릴리스)로 받고 그 단계는 develop에 넣지 않음
+- **결과**: merged (develop, 2026-11-16, 로컬 — push 안 함)
+
 ## [2026-11-13] test/t23-macos-ci-2
 - **목적**: T23 두 번째 macOS CI(실행 43341181528) 실패 수정 — debug 테스트 충돌 · clazy, 테스트 코드만 (사용자 승인 2026-11-13, 리뷰 1회차 뒤 범위 확대 승인)
 - **변경 내용**: 취소 뒤 바로 끝나거나 요청만 띄우고 끝나는 테스트가 지역 가짜 소스 · 설정이 사라지기 전에 풀을 기다리게 함 — `SageDashboardControllerTest` 4곳 · `SageDashboardPanelTest` 4곳 · `SageMainWindowTest` 1곳에 `waitForDone(5000)`. clazy: 정규식 3곳 `static thread_local const`, `SageMallProbeReportTest` 임시 목록 `last()` 8곳 `constLast()`. 앱은 `main.cpp`가 이벤트 루프 뒤 `cancelRequests()` · `waitForDone()`을 불러 바꿀 것 없음

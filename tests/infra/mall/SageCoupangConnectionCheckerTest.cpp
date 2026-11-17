@@ -36,7 +36,8 @@ void SageCoupangConnectionCheckerTest::buildsOrdersPathAndQuery()
     QCOMPARE(SageCoupangConnectionChecker::ordersPath(QStringLiteral("A00012345")),
              QStringLiteral("/v2/providers/openapi/apis/api/v5/vendors/A00012345/ordersheets"));
     QCOMPARE(SageCoupangConnectionChecker::ordersQuery(QDate(2024, 11, 4)),
-             QStringLiteral("createdAtFrom=2024-11-04&createdAtTo=2024-11-04&status=ACCEPT&maxPerPage=1"));
+             QStringLiteral("createdAtFrom=2024-11-04%2B09%3A00&createdAtTo=2024-11-04%2B09%3A00"
+                            "&status=ACCEPT&maxPerPage=1"));
 }
 
 void SageCoupangConnectionCheckerTest::signsDateMethodPathAndQuery()
