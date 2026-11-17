@@ -73,12 +73,6 @@
 - 위험도: 중
 - 후속: 저장 실패 때 캐시를 되돌리는 방법(실패한 키를 되돌려 쓰기, 새 `QSettings`로 디스크 값을 다시 읽어 비교 등)을 찾아 설정 저장소에서 한 번에 막는다
 
-### [2026-11-12] 구조불일치 — 연결 확인과 CAFE24 토큰 재발급이 겹치면 연결 확인이 저장한 refresh token을 덮어쓸 수 있다
-- 위치: SageRemy/infra/infra/mall/SageCafe24AccessTokenSource.cpp (재발급 뒤 저장), SageCafe24ConnectionChecker.cpp `saveCredentials`
-- 설명: 대시보드 받기가 옛 refresh token으로 재발급하는 동안 연결 확인이 인증 코드로 새 refresh token을 저장하면, 재발급 결과가 그 값을 덮어쓴다. 두 refresh token이 모두 유효하다는 가정에 기댄다(미확인). 그 사이 쇼핑몰 ID가 바뀌었다면 키와 짝이 맞지 않는 refresh token이 남는다 (`feature/t23-cafe24-token` 리뷰 1회차)
-- 위험도: 낮음
-- 후속: 저장 직전에 ini의 refresh token이 재발급에 보낸 값과 같은지 다시 보고, 다르면 덮어쓰지 않는다
-
 ### [2026-11-12] 임시구현 — CAFE24 재발급 요청을 보낸 뒤 응답을 잃으면 다시 인증해야 한다
 - 위치: SageRemy/infra/infra/mall/SageCafe24AccessTokenSource.cpp (재발급 요청)
 - 설명: refresh token은 한 번 쓰면 폐기된다. 요청을 보낸 뒤 네트워크 오류나 제한 시간 초과(`SAGE_MALL_CONNECTION_TIMEOUT_MS`)로 응답을 잃으면 이미 폐기된 옛 refresh token만 남아, 다음 받기가 「CAFE24 인증이 만료되었습니다」로 끝나고 연결 확인 창에서 다시 인증해야 한다. 보낸 요청은 취소로 끊지 않지만(응답을 받아 저장), 응답 자체를 잃는 경우는 앱이 막을 수 없다
@@ -272,6 +266,13 @@
 - 후속: aqtinstall 3.4.0 이상이 릴리스되면 aqtsource를 지우고 aqtversion으로 되돌린다
 
 ## 해결됨
+
+### [2026-11-12] 구조불일치 — 연결 확인과 CAFE24 토큰 재발급이 겹치면 연결 확인이 저장한 refresh token을 덮어쓸 수 있다
+- 위치: SageRemy/infra/infra/mall/SageCafe24AccessTokenSource.cpp (재발급 뒤 저장), SageCafe24ConnectionChecker.cpp `saveCredentials`
+- 설명: 대시보드 받기가 옛 refresh token으로 재발급하는 동안 연결 확인이 인증 코드로 새 refresh token을 저장하면, 재발급 결과가 그 값을 덮어쓴다. 두 refresh token이 모두 유효하다는 가정에 기댄다(미확인). 그 사이 쇼핑몰 ID가 바뀌었다면 키와 짝이 맞지 않는 refresh token이 남는다 (`feature/t23-cafe24-token` 리뷰 1회차)
+- 위험도: 낮음
+- 후속: 저장 직전에 ini의 refresh token이 재발급에 보낸 값과 같은지 다시 보고, 다르면 덮어쓰지 않는다
+- 해결: [2026-11-17] `fix/t23-cafe24-token-overwrite` — 저장 직전에 ini의 refresh token이 재발급에 보낸 값과 같을 때만 쓴다. 다르면(연결 확인이 새로 저장함, 쇼핑몰 ID가 바뀐 경우 포함) 쓰지 않는다. 테스트 `accessTokenKeepsRefreshTokenSavedDuringRenewal`(고치기 전 코드에서 실패). 남는 것: ini 읽기와 쓰기 사이의 아주 짧은 구간(설정 저장소에 비교 후 쓰기 잠금이 없음) — 위험도 낮음
 
 ### [2026-11-13] 가정 — CAFE24 방문자 응답 형식을 실기에서 확인하지 않았다
 - 위치: SageRemy/infra/infra/mall/SageCafe24MallSalesSource.cpp (`addVisitors` · 방문자 페이지 받기)

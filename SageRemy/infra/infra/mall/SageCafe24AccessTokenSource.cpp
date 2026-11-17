@@ -140,11 +140,10 @@ bool SageCafe24AccessTokenSource::saveUnsavedRefreshToken(const SageCafe24Keys& 
         return true;
     }
     const SageCafe24UnsavedRefreshToken& unsaved = m_unsavedRefreshToken.value();
-    const QString storedRefreshToken =
-        m_settingsRepository.credential(SageMall::Cafe24, SAGE_MALL_KEY_REFRESH_TOKEN).value_or(QString());
+    const QString currentRefreshToken = storedRefreshToken();
     const bool isUnsavedRefreshTokenCurrent =
-        storedRefreshToken == unsaved.m_replacedRefreshToken ||
-        storedRefreshToken == unsaved.m_credentials.value(SAGE_MALL_KEY_REFRESH_TOKEN);
+        currentRefreshToken == unsaved.m_replacedRefreshToken ||
+        currentRefreshToken == unsaved.m_credentials.value(SAGE_MALL_KEY_REFRESH_TOKEN);
     if (unsaved.m_keys != keys || !isUnsavedRefreshTokenCurrent) {
         m_unsavedRefreshToken.reset();
         return true;
@@ -156,6 +155,11 @@ bool SageCafe24AccessTokenSource::saveUnsavedRefreshToken(const SageCafe24Keys& 
     }
     m_unsavedRefreshToken.reset();
     return true;
+}
+
+QString SageCafe24AccessTokenSource::storedRefreshToken() const
+{
+    return m_settingsRepository.credential(SageMall::Cafe24, SAGE_MALL_KEY_REFRESH_TOKEN).value_or(QString());
 }
 
 std::optional<QString> SageCafe24AccessTokenSource::rememberedAccessToken(const SageCafe24Keys& keys) const
@@ -199,8 +203,11 @@ bool SageCafe24AccessTokenSource::requestAccessToken(const SageCafe24Keys& keys,
         return false;
     }
     QString saveError;
-    const bool isSaved = m_settingsRepository.saveCredentials(SageMall::Cafe24, refreshTokenCredentials, saveError);
-    if (!isSaved) {
+    bool isSaveFailed = false;
+    if (storedRefreshToken() == refreshToken.value()) {
+        isSaveFailed = !m_settingsRepository.saveCredentials(SageMall::Cafe24, refreshTokenCredentials, saveError);
+    }
+    if (isSaveFailed) {
         m_unsavedRefreshToken = SageCafe24UnsavedRefreshToken{keys, refreshToken.value(), refreshTokenCredentials};
     }
     QString accessToken;
@@ -213,7 +220,7 @@ bool SageCafe24AccessTokenSource::requestAccessToken(const SageCafe24Keys& keys,
         m_rememberedKeys = keys;
         m_rememberedAccessTokenDeadline = QDeadlineTimer(reuseMs.value(), Qt::PreciseTimer);
     }
-    if (!isSaved) {
+    if (isSaveFailed) {
         outError = SAGE_UI_MALL_CONNECT_CREDENTIALS_SAVE_FAILED.arg(saveError);
         return false;
     }

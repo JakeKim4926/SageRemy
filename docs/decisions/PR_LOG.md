@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-17] fix/t23-cafe24-token-overwrite
+- **목적**: DEBT [2026-11-12] 「연결 확인과 CAFE24 토큰 재발급이 겹치면 연결 확인이 저장한 refresh token을 덮어쓸 수 있다」 해소 (사용자 승인 계획 2026-11-17 ②)
+- **변경 내용**: `SageCafe24AccessTokenSource::requestAccessToken`이 재발급 응답을 저장하기 직전에 ini의 refresh token이 보낸 값과 같을 때만 쓴다(`storedRefreshToken`으로 읽기를 모음, `isSaveFailed`). 테스트 `accessTokenKeepsRefreshTokenSavedDuringRenewal`(재발급 중 저장 · 다음 호출의 재사용)
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 2 (리뷰 1회차 통과 — R1 설계 문서 · T23 동기화, R2 남은 짧은 경쟁 구간 기록은 이 docs 커밋. 제안 S1 테스트 보강 · S2 이름 · S3 읽기 모음 · S4 테스트 위치 · 도우미 반영)
+- **결과**: merged (develop, 2026-11-17, 로컬 — push 안 함)
+
 ## [2026-11-17] fix/t23-cafe24-real-response
 - **목적**: 고객 실기(2026-11-16)에서 CAFE24가 연동 오류 — 「품주 금액을 읽을 수 없습니다. Key=payment_amount」(최근 7일) → 수정 뒤 「품주의 수량을 읽을 수 없습니다. Key=claim_quantity」(최근 30일). 실제 응답 · 공식 문서 · 공개 응답 예 · 운영 중인 집계로 근거를 모아 규칙을 맞춤 (사용자 결정 2026-11-16 B1, 2026-11-17 ① ② ③ · R1 · R4)
 - **변경 내용**: 품주 결제금액이 null · 빈 글자 · 없음이면 `(판매가 + 옵션가) × 수량 − 할인 3칸`(빈 옵션 · 할인 0, 판매가 필수, 0보다 작으면 오류). 클레임 수량이 비면 완료 상태는 수량 전체 · 그 밖 0. 교환 원래 줄(E…) 제외. 주문경로 `order_place_id`가 `shopn` · `coupang`인 주문만 제외(`market_id`로 거르지 않음). 방문자는 날마다 한 번 요청하고 날짜는 요청한 날(페이지 · offset 가드 삭제). 상수 `SAGE_CAFE24_VISITORS_LIMIT`. 테스트(실제 응답 모양 · 경로 8가지 · 교환 · 빈 클레임 5가지 · "0.00" 취소 줄 · 음수 계산 · 둘째 날 취소), coding-design · T23 · DEBT_LOG

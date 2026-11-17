@@ -153,6 +153,7 @@ private slots:
     void accessTokenReportsSaveFailureAndSavesKeptRefreshTokenOnNextCall();
     void accessTokenFailsWhenResponseHasNoRefreshTokenAndKeepsStoredValue();
     void accessTokenSavesRenewalWhenCanceledAfterSending();
+    void accessTokenKeepsRefreshTokenSavedDuringRenewal();
     void renewAccessTokenRenewsRejectedToken();
     void renewAccessTokenUsesTokenAlreadyRenewedByOtherCall();
 
@@ -653,6 +654,48 @@ void SageCafe24AccessTokenSourceTest::accessTokenSavesRenewalWhenCanceledAfterSe
     QCOMPARE(accessToken.m_value, QStringLiteral("access-1"));
     QCOMPARE(served.m_connectionCount, 1);
     QCOMPARE(storedValue(settingsRepository, QStringLiteral("refresh_token")), QStringLiteral("refresh-2"));
+}
+
+void SageCafe24AccessTokenSourceTest::accessTokenKeepsRefreshTokenSavedDuringRenewal()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    serveResponses(server, {renewedTokenResponse(QStringLiteral("access-1"), QStringLiteral("refresh-2"))}, served);
+    const SageMallSettingsRepository settingsRepository(m_settingsPath);
+    saveKeys(settingsRepository, linkedCredentials());
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageCafe24AccessTokenSource source(localApiUrl(server), limiter, settingsRepository);
+    SageCafe24AccessToken accessToken;
+    QString error;
+    bool isProvided = false;
+    QAtomicInt finishedCallCount;
+    QThreadPool pool;
+    pool.setMaxThreadCount(SAGE_TEST_SINGLE_CALL_COUNT);
+
+    pool.start([&source, &accessToken, &error, &isProvided, &finishedCallCount]() {
+        isProvided = source.accessToken(notCanceled(), accessToken, error);
+        finishedCallCount.fetchAndAddRelease(1);
+    });
+    QVERIFY(server.waitForNewConnection(SAGE_TEST_CALLS_DONE_LIMIT_MS));
+    saveKeys(settingsRepository, {{QStringLiteral("refresh_token"), QStringLiteral("refresh-from-check")}});
+    QVERIFY(QTest::qWaitFor(
+        [&finishedCallCount]() { return finishedCallCount.loadAcquire() == SAGE_TEST_SINGLE_CALL_COUNT; },
+        SAGE_TEST_CALLS_DONE_LIMIT_MS));
+    pool.waitForDone();
+
+    QVERIFY2(isProvided, qPrintable(error));
+    QCOMPARE(accessToken.m_value, QStringLiteral("access-1"));
+    QCOMPARE(served.m_connectionCount, 1);
+    QCOMPARE(storedValue(settingsRepository, QStringLiteral("refresh_token")), QStringLiteral("refresh-from-check"));
+
+    SageCafe24AccessToken reusedAccessToken;
+    QVERIFY2(source.accessToken(notCanceled(), reusedAccessToken, error), qPrintable(error));
+
+    QCOMPARE(reusedAccessToken.m_value, QStringLiteral("access-1"));
+    QVERIFY(reusedAccessToken.m_isReused);
+    QCOMPARE(served.m_connectionCount, 1);
+    QCOMPARE(storedValue(settingsRepository, QStringLiteral("refresh_token")), QStringLiteral("refresh-from-check"));
 }
 
 void SageCafe24AccessTokenSourceTest::renewAccessTokenRenewsRejectedToken()

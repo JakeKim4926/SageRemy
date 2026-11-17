@@ -58,6 +58,7 @@ private:
     bool provideAccessToken(const std::optional<QString>& rejectedAccessToken, const std::function<bool()>& isCanceled,
                             SageCafe24AccessToken& outAccessToken, QString& outError) const;
     bool saveUnsavedRefreshToken(const SageCafe24Keys& keys, QString& outError) const;
+    QString storedRefreshToken() const;
     std::optional<QString> rememberedAccessToken(const SageCafe24Keys& keys) const;
     bool requestAccessToken(const SageCafe24Keys& keys, const std::function<bool()>& isCanceled,
                             SageCafe24AccessToken& outAccessToken, QString& outError) const;
