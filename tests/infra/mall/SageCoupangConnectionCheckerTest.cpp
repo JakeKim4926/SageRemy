@@ -23,23 +23,14 @@
 
 #include <utility>
 
+using SageTestMallServer::localHost;
+using SageTestMallServer::okResponse;
 using SageTestMallServer::SageTestServedRequests;
 using SageTestMallServer::serveResponses;
 
 namespace {
 
 constexpr int SAGE_TEST_CHECK_REQUEST_COUNT = 1;
-
-QByteArray okResponse(const QByteArray& body)
-{
-    return QByteArray("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: ") +
-           QByteArray::number(body.size()) + "\r\nConnection: close\r\n\r\n" + body;
-}
-
-QString localHost(const QTcpServer& server)
-{
-    return QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort());
-}
 
 QStringList coupangValues()
 {

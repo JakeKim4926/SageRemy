@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-17] test/mall-test-http-helpers
+- **목적**: `test/connection-check-cancel` 리뷰 S1(기술부채 후보, 기록 전) 「테스트 도우미 `okResponse` · `localHost` 중복」 해소 (사용자 결정 2026-11-17 「둘 다 지금 해결」 · 승인 계획 브랜치 2)
+- **변경 내용**: 몰 테스트 7개 파일의 `httpResponse`(4) · `okResponse`(7) · `localHost`(4) 복사본 15개를 `tests/infra/mall/SageTestMallServer.h`의 inline 함수로 모음 — 응답 바이트 같음(연결 확인 테스트 3곳의 직접 조립 포함)
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 1회 통과). 범위 밖 남은 중복(CAFE24 `localApiUrl` 3 · `localAnalyticsApiUrl` 2, `notCanceled` 6 · `kstDateTime` 3 · `testUntil` 3 등)은 사용자 확인 대기
+- **결과**: merged (develop, 2026-11-17, 로컬 — push 안 함)
+
 ## [2026-11-17] fix/table-view-model-connections
 - **목적**: `refactor/table-view-overlap` 리뷰 제안(기술부채 후보, 기록 전) 「`SageTableView::setModel`이 예전 모델과의 연결을 끊지 않는다」 해소 (사용자 결정 2026-11-17 「둘 다 지금 해결」 · 승인 계획 브랜치 1)
 - **변경 내용**: `setModel`이 이은 연결 7개를 `QList<QMetaObject::Connection>`에 두고 다음 `setModel`(nullptr 포함) 때 그 연결만 끊는다 — QTableView가 이은 연결은 그대로. 테스트 `replacedModelNoLongerClearsHoveredRow` · `clearedModelNoLongerClearsHoveredRow`(고치기 전 실패 확인). sageremy-ui widgets.md 한 문장

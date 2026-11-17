@@ -35,6 +35,8 @@
 #include <functional>
 #include <utility>
 
+using SageTestMallServer::httpResponse;
+using SageTestMallServer::okResponse;
 using SageTestMallServer::SageTestServedRequests;
 using SageTestMallServer::serveResponses;
 
@@ -183,18 +185,6 @@ QByteArray tokenBody(const QString& accessToken, const QString& refreshToken)
                            {QStringLiteral("refresh_token_expires_at"), QStringLiteral("2018-01-22T17:15:22.083")},
                            {QStringLiteral("issued_at"), QStringLiteral("2018-01-08T17:15:22.083")}})
         .toJson(QJsonDocument::Compact);
-}
-
-QByteArray httpResponse(const QByteArray& statusLine, const QByteArray& body)
-{
-    return QByteArray("HTTP/1.1 ") + statusLine +
-           "\r\nContent-Type: application/json\r\nContent-Length: " + QByteArray::number(body.size()) +
-           "\r\nConnection: close\r\n\r\n" + body;
-}
-
-QByteArray okResponse(const QByteArray& body)
-{
-    return httpResponse(QByteArray("200 OK"), body);
 }
 
 QByteArray tokenResponse(const QString& accessToken, const QString& refreshToken)

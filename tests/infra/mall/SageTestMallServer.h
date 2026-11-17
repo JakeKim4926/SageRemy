@@ -4,6 +4,7 @@
 #include <QElapsedTimer>
 #include <QList>
 #include <QObject>
+#include <QString>
 #include <QTcpServer>
 #include <QTcpSocket>
 
@@ -43,6 +44,23 @@ inline void serveResponses(QTcpServer& server, const QList<QByteArray>& response
                                  socket->disconnectFromHost();
                              });
         });
+}
+
+inline QByteArray httpResponse(const QByteArray& statusLine, const QByteArray& body)
+{
+    return QByteArray("HTTP/1.1 ") + statusLine +
+           "\r\nContent-Type: application/json\r\nContent-Length: " + QByteArray::number(body.size()) +
+           "\r\nConnection: close\r\n\r\n" + body;
+}
+
+inline QByteArray okResponse(const QByteArray& body)
+{
+    return httpResponse(QByteArray("200 OK"), body);
+}
+
+inline QString localHost(const QTcpServer& server)
+{
+    return QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort());
 }
 
 }

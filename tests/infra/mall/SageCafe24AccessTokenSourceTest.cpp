@@ -28,6 +28,8 @@
 #include <functional>
 #include <optional>
 
+using SageTestMallServer::httpResponse;
+using SageTestMallServer::okResponse;
 using SageTestMallServer::SageTestServedRequests;
 using SageTestMallServer::serveResponses;
 
@@ -48,18 +50,6 @@ const QString SAGE_TEST_SHORT_ISSUED_AT = QStringLiteral("2026-11-12T12:00:00.00
 const QString SAGE_TEST_SHORT_EXPIRES_AT = QStringLiteral("2026-11-12T12:01:01.000");
 const QString SAGE_TEST_STORED_REFRESH_TOKEN_EXPIRES_AT = QStringLiteral("2018-01-20T17:15:22.083");
 const QString SAGE_TEST_RENEWED_REFRESH_TOKEN_EXPIRES_AT = QStringLiteral("2018-01-22T17:15:22.083");
-
-QByteArray httpResponse(const QByteArray& statusLine, const QByteArray& body)
-{
-    return QByteArray("HTTP/1.1 ") + statusLine +
-           "\r\nContent-Type: application/json\r\nContent-Length: " + QByteArray::number(body.size()) +
-           "\r\nConnection: close\r\n\r\n" + body;
-}
-
-QByteArray okResponse(const QByteArray& body)
-{
-    return httpResponse(QByteArray("200 OK"), body);
-}
 
 QByteArray renewedTokenBody(const QString& accessToken, const QString& refreshToken, const QString& issuedAt,
                             const QString& expiresAt)

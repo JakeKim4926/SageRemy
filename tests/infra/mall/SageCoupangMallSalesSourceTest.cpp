@@ -33,6 +33,9 @@
 #include <functional>
 #include <utility>
 
+using SageTestMallServer::httpResponse;
+using SageTestMallServer::localHost;
+using SageTestMallServer::okResponse;
 using SageTestMallServer::SageTestServedRequests;
 using SageTestMallServer::serveResponses;
 
@@ -158,23 +161,6 @@ SageHourlySalesRequest hourlyRequest(const QDate& firstDate, const QDate& lastDa
 std::function<bool()> notCanceled()
 {
     return []() { return false; };
-}
-
-QByteArray httpResponse(const QByteArray& statusLine, const QByteArray& body)
-{
-    return QByteArray("HTTP/1.1 ") + statusLine +
-           "\r\nContent-Type: application/json\r\nContent-Length: " + QByteArray::number(body.size()) +
-           "\r\nConnection: close\r\n\r\n" + body;
-}
-
-QByteArray okResponse(const QByteArray& body)
-{
-    return httpResponse(QByteArray("200 OK"), body);
-}
-
-QString localHost(const QTcpServer& server)
-{
-    return QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort());
 }
 
 QByteArray ordersRequestLine(const QByteArray& createdAtRange, const QByteArray& status,

@@ -20,6 +20,8 @@
 #include <QUrl>
 #include <QUrlQuery>
 
+using SageTestMallServer::localHost;
+using SageTestMallServer::okResponse;
 using SageTestMallServer::SageTestServedRequests;
 using SageTestMallServer::serveResponses;
 
@@ -28,17 +30,6 @@ namespace {
 const QString SAGE_TEST_CLIENT_SECRET = QStringLiteral("$2a$04$CCCCCCCCCCCCCCCCCCCCC.");
 const QByteArray SAGE_TEST_TOKEN_BODY = QByteArray("{\"access_token\":\"token-1\",\"expires_in\":10800}");
 constexpr int SAGE_TEST_CHECK_REQUEST_COUNT = 2;
-
-QByteArray okResponse(const QByteArray& body)
-{
-    return QByteArray("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: ") +
-           QByteArray::number(body.size()) + "\r\nConnection: close\r\n\r\n" + body;
-}
-
-QString localHost(const QTcpServer& server)
-{
-    return QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort());
-}
 
 }
 

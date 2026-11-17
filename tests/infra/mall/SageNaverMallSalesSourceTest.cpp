@@ -32,6 +32,9 @@
 #include <functional>
 #include <optional>
 
+using SageTestMallServer::httpResponse;
+using SageTestMallServer::localHost;
+using SageTestMallServer::okResponse;
 using SageTestMallServer::SageTestServedRequests;
 using SageTestMallServer::serveResponses;
 
@@ -40,23 +43,6 @@ namespace {
 const QByteArray SAGE_TEST_TOKEN_BODY = QByteArray("{\"access_token\":\"token-1\",\"expires_in\":10800}");
 const QByteArray SAGE_TEST_SECOND_TOKEN_BODY = QByteArray("{\"access_token\":\"token-2\",\"expires_in\":10800}");
 const QString SAGE_TEST_CLIENT_SECRET = QStringLiteral("$2a$04$CCCCCCCCCCCCCCCCCCCCC.");
-
-QByteArray httpResponse(const QByteArray& statusLine, const QByteArray& body)
-{
-    return QByteArray("HTTP/1.1 ") + statusLine +
-           "\r\nContent-Type: application/json\r\nContent-Length: " + QByteArray::number(body.size()) +
-           "\r\nConnection: close\r\n\r\n" + body;
-}
-
-QByteArray okResponse(const QByteArray& body)
-{
-    return httpResponse(QByteArray("200 OK"), body);
-}
-
-QString localHost(const QTcpServer& server)
-{
-    return QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort());
-}
 
 QJsonObject productOrderContent(const QString& paymentDate, double initialPaymentAmount, double remainPaymentAmount,
                                 const QString& packageNumber, const QString& shippingFeeType)

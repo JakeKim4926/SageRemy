@@ -22,6 +22,7 @@
 
 #include <functional>
 
+using SageTestMallServer::okResponse;
 using SageTestMallServer::SageTestServedRequests;
 using SageTestMallServer::serveResponses;
 
@@ -32,12 +33,6 @@ const QByteArray SAGE_TEST_TOKEN_BODY =
                "\"issued_at\":\"2026-11-17T12:00:00.000\",\"refresh_token\":\"refresh-1\","
                "\"refresh_token_expires_at\":\"2026-12-01T12:00:00.000\"}");
 constexpr int SAGE_TEST_CHECK_REQUEST_COUNT = 2;
-
-QByteArray okResponse(const QByteArray& body)
-{
-    return QByteArray("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: ") +
-           QByteArray::number(body.size()) + "\r\nConnection: close\r\n\r\n" + body;
-}
 
 std::function<bool(const QString& mallId, const QString& path, QUrl& outUrl, QString& outError)>
 localApiUrl(const QTcpServer& server)
