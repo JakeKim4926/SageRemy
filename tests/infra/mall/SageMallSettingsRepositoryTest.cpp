@@ -1,5 +1,6 @@
 #include "infra/mall/SageMallSettingsRepository.h"
 
+#include "SageTestMallFile.h"
 #include "core/dashboard/SageCafe24OrderPlaces.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageSalesBasis.h"
@@ -11,7 +12,6 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
-#include <QFileDevice>
 #include <QList>
 #include <QMap>
 #include <QObject>
@@ -24,18 +24,10 @@
 
 #include <optional>
 
+using SageTestMallFile::SAGE_TEST_READ_ONLY_PERMISSIONS;
+using SageTestMallFile::writeIni;
+
 namespace {
-
-const QFileDevice::Permissions SAGE_TEST_READ_ONLY_PERMISSIONS = QFileDevice::ReadOwner | QFileDevice::ReadUser;
-
-bool writeIni(const QString& filePath, const QByteArray& content)
-{
-    QFile file(filePath);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        return false;
-    }
-    return file.write(content) == content.size();
-}
 
 QByteArray readIni(const QString& filePath)
 {

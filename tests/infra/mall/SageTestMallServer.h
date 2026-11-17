@@ -51,6 +51,15 @@ inline void serveResponses(QTcpServer& server, const QList<QByteArray>& response
         });
 }
 
+inline QList<QByteArray> requestLines(const SageTestServedRequests& served)
+{
+    QList<QByteArray> lines;
+    for (const QByteArray& request : served.m_requests) {
+        lines.append(request.left(request.indexOf("\r\n")));
+    }
+    return lines;
+}
+
 inline QByteArray httpResponse(const QByteArray& statusLine, const QByteArray& body)
 {
     return QByteArray("HTTP/1.1 ") + statusLine +

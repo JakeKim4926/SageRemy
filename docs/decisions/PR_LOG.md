@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-17] test/mall-test-more-helpers
+- **목적**: `test/mall-test-shared-helpers`의 「범위 밖 남은 중복 · 사용자 확인 대기」 해소 (사용자 결정 2026-11-17 「이것도 정리」)
+- **변경 내용**: `requestLines`(2)는 `SageTestMallServer.h`, `withValue` · `requestedDays`(각 2)는 `SageTestMallSales.h`, 측정 테스트의 `makeReport`(3) · `SAGE_TEST_CANCELED_PROBE_LIMIT_MS`(3)는 새 `SageTestMallProbe.h`(측정 테스트는 `Qt::Network`를 링크하지 않음), `writeIni`(3) · 파일 권한 상수(3 · 2)는 새 `SageTestMallFile.h`(ini와 DB 파일 모두에 씀)로 — 복사본 20개 제거, 값 · 동작 같음. 취소 시점 상수(`SAGE_TEST_CANCEL_AFTER_MS` · `SAGE_TEST_CANCELED_WAIT_LIMIT_MS`)는 HTTP 테스트에서 간격 길이로도 써서 뜻이 달라 남김, 입력 데이터 상수(client secret · 토큰 본문 · 요청 수)는 테스트 데이터라 남김
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 1회 통과). 보고만: `SageMallSettingsRepositoryTest` `readIni`의 `<QIODevice>` include 누락(기존). 남은 비슷한 코드: 테스트 클래스 멤버 `iniPath` ×3, 몰 값만 다른 `hourlyRequest` ×3
+- **결과**: merged (develop, 2026-11-17, 로컬 — push 안 함)
+
 ## [2026-11-17] test/mall-test-shared-helpers
 - **목적**: `test/mall-test-http-helpers` 리뷰가 찾은 남은 몰 테스트 도우미 중복 정리 (사용자 결정 2026-11-17 「이것도 정리」)
 - **변경 내용**: CAFE24 `localApiUrl`(3) · `localAnalyticsApiUrl`(2)과 쓰지 않는 주소 `http://127.0.0.1:1`(7곳, 공용 상수 `SAGE_TEST_UNUSED_HOST`)을 `SageTestMallServer.h`로, `notCanceled`(6) · `kstDateTime`(3) · `testUntil`(3) · `pastUntil`(2)을 새 `tests/infra/mall/SageTestMallSales.h`로 모음 — 복사본 22개 제거, 결과 주소 · 시각 같음. 서버와 무관한 도우미는 `Qt::Network`를 링크하지 않는 라우터 · 저장 소스 테스트도 쓰므로 헤더를 나눔. CMake 긴 줄은 같은 파일의 여러 줄 형식으로

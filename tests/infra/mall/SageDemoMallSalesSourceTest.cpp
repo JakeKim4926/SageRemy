@@ -1,5 +1,6 @@
 #include "infra/mall/SageDemoMallSalesSource.h"
 
+#include "SageTestMallFile.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesDto.h"
 #include "core/dashboard/SageSalesBasis.h"
@@ -22,6 +23,8 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTime>
+
+using SageTestMallFile::writeIni;
 
 namespace {
 
@@ -65,15 +68,6 @@ QList<SageMallSalesDto> designSales(const SageDemoMallSalesSource& source, SageS
 
 const QByteArray SAGE_TEST_ALL_NORMAL_INI = "[naver]\ndemo_state=normal\n\n[coupang]\ndemo_state=normal\n\n"
                                             "[cafe24]\ndemo_state=normal\n\n[kurly]\ndemo_state=normal\n";
-
-bool writeIni(const QString& filePath, const QByteArray& content)
-{
-    QFile file(filePath);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        return false;
-    }
-    return file.write(content) == content.size();
-}
 
 }
 

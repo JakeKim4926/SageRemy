@@ -39,11 +39,14 @@
 using SageTestMallSales::kstDateTime;
 using SageTestMallSales::notCanceled;
 using SageTestMallSales::pastUntil;
+using SageTestMallSales::requestedDays;
 using SageTestMallSales::testUntil;
+using SageTestMallSales::withValue;
 using SageTestMallServer::httpResponse;
 using SageTestMallServer::localAnalyticsApiUrl;
 using SageTestMallServer::localApiUrl;
 using SageTestMallServer::okResponse;
+using SageTestMallServer::requestLines;
 using SageTestMallServer::SAGE_TEST_UNUSED_HOST;
 using SageTestMallServer::SageTestServedRequests;
 using SageTestMallServer::serveResponses;
@@ -110,13 +113,6 @@ QJsonObject paidOrder(const QString& orderId, const QString& paymentDate, const 
     return order(orderId, paymentDate, {paidItem(paymentAmount)});
 }
 
-QJsonObject withValue(const QJsonObject& object, const QString& key, const QJsonValue& value)
-{
-    QJsonObject changed = object;
-    changed.insert(key, value);
-    return changed;
-}
-
 QByteArray ordersPage(const QList<QJsonObject>& orders)
 {
     QJsonArray orderArray;
@@ -146,19 +142,6 @@ QByteArray otherDayOrdersPage(int orderCount)
                                   {QStringLiteral("payment_date"), QStringLiteral("2026-10-21T10:00:00+09:00")}});
     }
     return ordersPage(orders);
-}
-
-QList<SageSalesDayDto> requestedDays(const QDate& firstDate, const QDate& lastDate)
-{
-    QList<SageSalesDayDto> days;
-    for (QDate date = firstDate; date <= lastDate; date = date.addDays(1)) {
-        SageSalesDayDto day;
-        day.m_date = date;
-        day.m_hourBins = QList<SageSalesBinDto>(24);
-        day.m_isVisitorsProvided = false;
-        days.append(day);
-    }
-    return days;
 }
 
 bool addOrdersOfDay(const QByteArray& body, QList<SageSalesDayDto>& days, QString& error)
@@ -251,15 +234,6 @@ QByteArray ordersRequestLine(const QByteArray& startDate, const QByteArray& endD
 {
     return QByteArray("GET /api/v2/admin/orders?date_type=pay_date&start_date=") + startDate + "&end_date=" + endDate +
            "&embed=items&limit=1000&offset=" + QByteArray::number(offset) + " HTTP/1.1";
-}
-
-QList<QByteArray> requestLines(const SageTestServedRequests& served)
-{
-    QList<QByteArray> lines;
-    for (const QByteArray& request : served.m_requests) {
-        lines.append(request.left(request.indexOf("\r\n")));
-    }
-    return lines;
 }
 
 QByteArray visitorsRequestLine(const QByteArray& day)

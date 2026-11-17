@@ -1,5 +1,6 @@
 #include "infra/mall/SageCafe24AccessTokenSource.h"
 
+#include "SageTestMallFile.h"
 #include "SageTestMallSales.h"
 #include "SageTestMallServer.h"
 #include "core/dashboard/SageDashboardDefine.h"
@@ -12,7 +13,6 @@
 #include <QAtomicInt>
 #include <QByteArray>
 #include <QFile>
-#include <QFileDevice>
 #include <QHostAddress>
 #include <QIODevice>
 #include <QJsonDocument>
@@ -29,6 +29,8 @@
 #include <functional>
 #include <optional>
 
+using SageTestMallFile::SAGE_TEST_READ_ONLY_PERMISSIONS;
+using SageTestMallFile::SAGE_TEST_WRITE_PERMISSIONS;
 using SageTestMallSales::notCanceled;
 using SageTestMallServer::httpResponse;
 using SageTestMallServer::localApiUrl;
@@ -44,9 +46,6 @@ constexpr int SAGE_TEST_SINGLE_CALL_COUNT = 1;
 constexpr int SAGE_TEST_CALLS_DONE_LIMIT_MS = 10000;
 constexpr int SAGE_TEST_CANCEL_SEEN_WAIT_MS = SAGE_MALL_CANCEL_POLL_MS * 4;
 constexpr int SAGE_TEST_SHORT_REUSE_PASSED_WAIT_MS = 2000;
-
-const QFileDevice::Permissions SAGE_TEST_READ_ONLY_PERMISSIONS = QFileDevice::ReadOwner | QFileDevice::ReadUser;
-const QFileDevice::Permissions SAGE_TEST_WRITE_PERMISSIONS = QFileDevice::WriteOwner | QFileDevice::WriteUser;
 
 const QString SAGE_TEST_DOCS_ISSUED_AT = QStringLiteral("2018-01-08T17:15:22.083");
 const QString SAGE_TEST_DOCS_EXPIRES_AT = QStringLiteral("2018-01-08T19:15:21.981");

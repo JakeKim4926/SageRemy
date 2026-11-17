@@ -1,5 +1,6 @@
 #include "infra/mall/SageMallSalesSourceRouter.h"
 
+#include "SageTestMallFile.h"
 #include "SageTestMallSales.h"
 #include "core/dashboard/ISageMallSalesSource.h"
 #include "core/dashboard/SageDashboardDefine.h"
@@ -21,6 +22,7 @@
 
 #include <functional>
 
+using SageTestMallFile::writeIni;
 using SageTestMallSales::notCanceled;
 
 namespace {
@@ -49,15 +51,6 @@ public:
 private:
     mutable QList<SageMall> m_requestedMalls{};
 };
-
-bool writeIni(const QString& filePath, const QByteArray& content)
-{
-    QFile file(filePath);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        return false;
-    }
-    return file.write(content) == content.size();
-}
 
 SageSalesRequest makeRequest(SageMall mall)
 {

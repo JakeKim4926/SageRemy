@@ -36,10 +36,13 @@
 using SageTestMallSales::kstDateTime;
 using SageTestMallSales::notCanceled;
 using SageTestMallSales::pastUntil;
+using SageTestMallSales::requestedDays;
 using SageTestMallSales::testUntil;
+using SageTestMallSales::withValue;
 using SageTestMallServer::httpResponse;
 using SageTestMallServer::localHost;
 using SageTestMallServer::okResponse;
+using SageTestMallServer::requestLines;
 using SageTestMallServer::SAGE_TEST_UNUSED_HOST;
 using SageTestMallServer::SageTestServedRequests;
 using SageTestMallServer::serveResponses;
@@ -94,13 +97,6 @@ QJsonObject paidOrderSheet(const QJsonValue& shipmentBoxId, const QString& paidA
     return orderSheet(shipmentBoxId, paidAt, {orderItem(salesPrice, 1, 0, 0)});
 }
 
-QJsonObject withValue(const QJsonObject& object, const QString& key, const QJsonValue& value)
-{
-    QJsonObject changed = object;
-    changed.insert(key, value);
-    return changed;
-}
-
 QByteArray orderSheetsPage(const QList<QJsonObject>& orderSheets, const QString& nextToken)
 {
     QJsonArray data;
@@ -112,19 +108,6 @@ QByteArray orderSheetsPage(const QList<QJsonObject>& orderSheets, const QString&
                                      {QStringLiteral("data"), data},
                                      {QStringLiteral("nextToken"), nextToken}})
         .toJson(QJsonDocument::Compact);
-}
-
-QList<SageSalesDayDto> requestedDays(const QDate& firstDate, const QDate& lastDate)
-{
-    QList<SageSalesDayDto> days;
-    for (QDate date = firstDate; date <= lastDate; date = date.addDays(1)) {
-        SageSalesDayDto day;
-        day.m_date = date;
-        day.m_hourBins = QList<SageSalesBinDto>(24);
-        day.m_isVisitorsProvided = false;
-        days.append(day);
-    }
-    return days;
 }
 
 bool saveCoupangKeys(const SageMallSettingsRepository& settings)
@@ -152,15 +135,6 @@ QByteArray ordersRequestLine(const QByteArray& createdAtRange, const QByteArray&
 {
     return QByteArray("GET /v2/providers/openapi/apis/api/v5/vendors/A00012345/ordersheets?") + createdAtRange +
            "&status=" + status + "&maxPerPage=50" + nextTokenField + " HTTP/1.1";
-}
-
-QList<QByteArray> requestLines(const SageTestServedRequests& served)
-{
-    QList<QByteArray> lines;
-    for (const QByteArray& request : served.m_requests) {
-        lines.append(request.left(request.indexOf("\r\n")));
-    }
-    return lines;
 }
 
 }

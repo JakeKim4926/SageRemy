@@ -1,9 +1,15 @@
 #pragma once
 
+#include "core/dashboard/SageSalesBinDto.h"
 #include "infra/mall/SageMallDefine.h"
+#include "infra/mall/SageSalesDayDto.h"
 
 #include <QDate>
 #include <QDateTime>
+#include <QJsonObject>
+#include <QJsonValue>
+#include <QList>
+#include <QString>
 #include <QTime>
 
 #include <functional>
@@ -28,6 +34,26 @@ inline QDateTime testUntil()
 inline QDateTime pastUntil()
 {
     return kstDateTime(QDate(2026, 10, 25), QTime(9, 0));
+}
+
+inline QJsonObject withValue(const QJsonObject& object, const QString& key, const QJsonValue& value)
+{
+    QJsonObject changed = object;
+    changed.insert(key, value);
+    return changed;
+}
+
+inline QList<SageSalesDayDto> requestedDays(const QDate& firstDate, const QDate& lastDate)
+{
+    QList<SageSalesDayDto> days;
+    for (QDate date = firstDate; date <= lastDate; date = date.addDays(1)) {
+        SageSalesDayDto day;
+        day.m_date = date;
+        day.m_hourBins = QList<SageSalesBinDto>(24);
+        day.m_isVisitorsProvided = false;
+        days.append(day);
+    }
+    return days;
 }
 
 }

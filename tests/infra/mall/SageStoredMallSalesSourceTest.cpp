@@ -1,5 +1,6 @@
 #include "infra/mall/SageStoredMallSalesSource.h"
 
+#include "SageTestMallFile.h"
 #include "SageTestMallSales.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesDto.h"
@@ -16,7 +17,6 @@
 #include <QDate>
 #include <QDateTime>
 #include <QFile>
-#include <QFileDevice>
 #include <QList>
 #include <QObject>
 #include <QString>
@@ -27,6 +27,8 @@
 #include <functional>
 #include <utility>
 
+using SageTestMallFile::SAGE_TEST_READ_ONLY_PERMISSIONS;
+using SageTestMallFile::SAGE_TEST_WRITE_PERMISSIONS;
 using SageTestMallSales::notCanceled;
 
 namespace {
@@ -34,8 +36,6 @@ namespace {
 const QDate SAGE_TEST_TODAY(2026, 10, 20);
 const QString SAGE_TEST_FETCH_ERROR = QStringLiteral("가짜 몰 요청 실패");
 const QString SAGE_TEST_CANCEL_ERROR = QStringLiteral("가짜 몰 요청 취소");
-const QFileDevice::Permissions SAGE_TEST_READ_ONLY_PERMISSIONS = QFileDevice::ReadOwner | QFileDevice::ReadUser;
-const QFileDevice::Permissions SAGE_TEST_WRITE_PERMISSIONS = QFileDevice::WriteOwner | QFileDevice::WriteUser;
 
 SageSalesDayDto hourlyDay(const QDate& date, bool isVisitorsProvided)
 {

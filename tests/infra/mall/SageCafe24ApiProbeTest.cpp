@@ -1,5 +1,6 @@
 #include "infra/mall/SageCafe24ApiProbe.h"
 
+#include "SageTestMallProbe.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "infra/mall/SageCafe24ConnectionChecker.h"
 #include "infra/mall/SageCafe24MallSalesSource.h"
@@ -10,25 +11,15 @@
 
 #include <QByteArray>
 #include <QDate>
-#include <QDateTime>
 #include <QElapsedTimer>
 #include <QString>
 #include <QStringList>
 #include <QTest>
-#include <QTime>
 
 #include <optional>
 
-namespace {
-
-constexpr qint64 SAGE_TEST_CANCELED_PROBE_LIMIT_MS = SAGE_MALL_CANCEL_POLL_MS * 4;
-
-SageMallProbeReport makeReport(SageMall mall)
-{
-    return SageMallProbeReport(mall, QDateTime(QDate(2026, 11, 11), QTime(9, 0)), QStringLiteral("0.1.0"));
-}
-
-}
+using SageTestMallProbe::makeReport;
+using SageTestMallProbe::SAGE_TEST_CANCELED_PROBE_LIMIT_MS;
 
 class SageCafe24ApiProbeTest : public QObject
 {
