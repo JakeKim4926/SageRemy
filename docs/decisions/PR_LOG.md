@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-17] docs/calendar-floor-screenshot
+- **목적**: DEBT [2026-11-10] 「직접 지정 달력 10년 하한의 화면 기록 없음」 해소 (사용자 승인 계획 2026-11-17 ④, 저장 폴더 `docs/screenshots/T21/` 사용자 결정)
+- **변경 내용**: 스크린샷 2장 — `3g_1440x560_custom_floor_navigated.png` · `3h_1440x560_custom_floor_reopened.png`. Windows 로컬 offscreen에서 기간 줄 위젯과 팝업을 그린 합성 그림(저장소 밖 캡처 프로그램 `scratch/floor-capture`, T21 캡처 프로그램과 같은 방식)
+- **PR 링크**: 없음
+- **규칙 점검**: 코드 변경 없음 (그림을 메인 세션이 직접 보고 의도대로인지 확인 — 하한 2016-01, 이전 달 꺾쇠 막힘, 다시 열 때 왼쪽 달 = 하한의 달)
+- **결과**: merged (develop, 2026-11-17, 로컬 — push 안 함)
+
 ## [2026-11-17] test/connection-check-cancel
 - **목적**: DEBT [2026-11-11] 「연결 확인이 측정 중 취소되면 측정 파일을 저장하지 않는 분기에 단위 테스트가 없다」 해소 (사용자 승인 계획 2026-11-17 ③)
 - **변경 내용**: 세 checker와 측정이 API 주소를 생성자 · 인자로 받음(네이버 · 쿠팡 `host`, CAFE24 `buildApiUrl` · `buildAnalyticsApiUrl`), `main.cpp`는 실제 값. 쿠팡 `signedRequest(host, …)`로 쿠팡 매출 소스의 `setUrl` 덮어쓰기 제거. 몰마다 연결 성공 · 측정 중 취소 테스트, 세 checker 테스트에 `Qt::Network` 테스트 링크 예외(cmake-targets.md) · `QTEST_GUILESS_MAIN`. threads-and-db.md 주소 설명

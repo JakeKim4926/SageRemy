@@ -128,12 +128,6 @@
 - 후속: 고객 PC 측정 파일로 확인해 T23 확인한 사실에 적고, PR7 · PR8에서 쓸 형식을 정한다
 - 경과: [2026-11-17] 고객 실기(2026-11-16) — CAFE24 orders/count의 시각 포함 조회가 동작(반나절 19 · 하루 38). 쿠팡 발주서 `+09:00`(`%2B09%3A00`)은 매출 소스가 30일 매출을 받아 동작 확인, T22 연결 확인의 날짜만 보내는 형식은 400으로 거부돼 고침(`fix/t23-coupang-check-date`). 남은 것: 쿠팡 로켓그로스 질의(쿠팡 측정 파일)
 
-### [2026-11-10] 검증누락 — 직접 지정 달력 10년 하한의 화면 기록 없음
-- 위치: SageRemy/ui/ui/widgets/SageDateRangeCalendar.cpp (`isDateBlocked` · `canShowPreviousMonth` · `paintEvent`)
-- 설명: `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month`에서 하한 앞 날짜 막힘, 종료일이 하한의 달이면 왼쪽 달을 하한의 달로 여는 배치, 이전 달 꺾쇠 막힘(`SAGE_COLOR_BORDER`, 사용자 결정 2026-11-10)을 넣었으나 Windows 로컬 화면을 남기지 않았다. 동작은 `SageSalesPeriodBarTest`(`datesBeforeTenYearsAreBlocked` · `previousMonthStopsAtEarliestMonth`)로만 확인했고, 꺾쇠 색 픽셀 테스트는 다음 달 · 이전 달 모두 없다. 주제 ID가 없는 단독 수정이라 `docs/screenshots/` 저장 폴더가 정해지지 않았다
-- 위험도: 낮음 — 그리기는 기존 `paintChevron` · 막힌 날짜 색을 그대로 쓴다
-- 후속: 다음 UI 확인 때 「직접 지정」 팝업(왼쪽 달 = 하한의 달)을 캡처하고 저장 폴더를 사용자에게 묻는다
-
 ### [2026-11-10] 검증누락 — Linux에서 테스트 3건이 실패한 채 Linux를 검증 대상에서 뺐다
 - 위치: tests/ui/style/SageStyleTest.cpp:124 (`disabledPrimaryButtonDrawsWhiteText`) · :159 (`disabledSecondaryButtonDrawsPlaceholderTextAndIcon`), tests/ui/widgets/SageSalesTrendChartTest.cpp:547 (`noNormalMallShowsEmptyMessage`) — 줄 번호는 develop 9f3a679 기준
 - 설명: develop 9f3a679의 build run 42734849636에서 linux-x64-debug · linux-x64-release 모두 같은 3건이 실패했다 (로그 `D:/ClaudeWork/SageRemy/logs/ci-9f3a679/build-failed.log`). ① 비활성 Primary 버튼 글자의 가장 밝은 점이 #f4f6f8(기대 #ffffff) ② 비활성 Secondary 버튼 글자 · 아이콘의 가장 어두운 점이 #bebcba(기대 #b4aba0) ③ 정상 몰이 없을 때 차트 영역에 색 (237, 232, 224)이 남는다. 원인은 조사하지 않았다. 같은 날 Linux는 검증 대상에서 빠졌다(사용자 결정 2026-11-10 — CI는 macOS만, Linux는 정적 분석 job에서 컴파일만)
@@ -241,6 +235,13 @@
 - 후속: aqtinstall 3.4.0 이상이 릴리스되면 aqtsource를 지우고 aqtversion으로 되돌린다
 
 ## 해결됨
+
+### [2026-11-10] 검증누락 — 직접 지정 달력 10년 하한의 화면 기록 없음
+- 위치: SageRemy/ui/ui/widgets/SageDateRangeCalendar.cpp (`isDateBlocked` · `canShowPreviousMonth` · `paintEvent`)
+- 설명: `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month`에서 하한 앞 날짜 막힘, 종료일이 하한의 달이면 왼쪽 달을 하한의 달로 여는 배치, 이전 달 꺾쇠 막힘(`SAGE_COLOR_BORDER`, 사용자 결정 2026-11-10)을 넣었으나 Windows 로컬 화면을 남기지 않았다. 동작은 `SageSalesPeriodBarTest`(`datesBeforeTenYearsAreBlocked` · `previousMonthStopsAtEarliestMonth`)로만 확인했고, 꺾쇠 색 픽셀 테스트는 다음 달 · 이전 달 모두 없다. 주제 ID가 없는 단독 수정이라 `docs/screenshots/` 저장 폴더가 정해지지 않았다
+- 위험도: 낮음 — 그리기는 기존 `paintChevron` · 막힌 날짜 색을 그대로 쓴다
+- 후속: 다음 UI 확인 때 「직접 지정」 팝업(왼쪽 달 = 하한의 달)을 캡처하고 저장 폴더를 사용자에게 묻는다
+- 해결: [2026-11-17] `docs/calendar-floor-screenshot` — Windows 로컬 offscreen으로 기간 줄 + 「직접 지정」 팝업을 그려 `docs/screenshots/T21/3g_1440x560_custom_floor_navigated.png`(하한 2016년 1월까지 이동, 이전 달 꺾쇠 막힘) · `3h_1440x560_custom_floor_reopened.png`(종료일이 하한의 달이면 왼쪽 달 = 하한의 달)로 남김 (기준 시각 2026-11-17 10:00 고정, 저장 폴더는 사용자 결정 2026-11-17). 캡처 프로그램은 저장소 밖 `D:\ClaudeWork\SageRemy\scratchloor-capture`. 꺾쇠 색 픽셀 테스트는 여전히 없다(위험도 낮음)
 
 ### [2026-11-11] 검증누락 — 연결 확인이 측정 중 취소되면 측정 파일을 저장하지 않는 분기에 단위 테스트가 없다
 - 위치: SageRemy/infra/infra/mall/SageNaverConnectionChecker.cpp · SageCoupangConnectionChecker.cpp · SageCafe24ConnectionChecker.cpp `check` (측정 run이 false면 저장하지 않고 취소 문구로 끝남), 같은 함수의 「연결 성공 → 연동 정보 저장 → 측정」 경로 (T23 PR5 `feature/t23-mall-credentials`)
