@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-17] fix/naver-reuse-duration-name
+- **목적**: `fix/naver-token-expiry-overflow`에서 리뷰 제안(S2)으로 붙인 `constexpr`이 clang-tidy 이름 규칙(`ConstexprVariableCase: UPPER_CASE` · 접두사 `SAGE_`)에 걸림 — 제안 반영 뒤 clang-tidy를 다시 돌리지 않아 놓쳤고, 다음 브랜치 점검에서 발견
+- **변경 내용**: `SageNaverMallSalesSource::accessTokenReuseMs`의 `largestReuseDuration`을 리뷰 전처럼 `const`로 되돌림(동작 같음)
+- **PR 링크**: 없음
+- **규칙 점검**: 리뷰 에이전트 없이 메인 세션 점검 — 리뷰를 거친 이전 상태로 한 줄 되돌림. clang-tidy 오류 0, 네이버 소스 테스트 통과. DEBT_LOG [2026-11-17] 「CI(macOS) 없이 반영한 브랜치」에 덧붙임
+- **결과**: merged (develop, 2026-11-17, 로컬 — push 안 함)
+
 ## [2026-11-17] refactor/empty-sales-days
 - **목적**: DEBT [2026-11-12] 「「0인 24칸 날」 만들기가 네이버 소스와 매출 저장소에 따로 있다」 정리 (사용자 승인 계획 2026-11-17 ②)
 - **변경 내용**: `SageHourlySalesRequest.h`에 하루짜리 `emptySalesDay`, `emptySalesDays`와 네이버 `fetchDay`가 함께 씀(동작 변화 없음). 매출 저장소 `emptyDay`는 방문자 시작값의 뜻이 달라 남김. coding-design 폴더 구조도

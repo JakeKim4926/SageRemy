@@ -6,7 +6,7 @@
 ## 열린 항목
 
 ### [2026-11-17] 검증누락 — CI(macOS) 없이 반영한 브랜치 (2026-11-16 이후)
-- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
+- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
 - 설명: push와 CI는 사용자가 지시할 때만 한다(사용자 지시 2026-11-17 「push도 하지마」). 위 브랜치는 Windows 로컬 검증(전체 빌드 경고 0 · ctest 전체 · `check_rules.py` · clang-format · 바뀐 cpp clang-tidy)과 리뷰만으로 로컬 develop에 반영했다. clazy · macOS 빌드 · 정적 분석 job은 돌지 않았다
 - 위험도: 낮음 ~ 중 — macOS 컴파일러 경고 · clazy 위반이 다음 CI에서 드러날 수 있다
 - 후속: 다음 push · CI 지시 때 develop HEAD의 macOS CI가 모두 통과하면 해결로 옮긴다. 결과물 저장 공간(artifact quota)이 차 있으니 그 전에 정리가 필요하다

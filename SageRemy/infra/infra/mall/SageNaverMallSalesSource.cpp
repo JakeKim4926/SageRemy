@@ -175,7 +175,7 @@ std::optional<qint64> SageNaverMallSalesSource::accessTokenReuseMs(const QByteAr
     const QJsonValue expiresInValue = QJsonDocument::fromJson(tokenBody).object().value(SAGE_NAVER_KEY_EXPIRES_IN);
     const std::chrono::seconds expiresIn(expiresInValue.toInteger());
     const std::chrono::seconds margin(SAGE_NAVER_ACCESS_TOKEN_EXPIRY_MARGIN_SECONDS);
-    constexpr std::chrono::seconds largestReuseDuration =
+    const std::chrono::seconds largestReuseDuration =
         std::chrono::duration_cast<std::chrono::seconds>(std::chrono::milliseconds::max());
     if (expiresIn <= margin || expiresIn - margin > largestReuseDuration) {
         return std::nullopt;
