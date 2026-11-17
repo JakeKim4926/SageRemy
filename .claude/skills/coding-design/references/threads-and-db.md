@@ -106,7 +106,7 @@ UI 스레드 — SageDashboardController
 - 작업마다 **고유한 연결 이름**으로 연결을 열고, 작업이 끝나면 닫는다 — `infra/db/`의 RAII 연결 스코프가 이 순서를 보장한다
 - 연결을 스레드 사이에서 공유하거나, 멤버로 보관해 다음 작업에서 재사용하지 않는다
 - 스키마 준비(생성 · 마이그레이션)는 `main.cpp`가 이벤트 루프 시작 전에 수행한다 — `SageSchemaInitializer`, DB 파일은 `AppDataLocation/sageremy.db`(`SageDbConfig::buildDefaultConfig`). 준비하지 못하면 시작 실패 창을 띄우고 끝낸다 (T23 PR5)
-- 스키마 버전은 SQLite `PRAGMA user_version`으로 표시한다 — 지금 `SAGE_DB_SCHEMA_VERSION` = 1(`SageUser` + `SageMallSalesHour`). 준비는 없는 테이블만 만들고(`CREATE TABLE IF NOT EXISTS`) 지금 버전이 `SAGE_DB_SCHEMA_VERSION`보다 낮을 때만 버전을 쓴다 — 더 높은 버전(다음 앱이 만든 DB)은 막지 않고 그대로 둔다(리뷰 2회차 R1). 그래서 `SageUser`만 있던 버전 0 DB도 그대로 1이 된다. 다음 스키마 변경은 버전을 올리고 이전 버전에서 옮기는 단계를 준비에 더한다 (리뷰 제안 S2, T23 PR5)
+- 스키마 버전은 SQLite `PRAGMA user_version`으로 표시한다 — 지금 `SAGE_DB_SCHEMA_VERSION` = 1(`SageUser` + `SageMallSalesHour`). 준비는 없는 테이블만 만들고(`CREATE TABLE IF NOT EXISTS`) 지금 버전이 `SAGE_DB_SCHEMA_VERSION`보다 낮을 때만 버전을 쓴다 — 더 높은 버전(다음 앱이 만든 DB)이면 표를 만들기 전에 버전을 먼저 읽고 아무것도 바꾸지 않은 채 「매출 기록 파일을 더 새 버전의 SageRemy가 만들었습니다」 오류로 끝나고, `main.cpp`가 시작 실패 창을 띄운 뒤 종료한다(`fix/db-reject-newer-schema`, 사용자 결정 2026-11-17 — 리뷰 2회차 R1의 「막지 않음」을 바꿈). 그래서 `SageUser`만 있던 버전 0 DB도 그대로 1이 된다. 다음 스키마 변경은 버전을 올리고 이전 버전에서 옮기는 단계를 준비에 더한다 (리뷰 제안 S2, T23 PR5)
 
 ### 매출 저장
 

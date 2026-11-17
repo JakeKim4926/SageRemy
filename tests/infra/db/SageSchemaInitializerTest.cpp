@@ -25,7 +25,7 @@ private slots:
     void prepareKeysSageMallSalesHourByMallDateAndHour();
     void prepareMarksSchemaVersionOne();
     void prepareUpgradesDatabaseWithOnlySageUser();
-    void prepareKeepsHigherSchemaVersion();
+    void prepareRejectsHigherSchemaVersionWithoutChanging();
     void prepareFailsWhenFolderPathIsAFile();
 };
 
@@ -189,7 +189,7 @@ void SageSchemaInitializerTest::prepareUpgradesDatabaseWithOnlySageUser()
     QCOMPARE(query.value(0).toInt(), 1);
 }
 
-void SageSchemaInitializerTest::prepareKeepsHigherSchemaVersion()
+void SageSchemaInitializerTest::prepareRejectsHigherSchemaVersionWithoutChanging()
 {
     const QTemporaryDir temporaryDirectory;
     SageDbConfig config;
@@ -201,14 +201,19 @@ void SageSchemaInitializerTest::prepareKeepsHigherSchemaVersion()
         QVERIFY2(connection.execute(QStringLiteral("PRAGMA user_version = 2;"), error), qPrintable(error));
     }
 
-    QVERIFY2(SageSchemaInitializer(config).prepare(error), qPrintable(error));
+    QVERIFY(!SageSchemaInitializer(config).prepare(error));
 
+    QCOMPARE(error, QStringLiteral(
+                        "매출 기록 파일을 더 새 버전의 SageRemy가 만들었습니다. 새 버전을 설치한 뒤 다시 실행하세요. "
+                        "DBPath=%1, SchemaVersion=2, AppSchemaVersion=1")
+                        .arg(config.m_databasePath));
     SageDbConnection connection(config);
     QVERIFY2(connection.open(error), qPrintable(error));
     QSqlQuery query(connection.database());
     QVERIFY(query.exec(QStringLiteral("PRAGMA user_version;")));
     QVERIFY(query.next());
     QCOMPARE(query.value(0).toInt(), 2);
+    QVERIFY(connection.database().tables().isEmpty());
 }
 
 void SageSchemaInitializerTest::prepareFailsWhenFolderPathIsAFile()

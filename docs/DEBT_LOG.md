@@ -121,12 +121,6 @@
 - 위험도: 중 — 총매출 · 상품결제단가 · 구매전환율이 실제보다 클 수 있다(차감 켬일 때)
 - 후속: 고객 PC 실기 확인 때 몰별로 늦은 취소 · 반품이 얼마나 되는지 보고 창 길이 · 날짜별 받은 시각 저장 · 다시 받기 경로를 정한다
 
-### [2026-11-12] 가정 — 스키마 버전이 앱보다 높은 DB를 열어도 막지 않는다
-- 위치: SageRemy/infra/infra/db/SageSchemaInitializer.cpp `prepare` (`PRAGMA user_version`, `SAGE_DB_SCHEMA_VERSION` 1)
-- 설명: 지금 버전보다 낮으면 1로 올리고, 높으면 그대로 둔다(낮추지 않음). 더 새 앱이 바꾼 스키마를 낮은 버전 앱이 그대로 읽고 쓴다
-- 위험도: 낮음 — 지금 버전 2는 없다. 앱을 낮은 버전으로 되돌려 설치한 PC에서만 생긴다
-- 후속: 다음 스키마 변경(버전 2) 때 높은 버전 DB를 막을지와 옮기기 단계를 함께 정한다
-
 ### [2026-11-11] 검증누락 — 연결 확인이 측정 중 취소되면 측정 파일을 저장하지 않는 분기에 단위 테스트가 없다
 - 위치: SageRemy/infra/infra/mall/SageNaverConnectionChecker.cpp · SageCoupangConnectionChecker.cpp · SageCafe24ConnectionChecker.cpp `check` (측정 run이 false면 저장하지 않고 취소 문구로 끝남), 같은 함수의 「연결 성공 → 연동 정보 저장 → 측정」 경로 (T23 PR5 `feature/t23-mall-credentials`)
 - 설명: 이 분기는 토큰 · 확인 요청이 실제 몰에서 성공해야 닿는다. 몰 주소가 상수라 로컬 서버로 돌릴 수 없어 코드 리뷰로만 확인했다. 그 앞의 측정 run이 취소되면 false를 돌려준다는 것은 측정 테스트 3개(`runSkipsRemainingStepsWhenCanceled`)가, 요청 전 취소는 checker 테스트 3개(`checkReportsCancelWithoutRequest`)가 확인한다. 연결이 되면 측정 전에 연동 정보를 저장하는 경로도 같은 이유로 테스트가 없다 — 저장소 읽기 · 쓰기는 `SageMallSettingsRepositoryTest`가, 저장 실패 문구는 `SageMallConnectionDlgTest`가 확인한다
@@ -266,6 +260,13 @@
 - 후속: aqtinstall 3.4.0 이상이 릴리스되면 aqtsource를 지우고 aqtversion으로 되돌린다
 
 ## 해결됨
+
+### [2026-11-12] 가정 — 스키마 버전이 앱보다 높은 DB를 열어도 막지 않는다
+- 위치: SageRemy/infra/infra/db/SageSchemaInitializer.cpp `prepare` (`PRAGMA user_version`, `SAGE_DB_SCHEMA_VERSION` 1)
+- 설명: 지금 버전보다 낮으면 1로 올리고, 높으면 그대로 둔다(낮추지 않음). 더 새 앱이 바꾼 스키마를 낮은 버전 앱이 그대로 읽고 쓴다
+- 위험도: 낮음 — 지금 버전 2는 없다. 앱을 낮은 버전으로 되돌려 설치한 PC에서만 생긴다
+- 후속: 다음 스키마 변경(버전 2) 때 높은 버전 DB를 막을지와 옮기기 단계를 함께 정한다
+- 해결: [2026-11-17] `fix/db-reject-newer-schema` — 버전을 먼저 읽고 앱보다 높으면 표 · 버전을 바꾸지 않고 오류로 끝나며 시작 실패 창을 띄운다(사용자 결정 2026-11-17 「시작 멈추고 안내」). 테스트 `prepareRejectsHigherSchemaVersionWithoutChanging`
 
 ### [2026-11-12] 구조불일치 — 연결 확인과 CAFE24 토큰 재발급이 겹치면 연결 확인이 저장한 refresh token을 덮어쓸 수 있다
 - 위치: SageRemy/infra/infra/mall/SageCafe24AccessTokenSource.cpp (재발급 뒤 저장), SageCafe24ConnectionChecker.cpp `saveCredentials`

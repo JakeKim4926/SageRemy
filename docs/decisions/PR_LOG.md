@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-17] fix/db-reject-newer-schema
+- **목적**: DEBT [2026-11-12] 「스키마 버전이 앱보다 높은 DB를 열어도 막지 않는다」 해소 (사용자 결정 2026-11-17 결정 1 「시작 멈추고 안내」)
+- **변경 내용**: `SageSchemaInitializer::prepare`가 버전을 먼저 읽고 앱 스키마 버전보다 높으면 표 · 버전을 바꾸지 않고 `SAGE_DB_ERROR_NEWER_SCHEMA` 오류 — `main.cpp`의 기존 시작 실패 창으로 안내 후 종료. 테스트 `prepareRejectsHigherSchemaVersionWithoutChanging`(문구 · 버전 그대로 · 표 없음)
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 1 (리뷰 1회차 통과 — R1 문구 「다시 실행하세요」 · SchemaVersion 이름, 제안 S1 표 없음 확인 반영, S2 경로 구분자는 DB 오류 전체를 함께 맞출 일이라 남김)
+- **결과**: merged (develop, 2026-11-17, 로컬 — push 안 함)
+
 ## [2026-11-17] fix/naver-token-expiry-overflow
 - **목적**: DEBT [2026-11-12] 네이버 토큰 기억 항목의 「`expires_in`이 아주 크면 계산이 넘친다」 해소 (사용자 승인 계획 2026-11-17 ②)
 - **변경 내용**: `SageNaverMallSalesSource::accessTokenReuseMs`가 여유 이하 값은 빼기 전에 거르고, 밀리초로 바꾸면 qint64를 넘는 값은 기억하지 않음(`constexpr` 상한 = `milliseconds::max()`를 초로). 테스트: JSON 정수 최대 · 밀리초 한계 초과 · 가장 작은 음수, 아주 큰 유효시간에서도 다음 호출이 토큰을 다시 씀

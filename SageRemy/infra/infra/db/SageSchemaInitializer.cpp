@@ -63,16 +63,20 @@ bool SageSchemaInitializer::prepare(QString& outError) const
     if (!connection.open(outError)) {
         return false;
     }
-    if (!connection.execute(SAGE_DB_SQL_CREATE_SAGE_USER, outError) ||
-        !connection.execute(SAGE_DB_SQL_CREATE_SAGE_MALL_SALES_HOUR, outError)) {
-        return false;
-    }
-
     int schemaVersion = SAGE_DB_SCHEMA_VERSION_NONE;
     if (!readSchemaVersion(connection, schemaVersion, outError)) {
         return false;
     }
-    if (schemaVersion >= SAGE_DB_SCHEMA_VERSION) {
+    if (schemaVersion > SAGE_DB_SCHEMA_VERSION) {
+        outError = SAGE_DB_ERROR_NEWER_SCHEMA.arg(m_config.m_databasePath, QString::number(schemaVersion),
+                                                  QString::number(SAGE_DB_SCHEMA_VERSION));
+        return false;
+    }
+    if (!connection.execute(SAGE_DB_SQL_CREATE_SAGE_USER, outError) ||
+        !connection.execute(SAGE_DB_SQL_CREATE_SAGE_MALL_SALES_HOUR, outError)) {
+        return false;
+    }
+    if (schemaVersion == SAGE_DB_SCHEMA_VERSION) {
         return true;
     }
     return connection.execute(SAGE_DB_SQL_SET_SCHEMA_VERSION.arg(SAGE_DB_SCHEMA_VERSION), outError);
