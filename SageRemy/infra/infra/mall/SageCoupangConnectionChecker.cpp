@@ -23,10 +23,11 @@
 #include <functional>
 #include <utility>
 
-SageCoupangConnectionChecker::SageCoupangConnectionChecker(const QString& probeDirectory,
+SageCoupangConnectionChecker::SageCoupangConnectionChecker(const QString& host, const QString& probeDirectory,
                                                            SageMallRequestLimiter& requestLimiter,
                                                            const SageMallSettingsRepository& settingsRepository)
-    : m_probeDirectory(probeDirectory)
+    : m_host(host)
+    , m_probeDirectory(probeDirectory)
     , m_requestLimiter(requestLimiter)
     , m_settingsRepository(settingsRepository)
 {
@@ -72,9 +73,9 @@ bool SageCoupangConnectionChecker::check(const QStringList& values, const std::f
     const QString path = ordersPath(credentials.m_vendorId);
     const QString query = ordersQuery(QDate::currentDate().addDays(-SAGE_SALES_ONE_DAY));
 
-    const SageMallHttpReply reply =
-        SageMallHttp::get([&credentials, &path, &query]() { return signedRequest(credentials, path, query); }, mall(),
-                          m_requestLimiter, isCanceled);
+    const SageMallHttpReply reply = SageMallHttp::get(
+        [this, &credentials, &path, &query]() { return signedRequest(m_host, credentials, path, query); }, mall(),
+        m_requestLimiter, isCanceled);
     if (reply.m_isCanceled) {
         outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(mall()));
         return false;
@@ -87,7 +88,7 @@ bool SageCoupangConnectionChecker::check(const QStringList& values, const std::f
     outCredentialsSave.m_isSaved = saveCredentials(values, outCredentialsSave.m_error);
 
     SageMallProbeReport report(mall(), QDateTime::currentDateTime(), QCoreApplication::applicationVersion());
-    if (!SageCoupangApiProbe::run(credentials, QDate::currentDate(), m_requestLimiter, isCanceled, report)) {
+    if (!SageCoupangApiProbe::run(m_host, credentials, QDate::currentDate(), m_requestLimiter, isCanceled, report)) {
         outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(mall()));
         return false;
     }
@@ -137,21 +138,22 @@ QByteArray SageCoupangConnectionChecker::authorization(const QString& accessKey,
 }
 
 SageCoupangSignedRequestParts
-SageCoupangConnectionChecker::signedRequestParts(const SageCoupangCredentials& credentials, const QString& path,
-                                                 const QString& query)
+SageCoupangConnectionChecker::signedRequestParts(const QString& host, const SageCoupangCredentials& credentials,
+                                                 const QString& path, const QString& query)
 {
     const QString signedDate = QDateTime::currentDateTimeUtc().toString(SAGE_COUPANG_SIGNED_DATE_FORMAT);
-    return {QUrl(SAGE_COUPANG_API_HOST + path + SAGE_HTTP_QUERY_MARK + query),
+    return {QUrl(host + path + SAGE_HTTP_QUERY_MARK + query),
             {{QByteArray(SAGE_HTTP_HEADER_AUTHORIZATION),
               authorization(credentials.m_accessKey, credentials.m_secretKey, signedDate, path, query)},
              {QByteArray(SAGE_HTTP_HEADER_CONTENT_TYPE), QByteArray(SAGE_COUPANG_CONTENT_TYPE)},
              {QByteArray(SAGE_COUPANG_HEADER_REQUESTED_BY), credentials.m_vendorId.toUtf8()}}};
 }
 
-QNetworkRequest SageCoupangConnectionChecker::signedRequest(const SageCoupangCredentials& credentials,
+QNetworkRequest SageCoupangConnectionChecker::signedRequest(const QString& host,
+                                                            const SageCoupangCredentials& credentials,
                                                             const QString& path, const QString& query)
 {
-    const SageCoupangSignedRequestParts parts = signedRequestParts(credentials, path, query);
+    const SageCoupangSignedRequestParts parts = signedRequestParts(host, credentials, path, query);
     QNetworkRequest request(parts.m_url);
     for (const std::pair<QByteArray, QByteArray>& header : parts.m_headers) {
         request.setRawHeader(header.first, header.second);

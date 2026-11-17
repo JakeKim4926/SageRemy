@@ -12,7 +12,7 @@
 - 후속: 같은 키 저장이 겹치는 경로가 늘면 설정 저장소에 파일 단위 잠금을 둔다
 
 ### [2026-11-17] 검증누락 — CI(macOS) 없이 반영한 브랜치 (2026-11-16 이후)
-- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` · `refactor/period-bar-renew` · `refactor/table-view-overlap` · `fix/settings-save-failure-cache` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
+- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` · `refactor/period-bar-renew` · `refactor/table-view-overlap` · `fix/settings-save-failure-cache` · `test/connection-check-cancel` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
 - 설명: push와 CI는 사용자가 지시할 때만 한다(사용자 지시 2026-11-17 「push도 하지마」). 위 브랜치는 Windows 로컬 검증(전체 빌드 경고 0 · ctest 전체 · `check_rules.py` · clang-format · 바뀐 cpp clang-tidy)과 리뷰만으로 로컬 develop에 반영했다. clazy · macOS 빌드 · 정적 분석 job은 돌지 않았다
 - 위험도: 낮음 ~ 중 — macOS 컴파일러 경고 · clazy 위반이 다음 CI에서 드러날 수 있다
 - 후속: 다음 push · CI 지시 때 develop HEAD의 macOS CI가 모두 통과하면 해결로 옮긴다. 결과물 저장 공간(artifact quota)이 차 있으니 그 전에 정리가 필요하다
@@ -120,12 +120,6 @@
 - 설명: 저장된 날은 최근 7일 안에서만 다시 받는다(사용자 결정 2026-11-12). 받은 시각을 저장하지 않으므로, 8일 이상 지난 날에 생긴 취소 · 반품이나 앱을 7일 넘게 열지 않은 사이의 변경은 그 날의 저장 값에 들어가지 않고 다시 받을 경로(전체 다시 받기 등)도 없다
 - 위험도: 중 — 총매출 · 상품결제단가 · 구매전환율이 실제보다 클 수 있다(차감 켬일 때)
 - 후속: 고객 PC 실기 확인 때 몰별로 늦은 취소 · 반품이 얼마나 되는지 보고 창 길이 · 날짜별 받은 시각 저장 · 다시 받기 경로를 정한다
-
-### [2026-11-11] 검증누락 — 연결 확인이 측정 중 취소되면 측정 파일을 저장하지 않는 분기에 단위 테스트가 없다
-- 위치: SageRemy/infra/infra/mall/SageNaverConnectionChecker.cpp · SageCoupangConnectionChecker.cpp · SageCafe24ConnectionChecker.cpp `check` (측정 run이 false면 저장하지 않고 취소 문구로 끝남), 같은 함수의 「연결 성공 → 연동 정보 저장 → 측정」 경로 (T23 PR5 `feature/t23-mall-credentials`)
-- 설명: 이 분기는 토큰 · 확인 요청이 실제 몰에서 성공해야 닿는다. 몰 주소가 상수라 로컬 서버로 돌릴 수 없어 코드 리뷰로만 확인했다. 그 앞의 측정 run이 취소되면 false를 돌려준다는 것은 측정 테스트 3개(`runSkipsRemainingStepsWhenCanceled`)가, 요청 전 취소는 checker 테스트 3개(`checkReportsCancelWithoutRequest`)가 확인한다. 연결이 되면 측정 전에 연동 정보를 저장하는 경로도 같은 이유로 테스트가 없다 — 저장소 읽기 · 쓰기는 `SageMallSettingsRepositoryTest`가, 저장 실패 문구는 `SageMallConnectionDlgTest`가 확인한다
-- 위험도: 낮음 — 취소된 결과는 창이 버리므로 화면에 나오지 않는다. 틀리면 일부만 찬 측정 파일이 바탕화면에 남는다
-- 후속: 몰 소스(T23 PR6 ~ PR8)에서 요청 주소를 바꿔 넣을 수 있게 만들 때 로컬 서버로 이 분기를 시험한다
 
 ### [2026-11-11] 가정 — 실기 측정 요청의 형식 일부를 공식 문서로 확인하지 못했다
 - 위치: SageRemy/infra/infra/mall/SageCoupangApiProbe.cpp (로켓그로스 질의 · 발주서 createdAt), SageRemy/infra/infra/mall/SageCafe24ApiProbe.cpp (`halfDayRange` — 반나절 end_date), SageRemy/infra/infra/mall/SageCoupangMallSalesSource.cpp (`ordersQuery` — T23 PR7)
@@ -247,6 +241,13 @@
 - 후속: aqtinstall 3.4.0 이상이 릴리스되면 aqtsource를 지우고 aqtversion으로 되돌린다
 
 ## 해결됨
+
+### [2026-11-11] 검증누락 — 연결 확인이 측정 중 취소되면 측정 파일을 저장하지 않는 분기에 단위 테스트가 없다
+- 위치: SageRemy/infra/infra/mall/SageNaverConnectionChecker.cpp · SageCoupangConnectionChecker.cpp · SageCafe24ConnectionChecker.cpp `check` (측정 run이 false면 저장하지 않고 취소 문구로 끝남), 같은 함수의 「연결 성공 → 연동 정보 저장 → 측정」 경로 (T23 PR5 `feature/t23-mall-credentials`)
+- 설명: 이 분기는 토큰 · 확인 요청이 실제 몰에서 성공해야 닿는다. 몰 주소가 상수라 로컬 서버로 돌릴 수 없어 코드 리뷰로만 확인했다. 그 앞의 측정 run이 취소되면 false를 돌려준다는 것은 측정 테스트 3개(`runSkipsRemainingStepsWhenCanceled`)가, 요청 전 취소는 checker 테스트 3개(`checkReportsCancelWithoutRequest`)가 확인한다. 연결이 되면 측정 전에 연동 정보를 저장하는 경로도 같은 이유로 테스트가 없다 — 저장소 읽기 · 쓰기는 `SageMallSettingsRepositoryTest`가, 저장 실패 문구는 `SageMallConnectionDlgTest`가 확인한다
+- 위험도: 낮음 — 취소된 결과는 창이 버리므로 화면에 나오지 않는다. 틀리면 일부만 찬 측정 파일이 바탕화면에 남는다
+- 후속: 몰 소스(T23 PR6 ~ PR8)에서 요청 주소를 바꿔 넣을 수 있게 만들 때 로컬 서버로 이 분기를 시험한다
+- 해결: [2026-11-17] `test/connection-check-cancel` — checker · 측정이 API 주소를 생성자 · 인자로 받게 해(앱은 실제 주소) 로컬 서버로 시험한다. 세 몰마다 `checkSavesCredentialsAndProbeFileWhenConnected`(연결 성공 → 측정 전 연동 정보 저장 → 측정 파일 저장) · `checkReportsCancelDuringProbeWithoutProbeFile`(측정 중 취소 → 취소 오류 · 측정 파일 없음 · 연동 정보는 저장됨)
 
 ### [2026-11-12] 기존부채 — QSettings가 저장에 실패한 값을 프로그램 안 캐시에 남긴다
 - 위치: SageRemy/infra/infra/mall/SageMallSettingsRepository.cpp (`saveCredentials` · `credential` · `hasRequiredCredentials` · `saveLastSuccess` 등 QSettings 쓰기 전반)

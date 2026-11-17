@@ -25,8 +25,9 @@ struct SageCoupangProbePage
 class SageCoupangApiProbe
 {
 public:
-    static bool run(const SageCoupangCredentials& credentials, const QDate& today, SageMallRequestLimiter& limiter,
-                    const std::function<bool()>& isCanceled, SageMallProbeReport& report);
+    static bool run(const QString& host, const SageCoupangCredentials& credentials, const QDate& today,
+                    SageMallRequestLimiter& limiter, const std::function<bool()>& isCanceled,
+                    SageMallProbeReport& report);
     static QString ordersQuery(const QDate& createdDate, const QString& status, int maxPerPage);
     static QString rocketGrowthOrdersPath(const QString& vendorId);
     static QString rocketGrowthOrdersQuery(const QDate& paidDate);

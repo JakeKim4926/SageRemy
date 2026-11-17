@@ -179,8 +179,8 @@ void SageCoupangApiProbeTest::runSkipsRemainingStepsWhenCanceled()
     QElapsedTimer elapsed;
     elapsed.start();
 
-    const bool isCompleted =
-        SageCoupangApiProbe::run(credentials, QDate(2026, 11, 11), limiter, []() { return true; }, report);
+    const bool isCompleted = SageCoupangApiProbe::run(
+        SAGE_COUPANG_API_HOST, credentials, QDate(2026, 11, 11), limiter, []() { return true; }, report);
 
     QVERIFY(!isCompleted);
     QVERIFY(elapsed.elapsed() < SAGE_TEST_CANCELED_PROBE_LIMIT_MS);

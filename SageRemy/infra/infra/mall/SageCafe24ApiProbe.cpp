@@ -1,8 +1,6 @@
 #include "infra/mall/SageCafe24ApiProbe.h"
 
 #include "core/dashboard/SageDashboardDefine.h"
-#include "infra/mall/SageCafe24ConnectionChecker.h"
-#include "infra/mall/SageCafe24MallSalesSource.h"
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallHttp.h"
 #include "infra/mall/SageMallProbeReport.h"
@@ -37,12 +35,13 @@ SageMallHttpReply sendBearerRequest(const QUrl& url, const QString& accessToken,
     return SageMallHttp::get([&request]() { return request; }, SageMall::Cafe24, limiter, isCanceled);
 }
 
-SageMallHttpReply sendProbeRequest(const QString& mallId, const QString& accessToken, const QString& path,
-                                   const QString& query, SageMallRequestLimiter& limiter,
-                                   const std::function<bool()>& isCanceled, QString& outError)
+SageMallHttpReply sendProbeRequest(
+    const std::function<bool(const QString& mallId, const QString& path, QUrl& outUrl, QString& outError)>& buildApiUrl,
+    const QString& mallId, const QString& accessToken, const QString& path, const QString& query,
+    SageMallRequestLimiter& limiter, const std::function<bool()>& isCanceled, QString& outError)
 {
     QUrl url;
-    if (!SageCafe24ConnectionChecker::apiUrl(mallId, path, url, outError)) {
+    if (!buildApiUrl(mallId, path, url, outError)) {
         return {};
     }
     url.setQuery(query);
@@ -123,11 +122,11 @@ QString jsonTypeName(const QJsonValue& value)
     return SAGE_MALL_PROBE_NONE;
 }
 
-bool probeVisitors(const QString& mallId, const QString& accessToken, const QDate& today,
-                   SageMallRequestLimiter& limiter, const std::function<bool()>& isCanceled,
-                   SageMallProbeReport& report)
+bool probeVisitors(const std::function<QUrl(const QString& path)>& buildAnalyticsApiUrl, const QString& mallId,
+                   const QString& accessToken, const QDate& today, SageMallRequestLimiter& limiter,
+                   const std::function<bool()>& isCanceled, SageMallProbeReport& report)
 {
-    QUrl url = SageCafe24MallSalesSource::analyticsApiUrl(SAGE_CAFE24_VISITORS_VIEW_PATH);
+    QUrl url = buildAnalyticsApiUrl(SAGE_CAFE24_VISITORS_VIEW_PATH);
     const QString visitorsLabel = SAGE_CAFE24_PROBE_LABEL_VISITORS.arg(
         SAGE_CAFE24_QUERY_FORMAT_TYPE, SAGE_CAFE24_FORMAT_TYPE_HOUR, SAGE_CAFE24_QUERY_DEVICE_TYPE,
         SAGE_CAFE24_DEVICE_TYPE_TOTAL, SAGE_CAFE24_QUERY_LIMIT, QString::number(SAGE_CAFE24_PROBE_VISITORS_LIMIT));
@@ -151,13 +150,15 @@ bool probeVisitors(const QString& mallId, const QString& accessToken, const QDat
     return true;
 }
 
-bool probeOrderCount(const QString& mallId, const QString& accessToken, const QString& startDate,
-                     const QString& endDate, const QString& label, SageMallRequestLimiter& limiter,
-                     const std::function<bool()>& isCanceled, SageMallProbeReport& report, std::optional<int>& outCount)
+bool probeOrderCount(
+    const std::function<bool(const QString& mallId, const QString& path, QUrl& outUrl, QString& outError)>& buildApiUrl,
+    const QString& mallId, const QString& accessToken, const QString& startDate, const QString& endDate,
+    const QString& label, SageMallRequestLimiter& limiter, const std::function<bool()>& isCanceled,
+    SageMallProbeReport& report, std::optional<int>& outCount)
 {
     QString error;
     const SageMallHttpReply reply =
-        sendProbeRequest(mallId, accessToken, SAGE_CAFE24_ORDERS_COUNT_PATH,
+        sendProbeRequest(buildApiUrl, mallId, accessToken, SAGE_CAFE24_ORDERS_COUNT_PATH,
                          SageCafe24ApiProbe::ordersCountQuery(startDate, endDate), limiter, isCanceled, error);
     if (reply.m_isCanceled) {
         return false;
@@ -176,9 +177,10 @@ bool probeOrderCount(const QString& mallId, const QString& accessToken, const QS
     return true;
 }
 
-bool probeOrderFields(const QString& mallId, const QString& accessToken, const QDate& today,
-                      SageMallRequestLimiter& limiter, const std::function<bool()>& isCanceled,
-                      SageMallProbeReport& report)
+bool probeOrderFields(
+    const std::function<bool(const QString& mallId, const QString& path, QUrl& outUrl, QString& outError)>& buildApiUrl,
+    const QString& mallId, const QString& accessToken, const QDate& today, SageMallRequestLimiter& limiter,
+    const std::function<bool()>& isCanceled, SageMallProbeReport& report)
 {
     const QDate startDate = today.addDays(-SAGE_CAFE24_PROBE_ORDERS_DAYS_AGO);
     const QDate endDate = today.addDays(-SAGE_SALES_ONE_DAY);
@@ -187,7 +189,7 @@ bool probeOrderFields(const QString& mallId, const QString& accessToken, const Q
         QString::number(SAGE_CAFE24_PROBE_ORDERS_LIMIT), SAGE_CAFE24_QUERY_EMBED, SAGE_CAFE24_EMBED_ITEMS);
     QString error;
     const SageMallHttpReply reply =
-        sendProbeRequest(mallId, accessToken, SAGE_CAFE24_ORDERS_PATH,
+        sendProbeRequest(buildApiUrl, mallId, accessToken, SAGE_CAFE24_ORDERS_PATH,
                          SageCafe24ApiProbe::ordersQuery(startDate, endDate), limiter, isCanceled, error);
     if (reply.m_isCanceled) {
         return false;
@@ -205,9 +207,11 @@ bool probeOrderFields(const QString& mallId, const QString& accessToken, const Q
 
 }
 
-bool SageCafe24ApiProbe::run(const QString& mallId, const QString& accessToken, const QByteArray& tokenBody,
-                             const QDate& today, SageMallRequestLimiter& limiter,
-                             const std::function<bool()>& isCanceled, SageMallProbeReport& report)
+bool SageCafe24ApiProbe::run(
+    const std::function<bool(const QString& mallId, const QString& path, QUrl& outUrl, QString& outError)>& buildApiUrl,
+    const std::function<QUrl(const QString& path)>& buildAnalyticsApiUrl, const QString& mallId,
+    const QString& accessToken, const QByteArray& tokenBody, const QDate& today, SageMallRequestLimiter& limiter,
+    const std::function<bool()>& isCanceled, SageMallProbeReport& report)
 {
     const QJsonObject token = QJsonDocument::fromJson(tokenBody).object();
     for (const QString& key : SAGE_CAFE24_PROBE_TOKEN_KEYS) {
@@ -220,7 +224,7 @@ bool SageCafe24ApiProbe::run(const QString& mallId, const QString& accessToken, 
         const QString label =
             SAGE_MALL_PROBE_DAY_LABEL_FORMAT.arg(SAGE_CAFE24_PROBE_LABEL_COUNT, QString::number(daysAgo), day);
         std::optional<int> count;
-        if (!probeOrderCount(mallId, accessToken, day, day, label, limiter, isCanceled, report, count)) {
+        if (!probeOrderCount(buildApiUrl, mallId, accessToken, day, day, label, limiter, isCanceled, report, count)) {
             return false;
         }
         if (daysAgo == SAGE_SALES_ONE_DAY) {
@@ -235,7 +239,7 @@ bool SageCafe24ApiProbe::run(const QString& mallId, const QString& accessToken, 
                                              halfDay.m_end.time().toString(Qt::ISODate)),
         QString::number(SAGE_SALES_ONE_DAY), yesterday.toString(Qt::ISODate));
     std::optional<int> halfDayCount;
-    if (!probeOrderCount(mallId, accessToken, halfDay.m_start.toString(Qt::ISODate),
+    if (!probeOrderCount(buildApiUrl, mallId, accessToken, halfDay.m_start.toString(Qt::ISODate),
                          halfDay.m_end.toString(Qt::ISODate), halfDayLabel, limiter, isCanceled, report,
                          halfDayCount)) {
         return false;
@@ -243,10 +247,10 @@ bool SageCafe24ApiProbe::run(const QString& mallId, const QString& accessToken, 
     report.addLine(SAGE_CAFE24_PROBE_LABEL_HALF_DAY_COMPARE.arg(SAGE_CAFE24_KEY_COUNT),
                    countComparison(yesterdayCount, halfDayCount));
 
-    if (!probeOrderFields(mallId, accessToken, today, limiter, isCanceled, report)) {
+    if (!probeOrderFields(buildApiUrl, mallId, accessToken, today, limiter, isCanceled, report)) {
         return false;
     }
-    return probeVisitors(mallId, accessToken, today, limiter, isCanceled, report);
+    return probeVisitors(buildAnalyticsApiUrl, mallId, accessToken, today, limiter, isCanceled, report);
 }
 
 SageCafe24ProbeTimeRange SageCafe24ApiProbe::halfDayRange(const QDate& day)

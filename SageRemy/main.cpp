@@ -113,12 +113,13 @@ int main(int argc, char* argv[])
     if (!SageMallProbeReport::buildDefaultDirectory(mallProbeDirectory, error)) {
         qCWarning(sageAppLog).noquote() << error;
     }
-    const SageNaverConnectionChecker naverConnectionChecker(mallProbeDirectory, mallRequestLimiter,
+    const SageNaverConnectionChecker naverConnectionChecker(SAGE_NAVER_API_HOST, mallProbeDirectory, mallRequestLimiter,
                                                             mallSettingsRepository);
-    const SageCoupangConnectionChecker coupangConnectionChecker(mallProbeDirectory, mallRequestLimiter,
-                                                                mallSettingsRepository);
-    const SageCafe24ConnectionChecker cafe24ConnectionChecker(mallProbeDirectory, mallRequestLimiter,
-                                                              mallSettingsRepository);
+    const SageCoupangConnectionChecker coupangConnectionChecker(SAGE_COUPANG_API_HOST, mallProbeDirectory,
+                                                                mallRequestLimiter, mallSettingsRepository);
+    const SageCafe24ConnectionChecker cafe24ConnectionChecker(
+        SageCafe24ConnectionChecker::apiUrl, SageCafe24MallSalesSource::analyticsApiUrl, mallProbeDirectory,
+        mallRequestLimiter, mallSettingsRepository);
     SageMainWindow mainWindow(dashboardController, mallRequestPool,
                               {&naverConnectionChecker, &coupangConnectionChecker, &cafe24ConnectionChecker});
     mainWindow.show();

@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-17] test/connection-check-cancel
+- **목적**: DEBT [2026-11-11] 「연결 확인이 측정 중 취소되면 측정 파일을 저장하지 않는 분기에 단위 테스트가 없다」 해소 (사용자 승인 계획 2026-11-17 ③)
+- **변경 내용**: 세 checker와 측정이 API 주소를 생성자 · 인자로 받음(네이버 · 쿠팡 `host`, CAFE24 `buildApiUrl` · `buildAnalyticsApiUrl`), `main.cpp`는 실제 값. 쿠팡 `signedRequest(host, …)`로 쿠팡 매출 소스의 `setUrl` 덮어쓰기 제거. 몰마다 연결 성공 · 측정 중 취소 테스트, 세 checker 테스트에 `Qt::Network` 테스트 링크 예외(cmake-targets.md) · `QTEST_GUILESS_MAIN`. threads-and-db.md 주소 설명
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 1 (리뷰 1회차 통과 — R1 `apiHost` → `host` 이름 통일 반영 뒤 빌드 · 테스트 · tidy 다시 돌림. 제안 S1 테스트 도우미 `okResponse` · `localHost` 중복은 새 DEBT 후보로 사용자 확인 대기, S3 구현 중 한 번 난 네이버 소스 테스트 즉시 종료는 메인 세션 재실행 두 번에서 재현되지 않음). 구현은 구현 에이전트, 검증은 메인 세션이 다시 돌림
+- **결과**: merged (develop, 2026-11-17, 로컬 — push 안 함)
+
 ## [2026-11-17] fix/settings-save-failure-cache
 - **목적**: DEBT [2026-11-12] 「QSettings가 저장에 실패한 값을 프로그램 안 캐시에 남긴다」 해소 (사용자 승인 계획 2026-11-17 ③)
 - **변경 내용**: `SageMallSettingsRepository`의 `saveCredentials` · `saveSalesBasis` · `saveLastSuccess`를 `writeValues`로 모으고, sync 실패 때 이전 값으로 되돌리고 없던 키는 지움. 테스트 `failedSaveKeepsReadsEqualToFile`(쓸 수 없는 동안 읽기 · 파일 내용). coding-design · T23의 캐시 설명 갱신

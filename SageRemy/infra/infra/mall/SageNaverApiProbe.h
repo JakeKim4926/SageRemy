@@ -22,7 +22,7 @@ struct SageNaverProbePage
 class SageNaverApiProbe
 {
 public:
-    static bool run(const QString& accessToken, const QByteArray& tokenBody, const QDate& today,
+    static bool run(const QString& host, const QString& accessToken, const QByteArray& tokenBody, const QDate& today,
                     SageMallRequestLimiter& limiter, const std::function<bool()>& isCanceled,
                     SageMallProbeReport& report);
     static QString ordersQuery(const QDate& payDate, int pageSize);

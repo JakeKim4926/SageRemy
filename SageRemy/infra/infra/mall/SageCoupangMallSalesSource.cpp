@@ -17,7 +17,6 @@
 #include <QStringList>
 #include <QTime>
 #include <QTimeZone>
-#include <QUrl>
 #include <QVariant>
 
 #include <algorithm>
@@ -288,9 +287,7 @@ SageMallHttpReply SageCoupangMallSalesSource::requestOrdersPage(const SageCoupan
     const QString path = SageCoupangConnectionChecker::ordersPath(credentials.m_vendorId);
     return SageMallHttp::get(
         [this, &credentials, &path, &query]() {
-            QNetworkRequest request = SageCoupangConnectionChecker::signedRequest(credentials, path, query);
-            request.setUrl(QUrl(m_host + path + SAGE_HTTP_QUERY_MARK + query));
-            return request;
+            return SageCoupangConnectionChecker::signedRequest(m_host, credentials, path, query);
         },
         SageMall::Coupang, m_requestLimiter, isCanceled);
 }

@@ -25,15 +25,15 @@ QString ordersLabel(const QString& status, int maxPerPage)
                                                QString::number(maxPerPage));
 }
 
-bool probeOrderSheets(const SageCoupangCredentials& credentials, const QDate& createdDate, const QString& status,
-                      int maxPerPage, const QString& label, SageMallRequestLimiter& limiter,
+bool probeOrderSheets(const QString& host, const SageCoupangCredentials& credentials, const QDate& createdDate,
+                      const QString& status, int maxPerPage, const QString& label, SageMallRequestLimiter& limiter,
                       const std::function<bool()>& isCanceled, SageMallProbeReport& report,
                       QJsonValue& outFirstOrderSheet)
 {
     const QString path = SageCoupangConnectionChecker::ordersPath(credentials.m_vendorId);
     const QString query = SageCoupangApiProbe::ordersQuery(createdDate, status, maxPerPage);
-    const std::function<QNetworkRequest()> buildRequest = [&credentials, &path, &query]() {
-        return SageCoupangConnectionChecker::signedRequest(credentials, path, query);
+    const std::function<QNetworkRequest()> buildRequest = [&host, &credentials, &path, &query]() {
+        return SageCoupangConnectionChecker::signedRequest(host, credentials, path, query);
     };
     const SageMallHttpReply reply = SageMallHttp::get(buildRequest, SageMall::Coupang, limiter, isCanceled);
     if (reply.m_isCanceled) {
@@ -53,14 +53,14 @@ bool probeOrderSheets(const SageCoupangCredentials& credentials, const QDate& cr
     return true;
 }
 
-bool probeRocketGrowthOrders(const SageCoupangCredentials& credentials, const QDate& paidDate,
+bool probeRocketGrowthOrders(const QString& host, const SageCoupangCredentials& credentials, const QDate& paidDate,
                              SageMallRequestLimiter& limiter, const std::function<bool()>& isCanceled,
                              SageMallProbeReport& report)
 {
     const QString path = SageCoupangApiProbe::rocketGrowthOrdersPath(credentials.m_vendorId);
     const QString query = SageCoupangApiProbe::rocketGrowthOrdersQuery(paidDate);
-    const std::function<QNetworkRequest()> buildRequest = [&credentials, &path, &query]() {
-        return SageCoupangConnectionChecker::signedRequest(credentials, path, query);
+    const std::function<QNetworkRequest()> buildRequest = [&host, &credentials, &path, &query]() {
+        return SageCoupangConnectionChecker::signedRequest(host, credentials, path, query);
     };
     const SageMallHttpReply reply = SageMallHttp::get(buildRequest, SageMall::Coupang, limiter, isCanceled);
     if (reply.m_isCanceled) {
@@ -76,7 +76,7 @@ bool probeRocketGrowthOrders(const SageCoupangCredentials& credentials, const QD
 
 }
 
-bool SageCoupangApiProbe::run(const SageCoupangCredentials& credentials, const QDate& today,
+bool SageCoupangApiProbe::run(const QString& host, const SageCoupangCredentials& credentials, const QDate& today,
                               SageMallRequestLimiter& limiter, const std::function<bool()>& isCanceled,
                               SageMallProbeReport& report)
 {
@@ -88,7 +88,7 @@ bool SageCoupangApiProbe::run(const SageCoupangCredentials& credentials, const Q
         const QString label =
             SAGE_MALL_PROBE_DAY_LABEL_FORMAT.arg(ordersLabel(status, SAGE_COUPANG_SINGLE_ROW_PAGE_SIZE),
                                                  QString::number(daysAgo), createdDate.toString(Qt::ISODate));
-        if (!probeOrderSheets(credentials, createdDate, status, SAGE_COUPANG_SINGLE_ROW_PAGE_SIZE, label, limiter,
+        if (!probeOrderSheets(host, credentials, createdDate, status, SAGE_COUPANG_SINGLE_ROW_PAGE_SIZE, label, limiter,
                               isCanceled, report, firstOrderSheet)) {
             return false;
         }
@@ -98,13 +98,13 @@ bool SageCoupangApiProbe::run(const SageCoupangCredentials& credentials, const Q
     const QString largePageLabel = SAGE_MALL_PROBE_DAY_LABEL_FORMAT.arg(
         ordersLabel(SAGE_COUPANG_STATUS_ACCEPT, SAGE_COUPANG_PROBE_LARGE_PAGE_SIZE),
         QString::number(SAGE_SALES_ONE_DAY), yesterday.toString(Qt::ISODate));
-    if (!probeOrderSheets(credentials, yesterday, SAGE_COUPANG_STATUS_ACCEPT, SAGE_COUPANG_PROBE_LARGE_PAGE_SIZE,
+    if (!probeOrderSheets(host, credentials, yesterday, SAGE_COUPANG_STATUS_ACCEPT, SAGE_COUPANG_PROBE_LARGE_PAGE_SIZE,
                           largePageLabel, limiter, isCanceled, report, firstOrderSheet)) {
         return false;
     }
     report.addFieldNames(SAGE_COUPANG_PROBE_LABEL_FIELDS, firstOrderSheet);
 
-    return probeRocketGrowthOrders(credentials, yesterday, limiter, isCanceled, report);
+    return probeRocketGrowthOrders(host, credentials, yesterday, limiter, isCanceled, report);
 }
 
 QString SageCoupangApiProbe::ordersQuery(const QDate& createdDate, const QString& status, int maxPerPage)

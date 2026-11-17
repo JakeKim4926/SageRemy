@@ -21,10 +21,11 @@
 
 #include <functional>
 
-SageNaverConnectionChecker::SageNaverConnectionChecker(const QString& probeDirectory,
+SageNaverConnectionChecker::SageNaverConnectionChecker(const QString& host, const QString& probeDirectory,
                                                        SageMallRequestLimiter& requestLimiter,
                                                        const SageMallSettingsRepository& settingsRepository)
-    : m_probeDirectory(probeDirectory)
+    : m_host(host)
+    , m_probeDirectory(probeDirectory)
     , m_requestLimiter(requestLimiter)
     , m_settingsRepository(settingsRepository)
 {
@@ -66,16 +67,15 @@ bool SageNaverConnectionChecker::check(const QStringList& values, const std::fun
     const QString& clientSecret = values.at(static_cast<int>(SageNaverField::ClientSecret));
     QByteArray tokenBody;
     QString accessToken;
-    if (!requestAccessToken(SAGE_NAVER_API_HOST, clientId, clientSecret, m_requestLimiter, isCanceled, tokenBody,
-                            accessToken, outError)) {
+    if (!requestAccessToken(m_host, clientId, clientSecret, m_requestLimiter, isCanceled, tokenBody, accessToken,
+                            outError)) {
         return false;
     }
 
     const QString query = ordersQuery(QDate::currentDate().addDays(-SAGE_SALES_ONE_DAY));
     const SageMallHttpReply ordersReply = SageMallHttp::get(
-        [&query, &accessToken]() {
-            QNetworkRequest ordersRequest(
-                QUrl(SAGE_NAVER_API_HOST + SAGE_NAVER_ORDERS_PATH + SAGE_HTTP_QUERY_MARK + query));
+        [this, &query, &accessToken]() {
+            QNetworkRequest ordersRequest(QUrl(m_host + SAGE_NAVER_ORDERS_PATH + SAGE_HTTP_QUERY_MARK + query));
             ordersRequest.setRawHeader(SAGE_HTTP_HEADER_AUTHORIZATION,
                                        SAGE_MALL_BEARER_FORMAT.arg(accessToken).toUtf8());
             return ordersRequest;
@@ -93,7 +93,8 @@ bool SageNaverConnectionChecker::check(const QStringList& values, const std::fun
     outCredentialsSave.m_isSaved = saveCredentials(values, outCredentialsSave.m_error);
 
     SageMallProbeReport report(mall(), QDateTime::currentDateTime(), QCoreApplication::applicationVersion());
-    if (!SageNaverApiProbe::run(accessToken, tokenBody, QDate::currentDate(), m_requestLimiter, isCanceled, report)) {
+    if (!SageNaverApiProbe::run(m_host, accessToken, tokenBody, QDate::currentDate(), m_requestLimiter, isCanceled,
+                                report)) {
         outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(mall()));
         return false;
     }

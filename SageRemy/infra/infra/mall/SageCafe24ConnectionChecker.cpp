@@ -24,10 +24,13 @@
 
 #include <functional>
 
-SageCafe24ConnectionChecker::SageCafe24ConnectionChecker(const QString& probeDirectory,
-                                                         SageMallRequestLimiter& requestLimiter,
-                                                         const SageMallSettingsRepository& settingsRepository)
-    : m_probeDirectory(probeDirectory)
+SageCafe24ConnectionChecker::SageCafe24ConnectionChecker(
+    const std::function<bool(const QString& mallId, const QString& path, QUrl& outUrl, QString& outError)>& buildApiUrl,
+    const std::function<QUrl(const QString& path)>& buildAnalyticsApiUrl, const QString& probeDirectory,
+    SageMallRequestLimiter& requestLimiter, const SageMallSettingsRepository& settingsRepository)
+    : m_buildApiUrl(buildApiUrl)
+    , m_buildAnalyticsApiUrl(buildAnalyticsApiUrl)
+    , m_probeDirectory(probeDirectory)
     , m_requestLimiter(requestLimiter)
     , m_settingsRepository(settingsRepository)
 {
@@ -59,7 +62,8 @@ bool SageCafe24ConnectionChecker::hasAuthorizationStep() const
 
 bool SageCafe24ConnectionChecker::authorizationUrl(const QStringList& values, QUrl& outUrl, QString& outError) const
 {
-    if (!apiUrl(values.at(static_cast<int>(SageCafe24Field::MallId)), SAGE_CAFE24_AUTHORIZE_PATH, outUrl, outError)) {
+    if (!m_buildApiUrl(values.at(static_cast<int>(SageCafe24Field::MallId)), SAGE_CAFE24_AUTHORIZE_PATH, outUrl,
+                       outError)) {
         return false;
     }
     QUrlQuery query;
@@ -83,7 +87,7 @@ bool SageCafe24ConnectionChecker::check(const QStringList& values, const std::fu
     const QString code = authorizationCode(values.at(static_cast<int>(SageCafe24Field::AuthorizationCode)));
 
     QUrl tokenUrl;
-    if (!apiUrl(mallId, SAGE_CAFE24_TOKEN_PATH, tokenUrl, outError)) {
+    if (!m_buildApiUrl(mallId, SAGE_CAFE24_TOKEN_PATH, tokenUrl, outError)) {
         return false;
     }
     const QNetworkRequest tokenRequest = basicAuthorizedRequest(tokenUrl, clientId, clientSecret);
@@ -107,7 +111,7 @@ bool SageCafe24ConnectionChecker::check(const QStringList& values, const std::fu
 
     const QString yesterday = QDate::currentDate().addDays(-SAGE_SALES_ONE_DAY).toString(Qt::ISODate);
     QUrl countUrl;
-    if (!apiUrl(mallId, SAGE_CAFE24_ORDERS_COUNT_PATH, countUrl, outError)) {
+    if (!m_buildApiUrl(mallId, SAGE_CAFE24_ORDERS_COUNT_PATH, countUrl, outError)) {
         return false;
     }
     QUrlQuery countQuery;
@@ -130,8 +134,8 @@ bool SageCafe24ConnectionChecker::check(const QStringList& values, const std::fu
     outCredentialsSave.m_isSaved = saveCredentials(values, tokenReply.m_body, outCredentialsSave.m_error);
 
     SageMallProbeReport report(mall(), QDateTime::currentDateTime(), QCoreApplication::applicationVersion());
-    if (!SageCafe24ApiProbe::run(mallId, accessToken, tokenReply.m_body, QDate::currentDate(), m_requestLimiter,
-                                 isCanceled, report)) {
+    if (!SageCafe24ApiProbe::run(m_buildApiUrl, m_buildAnalyticsApiUrl, mallId, accessToken, tokenReply.m_body,
+                                 QDate::currentDate(), m_requestLimiter, isCanceled, report)) {
         outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(mall()));
         return false;
     }

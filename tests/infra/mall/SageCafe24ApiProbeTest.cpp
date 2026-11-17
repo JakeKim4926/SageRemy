@@ -1,6 +1,8 @@
 #include "infra/mall/SageCafe24ApiProbe.h"
 
 #include "core/dashboard/SageDashboardDefine.h"
+#include "infra/mall/SageCafe24ConnectionChecker.h"
+#include "infra/mall/SageCafe24MallSalesSource.h"
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallHttp.h"
 #include "infra/mall/SageMallProbeReport.h"
@@ -150,8 +152,8 @@ void SageCafe24ApiProbeTest::runSkipsRemainingStepsWhenCanceled()
     elapsed.start();
 
     const bool isCompleted = SageCafe24ApiProbe::run(
-        QStringLiteral("shop1"), QStringLiteral("token-1"), QByteArray("{}"), QDate(2026, 11, 11), limiter,
-        []() { return true; }, report);
+        SageCafe24ConnectionChecker::apiUrl, SageCafe24MallSalesSource::analyticsApiUrl, QStringLiteral("shop1"),
+        QStringLiteral("token-1"), QByteArray("{}"), QDate(2026, 11, 11), limiter, []() { return true; }, report);
 
     QVERIFY(!isCompleted);
     QVERIFY(elapsed.elapsed() < SAGE_TEST_CANCELED_PROBE_LIMIT_MS);

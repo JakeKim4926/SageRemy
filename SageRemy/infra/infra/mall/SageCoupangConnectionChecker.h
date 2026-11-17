@@ -39,7 +39,8 @@ struct SageCoupangSignedRequestParts
 class SageCoupangConnectionChecker : public ISageMallConnectionChecker
 {
 public:
-    SageCoupangConnectionChecker(const QString& probeDirectory, SageMallRequestLimiter& requestLimiter,
+    SageCoupangConnectionChecker(const QString& host, const QString& probeDirectory,
+                                 SageMallRequestLimiter& requestLimiter,
                                  const SageMallSettingsRepository& settingsRepository);
 
     SageMall mall() const override;
@@ -57,12 +58,14 @@ public:
     static QString signedMessage(const QString& signedDate, const QString& path, const QString& query);
     static QByteArray authorization(const QString& accessKey, const QString& secretKey, const QString& signedDate,
                                     const QString& path, const QString& query);
-    static SageCoupangSignedRequestParts signedRequestParts(const SageCoupangCredentials& credentials,
+    static SageCoupangSignedRequestParts signedRequestParts(const QString& host,
+                                                            const SageCoupangCredentials& credentials,
                                                             const QString& path, const QString& query);
-    static QNetworkRequest signedRequest(const SageCoupangCredentials& credentials, const QString& path,
-                                         const QString& query);
+    static QNetworkRequest signedRequest(const QString& host, const SageCoupangCredentials& credentials,
+                                         const QString& path, const QString& query);
 
 private:
+    QString m_host{};
     QString m_probeDirectory{};
     SageMallRequestLimiter& m_requestLimiter;
     const SageMallSettingsRepository& m_settingsRepository;

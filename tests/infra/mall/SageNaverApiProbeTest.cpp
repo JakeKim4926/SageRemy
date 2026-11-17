@@ -125,8 +125,8 @@ void SageNaverApiProbeTest::runSkipsRemainingStepsWhenCanceled()
     elapsed.start();
 
     const bool isCompleted = SageNaverApiProbe::run(
-        QStringLiteral("token-1"), QByteArray(R"({"expires_in":10800})"), QDate(2026, 11, 11), limiter,
-        []() { return true; }, report);
+        SAGE_NAVER_API_HOST, QStringLiteral("token-1"), QByteArray(R"({"expires_in":10800})"), QDate(2026, 11, 11),
+        limiter, []() { return true; }, report);
 
     QVERIFY(!isCompleted);
     QVERIFY(elapsed.elapsed() < SAGE_TEST_CANCELED_PROBE_LIMIT_MS);
@@ -146,8 +146,8 @@ void SageNaverApiProbeTest::runEndsSoonWhenCanceledDuringRequestInterval()
     elapsed.start();
 
     const bool isCompleted = SageNaverApiProbe::run(
-        QStringLiteral("token-1"), QByteArray(R"({"expires_in":10800})"), QDate(2026, 11, 11), limiter,
-        [&cancelDeadline]() { return cancelDeadline.hasExpired(); }, report);
+        SAGE_NAVER_API_HOST, QStringLiteral("token-1"), QByteArray(R"({"expires_in":10800})"), QDate(2026, 11, 11),
+        limiter, [&cancelDeadline]() { return cancelDeadline.hasExpired(); }, report);
 
     const qint64 elapsedMs = elapsed.elapsed();
     QVERIFY(!isCompleted);

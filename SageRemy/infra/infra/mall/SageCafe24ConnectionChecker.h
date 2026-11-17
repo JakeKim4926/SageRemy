@@ -27,7 +27,10 @@ enum class SageCafe24Field
 class SageCafe24ConnectionChecker : public ISageMallConnectionChecker
 {
 public:
-    SageCafe24ConnectionChecker(const QString& probeDirectory, SageMallRequestLimiter& requestLimiter,
+    SageCafe24ConnectionChecker(const std::function<bool(const QString& mallId, const QString& path, QUrl& outUrl,
+                                                         QString& outError)>& buildApiUrl,
+                                const std::function<QUrl(const QString& path)>& buildAnalyticsApiUrl,
+                                const QString& probeDirectory, SageMallRequestLimiter& requestLimiter,
                                 const SageMallSettingsRepository& settingsRepository);
 
     SageMall mall() const override;
@@ -48,6 +51,8 @@ public:
     static bool apiUrl(const QString& mallId, const QString& path, QUrl& outUrl, QString& outError);
 
 private:
+    std::function<bool(const QString& mallId, const QString& path, QUrl& outUrl, QString& outError)> m_buildApiUrl{};
+    std::function<QUrl(const QString& path)> m_buildAnalyticsApiUrl{};
     QString m_probeDirectory{};
     SageMallRequestLimiter& m_requestLimiter;
     const SageMallSettingsRepository& m_settingsRepository;
