@@ -20,8 +20,8 @@
 #include <QUrl>
 #include <QUrlQuery>
 
-#include <functional>
-
+using SageTestMallServer::localAnalyticsApiUrl;
+using SageTestMallServer::localApiUrl;
 using SageTestMallServer::okResponse;
 using SageTestMallServer::SageTestServedRequests;
 using SageTestMallServer::serveResponses;
@@ -33,24 +33,6 @@ const QByteArray SAGE_TEST_TOKEN_BODY =
                "\"issued_at\":\"2026-11-17T12:00:00.000\",\"refresh_token\":\"refresh-1\","
                "\"refresh_token_expires_at\":\"2026-12-01T12:00:00.000\"}");
 constexpr int SAGE_TEST_CHECK_REQUEST_COUNT = 2;
-
-std::function<bool(const QString& mallId, const QString& path, QUrl& outUrl, QString& outError)>
-localApiUrl(const QTcpServer& server)
-{
-    const quint16 port = server.serverPort();
-    return [port](const QString&, const QString& path, QUrl& outUrl, QString&) {
-        outUrl = QUrl(QStringLiteral("http://127.0.0.1:%1%2").arg(QString::number(port), path));
-        return true;
-    };
-}
-
-std::function<QUrl(const QString& path)> localAnalyticsApiUrl(const QTcpServer& server)
-{
-    const quint16 port = server.serverPort();
-    return [port](const QString& path) {
-        return QUrl(QStringLiteral("http://127.0.0.1:%1%2").arg(QString::number(port), path));
-    };
-}
 
 QStringList pastedAddressValues()
 {

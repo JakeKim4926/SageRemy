@@ -1,6 +1,7 @@
 #include "infra/mall/SageNaverMallSalesSource.h"
 
 #include "SageDefine.h"
+#include "SageTestMallSales.h"
 #include "SageTestMallServer.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageSalesBinDto.h"
@@ -29,12 +30,15 @@
 #include <QTime>
 #include <QTimeZone>
 
-#include <functional>
 #include <optional>
 
+using SageTestMallSales::kstDateTime;
+using SageTestMallSales::notCanceled;
+using SageTestMallSales::testUntil;
 using SageTestMallServer::httpResponse;
 using SageTestMallServer::localHost;
 using SageTestMallServer::okResponse;
+using SageTestMallServer::SAGE_TEST_UNUSED_HOST;
 using SageTestMallServer::SageTestServedRequests;
 using SageTestMallServer::serveResponses;
 
@@ -90,11 +94,6 @@ QList<SageSalesBinDto> emptyHourBins()
     return QList<SageSalesBinDto>(24);
 }
 
-QDateTime kstDateTime(const QDate& date, const QTime& time)
-{
-    return QDateTime(date, time, kstTimeZone());
-}
-
 QDateTime testDayStart()
 {
     return kstDateTime(QDate(2026, 10, 20), QTime(0, 0));
@@ -103,11 +102,6 @@ QDateTime testDayStart()
 QDateTime testDayEnd()
 {
     return kstDateTime(QDate(2026, 10, 20), QTime(23, 59, 59, 999));
-}
-
-QDateTime testUntil()
-{
-    return kstDateTime(QDate(2026, 10, 20), QTime(14, 32, 5));
 }
 
 bool saveNaverKeys(const SageMallSettingsRepository& settings, const QString& clientId = QStringLiteral("client-1"))
@@ -127,11 +121,6 @@ int tokenRequestCount(const SageTestServedRequests& served)
         }
     }
     return count;
-}
-
-std::function<bool()> notCanceled()
-{
-    return []() { return false; };
 }
 
 SageHourlySalesRequest hourlyRequest(const QDate& firstDate, const QDate& lastDate, const QDateTime& until)
@@ -976,7 +965,7 @@ void SageNaverMallSalesSourceTest::visitorsCannotBeProvided()
     QVERIFY(directory.isValid());
     const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageNaverMallSalesSource source(QStringLiteral("http://127.0.0.1:1"), limiter, settings);
+    const SageNaverMallSalesSource source(SAGE_TEST_UNUSED_HOST, limiter, settings);
 
     QVERIFY(!source.canProvideVisitors());
 }

@@ -27,7 +27,11 @@ qt_add_executable(SageCafe24ConnectionCheckerTest SageCafe24ConnectionCheckerTes
 target_link_libraries(SageCafe24ConnectionCheckerTest PRIVATE sage_infra Qt::Network Qt::Test)
 add_test(NAME SageCafe24ConnectionCheckerTest COMMAND SageCafe24ConnectionCheckerTest)
 
-qt_add_executable(SageCafe24AccessTokenSourceTest SageCafe24AccessTokenSourceTest.cpp SageTestMallServer.h)
+qt_add_executable(SageCafe24AccessTokenSourceTest
+    SageCafe24AccessTokenSourceTest.cpp
+    SageTestMallServer.h
+    SageTestMallSales.h
+)
 target_link_libraries(SageCafe24AccessTokenSourceTest PRIVATE sage_infra Qt::Network Qt::Test)
 add_test(NAME SageCafe24AccessTokenSourceTest COMMAND SageCafe24AccessTokenSourceTest)
 
@@ -55,22 +59,34 @@ qt_add_executable(SageCafe24ApiProbeTest SageCafe24ApiProbeTest.cpp)
 target_link_libraries(SageCafe24ApiProbeTest PRIVATE sage_infra Qt::Test)
 add_test(NAME SageCafe24ApiProbeTest COMMAND SageCafe24ApiProbeTest)
 
-qt_add_executable(SageStoredMallSalesSourceTest SageStoredMallSalesSourceTest.cpp)
+qt_add_executable(SageStoredMallSalesSourceTest SageStoredMallSalesSourceTest.cpp SageTestMallSales.h)
 target_link_libraries(SageStoredMallSalesSourceTest PRIVATE sage_infra Qt::Test)
 add_test(NAME SageStoredMallSalesSourceTest COMMAND SageStoredMallSalesSourceTest)
 
-qt_add_executable(SageNaverMallSalesSourceTest SageNaverMallSalesSourceTest.cpp SageTestMallServer.h)
+qt_add_executable(SageNaverMallSalesSourceTest
+    SageNaverMallSalesSourceTest.cpp
+    SageTestMallServer.h
+    SageTestMallSales.h
+)
 target_link_libraries(SageNaverMallSalesSourceTest PRIVATE sage_infra Qt::Network Qt::Test)
 add_test(NAME SageNaverMallSalesSourceTest COMMAND SageNaverMallSalesSourceTest)
 
-qt_add_executable(SageMallSalesSourceRouterTest SageMallSalesSourceRouterTest.cpp)
+qt_add_executable(SageMallSalesSourceRouterTest SageMallSalesSourceRouterTest.cpp SageTestMallSales.h)
 target_link_libraries(SageMallSalesSourceRouterTest PRIVATE sage_infra Qt::Test)
 add_test(NAME SageMallSalesSourceRouterTest COMMAND SageMallSalesSourceRouterTest)
 
-qt_add_executable(SageCoupangMallSalesSourceTest SageCoupangMallSalesSourceTest.cpp SageTestMallServer.h)
+qt_add_executable(SageCoupangMallSalesSourceTest
+    SageCoupangMallSalesSourceTest.cpp
+    SageTestMallServer.h
+    SageTestMallSales.h
+)
 target_link_libraries(SageCoupangMallSalesSourceTest PRIVATE sage_infra Qt::Network Qt::Test)
 add_test(NAME SageCoupangMallSalesSourceTest COMMAND SageCoupangMallSalesSourceTest)
 
-qt_add_executable(SageCafe24MallSalesSourceTest SageCafe24MallSalesSourceTest.cpp SageTestMallServer.h)
+qt_add_executable(SageCafe24MallSalesSourceTest
+    SageCafe24MallSalesSourceTest.cpp
+    SageTestMallServer.h
+    SageTestMallSales.h
+)
 target_link_libraries(SageCafe24MallSalesSourceTest PRIVATE sage_infra Qt::Network Qt::Test)
 add_test(NAME SageCafe24MallSalesSourceTest COMMAND SageCafe24MallSalesSourceTest)

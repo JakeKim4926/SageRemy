@@ -1,5 +1,6 @@
 #include "infra/mall/SageCoupangMallSalesSource.h"
 
+#include "SageTestMallSales.h"
 #include "SageTestMallServer.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageSalesBinDto.h"
@@ -30,18 +31,21 @@
 #include <QTest>
 #include <QTime>
 
-#include <functional>
 #include <utility>
 
+using SageTestMallSales::kstDateTime;
+using SageTestMallSales::notCanceled;
+using SageTestMallSales::pastUntil;
+using SageTestMallSales::testUntil;
 using SageTestMallServer::httpResponse;
 using SageTestMallServer::localHost;
 using SageTestMallServer::okResponse;
+using SageTestMallServer::SAGE_TEST_UNUSED_HOST;
 using SageTestMallServer::SageTestServedRequests;
 using SageTestMallServer::serveResponses;
 
 namespace {
 
-const QString SAGE_TEST_UNUSED_HOST = QStringLiteral("http://127.0.0.1:1");
 const QString SAGE_TEST_SHIPMENT_BOX_ID = QStringLiteral("642538970006401429");
 const QList<QByteArray> SAGE_TEST_ORDER_STATUSES = {QByteArray("ACCEPT"),         QByteArray("INSTRUCT"),
                                                     QByteArray("DEPARTURE"),      QByteArray("DELIVERING"),
@@ -123,21 +127,6 @@ QList<SageSalesDayDto> requestedDays(const QDate& firstDate, const QDate& lastDa
     return days;
 }
 
-QDateTime kstDateTime(const QDate& date, const QTime& time)
-{
-    return QDateTime(date, time, kstTimeZone());
-}
-
-QDateTime testUntil()
-{
-    return kstDateTime(QDate(2026, 10, 20), QTime(14, 32, 5));
-}
-
-QDateTime pastUntil()
-{
-    return kstDateTime(QDate(2026, 10, 25), QTime(9, 0));
-}
-
 bool saveCoupangKeys(const SageMallSettingsRepository& settings)
 {
     QString error;
@@ -156,11 +145,6 @@ SageHourlySalesRequest hourlyRequest(const QDate& firstDate, const QDate& lastDa
     request.m_lastDate = lastDate;
     request.m_until = until;
     return request;
-}
-
-std::function<bool()> notCanceled()
-{
-    return []() { return false; };
 }
 
 QByteArray ordersRequestLine(const QByteArray& createdAtRange, const QByteArray& status,

@@ -1,5 +1,6 @@
 #include "infra/mall/SageCafe24AccessTokenSource.h"
 
+#include "SageTestMallSales.h"
 #include "SageTestMallServer.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "infra/mall/SageCafe24ConnectionChecker.h"
@@ -28,8 +29,11 @@
 #include <functional>
 #include <optional>
 
+using SageTestMallSales::notCanceled;
 using SageTestMallServer::httpResponse;
+using SageTestMallServer::localApiUrl;
 using SageTestMallServer::okResponse;
+using SageTestMallServer::SAGE_TEST_UNUSED_HOST;
 using SageTestMallServer::SageTestServedRequests;
 using SageTestMallServer::serveResponses;
 
@@ -99,21 +103,6 @@ QByteArray settingsFileText(const QString& settingsPath)
         return {};
     }
     return settingsFile.readAll();
-}
-
-std::function<bool(const QString& mallId, const QString& path, QUrl& outUrl, QString& outError)>
-localApiUrl(const QTcpServer& server)
-{
-    const quint16 port = server.serverPort();
-    return [port](const QString&, const QString& path, QUrl& outUrl, QString&) {
-        outUrl = QUrl(QStringLiteral("http://127.0.0.1:%1%2").arg(QString::number(port), path));
-        return true;
-    };
-}
-
-std::function<bool()> notCanceled()
-{
-    return []() { return false; };
 }
 
 }
@@ -271,7 +260,7 @@ void SageCafe24AccessTokenSourceTest::accessTokenFailsWithoutKeys()
     const SageCafe24AccessTokenSource source(
         [&builtUrlCount](const QString&, const QString&, QUrl& outUrl, QString&) {
             ++builtUrlCount;
-            outUrl = QUrl(QStringLiteral("http://127.0.0.1:1/api/v2/oauth/token"));
+            outUrl = QUrl(SAGE_TEST_UNUSED_HOST + QStringLiteral("/api/v2/oauth/token"));
             return true;
         },
         limiter, settingsRepository);
@@ -298,7 +287,7 @@ void SageCafe24AccessTokenSourceTest::accessTokenFailsWithoutRefreshToken()
     const SageCafe24AccessTokenSource source(
         [&builtUrlCount](const QString&, const QString&, QUrl& outUrl, QString&) {
             ++builtUrlCount;
-            outUrl = QUrl(QStringLiteral("http://127.0.0.1:1/api/v2/oauth/token"));
+            outUrl = QUrl(SAGE_TEST_UNUSED_HOST + QStringLiteral("/api/v2/oauth/token"));
             return true;
         },
         limiter, settingsRepository);
@@ -348,7 +337,7 @@ void SageCafe24AccessTokenSourceTest::accessTokenEndsWhenCanceledBeforeRequest()
         [&builtMallId, &builtPath](const QString& mallId, const QString& path, QUrl& outUrl, QString&) {
             builtMallId = mallId;
             builtPath = path;
-            outUrl = QUrl(QStringLiteral("http://127.0.0.1:1/api/v2/oauth/token"));
+            outUrl = QUrl(SAGE_TEST_UNUSED_HOST + QStringLiteral("/api/v2/oauth/token"));
             return true;
         },
         limiter, settingsRepository);

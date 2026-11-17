@@ -7,8 +7,13 @@
 #include <QString>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QUrl>
+
+#include <functional>
 
 namespace SageTestMallServer {
+
+inline const QString SAGE_TEST_UNUSED_HOST = QStringLiteral("http://127.0.0.1:1");
 
 struct SageTestServedRequests
 {
@@ -61,6 +66,22 @@ inline QByteArray okResponse(const QByteArray& body)
 inline QString localHost(const QTcpServer& server)
 {
     return QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort());
+}
+
+inline std::function<bool(const QString& mallId, const QString& path, QUrl& outUrl, QString& outError)>
+localApiUrl(const QTcpServer& server)
+{
+    const QString host = localHost(server);
+    return [host](const QString&, const QString& path, QUrl& outUrl, QString&) {
+        outUrl = QUrl(host + path);
+        return true;
+    };
+}
+
+inline std::function<QUrl(const QString& path)> localAnalyticsApiUrl(const QTcpServer& server)
+{
+    const QString host = localHost(server);
+    return [host](const QString& path) { return QUrl(host + path); };
 }
 
 }

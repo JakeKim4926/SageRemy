@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-17] test/mall-test-shared-helpers
+- **목적**: `test/mall-test-http-helpers` 리뷰가 찾은 남은 몰 테스트 도우미 중복 정리 (사용자 결정 2026-11-17 「이것도 정리」)
+- **변경 내용**: CAFE24 `localApiUrl`(3) · `localAnalyticsApiUrl`(2)과 쓰지 않는 주소 `http://127.0.0.1:1`(7곳, 공용 상수 `SAGE_TEST_UNUSED_HOST`)을 `SageTestMallServer.h`로, `notCanceled`(6) · `kstDateTime`(3) · `testUntil`(3) · `pastUntil`(2)을 새 `tests/infra/mall/SageTestMallSales.h`로 모음 — 복사본 22개 제거, 결과 주소 · 시각 같음. 서버와 무관한 도우미는 `Qt::Network`를 링크하지 않는 라우터 · 저장 소스 테스트도 쓰므로 헤더를 나눔. CMake 긴 줄은 같은 파일의 여러 줄 형식으로
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 1 (리뷰 1회 통과 — R1 CMake `qt_add_executable` 네 줄 120자 초과 → 메인 세션이 줄만 나누고 구성 · 빌드 · ctest 61 · check_rules 다시 확인). 범위 밖 남은 중복(`makeReport` ×3, `writeIni` ×3, `withValue` · `requestedDays` · `requestLines` ×2, 테스트 상수 몇 개)은 사용자 확인 대기
+- **결과**: merged (develop, 2026-11-17, 로컬 — push 안 함)
+
 ## [2026-11-17] test/mall-test-http-helpers
 - **목적**: `test/connection-check-cancel` 리뷰 S1(기술부채 후보, 기록 전) 「테스트 도우미 `okResponse` · `localHost` 중복」 해소 (사용자 결정 2026-11-17 「둘 다 지금 해결」 · 승인 계획 브랜치 2)
 - **변경 내용**: 몰 테스트 7개 파일의 `httpResponse`(4) · `okResponse`(7) · `localHost`(4) 복사본 15개를 `tests/infra/mall/SageTestMallServer.h`의 inline 함수로 모음 — 응답 바이트 같음(연결 확인 테스트 3곳의 직접 조립 포함)

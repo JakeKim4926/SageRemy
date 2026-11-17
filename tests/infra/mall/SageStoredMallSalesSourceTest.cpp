@@ -1,5 +1,6 @@
 #include "infra/mall/SageStoredMallSalesSource.h"
 
+#include "SageTestMallSales.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesDto.h"
 #include "core/dashboard/SageSalesBinDto.h"
@@ -25,6 +26,8 @@
 
 #include <functional>
 #include <utility>
+
+using SageTestMallSales::notCanceled;
 
 namespace {
 
@@ -159,11 +162,6 @@ SageSalesRequest makeRequest(const SageSalesPeriodRange& range)
     request.m_mall = SageMall::Cafe24;
     request.m_range = range;
     return request;
-}
-
-std::function<bool()> notCanceled()
-{
-    return []() { return false; };
 }
 
 std::function<QDateTime()> clockAt(const QDateTime& now)

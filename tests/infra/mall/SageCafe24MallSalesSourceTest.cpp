@@ -1,5 +1,6 @@
 #include "infra/mall/SageCafe24MallSalesSource.h"
 
+#include "SageTestMallSales.h"
 #include "SageTestMallServer.h"
 #include "core/dashboard/SageCafe24OrderPlaces.h"
 #include "core/dashboard/SageDashboardDefine.h"
@@ -35,8 +36,15 @@
 #include <functional>
 #include <utility>
 
+using SageTestMallSales::kstDateTime;
+using SageTestMallSales::notCanceled;
+using SageTestMallSales::pastUntil;
+using SageTestMallSales::testUntil;
 using SageTestMallServer::httpResponse;
+using SageTestMallServer::localAnalyticsApiUrl;
+using SageTestMallServer::localApiUrl;
 using SageTestMallServer::okResponse;
+using SageTestMallServer::SAGE_TEST_UNUSED_HOST;
 using SageTestMallServer::SageTestServedRequests;
 using SageTestMallServer::serveResponses;
 
@@ -153,21 +161,6 @@ QList<SageSalesDayDto> requestedDays(const QDate& firstDate, const QDate& lastDa
     return days;
 }
 
-QDateTime kstDateTime(const QDate& date, const QTime& time)
-{
-    return QDateTime(date, time, kstTimeZone());
-}
-
-QDateTime testUntil()
-{
-    return kstDateTime(QDate(2026, 10, 20), QTime(14, 32, 5));
-}
-
-QDateTime pastUntil()
-{
-    return kstDateTime(QDate(2026, 10, 25), QTime(9, 0));
-}
-
 bool addOrdersOfDay(const QByteArray& body, QList<SageSalesDayDto>& days, QString& error)
 {
     QSet<QString> seenOrderIds;
@@ -209,35 +202,17 @@ bool saveCafe24Keys(const SageMallSettingsRepository& settings)
                                     error);
 }
 
-std::function<bool(const QString& mallId, const QString& path, QUrl& outUrl, QString& outError)>
-localApiUrl(const QTcpServer& server)
-{
-    const quint16 port = server.serverPort();
-    return [port](const QString&, const QString& path, QUrl& outUrl, QString&) {
-        outUrl = QUrl(QStringLiteral("http://127.0.0.1:%1%2").arg(QString::number(port), path));
-        return true;
-    };
-}
-
 std::function<bool(const QString& mallId, const QString& path, QUrl& outUrl, QString& outError)> unusedApiUrl()
 {
     return [](const QString&, const QString& path, QUrl& outUrl, QString&) {
-        outUrl = QUrl(QStringLiteral("http://127.0.0.1:1%1").arg(path));
+        outUrl = QUrl(SAGE_TEST_UNUSED_HOST + path);
         return true;
-    };
-}
-
-std::function<QUrl(const QString& path)> localAnalyticsApiUrl(const QTcpServer& server)
-{
-    const quint16 port = server.serverPort();
-    return [port](const QString& path) {
-        return QUrl(QStringLiteral("http://127.0.0.1:%1%2").arg(QString::number(port), path));
     };
 }
 
 std::function<QUrl(const QString& path)> unusedAnalyticsApiUrl()
 {
-    return [](const QString& path) { return QUrl(QStringLiteral("http://127.0.0.1:1%1").arg(path)); };
+    return [](const QString& path) { return QUrl(SAGE_TEST_UNUSED_HOST + path); };
 }
 
 QJsonObject visitorItem(const QJsonValue& hour, const QJsonValue& visitCount)
@@ -270,11 +245,6 @@ SageHourlySalesRequest hourlyRequest(const QDate& firstDate, const QDate& lastDa
     request.m_lastDate = lastDate;
     request.m_until = until;
     return request;
-}
-
-std::function<bool()> notCanceled()
-{
-    return []() { return false; };
 }
 
 QByteArray ordersRequestLine(const QByteArray& startDate, const QByteArray& endDate, int offset)
