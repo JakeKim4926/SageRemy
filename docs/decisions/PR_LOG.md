@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-17] docs/design-values-hand-managed
+- **목적**: DEBT [2026-09-28] 「design-values.md 생성 스크립트와 입력 분류표가 저장소 밖에 있다」 해소 (사용자 승인 계획 2026-11-17 ④ — 처음 결정 「tools/로 옮김」은 확인 결과를 보고 「직접 관리로 확정」으로 바뀜)
+- **변경 내용**: sageremy-ui `design-values.md` 머리말에 관리 방식(T07 처음만 생성, 이후 직접 · 스크립트는 저장소에 두지 않음 · 표와 `SageDesignDefine.h`를 함께 고침). 확인: 저장소 밖 스크립트를 임시 출력으로 돌리면 216행, 지금 표 345행, 상수 131개 다름
+- **PR 링크**: 없음
+- **규칙 점검**: 문서만 변경
+- **결과**: merged (develop, 2026-11-17, 로컬 — push 안 함)
+
 ## [2026-11-17] docs/calendar-floor-screenshot
 - **목적**: DEBT [2026-11-10] 「직접 지정 달력 10년 하한의 화면 기록 없음」 해소 (사용자 승인 계획 2026-11-17 ④, 저장 폴더 `docs/screenshots/T21/` 사용자 결정)
 - **변경 내용**: 스크린샷 2장 — `3g_1440x560_custom_floor_navigated.png` · `3h_1440x560_custom_floor_reopened.png`. Windows 로컬 offscreen에서 기간 줄 위젯과 팝업을 그린 합성 그림(저장소 밖 캡처 프로그램 `scratch/floor-capture`, T21 캡처 프로그램과 같은 방식)

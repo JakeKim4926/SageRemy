@@ -210,12 +210,6 @@
 - 위험도: 낮음 — 틀리면 마우스가 표 밖으로 나가도 마지막 행이 옅게 남는다
 - 후속: 실제 화면에서 몰별 상세 표에 행이 있을 때 마우스를 넣었다 빼 본다
 
-### [2026-09-28] 임시구현 — design-values.md 생성 스크립트와 입력 분류표가 저장소 밖(임시 폴더)에 있다
-- 위치: .claude/skills/sageremy-ui/references/design-values.md (생성물), 생성 스크립트 gen_design_values.py · t07-constants.md (`D:\ClaudeWork\SageQt\scratch\29665854-ab1b-4256-8f1f-688b9eeceb19\`)
-- 설명: T07부터 design-values.md를 스크립트로 생성해 왔는데, 스크립트와 입력 분류표가 세션 임시 폴더에만 있다. 임시 폴더가 지워지면 표를 다시 생성할 수 없고, 손으로 고치면 생성 규칙과 어긋난다
-- 위험도: 중 — 다음 규격 수정 때 생성 경로를 잃을 수 있다
-- 후속: 스크립트와 분류표를 tools/design-values/로 옮기거나, 생성을 그만두고 표를 직접 관리하는 쪽으로 정한다 (사용자 확인)
-
 ### [2026-09-28] 검증누락 — Linux에서 캡션 끌어서 이동이 요청한 거리만큼 움직이는지 확인하지 못했다
 - 위치: SageRemy/ui/ui/widgets/SageDialogCaptionBar.cpp (`startSystemMove`), tools/dialog-capture/capture.py
 - 설명: CI(Xvfb + openbox + pyautogui)에서 (150, 100)을 끌면 창이 (600, 340) 움직여 화면 끝으로 밀려난다 (실행 36372865888 · 36373636749, 두 번 같음). Windows · macOS는 같은 스크립트로 정확히 (150, 100) 움직였다. 앱 문제인지 가짜 창 관리자 · 가짜 입력 문제인지 가르지 못했다. Wayland는 CI 환경이 없어 재지 않았다
@@ -235,6 +229,13 @@
 - 후속: aqtinstall 3.4.0 이상이 릴리스되면 aqtsource를 지우고 aqtversion으로 되돌린다
 
 ## 해결됨
+
+### [2026-09-28] 임시구현 — design-values.md 생성 스크립트와 입력 분류표가 저장소 밖(임시 폴더)에 있다
+- 위치: .claude/skills/sageremy-ui/references/design-values.md (생성물), 생성 스크립트 gen_design_values.py · t07-constants.md (`D:\ClaudeWork\SageQt\scratch\29665854-ab1b-4256-8f1f-688b9eeceb19\`)
+- 설명: T07부터 design-values.md를 스크립트로 생성해 왔는데, 스크립트와 입력 분류표가 세션 임시 폴더에만 있다. 임시 폴더가 지워지면 표를 다시 생성할 수 없고, 손으로 고치면 생성 규칙과 어긋난다
+- 위험도: 중 — 다음 규격 수정 때 생성 경로를 잃을 수 있다
+- 후속: 스크립트와 분류표를 tools/design-values/로 옮기거나, 생성을 그만두고 표를 직접 관리하는 쪽으로 정한다 (사용자 확인)
+- 해결: [2026-11-17] `docs/design-values-hand-managed` — 생성을 그만두고 표를 직접 관리하기로 확정(사용자 결정 2026-11-17). 근거: 스크립트를 다시 돌리면 216행이 나오고 지금 표는 345행 · 상수 131개가 달라, 생성기로 쓰면 T08 이후 직접 적은 값이 지워진다. 표 머리말에 관리 방식을 적음. 처음 계획(`tools/`로 옮김)은 이 확인 뒤 바뀜
 
 ### [2026-11-10] 검증누락 — 직접 지정 달력 10년 하한의 화면 기록 없음
 - 위치: SageRemy/ui/ui/widgets/SageDateRangeCalendar.cpp (`isDateBlocked` · `canShowPreviousMonth` · `paintEvent`)
