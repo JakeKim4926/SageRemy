@@ -34,8 +34,10 @@ public:
                              const SageMallSettingsRepository& settingsRepository);
 
     bool canProvideVisitors() const override;
+    bool canDeductAllRefunds() const override;
     bool fetchHourlySales(const SageHourlySalesRequest& request, const std::function<bool()>& isCanceled,
-                          QList<SageSalesDayDto>& outDays, QString& outError) const override;
+                          QList<SageSalesDayDto>& outDays, SageMallErrorKind& outErrorKind,
+                          QString& outError) const override;
 
     static QString ordersQuery(const QDateTime& from, const QDateTime& to, int page);
     static bool addProductOrders(const QByteArray& body, const QDateTime& windowStart, const QDateTime& windowEnd,

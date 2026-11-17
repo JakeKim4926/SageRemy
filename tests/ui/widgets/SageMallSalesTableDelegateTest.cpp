@@ -7,6 +7,8 @@
 #include "ui/models/SageMallSalesTableModel.h"
 
 #include <QChar>
+#include <QDate>
+#include <QDateTime>
 #include <QDir>
 #include <QFont>
 #include <QFontMetrics>
@@ -15,6 +17,7 @@
 #include <QString>
 #include <QStringList>
 #include <QTest>
+#include <QTime>
 
 using SageTestDashboardSales::allStatuses;
 
@@ -39,6 +42,7 @@ class SageMallSalesTableDelegateTest : public QObject
 private slots:
     void unlinkedDetailElidesPathInMiddle();
     void errorDetailElidesAtEnd();
+    void rocketGrowthDetailPicksFirstFormThatFits();
 };
 
 void SageMallSalesTableDelegateTest::unlinkedDetailElidesPathInMiddle()
@@ -78,6 +82,31 @@ void SageMallSalesTableDelegateTest::errorDetailElidesAtEnd()
 
     QVERIFY(elided.endsWith(QChar(0x2026)));
     QVERIFY(detail.startsWith(elided.chopped(1)));
+}
+
+void SageMallSalesTableDelegateTest::rocketGrowthDetailPicksFirstFormThatFits()
+{
+    QList<SageMallSalesStatusDto> statuses =
+        allStatuses(SageMallSalesState::Error, QStringLiteral("인증 만료 (HTTP 401)"));
+    statuses[1].m_errorKind = SageMallErrorKind::RocketGrowth;
+    statuses[1].m_lastSuccess = QDateTime(QDate(2026, 11, 16), QTime(9, 5));
+    SageMallSalesTableModel model;
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}), statuses);
+    const QModelIndex index = model.index(1, static_cast<int>(SageMallSalesColumn::Value));
+    const QStringList forms = index.data(static_cast<int>(SageMallSalesRole::DetailForms)).toStringList();
+    const QFont font;
+    const QFontMetrics metrics(font);
+    QCOMPARE(forms.size(), 2);
+
+    QCOMPARE(SageMallSalesTableDelegate::elidedDetail(index, font, metrics.horizontalAdvance(forms.at(0))),
+             forms.at(0));
+    QCOMPARE(SageMallSalesTableDelegate::elidedDetail(index, font, metrics.horizontalAdvance(forms.at(0)) - 1),
+             forms.at(1));
+    const int narrowWidth = metrics.horizontalAdvance(forms.at(1)) - 1;
+    const QString elided = SageMallSalesTableDelegate::elidedDetail(index, font, narrowWidth);
+    QVERIFY(elided.endsWith(QChar(0x2026)));
+    QVERIFY(forms.at(1).startsWith(elided.chopped(1)));
+    QVERIFY(metrics.horizontalAdvance(elided) <= narrowWidth);
 }
 
 QTEST_MAIN(SageMallSalesTableDelegateTest)

@@ -39,7 +39,8 @@ public:
 
     static QString mallName(SageMall mall);
     static QString mallShortName(SageMall mall);
-    static QString mallStateLabel(SageMallSalesState state);
+    static QString mallStateLabel(const SageMallSalesStatusDto& status);
+    static QString mallErrorLabel(SageMallErrorKind errorKind);
     static QString mallStateCause(const SageMallSalesStatusDto& status, const SageSalesPeriodRange& range);
     static QString metricLabel(SageSalesMetric metric);
     static SageSalesUnit metricUnit(SageSalesMetric metric);
@@ -70,4 +71,5 @@ private:
     static QString formatGroupedInteger(double value);
     static QString emptyRangeCause(const SageSalesPeriodRange& range);
     static QString excludedStateCounts(const SageMallSalesBoard& board);
+    static void appendStateCount(int mallCount, const QString& stateLabel, QStringList& outStateCounts);
 };

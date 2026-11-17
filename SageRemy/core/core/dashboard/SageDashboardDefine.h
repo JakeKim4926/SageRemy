@@ -54,6 +54,12 @@ enum class SageMallSalesState
     EmptyRange
 };
 
+enum class SageMallErrorKind
+{
+    Connection,
+    RocketGrowth
+};
+
 enum class SageSalesDeltaDirection
 {
     Up,
@@ -72,6 +78,8 @@ inline const QList<SageSalesPeriod> SAGE_SALES_PERIODS = {SageSalesPeriod::Today
 inline const QList<SageMallSalesState> SAGE_SALES_EXCLUDED_STATE_ORDER = {
     SageMallSalesState::Unlinked, SageMallSalesState::NotProvided, SageMallSalesState::Loading,
     SageMallSalesState::Error, SageMallSalesState::EmptyRange};
+inline const QList<SageMallErrorKind> SAGE_MALL_ERROR_KIND_ORDER = {SageMallErrorKind::Connection,
+                                                                    SageMallErrorKind::RocketGrowth};
 
 inline constexpr int SAGE_RECENT_WEEK_DAYS = 7;
 inline constexpr int SAGE_RECENT_MONTH_DAYS = 30;
@@ -164,6 +172,7 @@ inline const QString SAGE_UI_MALL_KURLY_SHORT_NAME = QStringLiteral("마켓컬�
 inline const QString SAGE_UI_MALL_STATE_NORMAL = QStringLiteral("정상");
 inline const QString SAGE_UI_MALL_STATE_LOADING = QStringLiteral("불러오는 중");
 inline const QString SAGE_UI_MALL_STATE_ERROR = QStringLiteral("연동 오류");
+inline const QString SAGE_UI_MALL_STATE_ROCKET_GROWTH_ERROR = QStringLiteral("로켓그로스 오류");
 inline const QString SAGE_UI_MALL_STATE_UNLINKED = QStringLiteral("미연동");
 inline const QString SAGE_UI_MALL_STATE_NOT_PROVIDED = QStringLiteral("미제공");
 inline const QString SAGE_UI_MALL_STATE_EMPTY_RANGE = QStringLiteral("범위 없음");
@@ -245,6 +254,8 @@ inline const QString SAGE_UI_SALES_TABLE_TITLE = QStringLiteral("쇼핑몰별 �
 inline const QString SAGE_UI_SALES_TABLE_NOTE_EXCLUDED_FORMAT =
     QStringLiteral("%1 제외 — 합계 · 비중 · 순위는 %2곳 기준");
 inline const QString SAGE_UI_SALES_TABLE_NOTE_FULL_DIGITS = QStringLiteral("금액은 원 단위 전체 표기");
+inline const QString SAGE_UI_SALES_TABLE_NOTE_REFUND_UNDEDUCTED =
+    QStringLiteral("쿠팡 로켓그로스 몫은 취소 · 반품 차감 전 금액");
 inline const QString SAGE_UI_SALES_COLUMN_RANK = QStringLiteral("순위");
 inline const QString SAGE_UI_SALES_COLUMN_MALL = QStringLiteral("쇼핑몰");
 inline const QString SAGE_UI_SALES_COLUMN_VALUE_FORMAT = QStringLiteral("%1 (%2)");
@@ -255,6 +266,8 @@ inline const QString SAGE_UI_SALES_COLUMN_STATE = QStringLiteral("상태");
 inline const QString SAGE_UI_SALES_LAST_SUCCESS_FORMAT = QStringLiteral("마지막 성공 %1");
 inline const QString SAGE_UI_SALES_LAST_SUCCESS_TIME_FORMAT = QStringLiteral("MM.dd HH:mm");
 inline const QString SAGE_UI_SALES_RETRY_HINT = QStringLiteral("새로고침하면 다시 요청합니다");
+inline const QString SAGE_UI_SALES_ROCKET_GROWTH_EXCLUDED =
+    QStringLiteral("로켓그로스 주문을 받지 못해 쿠팡 전체를 뺐습니다");
 inline const QString SAGE_UI_SALES_UNLINKED_CAUSE = QStringLiteral("연동 정보 없음");
 inline const QString SAGE_UI_SALES_UNLINKED_DETAIL_FORMAT =
     QStringLiteral("%1 의 [%2] 항목에 연동 정보를 등록한 뒤 새로고침");
@@ -286,6 +299,8 @@ inline const QString SAGE_UI_SALES_BASIS_SHIPPING_FEE_INCLUDED = QStringLiteral(
 inline const QString SAGE_UI_SALES_BASIS_SHIPPING_FEE_EXCLUDED = QStringLiteral("배송비 제외");
 inline const QString SAGE_UI_SALES_BASIS_REFUND_OPTION = QStringLiteral("취소 · 반품 차감");
 inline const QString SAGE_UI_SALES_BASIS_REFUND_NOTE = QStringLiteral("끄면 취소 · 반품된 주문도 매출에 넣습니다");
+inline const QString SAGE_UI_SALES_BASIS_REFUND_UNDEDUCTED_NOTE =
+    QStringLiteral("쿠팡 로켓그로스 주문은 취소 · 반품을 알 수 없어\n결제 금액 그대로 넣습니다");
 inline const QString SAGE_UI_SALES_BASIS_SHIPPING_FEE_OPTION = QStringLiteral("배송비 포함");
 inline const QString SAGE_UI_SALES_BASIS_SHIPPING_FEE_NOTE = QStringLiteral("결제 금액에 배송비를 더합니다");
 inline const QString SAGE_UI_SALES_BASIS_SHIPPING_FEE_EXCLUDED_FORMAT =
@@ -297,7 +312,7 @@ inline const QString SAGE_UI_SALES_SYNC_PERIOD_CHANGE = QStringLiteral("기간�
 inline const QString SAGE_UI_SALES_SYNC_REFRESH = QStringLiteral("동기화 중");
 inline const QString SAGE_UI_SALES_SYNC_PROGRESS_FORMAT = QStringLiteral("%1 — %2 / %3곳 완료");
 inline const QString SAGE_UI_SALES_SYNC_DONE_FORMAT = QStringLiteral("동기화 완료 %1 / %2곳 · %3");
-inline const QString SAGE_UI_SALES_SYNC_ERROR_FORMAT = QStringLiteral(" · %1 연동 오류 — %2");
+inline const QString SAGE_UI_SALES_SYNC_ERROR_FORMAT = QStringLiteral(" · %1 %2 — %3");
 inline const QString SAGE_UI_SALES_SYNC_UNLINKED_FORMAT = QStringLiteral(" · %1 미연동 — %2에 연동 정보 필요");
 inline const QString SAGE_UI_SALES_SYNC_EMPTY_RANGE_FORMAT =
     QStringLiteral("%1 %2 ~ %3 · 범위가 비어 있어 요청하지 않음");

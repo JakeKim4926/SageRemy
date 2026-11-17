@@ -27,6 +27,7 @@ signals:
 
 public slots:
     void showMetric(SageSalesMetric metric);
+    void setRefundUndeductedNoteVisible(bool isVisible);
 
 private slots:
     void onBasisFieldClicked();
@@ -49,4 +50,5 @@ private:
     QFrame* m_bottomLine = nullptr;
     SageSalesMetric m_metric = SageSalesMetric::Revenue;
     SageSalesBasis m_basis{};
+    bool m_isRefundUndeductedNoteVisible = false;
 };

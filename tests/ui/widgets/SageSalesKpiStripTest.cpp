@@ -42,6 +42,7 @@ private slots:
     void refreshingMallsAreDimmed();
     void firstLoadShowsBadgesOnly();
     void noNormalMallShowsDashAndMessage();
+    void rocketGrowthErrorBadgeNamesErrorKind();
     void emptyRangeShowsRangeBadges();
     void emptyRangeCauseFollowsRangeTime();
     void excludedMallsAreNamedInTotalLabel();
@@ -228,6 +229,23 @@ void SageSalesKpiStripTest::noNormalMallShowsDashAndMessage()
     QCOMPARE(cells.at(2).m_sub, cause);
     QCOMPARE(cells.at(2).m_badgeState, SageMallSalesState::Error);
     QCOMPARE(strip.findChildren<SageBadge*>().at(1)->text(), QStringLiteral("연동 오류"));
+}
+
+void SageSalesKpiStripTest::rocketGrowthErrorBadgeNamesErrorKind()
+{
+    const QString cause = QStringLiteral("인증 만료 (HTTP 401)");
+    QList<SageMallSalesStatusDto> statuses = allStatuses(SageMallSalesState::Error, cause);
+    statuses[1].m_errorKind = SageMallErrorKind::RocketGrowth;
+    SageSalesKpiStrip strip;
+    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}), statuses);
+    const QList<SageSalesKpiCell>& cells = strip.cells();
+    const QList<SageBadge*> badges = strip.findChildren<SageBadge*>();
+
+    QCOMPARE(cells.at(2).m_badgeState, SageMallSalesState::Error);
+    QCOMPARE(cells.at(2).m_sub, cause);
+    QCOMPARE(badges.at(0)->text(), QStringLiteral("연동 오류"));
+    QCOMPARE(badges.at(1)->text(), QStringLiteral("로켓그로스 오류"));
+    QCOMPARE(badges.at(1)->variant(), badges.at(0)->variant());
 }
 
 void SageSalesKpiStripTest::emptyRangeShowsRangeBadges()

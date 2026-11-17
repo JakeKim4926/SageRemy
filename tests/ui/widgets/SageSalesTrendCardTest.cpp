@@ -122,6 +122,7 @@ private slots:
     void titleFollowsBinUnitAndMetric();
     void legendShowsNormalMallsInSeriesColors();
     void legendMarksMallsWithoutData();
+    void legendNamesRocketGrowthError();
     void legendMarksRefreshingMalls();
     void legendKeepsStateTextWhenFullLegendFits();
     void legendDropsStateTextWhenFullLegendDoesNotFit();
@@ -177,6 +178,24 @@ void SageSalesTrendCardTest::legendShowsNormalMallsInSeriesColors()
     QCOMPARE(items.at(3).m_lineColor, QColor(95, 127, 95));
     QCOMPARE(items.at(3).m_markerColor, QColor(95, 127, 95));
     QCOMPARE(items.at(3).m_textColor, QColor(47, 42, 36));
+}
+
+void SageSalesTrendCardTest::legendNamesRocketGrowthError()
+{
+    QList<SageMallSalesStatusDto> statuses = statusesOf(SageMallSalesState::Normal, SageMallSalesState::Error,
+                                                        SageMallSalesState::Error, SageMallSalesState::Normal);
+    statuses[1].m_errorKind = SageMallErrorKind::RocketGrowth;
+    SageSalesTrendCard card;
+    card.setPeriodRange(monthRange());
+    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{},
+                                  designRecentSales(30, {SageMall::Naver, SageMall::Kurly})),
+                 statuses);
+
+    QCOMPARE(legendTexts(card),
+             QStringList({QStringLiteral("스마트스토어"), QStringLiteral("쿠팡 윙 · 로켓그로스 오류"),
+                          QStringLiteral("CAFE24 · 연동 오류"), QStringLiteral("마켓컬리")}));
+    QCOMPARE(card.legendItems().at(1).m_lineColor, card.legendItems().at(2).m_lineColor);
+    QCOMPARE(card.legendItems().at(1).m_textColor, card.legendItems().at(2).m_textColor);
 }
 
 void SageSalesTrendCardTest::legendMarksMallsWithoutData()

@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-17] feature/t23-coupang-rocket-growth
+- **목적**: 쿠팡 매출에서 로켓그로스 주문이 통째로 빠지던 것을 고친다 — 고객 Wing 판매분석 11.09 ~ 11.15 6,786,530원 vs SageRemy 1,002,510원 (사용자 지시 2026-11-17, 화면은 Claude Design 6차 규격 23 · 24)
+- **변경 내용**: 쿠팡 소스에 로켓그로스 주문 API(29일 덩어리 · 종료일 +1 · KST · until · 중복 키 · X-MARKET, 전용 요청 간격 1300ms) — 발주서 실패 = 연동 오류, 로켓그로스만 실패 = 쿠팡 전체 「로켓그로스 오류」. 몰 소스 경계에 오류 종류 `SageMallErrorKind` · `canDeductAllRefunds`, 상태 글자 일곱 곳 · 합계 칸 제목 종류별 개수 · 표 안내 줄 세 모양(QFontMetrics) · 계산 기준 펼친 창과 상세 표 제목의 미차감 안내. 측정: 로켓그로스 필드 이름 · 소스와 같은 모양 요청 3개 · paidAt 날짜별 건수 · 중복 키 · 발주서 겹침, 반품 · 취소 timeFrame 7일 5요청 + 하루 1요청. 매출 기록 파일 스키마 1 → 2: BEGIN IMMEDIATE 안에서 버전 다시 읽기 → 버전 쓰기 → 쿠팡 · CAFE24 저장 매출 삭제(사용자 결정 「자동으로 지움」, 실패 시 롤백 — 테스트로 증명). 스크린샷 `docs/screenshots/T23/7a ~ 7d`
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 3회 — 1회차 반려 Major 1 · Minor 6: 창 중계 slot, 측정 요청 모양 · 제한기, 이름, 설계 문서, 디자인 값 확인 / 2회차 통과 Minor 1: 측정 문구 원천 / 3회차 통과 0). 디자인 값 세 곳(펼친 창 폭 242 · 높이 162 · 두 줄 간격)은 Claude Design 재답으로 구현대로 확정, 같은 재답에 따라 안내 줄 위쪽 맞춤 · 줄바꿈 위치를 「없어」 뒤로 고정. 새 DEBT [2026-11-17] 6건
+- **결과**: merged (develop, 2026-11-17, 로컬 — push 안 함)
+
 ## [2026-11-17] test/mall-test-more-helpers
 - **목적**: `test/mall-test-shared-helpers`의 「범위 밖 남은 중복 · 사용자 확인 대기」 해소 (사용자 결정 2026-11-17 「이것도 정리」)
 - **변경 내용**: `requestLines`(2)는 `SageTestMallServer.h`, `withValue` · `requestedDays`(각 2)는 `SageTestMallSales.h`, 측정 테스트의 `makeReport`(3) · `SAGE_TEST_CANCELED_PROBE_LIMIT_MS`(3)는 새 `SageTestMallProbe.h`(측정 테스트는 `Qt::Network`를 링크하지 않음), `writeIni`(3) · 파일 권한 상수(3 · 2)는 새 `SageTestMallFile.h`(ini와 DB 파일 모두에 씀)로 — 복사본 20개 제거, 값 · 동작 같음. 취소 시점 상수(`SAGE_TEST_CANCEL_AFTER_MS` · `SAGE_TEST_CANCELED_WAIT_LIMIT_MS`)는 HTTP 테스트에서 간격 길이로도 써서 뜻이 달라 남김, 입력 데이터 상수(client secret · 토큰 본문 · 요청 수)는 테스트 데이터라 남김

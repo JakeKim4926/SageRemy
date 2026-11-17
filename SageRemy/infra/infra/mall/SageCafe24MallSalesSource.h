@@ -37,8 +37,10 @@ public:
         const SageCafe24AccessTokenSource& accessTokenSource, const ISageMallSettingsRepository& settingsRepository);
 
     bool canProvideVisitors() const override;
+    bool canDeductAllRefunds() const override;
     bool fetchHourlySales(const SageHourlySalesRequest& request, const std::function<bool()>& isCanceled,
-                          QList<SageSalesDayDto>& outDays, QString& outError) const override;
+                          QList<SageSalesDayDto>& outDays, SageMallErrorKind& outErrorKind,
+                          QString& outError) const override;
 
     static QUrl analyticsApiUrl(const QString& path);
     static QString ordersQuery(const SageCafe24PaymentDateRange& paymentDateRange, int offset);

@@ -479,6 +479,8 @@ T23 PR3(계산 기준 버튼 · 펼친 창)에서 Claude Design 5차 디자인�
 | `SAGE_BASIS_NOTE_HEIGHT` | `16` | 고정 | 설명 줄 (캡션 12) — 11-10 v3 :66 「설명 12(줄 16」 · 11-10 :59 `line-height:16px` |
 | `SAGE_BASIS_NOTE_INDENT` | `= SAGE_POPUP_CHECK_BOX_SIZE + SAGE_POPUP_CHECK_TEXT_GAP` (24) | 고정 | 설명 왼쪽 들여 씀 — 11-10 v3 :66 「왼쪽 24 들여 씀」 · 11-10 :59 `padding-left:24px` |
 | `SAGE_BASIS_OPTION_GAP` | `8` | 고정 | 칸 사이 — 11-10 v3 :66 「칸 사이 8」 · 11-10 :52 `gap:8px` |
+| `SAGE_BASIS_UNDEDUCTED_NOTE_GAP` | `4` | 고정 | 「취소 · 반품 차감」 설명 줄과 로켓그로스 안내 줄 사이 — T23 Claude Design 답 2026-11-17 — 로켓그로스 6차 규격 23 · 24 (「설명 아래 4 띄우고 안내」). 안내 줄 위 안쪽 여백으로 넣어 안내 줄이 숨으면 함께 사라진다 |
+| `SAGE_BASIS_UNDEDUCTED_NOTE_LINE_COUNT` | `2` | 고정 | 로켓그로스 안내 줄 줄 수 — 같은 답(규격 24). 안내 줄 높이 = `SAGE_BASIS_UNDEDUCTED_NOTE_GAP` + `SAGE_BASIS_NOTE_HEIGHT` × 2 = 36, 펼친 창 126 → 162, 안쪽 폭 242 — Claude Design 재답 2026-11-17이 「242 · 126 → 162가 맞다(처음 답 244 · 약 164는 테두리 1px을 빼먹은 셈)」로 확정. 줄 간격은 칸 높이 36 고정 + 글꼴 줄 간격(Pretendard 12px 약 14 ~ 15, 줄 높이 16을 위한 별도 그리기 위젯은 만들지 않음 — 같은 재답), 글은 칸 위쪽 맞춤(`Qt::AlignTop`, 남는 공간은 아래). 줄 바꾸는 위치는 문구에 줄바꿈 문자로 「…알 수 없어」 / 「결제 금액 그대로 넣습니다」에 고정 — 「…없어 결제」는 글꼴 파일 기준 약 248로 242를 넘어 환경(힌팅 · 배율)에 따라 「결제」가 줄을 오갈 수 있어서(같은 재답, 첫 줄 약 224). 글자색 · 들여 씀은 위 설명 줄과 같은 `SAGE_COLOR_SECONDARY_TEXT`(#7A7064, `SecondaryCaption`) · `SAGE_BASIS_NOTE_INDENT` 24 |
 
 
 ## T23 CAFE24 주문 경로 구역 값

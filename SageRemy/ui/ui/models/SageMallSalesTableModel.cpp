@@ -4,6 +4,9 @@
 #include "core/dashboard/SageSalesFormatter.h"
 
 #include <QDir>
+#include <QStringList>
+
+#include <algorithm>
 
 SageMallSalesTableModel::SageMallSalesTableModel(QObject* parent)
     : QAbstractTableModel(parent)
@@ -41,6 +44,16 @@ QString SageMallSalesTableModel::noteText() const
     if (dataMallCount == SAGE_SALES_MALL_COUNT_NONE) {
         return QString();
     }
+    const QString note = baseNoteText(dataMallCount);
+    if (!hasRefundUndeductedData()) {
+        return note;
+    }
+    return note.isEmpty() ? SAGE_UI_SALES_TABLE_NOTE_REFUND_UNDEDUCTED
+                          : SAGE_UI_SALES_PAIR_FORMAT.arg(note, SAGE_UI_SALES_TABLE_NOTE_REFUND_UNDEDUCTED);
+}
+
+QString SageMallSalesTableModel::baseNoteText(int dataMallCount) const
+{
     const QList<SageMall> noDataMalls = m_board.noDataMalls();
     if (!noDataMalls.isEmpty()) {
         return SAGE_UI_SALES_TABLE_NOTE_EXCLUDED_FORMAT.arg(SageSalesFormatter::joinedMallShortNames(noDataMalls))
@@ -115,7 +128,9 @@ QVariant SageMallSalesTableModel::data(const QModelIndex& index, int role) const
         return QVariant::fromValue(row.m_hasData ? SageSalesFormatter::deltaDirection(metric(), row.m_entry.m_change)
                                                  : SageSalesDeltaDirection::Flat);
     case static_cast<int>(SageMallSalesRole::Detail):
-        return isMessageCell ? messageDetail(row) : QString();
+        return isMessageCell ? messageDetailForms(row).constFirst() : QString();
+    case static_cast<int>(SageMallSalesRole::DetailForms):
+        return isMessageCell ? messageDetailForms(row) : QStringList();
     case static_cast<int>(SageMallSalesRole::IsMessage):
         return isMessageRow(row);
     case static_cast<int>(SageMallSalesRole::HasFolderAction):
@@ -166,7 +181,7 @@ QString SageMallSalesTableModel::displayText(const SageMallSalesBoardRow& row, S
         return SageSalesFormatter::mallName(row.m_status.m_mall);
     }
     if (column == SageMallSalesColumn::State) {
-        return SageSalesFormatter::mallStateLabel(row.m_status.m_state);
+        return SageSalesFormatter::mallStateLabel(row.m_status);
     }
     if (!row.m_hasData) {
         return SAGE_UI_AMOUNT_EMPTY_MARK;
@@ -235,6 +250,38 @@ QString SageMallSalesTableModel::messageDetail(const SageMallSalesBoardRow& row)
         break;
     }
     return QString();
+}
+
+QStringList SageMallSalesTableModel::messageDetailForms(const SageMallSalesBoardRow& row) const
+{
+    const SageMallSalesStatusDto& status = row.m_status;
+    if (status.m_state == SageMallSalesState::Error && status.m_errorKind == SageMallErrorKind::RocketGrowth) {
+        return rocketGrowthErrorDetailForms(status);
+    }
+    return {messageDetail(row)};
+}
+
+QStringList SageMallSalesTableModel::rocketGrowthErrorDetailForms(const SageMallSalesStatusDto& status)
+{
+    if (!status.m_lastSuccess.has_value()) {
+        return {SAGE_UI_SALES_PAIR_FORMAT.arg(SAGE_UI_SALES_ROCKET_GROWTH_EXCLUDED, SAGE_UI_SALES_RETRY_HINT)};
+    }
+    const QString excludedSinceLastSuccess = SAGE_UI_SALES_PAIR_FORMAT.arg(
+        SAGE_UI_SALES_ROCKET_GROWTH_EXCLUDED,
+        SAGE_UI_SALES_LAST_SUCCESS_FORMAT.arg(status.m_lastSuccess->toString(SAGE_UI_SALES_LAST_SUCCESS_TIME_FORMAT)));
+    return {SAGE_UI_SALES_PAIR_FORMAT.arg(excludedSinceLastSuccess, SAGE_UI_SALES_RETRY_HINT),
+            excludedSinceLastSuccess};
+}
+
+bool SageMallSalesTableModel::hasRefundUndeductedData() const
+{
+    if (!m_summary.has_value() || !m_summary->isRefundDeducted()) {
+        return false;
+    }
+    const QList<SageMallSalesBoardRow>& rows = m_board.mallRows();
+    return std::any_of(rows.cbegin(), rows.cend(), [](const SageMallSalesBoardRow& row) {
+        return row.m_hasData && !row.m_status.m_canDeductAllRefunds;
+    });
 }
 
 bool SageMallSalesTableModel::isMessageRow(const SageMallSalesBoardRow& row)

@@ -11,6 +11,7 @@
 #include <QList>
 #include <QModelIndex>
 #include <QString>
+#include <QStringList>
 #include <QVariant>
 
 #include <optional>
@@ -35,7 +36,8 @@ enum class SageMallSalesRole
     DeltaDirection,
     Detail,
     IsMessage,
-    HasFolderAction
+    HasFolderAction,
+    DetailForms
 };
 
 class SageMallSalesTableModel : public QAbstractTableModel
@@ -61,6 +63,10 @@ private:
     QString displayText(const SageMallSalesBoardRow& row, SageMallSalesColumn column) const;
     static QString messageCause(const SageMallSalesBoardRow& row);
     QString messageDetail(const SageMallSalesBoardRow& row) const;
+    QStringList messageDetailForms(const SageMallSalesBoardRow& row) const;
+    static QStringList rocketGrowthErrorDetailForms(const SageMallSalesStatusDto& status);
+    QString baseNoteText(int dataMallCount) const;
+    bool hasRefundUndeductedData() const;
     static bool isMessageRow(const SageMallSalesBoardRow& row);
     static Qt::Alignment columnAlignment(SageMallSalesColumn column);
     SageSalesMetric metric() const;

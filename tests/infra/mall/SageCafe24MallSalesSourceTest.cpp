@@ -342,6 +342,7 @@ private slots:
     void fetchHourlySalesKeepsSalesWithoutVisitorsWhenFirstVisitorsRangeIsForbidden();
     void fetchHourlySalesReportsVisitorsUnauthorizedWithNewToken();
     void visitorsCanBeProvided();
+    void allRefundsCanBeDeducted();
 };
 
 void SageCafe24MallSalesSourceTest::addOrdersSumsItemsOfDocsShapedOrder()
@@ -1226,10 +1227,11 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesFailsWithoutKeys()
     const SageCafe24AccessTokenSource tokenSource(unusedApiUrl(), limiter, settings);
     const SageCafe24MallSalesSource source(unusedApiUrl(), unusedAnalyticsApiUrl(), limiter, tokenSource, settings);
     QList<SageSalesDayDto> days;
+    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
     QString error;
 
     QVERIFY(!source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 18), QDate(2026, 10, 18), testUntil()),
-                                     notCanceled(), days, error));
+                                     notCanceled(), days, errorKind, error));
 
     QCOMPARE(error, QStringLiteral("연동 정보가 없는 쇼핑몰입니다. Mall=cafe24"));
     QVERIFY(days.isEmpty());
@@ -1245,10 +1247,11 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesFailsWithoutUntil()
     const SageCafe24AccessTokenSource tokenSource(unusedApiUrl(), limiter, settings);
     const SageCafe24MallSalesSource source(unusedApiUrl(), unusedAnalyticsApiUrl(), limiter, tokenSource, settings);
     QList<SageSalesDayDto> days;
+    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
     QString error;
 
     QVERIFY(!source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 18), QDate(2026, 10, 18), QDateTime()),
-                                     notCanceled(), days, error));
+                                     notCanceled(), days, errorKind, error));
 
     QCOMPARE(error, QStringLiteral("받을 끝 시각이 없습니다. Mall=cafe24"));
     QVERIFY(days.isEmpty());
@@ -1264,11 +1267,12 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesReturnsEmptyDayWithoutReques
     const SageCafe24AccessTokenSource tokenSource(unusedApiUrl(), limiter, settings);
     const SageCafe24MallSalesSource source(unusedApiUrl(), unusedAnalyticsApiUrl(), limiter, tokenSource, settings);
     QList<SageSalesDayDto> days;
+    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
     QString error;
 
     QVERIFY2(source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20),
                                                    kstDateTime(QDate(2026, 10, 19), QTime(23, 59, 55))),
-                                     notCanceled(), days, error),
+                                     notCanceled(), days, errorKind, error),
              qPrintable(error));
 
     QCOMPARE(days.size(), 1);
@@ -1300,10 +1304,11 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesRequestsOffsetPagesUntilShor
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
                                            settings);
     QList<SageSalesDayDto> days;
+    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
     QString error;
 
     QVERIFY2(source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
-                                     notCanceled(), days, error),
+                                     notCanceled(), days, errorKind, error),
              qPrintable(error));
 
     QCOMPARE(requestLines(served),
@@ -1368,10 +1373,11 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesFollowsOrderPlacesInSettings
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
                                            settings);
     QList<SageSalesDayDto> days;
+    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
     QString error;
 
     QVERIFY2(source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
-                                     notCanceled(), days, error),
+                                     notCanceled(), days, errorKind, error),
              qPrintable(error));
 
     QCOMPARE(days.size(), 1);
@@ -1400,10 +1406,11 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesSplitsLongRangeIntoPaymentDa
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
                                            settings);
     QList<SageSalesDayDto> days;
+    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
     QString error;
 
     QVERIFY2(source.fetchHourlySales(hourlyRequest(QDate(2026, 9, 1), QDate(2026, 10, 5), pastUntil()), notCanceled(),
-                                     days, error),
+                                     days, errorKind, error),
              qPrintable(error));
 
     QCOMPARE(requestLines(served),
@@ -1439,13 +1446,14 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesRenewsRejectedReusedTokenOnc
                                            settings);
     QList<SageSalesDayDto> firstDays;
     QList<SageSalesDayDto> secondDays;
+    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
     QString error;
 
     QVERIFY2(source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 19), QDate(2026, 10, 19), testUntil()),
-                                     notCanceled(), firstDays, error),
+                                     notCanceled(), firstDays, errorKind, error),
              qPrintable(error));
     QVERIFY2(source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
-                                     notCanceled(), secondDays, error),
+                                     notCanceled(), secondDays, errorKind, error),
              qPrintable(error));
 
     const QByteArray secondDayRequestLine = ordersRequestLine(QByteArray("2026-10-20"), QByteArray("2026-10-20"), 0);
@@ -1498,10 +1506,11 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesReportsHttpFailure()
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
                                            settings);
     QList<SageSalesDayDto> days;
+    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
     QString error;
 
     QVERIFY(!source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
-                                     notCanceled(), days, error));
+                                     notCanceled(), days, errorKind, error));
 
     QCOMPARE(error, expectedError);
     QCOMPARE(served.m_connectionCount, 2);
@@ -1526,11 +1535,12 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesEndsWhenCanceled()
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
                                            settings);
     QList<SageSalesDayDto> days;
+    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
     QString error;
 
     QVERIFY(!source.fetchHourlySales(
         hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
-        [&served]() { return served.m_connectionCount >= 2; }, days, error));
+        [&served]() { return served.m_connectionCount >= 2; }, days, errorKind, error));
 
     QCOMPARE(error, QStringLiteral("요청이 취소되었습니다. Mall=cafe24"));
     QCOMPARE(served.m_connectionCount, 2);
@@ -1555,10 +1565,11 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesFailsWhenOffsetPassesLimit()
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
                                            settings);
     QList<SageSalesDayDto> days;
+    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
     QString error;
 
     QVERIFY(!source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
-                                     notCanceled(), days, error));
+                                     notCanceled(), days, errorKind, error));
 
     QCOMPARE(error,
              QStringLiteral("CAFE24 주문이 너무 많아 한 조회 구간에서 다 받을 수 없습니다. Key=offset Value=16000"));
@@ -1589,10 +1600,11 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesAddsVisitorsAfterOrders()
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
                                            settings);
     QList<SageSalesDayDto> days;
+    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
     QString error;
 
     QVERIFY2(source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 19), QDate(2026, 10, 20), testUntil()),
-                                     notCanceled(), days, error),
+                                     notCanceled(), days, errorKind, error),
              qPrintable(error));
 
     QCOMPARE(requestLines(served),
@@ -1632,10 +1644,11 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesKeepsSalesWithoutVisitorsWhe
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
                                            settings);
     QList<SageSalesDayDto> days;
+    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
     QString error;
 
     QVERIFY2(source.fetchHourlySales(hourlyRequest(QDate(2026, 9, 1), QDate(2026, 10, 5), pastUntil()), notCanceled(),
-                                     days, error),
+                                     days, errorKind, error),
              qPrintable(error));
 
     QCOMPARE(requestLines(served),
@@ -1670,10 +1683,11 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesReportsVisitorsHttpFailure()
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
                                            settings);
     QList<SageSalesDayDto> days;
+    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
     QString error;
 
     QVERIFY(!source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
-                                     notCanceled(), days, error));
+                                     notCanceled(), days, errorKind, error));
 
     QCOMPARE(error, QStringLiteral("연결 실패 (HTTP 500)\n\n서버 응답: oops"));
     QCOMPARE(served.m_connectionCount, 3);
@@ -1701,13 +1715,14 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesRenewsTokenRejectedByVisitor
                                            settings);
     QList<SageSalesDayDto> firstDays;
     QList<SageSalesDayDto> secondDays;
+    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
     QString error;
 
     QVERIFY2(source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 19), QDate(2026, 10, 19), testUntil()),
-                                     notCanceled(), firstDays, error),
+                                     notCanceled(), firstDays, errorKind, error),
              qPrintable(error));
     QVERIFY2(source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
-                                     notCanceled(), secondDays, error),
+                                     notCanceled(), secondDays, errorKind, error),
              qPrintable(error));
 
     const QByteArray secondVisitorsRequestLine = visitorsRequestLine(QByteArray("2026-10-20"));
@@ -1754,11 +1769,12 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesEndsWhenCanceledBeforeSecond
         },
         limiter, tokenSource, settings);
     QList<SageSalesDayDto> days;
+    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
     QString error;
 
     QVERIFY(!source.fetchHourlySales(
         hourlyRequest(QDate(2026, 10, 19), QDate(2026, 10, 20), testUntil()),
-        [&visitorsUrlCount]() { return visitorsUrlCount >= 2; }, days, error));
+        [&visitorsUrlCount]() { return visitorsUrlCount >= 2; }, days, errorKind, error));
 
     QCOMPARE(error, QStringLiteral("요청이 취소되었습니다. Mall=cafe24"));
     QCOMPARE(requestLines(served),
@@ -1795,11 +1811,12 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesEndsWhenCanceledBeforeVisito
         },
         limiter, tokenSource, settings);
     QList<SageSalesDayDto> days;
+    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
     QString error;
 
     QVERIFY(!source.fetchHourlySales(
         hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
-        [&isVisitorsUrlBuilt]() { return isVisitorsUrlBuilt; }, days, error));
+        [&isVisitorsUrlBuilt]() { return isVisitorsUrlBuilt; }, days, errorKind, error));
 
     QCOMPARE(error, QStringLiteral("요청이 취소되었습니다. Mall=cafe24"));
     QCOMPARE(requestLines(served),
@@ -1828,10 +1845,11 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesKeepsSalesWithoutVisitorsWhe
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
                                            settings);
     QList<SageSalesDayDto> days;
+    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
     QString error;
 
     QVERIFY2(source.fetchHourlySales(hourlyRequest(QDate(2026, 9, 1), QDate(2026, 10, 5), pastUntil()), notCanceled(),
-                                     days, error),
+                                     days, errorKind, error),
              qPrintable(error));
 
     QCOMPARE(requestLines(served),
@@ -1865,10 +1883,11 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesReportsVisitorsUnauthorizedW
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
                                            settings);
     QList<SageSalesDayDto> days;
+    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
     QString error;
 
     QVERIFY(!source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
-                                     notCanceled(), days, error));
+                                     notCanceled(), days, errorKind, error));
 
     QCOMPARE(error, QStringLiteral("키 또는 인증 정보가 올바르지 않습니다.\n\n서버 응답: "
                                    "{\"error\":{\"code\":401,\"message\":\"Invalid access_token\"}}"));
@@ -1889,6 +1908,18 @@ void SageCafe24MallSalesSourceTest::visitorsCanBeProvided()
     const SageCafe24MallSalesSource source(unusedApiUrl(), unusedAnalyticsApiUrl(), limiter, tokenSource, settings);
 
     QVERIFY(source.canProvideVisitors());
+}
+
+void SageCafe24MallSalesSourceTest::allRefundsCanBeDeducted()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageCafe24AccessTokenSource tokenSource(unusedApiUrl(), limiter, settings);
+    const SageCafe24MallSalesSource source(unusedApiUrl(), unusedAnalyticsApiUrl(), limiter, tokenSource, settings);
+
+    QVERIFY(source.canDeductAllRefunds());
 }
 
 QTEST_GUILESS_MAIN(SageCafe24MallSalesSourceTest)

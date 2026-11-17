@@ -41,6 +41,7 @@ class SageCoupangConnectionChecker : public ISageMallConnectionChecker
 public:
     SageCoupangConnectionChecker(const QString& host, const QString& probeDirectory,
                                  SageMallRequestLimiter& requestLimiter,
+                                 SageMallRequestLimiter& rocketGrowthRequestLimiter,
                                  const SageMallSettingsRepository& settingsRepository);
 
     SageMall mall() const override;
@@ -54,6 +55,7 @@ public:
     bool saveCredentials(const QStringList& values, QString& outError) const;
 
     static QString ordersPath(const QString& vendorId);
+    static QString rocketGrowthOrdersPath(const QString& vendorId);
     static QString ordersQuery(const QDate& createdDate);
     static QString signedMessage(const QString& signedDate, const QString& path, const QString& query);
     static QByteArray authorization(const QString& accessKey, const QString& secretKey, const QString& signedDate,
@@ -63,10 +65,13 @@ public:
                                                             const QString& path, const QString& query);
     static QNetworkRequest signedRequest(const QString& host, const SageCoupangCredentials& credentials,
                                          const QString& path, const QString& query);
+    static QNetworkRequest rocketGrowthRequest(const QString& host, const SageCoupangCredentials& credentials,
+                                               const QString& path, const QString& query);
 
 private:
     QString m_host{};
     QString m_probeDirectory{};
     SageMallRequestLimiter& m_requestLimiter;
+    SageMallRequestLimiter& m_rocketGrowthRequestLimiter;
     const SageMallSettingsRepository& m_settingsRepository;
 };

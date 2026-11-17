@@ -80,6 +80,7 @@ class SageSalesSummaryTest : public QObject
 
 private slots:
     void revenueTotalAddsMallsWithData();
+    void refundIsDeductedOnlyWhenBasisAndMetricAllow();
     void entriesAreRankedByValueDescending();
     void sharePercentIsValueOverTotal();
     void excludedMallsKeepMallOrder();
@@ -398,6 +399,17 @@ void SageSalesSummaryTest::basisApplicationFollowsMetric()
     QCOMPARE(SageSalesSummary::isRefundDeductibleMetric(static_cast<SageSalesMetric>(metric)), isRefundDeductible);
     QCOMPARE(SageSalesSummary::isShippingFeeIncludableMetric(static_cast<SageSalesMetric>(metric)),
              isShippingFeeIncludable);
+}
+
+void SageSalesSummaryTest::refundIsDeductedOnlyWhenBasisAndMetricAllow()
+{
+    SageSalesBasis refundIncluded;
+    refundIncluded.m_isRefundDeducted = false;
+
+    QVERIFY(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}).isRefundDeducted());
+    QVERIFY(SageSalesSummary(SageSalesMetric::ConversionRate, SageSalesBasis{}, {}).isRefundDeducted());
+    QVERIFY(!SageSalesSummary(SageSalesMetric::Visitors, SageSalesBasis{}, {}).isRefundDeducted());
+    QVERIFY(!SageSalesSummary(SageSalesMetric::Revenue, refundIncluded, {}).isRefundDeducted());
 }
 
 QTEST_GUILESS_MAIN(SageSalesSummaryTest)

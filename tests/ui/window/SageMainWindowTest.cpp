@@ -5,6 +5,7 @@
 #include "core/dashboard/SageCafe24OrderPlaces.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageSalesBasis.h"
+#include "core/dashboard/SageSalesPeriodRange.h"
 #include "ui/dashboard/SageDashboardController.h"
 #include "ui/panels/SageDashboardPanel.h"
 #include "ui/panels/SageHeaderPanel.h"
@@ -21,6 +22,7 @@
 #include <QApplication>
 #include <QChar>
 #include <QColor>
+#include <QDate>
 #include <QDialog>
 #include <QFontMetrics>
 #include <QImage>
@@ -112,6 +114,7 @@ private slots:
     void headerFollowsSelectedMetric();
     void headerShowsSavedSalesBasisAtStart();
     void basisCheckInHeaderRecalculatesDashboard();
+    void basisPopupShowsRefundUndeductedNoteWhenDashboardHasSuchMall();
     void statusBarShowsDashboardStatus();
     void statusBarElidesLongTextWithFullTextToolTip();
     void drawsSidebarDividerAndAlignedLines();
@@ -320,6 +323,33 @@ void SageMainWindowTest::basisCheckInHeaderRecalculatesDashboard()
     QCOMPARE(source.requests().size(), requestCount);
     QTRY_COMPARE(settings.salesBasisSaveCount(), 1);
     QCOMPARE(settings.salesBasis().m_isShippingFeeIncluded, true);
+    headerPanel->basisPopup().close();
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
+}
+
+void SageMainWindowTest::basisPopupShowsRefundUndeductedNoteWhenDashboardHasSuchMall()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    source.setRefundUndeductibleMalls({SageMall::Coupang});
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
+    SageMainWindow window(controller, m_mallRequestPool, {});
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTRY_VERIFY(!controller.isBusy());
+    SageHeaderPanel* headerPanel = window.findChild<SageHeaderPanel*>();
+
+    QTest::mouseClick(&headerPanel->basisField(), Qt::LeftButton, Qt::NoModifier, QPoint(10, 16));
+
+    QVERIFY(headerPanel->basisPopup().refundUndeductedNoteLabel().isVisible());
+    headerPanel->basisPopup().close();
+
+    source.setRefundUndeductibleMalls({});
+    controller.refresh(SageSalesPeriodRange::fromRecentDays(30, QDate::currentDate()));
+    QTRY_VERIFY(!controller.isBusy());
+    QTest::mouseClick(&headerPanel->basisField(), Qt::LeftButton, Qt::NoModifier, QPoint(10, 16));
+
+    QVERIFY(!headerPanel->basisPopup().refundUndeductedNoteLabel().isVisible());
     headerPanel->basisPopup().close();
     QVERIFY(m_mallRequestPool.waitForDone(5000));
 }

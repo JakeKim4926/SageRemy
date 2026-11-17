@@ -36,6 +36,7 @@ private slots:
     void basisButtonTextFollowsMetric();
     void basisButtonSitsAfterCategory();
     void basisPopupOpensBelowButtonLeft();
+    void basisPopupShowsRefundUndeductedNoteOnlyWhenSet();
     void openBasisButtonDrawsPrimaryBorder();
     void basisCheckChangesButtonAndKeepsValueAcrossMetrics();
 
@@ -175,6 +176,24 @@ void SageHeaderPanelTest::basisPopupOpensBelowButtonLeft()
     QTest::keyClick(&popup, Qt::Key_Escape);
     QVERIFY(!popup.isVisible());
     QVERIFY(!field.isPopupOpen());
+}
+
+void SageHeaderPanelTest::basisPopupShowsRefundUndeductedNoteOnlyWhenSet()
+{
+    SageHeaderPanel panel;
+    panel.showMetric(SageSalesMetric::Revenue);
+    panel.resize(1000, panel.sizeHint().height());
+    panel.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&panel));
+
+    QTest::mouseClick(&panel.basisField(), Qt::LeftButton, Qt::NoModifier, QPoint(10, 16));
+    QVERIFY(!panel.basisPopup().refundUndeductedNoteLabel().isVisible());
+    panel.basisPopup().close();
+
+    panel.setRefundUndeductedNoteVisible(true);
+    QTest::mouseClick(&panel.basisField(), Qt::LeftButton, Qt::NoModifier, QPoint(10, 16));
+    QVERIFY(panel.basisPopup().refundUndeductedNoteLabel().isVisible());
+    panel.basisPopup().close();
 }
 
 void SageHeaderPanelTest::openBasisButtonDrawsPrimaryBorder()

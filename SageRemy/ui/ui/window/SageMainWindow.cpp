@@ -131,6 +131,9 @@ void SageMainWindow::connectSignals()
             &SageElidedLabel::setText);
     connect(m_headerPanel, &SageHeaderPanel::salesBasisChanged, &m_dashboardController,
             &SageDashboardController::setSalesBasis);
+    connect(&m_dashboardController, &SageDashboardController::refundUndeductibleMallChanged, m_headerPanel,
+            &SageHeaderPanel::setRefundUndeductedNoteVisible);
+    m_headerPanel->setRefundUndeductedNoteVisible(m_dashboardController.hasRefundUndeductibleMall());
     m_headerPanel->setSalesBasis(m_dashboardController.salesBasis());
     m_headerPanel->showMetric(m_sidebarPanel->selectedMetric());
     m_dashboardController.setMetric(m_sidebarPanel->selectedMetric());

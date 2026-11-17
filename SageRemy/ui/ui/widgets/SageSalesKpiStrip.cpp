@@ -135,7 +135,7 @@ void SageSalesKpiStrip::syncBadges()
         const SageSalesKpiCell& cell = m_cells.at(mallIndex + SAGE_KPI_MALL_CELL_OFFSET);
         SageBadge* badge = m_badges.at(mallIndex);
         badge->setVariant(SageMallStateStyle::badgeVariant(cell.m_badgeState));
-        badge->setText(SageSalesFormatter::mallStateLabel(cell.m_badgeState));
+        badge->setText(cell.m_badgeLabel);
         badge->setVisible(cell.m_hasBadge);
     }
 }
@@ -179,6 +179,7 @@ SageSalesKpiCell SageSalesKpiStrip::mallCell(const SageSalesSummary& summary, co
         cell.m_markerColor = SAGE_COLOR_SERIES_INACTIVE;
         cell.m_hasBadge = true;
         cell.m_badgeState = row.m_status.m_state;
+        cell.m_badgeLabel = SageSalesFormatter::mallStateLabel(row.m_status);
         cell.m_sub = SageSalesFormatter::mallStateCause(row.m_status, m_range);
         return cell;
     }

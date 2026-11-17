@@ -101,7 +101,7 @@ SageSalesLegendItem SageSalesTrendCard::legendItem(const SageMallSalesBoardRow& 
         item.m_markerColor = SAGE_COLOR_SERIES_REFRESHING;
         item.m_textColor = SAGE_COLOR_SECONDARY_TEXT;
     } else {
-        item.m_text = SAGE_UI_SALES_PAIR_FORMAT.arg(shortName, SageSalesFormatter::mallStateLabel(state));
+        item.m_text = SAGE_UI_SALES_PAIR_FORMAT.arg(shortName, SageSalesFormatter::mallStateLabel(row.m_status));
         item.m_lineColor = SAGE_COLOR_LEGEND_LINE_INACTIVE;
         item.m_markerColor = SAGE_COLOR_SERIES_INACTIVE;
         item.m_textColor = SAGE_COLOR_SECONDARY_TEXT;

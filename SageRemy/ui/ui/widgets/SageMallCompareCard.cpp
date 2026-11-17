@@ -227,7 +227,7 @@ void SageMallCompareCard::rebuildRows()
             row.m_markerColor = SAGE_COLOR_SERIES_INACTIVE;
             row.m_value = SAGE_UI_AMOUNT_EMPTY_MARK;
             row.m_status =
-                SAGE_UI_SALES_PAIR_FORMAT.arg(SageSalesFormatter::mallStateLabel(boardRow.m_status.m_state),
+                SAGE_UI_SALES_PAIR_FORMAT.arg(SageSalesFormatter::mallStateLabel(boardRow.m_status),
                                               SageSalesFormatter::mallStateCause(boardRow.m_status, m_range));
         }
         m_rows.append(row);

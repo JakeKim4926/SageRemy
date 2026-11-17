@@ -29,6 +29,7 @@ struct SageMallFetchResult
     SageMall m_mall = SageMall::Naver;
     bool m_isFetched = false;
     SageMallSalesDto m_sales{};
+    SageMallErrorKind m_errorKind = SageMallErrorKind::Connection;
     QString m_errorCause{};
     std::optional<QDateTime> m_lastSuccess{};
 };
@@ -55,6 +56,7 @@ public:
     QString settingsFilePath() const;
     QList<SageMallSalesDto> salesList() const;
     QList<SageMallSalesStatusDto> statuses() const;
+    bool hasRefundUndeductibleMall() const;
     bool isBusy() const;
     QString syncText() const;
     QString statusText() const;
@@ -69,6 +71,7 @@ public:
 signals:
     void stateChanged();
     void statusTextChanged(const QString& text);
+    void refundUndeductibleMallChanged(bool hasRefundUndeductibleMall);
 
 public slots:
     void setMetric(SageSalesMetric metric);
@@ -100,6 +103,8 @@ private:
         SageMallRequestState m_requestState = SageMallRequestState::Unlinked;
         std::optional<SageMallSalesDto> m_sales{};
         bool m_isVisitorsProvided = true;
+        bool m_canDeductAllRefunds = true;
+        SageMallErrorKind m_errorKind = SageMallErrorKind::Connection;
         QString m_errorCause{};
         std::optional<QDateTime> m_lastSuccess{};
     };

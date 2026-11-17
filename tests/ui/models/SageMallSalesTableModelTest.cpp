@@ -99,6 +99,10 @@ private slots:
     void noNormalMallClearsNoteAndTotal();
     void noteNamesExcludedMalls();
     void dataResetsModel();
+    void rocketGrowthErrorRowPutsReasonFirst();
+    void rocketGrowthErrorRowWithoutLastSuccessHasOneForm();
+    void refundUndeductedNoteFollowsOtherNote();
+    void refundUndeductedNoteIsHiddenWhenNotApplicable();
 };
 
 void SageMallSalesTableModelTest::designMonthRevenueRowsMatchDesign()
@@ -238,6 +242,14 @@ void SageMallSalesTableModelTest::errorRowMergesCauseAndLastSuccess()
         model.index(2, static_cast<int>(SageMallSalesColumn::Value)).data(Qt::TextAlignmentRole).value<Qt::Alignment>(),
         Qt::AlignLeft | Qt::AlignVCenter);
     QCOMPARE(cellText(model, 2, SageMallSalesColumn::State), QStringLiteral("연동 오류"));
+    cafe24.m_errorKind = SageMallErrorKind::RocketGrowth;
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{},
+                                   designMonthSalesOf({SageMall::Naver, SageMall::Coupang})),
+                  {makeStatus(SageMall::Naver, SageMallSalesState::Normal),
+                   makeStatus(SageMall::Coupang, SageMallSalesState::Normal), cafe24,
+                   makeStatus(SageMall::Kurly, SageMallSalesState::Loading)});
+    QCOMPARE(cellText(model, 2, SageMallSalesColumn::State), QStringLiteral("로켓그로스 오류"));
+    QCOMPARE(cellText(model, 2, SageMallSalesColumn::Value), QStringLiteral("인증 만료 (HTTP 401)"));
     QCOMPARE(cellText(model, 1, SageMallSalesColumn::Share), QStringLiteral("37.7%"));
 }
 
@@ -375,6 +387,109 @@ void SageMallSalesTableModelTest::dataResetsModel()
     model.setSettingsFilePath(QStringLiteral("D:/sage/sageremy.ini"));
 
     QCOMPARE(resetSpy.count(), 2);
+}
+
+void SageMallSalesTableModelTest::rocketGrowthErrorRowPutsReasonFirst()
+{
+    SageMallSalesStatusDto coupang =
+        makeStatus(SageMall::Coupang, SageMallSalesState::Error, QStringLiteral("인증 만료 (HTTP 401)"));
+    coupang.m_errorKind = SageMallErrorKind::RocketGrowth;
+    coupang.m_lastSuccess = QDateTime(QDate(2026, 11, 16), QTime(9, 5));
+    SageMallSalesTableModel model;
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{},
+                                   designMonthSalesOf({SageMall::Naver, SageMall::Cafe24, SageMall::Kurly})),
+                  {makeStatus(SageMall::Naver, SageMallSalesState::Normal), coupang,
+                   makeStatus(SageMall::Cafe24, SageMallSalesState::Normal),
+                   makeStatus(SageMall::Kurly, SageMallSalesState::Normal)});
+
+    QCOMPARE(cellText(model, 3, SageMallSalesColumn::Mall), QStringLiteral("쿠팡 윙"));
+    QCOMPARE(cellText(model, 3, SageMallSalesColumn::Value), QStringLiteral("인증 만료 (HTTP 401)"));
+    QCOMPARE(cellText(model, 3, SageMallSalesColumn::State), QStringLiteral("로켓그로스 오류"));
+    QCOMPARE(
+        cellRole(model, 3, SageMallSalesColumn::Value, SageMallSalesRole::DetailForms).toStringList(),
+        QStringList({QStringLiteral("로켓그로스 주문을 받지 못해 쿠팡 전체를 뺐습니다 · 마지막 성공 11.16 09:05 · "
+                                    "새로고침하면 다시 요청합니다"),
+                     QStringLiteral("로켓그로스 주문을 받지 못해 쿠팡 전체를 뺐습니다 · 마지막 성공 11.16 09:05")}));
+    QCOMPARE(cellRole(model, 3, SageMallSalesColumn::Value, SageMallSalesRole::Detail).toString(),
+             QStringLiteral("로켓그로스 주문을 받지 못해 쿠팡 전체를 뺐습니다 · 마지막 성공 11.16 09:05 · "
+                            "새로고침하면 다시 요청합니다"));
+    QVERIFY(cellRole(model, 0, SageMallSalesColumn::Value, SageMallSalesRole::DetailForms).toStringList().isEmpty());
+}
+
+void SageMallSalesTableModelTest::rocketGrowthErrorRowWithoutLastSuccessHasOneForm()
+{
+    QList<SageMallSalesStatusDto> statuses =
+        allStatuses(SageMallSalesState::Error, QStringLiteral("인증 만료 (HTTP 401)"));
+    statuses[1].m_errorKind = SageMallErrorKind::RocketGrowth;
+    SageMallSalesTableModel model;
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}), statuses);
+
+    QCOMPARE(cellRole(model, 1, SageMallSalesColumn::Value, SageMallSalesRole::DetailForms).toStringList(),
+             QStringList(
+                 {QStringLiteral("로켓그로스 주문을 받지 못해 쿠팡 전체를 뺐습니다 · 새로고침하면 다시 요청합니다")}));
+    QCOMPARE(cellRole(model, 0, SageMallSalesColumn::Value, SageMallSalesRole::DetailForms).toStringList(),
+             QStringList({QStringLiteral("새로고침하면 다시 요청합니다")}));
+}
+
+void SageMallSalesTableModelTest::refundUndeductedNoteFollowsOtherNote()
+{
+    QList<SageMallSalesStatusDto> statuses = statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal,
+                                                        SageMallSalesState::Normal, SageMallSalesState::Normal);
+    statuses[1].m_canDeductAllRefunds = false;
+    SageMallSalesTableModel model;
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()), statuses);
+    QCOMPARE(model.noteText(),
+             QStringLiteral("금액은 원 단위 전체 표기 · 쿠팡 로켓그로스 몫은 취소 · 반품 차감 전 금액"));
+
+    statuses[2] = makeStatus(SageMall::Cafe24, SageMallSalesState::Error, QStringLiteral("인증 만료 (HTTP 401)"));
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{},
+                                   designMonthSalesOf({SageMall::Naver, SageMall::Coupang, SageMall::Kurly})),
+                  statuses);
+    QCOMPARE(model.noteText(), QStringLiteral("CAFE24 제외 — 합계 · 비중 · 순위는 3곳 기준 · "
+                                              "쿠팡 로켓그로스 몫은 취소 · 반품 차감 전 금액"));
+
+    model.setData(SageSalesSummary(SageSalesMetric::AverageOrderValue, SageSalesBasis{},
+                                   designMonthSalesOf({SageMall::Naver, SageMall::Coupang, SageMall::Kurly})),
+                  statuses);
+    QCOMPARE(model.noteText(), QStringLiteral("CAFE24 제외 — 합계 · 비중 · 순위는 3곳 기준 · "
+                                              "쿠팡 로켓그로스 몫은 취소 · 반품 차감 전 금액"));
+
+    statuses[2] = makeStatus(SageMall::Cafe24, SageMallSalesState::Normal);
+    model.setData(SageSalesSummary(SageSalesMetric::AverageOrderValue, SageSalesBasis{}, designMonthSales()), statuses);
+    QCOMPARE(model.noteText(), QStringLiteral("쿠팡 로켓그로스 몫은 취소 · 반품 차감 전 금액"));
+}
+
+void SageMallSalesTableModelTest::refundUndeductedNoteIsHiddenWhenNotApplicable()
+{
+    QList<SageMallSalesStatusDto> statuses = statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal,
+                                                        SageMallSalesState::Normal, SageMallSalesState::Normal);
+    statuses[1].m_canDeductAllRefunds = false;
+    SageSalesBasis refundIncluded;
+    refundIncluded.m_isRefundDeducted = false;
+    SageMallSalesTableModel model;
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, refundIncluded, designMonthSales()), statuses);
+    QCOMPARE(model.noteText(), QStringLiteral("금액은 원 단위 전체 표기"));
+
+    QList<SageMallSalesStatusDto> rocketGrowthErrorStatuses = statuses;
+    rocketGrowthErrorStatuses[1] =
+        makeStatus(SageMall::Coupang, SageMallSalesState::Error, QStringLiteral("인증 만료 (HTTP 401)"));
+    rocketGrowthErrorStatuses[1].m_errorKind = SageMallErrorKind::RocketGrowth;
+    rocketGrowthErrorStatuses[1].m_canDeductAllRefunds = false;
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{},
+                                   designMonthSalesOf({SageMall::Naver, SageMall::Cafe24, SageMall::Kurly})),
+                  rocketGrowthErrorStatuses);
+    QCOMPARE(model.noteText(), QStringLiteral("쿠팡 윙 제외 — 합계 · 비중 · 순위는 3곳 기준"));
+
+    QList<SageMallSalesStatusDto> unlinkedStatuses = statuses;
+    unlinkedStatuses[1] = makeStatus(SageMall::Coupang, SageMallSalesState::Unlinked);
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{},
+                                   designMonthSalesOf({SageMall::Naver, SageMall::Cafe24, SageMall::Kurly})),
+                  unlinkedStatuses);
+    QCOMPARE(model.noteText(), QStringLiteral("쿠팡 윙 제외 — 합계 · 비중 · 순위는 3곳 기준"));
+
+    statuses[1].m_canDeductAllRefunds = true;
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()), statuses);
+    QCOMPARE(model.noteText(), QStringLiteral("금액은 원 단위 전체 표기"));
 }
 
 QTEST_GUILESS_MAIN(SageMallSalesTableModelTest)

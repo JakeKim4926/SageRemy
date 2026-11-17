@@ -39,6 +39,7 @@ struct SageSalesKpiCell
     QString m_sub{};
     bool m_hasBadge = false;
     SageMallSalesState m_badgeState = SageMallSalesState::Normal;
+    QString m_badgeLabel{};
 };
 
 class SageSalesKpiStrip : public QWidget

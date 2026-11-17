@@ -136,8 +136,9 @@ SageHourlySalesRequest hourlyRequest(const QDate& firstDate, const QDate& lastDa
 bool fetchPastDay(const SageNaverMallSalesSource& source, QString& outError)
 {
     QList<SageSalesDayDto> days;
+    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
     return source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 19), QDate(2026, 10, 19), testUntil()), notCanceled(),
-                                   days, outError);
+                                   days, errorKind, outError);
 }
 
 }
@@ -191,6 +192,7 @@ private slots:
     void fetchHourlySalesRenewsRememberedAccessTokenOnceWhenUnauthorized();
     void fetchHourlySalesFailsWhenRenewedAccessTokenIsAlsoUnauthorized();
     void visitorsCannotBeProvided();
+    void allRefundsCanBeDeducted();
 };
 
 void SageNaverMallSalesSourceTest::addProductOrdersCountsPackageShippingFeeOnce()
@@ -584,10 +586,11 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesRequestsPagesUntilHasNextIsFa
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageNaverMallSalesSource source(localHost(server), limiter, settings);
     QList<SageSalesDayDto> days;
+    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
     QString error;
 
     QVERIFY2(source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 18), QDate(2026, 10, 19), testUntil()),
-                                     notCanceled(), days, error),
+                                     notCanceled(), days, errorKind, error),
              qPrintable(error));
 
     QCOMPARE(served.m_connectionCount, 5);
@@ -633,11 +636,12 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesAsksUntilAsLastDayWindowEnd()
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageNaverMallSalesSource source(localHost(server), limiter, settings);
     QList<SageSalesDayDto> days;
+    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
     QString error;
 
     QVERIFY2(source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 18), QDate(2026, 10, 19),
                                                    kstDateTime(QDate(2026, 10, 19), QTime(14, 32, 5))),
-                                     notCanceled(), days, error),
+                                     notCanceled(), days, errorKind, error),
              qPrintable(error));
 
     QCOMPARE(served.m_connectionCount, 3);
@@ -668,10 +672,11 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesReportsHttpFailure()
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageNaverMallSalesSource source(localHost(server), limiter, settings);
     QList<SageSalesDayDto> days;
+    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
     QString error;
 
     QVERIFY(!source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 18), QDate(2026, 10, 19), testUntil()),
-                                     notCanceled(), days, error));
+                                     notCanceled(), days, errorKind, error));
 
     QVERIFY2(error.startsWith(QStringLiteral("연결 실패 (HTTP 500)")), qPrintable(error));
     QCOMPARE(served.m_connectionCount, 2);
@@ -690,11 +695,12 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesEndsWhenCanceled()
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageNaverMallSalesSource source(localHost(server), limiter, settings);
     QList<SageSalesDayDto> days;
+    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
     QString error;
 
     QVERIFY(!source.fetchHourlySales(
         hourlyRequest(QDate(2026, 10, 18), QDate(2026, 10, 19), testUntil()),
-        [&served]() { return served.m_connectionCount >= 2; }, days, error));
+        [&served]() { return served.m_connectionCount >= 2; }, days, errorKind, error));
 
     QCOMPARE(error, QStringLiteral("요청이 취소되었습니다. Mall=naver"));
     QCOMPARE(served.m_connectionCount, 2);
@@ -712,10 +718,11 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesFailsWithoutKeys()
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageNaverMallSalesSource source(localHost(server), limiter, settings);
     QList<SageSalesDayDto> days;
+    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
     QString error;
 
     QVERIFY(!source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 18), QDate(2026, 10, 18), testUntil()),
-                                     notCanceled(), days, error));
+                                     notCanceled(), days, errorKind, error));
 
     QCOMPARE(error, QStringLiteral("연동 정보가 없는 쇼핑몰입니다. Mall=naver"));
     QCOMPARE(served.m_connectionCount, 0);
@@ -734,10 +741,11 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesFailsWithoutUntil()
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageNaverMallSalesSource source(localHost(server), limiter, settings);
     QList<SageSalesDayDto> days;
+    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
     QString error;
 
     QVERIFY(!source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 18), QDate(2026, 10, 18), QDateTime()),
-                                     notCanceled(), days, error));
+                                     notCanceled(), days, errorKind, error));
 
     QCOMPARE(error, QStringLiteral("받을 끝 시각이 없습니다. Mall=naver"));
     QVERIFY(days.isEmpty());
@@ -968,6 +976,17 @@ void SageNaverMallSalesSourceTest::visitorsCannotBeProvided()
     const SageNaverMallSalesSource source(SAGE_TEST_UNUSED_HOST, limiter, settings);
 
     QVERIFY(!source.canProvideVisitors());
+}
+
+void SageNaverMallSalesSourceTest::allRefundsCanBeDeducted()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageNaverMallSalesSource source(SAGE_TEST_UNUSED_HOST, limiter, settings);
+
+    QVERIFY(source.canDeductAllRefunds());
 }
 
 QTEST_GUILESS_MAIN(SageNaverMallSalesSourceTest)

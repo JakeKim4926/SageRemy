@@ -20,6 +20,7 @@
 #include <QVariant>
 
 #include <algorithm>
+#include <cmath>
 #include <optional>
 #include <utility>
 
@@ -134,6 +135,77 @@ bool addOrderSheet(const QJsonObject& orderSheet, const QString& shipmentBoxId, 
     return true;
 }
 
+bool readRocketGrowthText(const QJsonObject& object, const QString& key, QString& outText, QString& outError)
+{
+    const QString text = object.value(key).toVariant().toString();
+    if (text.isEmpty()) {
+        outError = SAGE_COUPANG_ERROR_RG_ORDER_VALUE.arg(key, text);
+        return false;
+    }
+    outText = text;
+    return true;
+}
+
+bool readRocketGrowthPaidAt(const QJsonObject& order, QDateTime& outPaidAt, QString& outError)
+{
+    const QJsonValue value = order.value(SAGE_COUPANG_KEY_PAID_AT);
+    if (!value.isDouble()) {
+        outError = SAGE_COUPANG_ERROR_RG_PAID_AT.arg(SAGE_COUPANG_KEY_PAID_AT, value.toVariant().toString());
+        return false;
+    }
+    outPaidAt = QDateTime::fromMSecsSinceEpoch(value.toInteger(), kstTimeZone());
+    return true;
+}
+
+bool addRocketGrowthItem(const QJsonObject& orderItem, SageSalesBinDto& bin, QString& outError)
+{
+    const QJsonValue quantityValue = orderItem.value(SAGE_COUPANG_KEY_SALES_QUANTITY);
+    if (!quantityValue.isDouble() || quantityValue.toDouble() < SAGE_COUPANG_RG_MIN_SALES_QUANTITY) {
+        outError =
+            SAGE_COUPANG_ERROR_RG_QUANTITY.arg(SAGE_COUPANG_KEY_SALES_QUANTITY, quantityValue.toVariant().toString());
+        return false;
+    }
+    const QJsonValue priceValue = orderItem.value(SAGE_COUPANG_KEY_UNIT_SALES_PRICE);
+    bool isNumber = false;
+    const double unitSalesPrice = priceValue.toString().toDouble(&isNumber);
+    if (!priceValue.isString() || !isNumber || !std::isfinite(unitSalesPrice) ||
+        unitSalesPrice < SAGE_COUPANG_RG_MIN_UNIT_SALES_PRICE) {
+        outError =
+            SAGE_COUPANG_ERROR_RG_AMOUNT.arg(SAGE_COUPANG_KEY_UNIT_SALES_PRICE, priceValue.toVariant().toString());
+        return false;
+    }
+    bin.m_productOrders += SAGE_MALL_ONE_PRODUCT_ORDER;
+    bin.m_paidProductAmount += quantityValue.toDouble() * unitSalesPrice;
+    return true;
+}
+
+bool addRocketGrowthOrder(const QJsonObject& order, const QString& orderId, QSet<QString>& seenOrderItemKeys,
+                          SageSalesBinDto& bin, QString& outError)
+{
+    const QJsonValue orderItemsValue = order.value(SAGE_COUPANG_KEY_ORDER_ITEMS);
+    if (!orderItemsValue.isArray()) {
+        outError = SAGE_COUPANG_ERROR_RG_ORDER_ITEMS.arg(orderId);
+        return false;
+    }
+    const QJsonArray orderItems = orderItemsValue.toArray();
+    for (const QJsonValue& orderItemValue : orderItems) {
+        const QJsonObject orderItem = orderItemValue.toObject();
+        QString vendorItemId;
+        if (!readRocketGrowthText(orderItem, SAGE_COUPANG_KEY_VENDOR_ITEM_ID, vendorItemId, outError)) {
+            return false;
+        }
+        const QString orderItemKey = SAGE_COUPANG_RG_ORDER_ITEM_KEY_FORMAT.arg(orderId, vendorItemId);
+        if (seenOrderItemKeys.contains(orderItemKey)) {
+            continue;
+        }
+        if (!addRocketGrowthItem(orderItem, bin, outError)) {
+            return false;
+        }
+        seenOrderItemKeys.insert(orderItemKey);
+    }
+    return true;
+}
+
 bool readPaidAt(const QJsonObject& orderSheet, QDateTime& outPaidAt, QString& outError)
 {
     const QString paidAtText = orderSheet.value(SAGE_COUPANG_KEY_PAID_AT).toString();
@@ -149,9 +221,11 @@ bool readPaidAt(const QJsonObject& orderSheet, QDateTime& outPaidAt, QString& ou
 }
 
 SageCoupangMallSalesSource::SageCoupangMallSalesSource(const QString& host, SageMallRequestLimiter& requestLimiter,
+                                                       SageMallRequestLimiter& rocketGrowthRequestLimiter,
                                                        const SageMallSettingsRepository& settingsRepository)
     : m_host(host)
     , m_requestLimiter(requestLimiter)
+    , m_rocketGrowthRequestLimiter(rocketGrowthRequestLimiter)
     , m_settingsRepository(settingsRepository)
 {
 }
@@ -161,10 +235,17 @@ bool SageCoupangMallSalesSource::canProvideVisitors() const
     return false;
 }
 
+bool SageCoupangMallSalesSource::canDeductAllRefunds() const
+{
+    return false;
+}
+
 bool SageCoupangMallSalesSource::fetchHourlySales(const SageHourlySalesRequest& request,
                                                   const std::function<bool()>& isCanceled,
-                                                  QList<SageSalesDayDto>& outDays, QString& outError) const
+                                                  QList<SageSalesDayDto>& outDays, SageMallErrorKind& outErrorKind,
+                                                  QString& outError) const
 {
+    outErrorKind = SageMallErrorKind::Connection;
     if (!request.m_until.isValid()) {
         outError = SAGE_MALL_ERROR_UNTIL_INVALID.arg(mallSectionName(SageMall::Coupang));
         return false;
@@ -183,6 +264,14 @@ bool SageCoupangMallSalesSource::fetchHourlySales(const SageHourlySalesRequest& 
                                   seenShipmentBoxIds, days, outError)) {
                 return false;
             }
+        }
+    }
+    QSet<QString> seenOrderItemKeys;
+    const QList<SageCoupangPaidDateRange> paidRanges = paidDateRanges(request.m_firstDate, lastPaidDate);
+    for (const SageCoupangPaidDateRange& paidDateRange : paidRanges) {
+        if (!fetchRocketGrowthPages(credentials, paidDateRange, request.m_until, isCanceled, seenOrderItemKeys, days,
+                                    outErrorKind, outError)) {
+            return false;
         }
     }
     outDays = days;
@@ -220,6 +309,67 @@ QList<SageCoupangCreatedDateRange> SageCoupangMallSalesSource::createdDateRanges
         from = to.addDays(SAGE_SALES_ONE_DAY);
     }
     return ranges;
+}
+
+QString SageCoupangMallSalesSource::rocketGrowthQuery(const SageCoupangPaidDateRange& paidDateRange,
+                                                      const QString& nextToken)
+{
+    QList<std::pair<QString, QString>> fields = {
+        {SAGE_COUPANG_RG_QUERY_PAID_DATE_FROM, paidDateRange.m_from.toString(SAGE_COUPANG_RG_DATE_FORMAT)},
+        {SAGE_COUPANG_RG_QUERY_PAID_DATE_TO,
+         paidDateRange.m_to.addDays(SAGE_COUPANG_RG_PAID_DATE_TO_EXTRA_DAYS).toString(SAGE_COUPANG_RG_DATE_FORMAT)}};
+    if (!nextToken.isEmpty()) {
+        fields.append(std::make_pair(SAGE_COUPANG_QUERY_NEXT_TOKEN, nextToken));
+    }
+    return QString::fromLatin1(SageMallHttp::formBody(fields));
+}
+
+QList<SageCoupangPaidDateRange> SageCoupangMallSalesSource::paidDateRanges(const QDate& firstPaidDate,
+                                                                           const QDate& lastPaidDate)
+{
+    QList<SageCoupangPaidDateRange> ranges;
+    const int lastDayOffset =
+        SAGE_COUPANG_RG_PAID_DATE_MAX_DAYS - SAGE_COUPANG_RG_PAID_DATE_TO_EXTRA_DAYS - SAGE_SALES_ONE_DAY;
+    QDate from = firstPaidDate;
+    while (from <= lastPaidDate) {
+        const QDate to = std::min(from.addDays(lastDayOffset), lastPaidDate);
+        ranges.append(SageCoupangPaidDateRange{from, to});
+        from = to.addDays(SAGE_SALES_ONE_DAY);
+    }
+    return ranges;
+}
+
+bool SageCoupangMallSalesSource::addRocketGrowthOrders(const QByteArray& body, const QDateTime& until,
+                                                       QSet<QString>& seenOrderItemKeys, QList<SageSalesDayDto>& days,
+                                                       QString& outNextToken, QString& outError)
+{
+    const QJsonDocument document = QJsonDocument::fromJson(body);
+    const QJsonValue dataValue = document.object().value(SAGE_COUPANG_KEY_DATA);
+    if (!document.isObject() || !dataValue.isArray()) {
+        outError =
+            SAGE_COUPANG_ERROR_RG_ORDERS_RESPONSE.arg(QString::fromUtf8(body).left(SAGE_MALL_CONNECTION_BODY_PREVIEW));
+        return false;
+    }
+    const QJsonArray orders = dataValue.toArray();
+    for (const QJsonValue& orderValue : orders) {
+        const QJsonObject order = orderValue.toObject();
+        QDateTime paidAt;
+        if (!readRocketGrowthPaidAt(order, paidAt, outError)) {
+            return false;
+        }
+        const qsizetype dayIndex = salesDayIndex(days, paidAt.date());
+        if (dayIndex == SAGE_INDEX_NONE || paidAt > dayWindowEnd(paidAt.date(), until)) {
+            continue;
+        }
+        QString orderId;
+        if (!readRocketGrowthText(order, SAGE_COUPANG_KEY_ORDER_ID, orderId, outError) ||
+            !addRocketGrowthOrder(order, orderId, seenOrderItemKeys, days[dayIndex].m_hourBins[paidAt.time().hour()],
+                                  outError)) {
+            return false;
+        }
+    }
+    outNextToken = document.object().value(SAGE_COUPANG_KEY_NEXT_TOKEN).toVariant().toString();
+    return true;
 }
 
 bool SageCoupangMallSalesSource::addOrderSheets(const QByteArray& body, const QDateTime& until,
@@ -312,6 +462,45 @@ bool SageCoupangMallSalesSource::fetchStatusPages(const SageCoupangCredentials& 
             return false;
         }
         if (!addOrderSheets(reply.m_body, until, seenShipmentBoxIds, days, nextToken, outError)) {
+            return false;
+        }
+    } while (!nextToken.isEmpty());
+    return true;
+}
+
+SageMallHttpReply SageCoupangMallSalesSource::requestRocketGrowthPage(const SageCoupangCredentials& credentials,
+                                                                      const QString& query,
+                                                                      const std::function<bool()>& isCanceled) const
+{
+    const QString path = SageCoupangConnectionChecker::rocketGrowthOrdersPath(credentials.m_vendorId);
+    return SageMallHttp::get(
+        [this, &credentials, &path, &query]() {
+            return SageCoupangConnectionChecker::rocketGrowthRequest(m_host, credentials, path, query);
+        },
+        SageMall::Coupang, m_rocketGrowthRequestLimiter, isCanceled);
+}
+
+bool SageCoupangMallSalesSource::fetchRocketGrowthPages(const SageCoupangCredentials& credentials,
+                                                        const SageCoupangPaidDateRange& paidDateRange,
+                                                        const QDateTime& until, const std::function<bool()>& isCanceled,
+                                                        QSet<QString>& seenOrderItemKeys, QList<SageSalesDayDto>& days,
+                                                        SageMallErrorKind& outErrorKind, QString& outError) const
+{
+    QString nextToken;
+    do {
+        const QString query = rocketGrowthQuery(paidDateRange, nextToken);
+        const SageMallHttpReply reply = requestRocketGrowthPage(credentials, query, isCanceled);
+        if (reply.m_isCanceled) {
+            outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(SageMall::Coupang));
+            return false;
+        }
+        if (reply.m_status != SAGE_HTTP_OK) {
+            outErrorKind = SageMallErrorKind::RocketGrowth;
+            outError = SageMallHttp::failureMessage(reply);
+            return false;
+        }
+        if (!addRocketGrowthOrders(reply.m_body, until, seenOrderItemKeys, days, nextToken, outError)) {
+            outErrorKind = SageMallErrorKind::RocketGrowth;
             return false;
         }
     } while (!nextToken.isEmpty());

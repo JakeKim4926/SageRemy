@@ -103,10 +103,17 @@ bool SageNaverMallSalesSource::canProvideVisitors() const
     return false;
 }
 
+bool SageNaverMallSalesSource::canDeductAllRefunds() const
+{
+    return true;
+}
+
 bool SageNaverMallSalesSource::fetchHourlySales(const SageHourlySalesRequest& request,
                                                 const std::function<bool()>& isCanceled,
-                                                QList<SageSalesDayDto>& outDays, QString& outError) const
+                                                QList<SageSalesDayDto>& outDays, SageMallErrorKind& outErrorKind,
+                                                QString& outError) const
 {
+    outErrorKind = SageMallErrorKind::Connection;
     if (!request.m_until.isValid()) {
         outError = SAGE_MALL_ERROR_UNTIL_INVALID.arg(mallSectionName(SageMall::Naver));
         return false;

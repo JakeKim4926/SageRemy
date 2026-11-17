@@ -35,6 +35,7 @@ public:
     static bool isShippingFeeIncludableMetric(SageSalesMetric metric);
 
     SageSalesMetric metric() const;
+    bool isRefundDeducted() const;
     bool hasData() const;
     double total() const;
     double previousTotal() const;

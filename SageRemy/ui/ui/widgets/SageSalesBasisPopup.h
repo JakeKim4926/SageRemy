@@ -18,10 +18,11 @@ class SageSalesBasisPopup : public QWidget
 public:
     explicit SageSalesBasisPopup(QWidget* parent);
 
-    void openBasis(SageSalesMetric metric, const SageSalesBasis& basis);
+    void openBasis(SageSalesMetric metric, const SageSalesBasis& basis, bool isRefundUndeductedNoteVisible);
     SageCheckBox& refundCheck();
     SageCheckBox& shippingFeeCheck();
     SageLabel& shippingFeeNoteLabel();
+    SageLabel& refundUndeductedNoteLabel();
 
 signals:
     void basisChanged(const SageSalesBasis& basis);
@@ -44,6 +45,7 @@ private:
 private:
     SageCheckBox* m_refundCheck = nullptr;
     SageLabel* m_refundNoteLabel = nullptr;
+    SageLabel* m_refundUndeductedNoteLabel = nullptr;
     SageCheckBox* m_shippingFeeCheck = nullptr;
     SageLabel* m_shippingFeeNoteLabel = nullptr;
     SageSalesBasis m_basis{};

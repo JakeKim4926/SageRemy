@@ -5,6 +5,42 @@
 
 ## 열린 항목
 
+### [2026-11-17] 가정 — 쿠팡 로켓그로스 요청의 X-MARKET 헤더 · 종료일 포함 여부 · 미래 날짜 수용을 실기에서 확인하지 않았다
+- 위치: SageRemy/infra/infra/mall/SageCoupangMallSalesSource.cpp (로켓그로스 덩어리 · 질의), SageCoupangConnectionChecker::rocketGrowthRequest
+- 설명: `X-MARKET: KR` 헤더는 공식 문서에 없고 비공식 공개 사례(github kyw1984-code/hoonpro PR #115)를 근거로 붙였다(사용자 승인 2026-11-17, 서명에 헤더가 안 들어가 서명엔 영향 없음). Qt가 헤더 이름을 「X-Market」으로 바꿔 보낸다 — HTTP 헤더 이름은 대소문자를 가리지 않지만 쿠팡 게이트웨이가 받는지는 모른다. 종료일이 포함되지 않을 수 있어 덩어리마다 paidDateTo를 하루 넉넉히(오늘을 받을 때는 내일 날짜) 보낸다 — 서버가 미래 날짜를 거부하면 오늘이 든 모든 기간에서 쿠팡 전체가 「로켓그로스 오류」로 빠진다(반쪽 숫자 대신 빠지는 쪽). 문서의 「Order API는 [출고일] 이후의 주문을 지원합니다」 뜻도 모른다 — 미출고 주문이 늦게 잡힐 수 있으나 최근 7일은 다시 받는다
+- 위험도: 중
+- 후속: 고객 PC에서 쿠팡 연결 확인을 한 번 돌려 측정 파일의 로켓그로스 세 줄(같은 날 · 어제~오늘 · 오늘~내일)의 응답 코드와 paidAt 날짜별 건수로 확인하고 맞춘다
+
+### [2026-11-17] 임시구현 — 쿠팡 로켓그로스 주문의 취소 · 반품을 빼지 못한다
+- 위치: SageRemy/infra/infra/mall/SageCoupangMallSalesSource.cpp (`canDeductAllRefunds` false), 계산 기준 펼친 창 · 상세 표 제목 안내
+- 설명: 로켓그로스 주문 API는 결제된 주문만 주고 취소 · 반품 정보가 없다(공식 문서). 그래서 「취소 · 반품 차감」을 켜도 로켓그로스 몫은 결제 금액 그대로 들어가고, 화면에 그 사실을 안내한다(Claude Design 6차 규격 23 · 24). 반품 · 취소 목록 API에 로켓그로스 건이 나오는지는 모른다
+- 위험도: 중
+- 후속: 측정 파일의 반품 · 취소 줄과 로켓그로스 주문번호 겹침 수로 로켓그로스 취소가 그 API에 나오는지 확인하고, 나오면 빼는 쪽으로 바꾼다. 안 나오면 쿠팡 셀러지원에 문의
+
+### [2026-11-17] 가정 — 로켓그로스 주문이 판매자배송 발주서에도 함께 잡히거나, 한 주문 안에서 같은 옵션 ID가 두 줄로 오면 금액이 어긋난다
+- 위치: SageRemy/infra/infra/mall/SageCoupangMallSalesSource.cpp (발주서 + 로켓그로스 합산, 중복 키 orderId/vendorItemId)
+- 설명: 발주서와 로켓그로스는 따로 더한다 — 같은 주문이 양쪽에 나오면 두 번 센다. 로켓그로스 중복 제거 키는 「주문번호 + 옵션 ID」라, 한 주문에 같은 옵션 ID가 두 줄로 오면 하나만 센다. 둘 다 공식 문서로 확인하지 못했다
+- 위험도: 중
+- 후속: 측정 파일의 「로켓그로스 · 발주서 주문번호 겹침」 수와 「한 응답 안 중복 키 수」로 확인한다
+
+### [2026-11-17] 구조불일치 — 로켓그로스 안내 문구에 「쿠팡」이 박혀 있고 판정은 몰을 가리지 않는 기능 표시로 한다
+- 위치: SageRemy/core/core/dashboard/SageDashboardDefine.h (`SAGE_UI_SALES_ROCKET_GROWTH_EXCLUDED` · `SAGE_UI_SALES_TABLE_NOTE_REFUND_UNDEDUCTED` · `SAGE_UI_SALES_BASIS_REFUND_UNDEDUCTED_NOTE`)
+- 설명: 보이고 숨기는 판정은 `canDeductAllRefunds`(몰 무관)인데 문구는 Claude Design 답대로 「쿠팡 로켓그로스」를 쓴다. 다른 몰이 false가 되면 문구가 틀린다
+- 위험도: 낮음
+- 후속: 다른 몰이 취소 · 반품을 다 못 빼게 되면 문구를 몰별로 받게 바꾼다
+
+### [2026-11-17] 가정 — 로켓그로스 · 판매자배송 요청 간격 장치가 오류 기록 · 멈춤을 따로 센다
+- 위치: SageRemy/main.cpp (로켓그로스 전용 SageMallRequestLimiter, `SAGE_MALL_ERROR_HOLD_RULES` 공유)
+- 설명: 1300ms 간격에서는 「5초에 오류 20건 초과」 멈춤 규칙이 사실상 걸리지 않고, 쿠팡 오류 수가 두 장치에 나뉘어 IP 단위 보호가 약해진다(리뷰 1회차 S1)
+- 위험도: 낮음
+- 후속: 쿠팡이 IP 단위 차단을 하는 것이 확인되면 장치 키를 「몰 + API」로 바꿔 한 장치에서 센다
+
+### [2026-11-17] 검증누락 — 매출 기록 파일 이전의 남은 경계(다른 버전 앱 동시 시작 · 경쟁 테스트의 잘못된 통과)
+- 위치: SageRemy/infra/infra/db/SageSchemaInitializer.cpp (BEGIN IMMEDIATE 안 다시 읽기), tests/infra/db/SageSchemaInitializerTest.cpp `prepareKeepsSalesWhenOtherStartMarkedVersionTwoFirst`
+- 설명: 다시 읽은 버전이 2보다 크면 지우지 않고 커밋해 시작한다(첫 읽기의 「더 새 버전이면 시작 멈춤」과 달리) — 버전이 다른 두 앱이 같은 파일로 동시에 시작할 때만. 경쟁 테스트는 1초 잠금에 기대 CI가 몹시 바쁘면 다시 읽기 경로를 안 거치고 통과할 수 있다(실패 쪽 흔들림은 없음). BEGIN IMMEDIATE와 DEFERRED의 차이는 테스트로 구분되지 않는다(리뷰 3회차 S1 · S2, 리뷰 상한으로 남김)
+- 위험도: 낮음
+- 후속: 다음에 스키마 이전을 손볼 때 다시 읽은 버전 > 2를 시작 멈춤으로 맞추고 테스트에 COMMIT 순서 확인을 더한다
+
 ### [2026-11-17] 가정 — 주문 경로 안내 줄을 「받아 둔 매출이 있을 때」 대신 ini 값으로 판단한다
 - 위치: SageRemy/ui/ui/dashboard/SageDashboardController.cpp `orderPlaceSetting` (`m_hasFetchedSales`), SageRemy/ui/ui/panels/SageOrderPlacePanel.cpp
 - 설명: Claude Design 답은 안내 줄 「창을 닫으면 받아 둔 CAFE24 매출을 지우고 새 기준으로 다시 받습니다」를 받아 둔 매출이 있을 때만 보이라고 했다. UI 스레드에서 DB를 읽지 않는 규칙(threads-and-db.md) 때문에 「CAFE24 연동 && ini의 마지막 성공 시각 있음」으로 대신했다. 그래서 「오늘」만 받아 DB에 저장된 날이 없거나, 고객이 `sageremy.db`를 지운 뒤 아직 받지 않았을 때도 안내 줄이 보인다(그때도 닫으면 실제로 다시 받으므로 동작 안내로는 맞다). 데모 상태에서도 보일 수 있다
@@ -18,7 +54,7 @@
 - 후속: 같은 키 저장이 겹치는 경로가 늘면 설정 저장소에 파일 단위 잠금을 둔다
 
 ### [2026-11-17] 검증누락 — CI(macOS) 없이 반영한 브랜치 (2026-11-16 이후)
-- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` · `refactor/period-bar-renew` · `refactor/table-view-overlap` · `fix/settings-save-failure-cache` · `test/connection-check-cancel` · `feature/t23-cafe24-order-place-setting` · `fix/table-view-model-connections` · `test/mall-test-http-helpers` · `test/mall-test-shared-helpers` · `test/mall-test-more-helpers` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
+- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` · `refactor/period-bar-renew` · `refactor/table-view-overlap` · `fix/settings-save-failure-cache` · `test/connection-check-cancel` · `feature/t23-cafe24-order-place-setting` · `fix/table-view-model-connections` · `test/mall-test-http-helpers` · `test/mall-test-shared-helpers` · `test/mall-test-more-helpers` · `feature/t23-coupang-rocket-growth` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
 - 설명: push와 CI는 사용자가 지시할 때만 한다(사용자 지시 2026-11-17 「push도 하지마」). 위 브랜치는 Windows 로컬 검증(전체 빌드 경고 0 · ctest 전체 · `check_rules.py` · clang-format · 바뀐 cpp clang-tidy)과 리뷰만으로 로컬 develop에 반영했다. clazy · macOS 빌드 · 정적 분석 job은 돌지 않았다
 - 위험도: 낮음 ~ 중 — macOS 컴파일러 경고 · clazy 위반이 다음 CI에서 드러날 수 있다
 - 후속: 다음 push · CI 지시 때 develop HEAD의 macOS CI가 모두 통과하면 해결로 옮긴다. 결과물 저장 공간(artifact quota)이 차 있으니 그 전에 정리가 필요하다
@@ -132,6 +168,7 @@
 - 설명: 쿠팡 로켓그로스 질의 이름 paidDateFrom · paidDateTo(yyyyMMdd)는 공식 문서(403)로 확인하지 못해 조사 문서 2-2를 근거로 정했다. 쿠팡 발주서 날짜에 +09:00을 붙인 형식(T22 연결 확인은 붙이지 않음)과 CAFE24 orders/count의 시각 포함 end_date를 서버가 받는지, 쿠팡 시각에 시간대가 없을 때 KST로 읽는 것도 실기 전에는 알 수 없다. 앱이 만드는 문자열은 테스트로 고정했지만 서버가 받는지는 별개다. 틀리면 측정 파일에 4xx로 남고 연결 성공은 그대로다 T23 PR7 쿠팡 주문 소스도 발주서 날짜를 `+09:00`(공식 문서 형식)으로 보내되 `:`까지 `%3A`로 인코딩한다(문서 예시 `yyyy-mm-dd%2B09:00`는 `:` 그대로) — 서버가 이 인코딩을 받는지는 실기 전에는 모른다
 - 위험도: 낮음
 - 후속: 고객 PC 측정 파일로 확인해 T23 확인한 사실에 적고, PR7 · PR8에서 쓸 형식을 정한다
+- 경과: [2026-11-17] 로켓그로스 질의 이름 paidDateFrom · paidDateTo(yyyymmdd)는 쿠팡 공식 문서(developers.coupang.com)로 확인했다. 남은 것(종료일 포함 여부 · 미래 날짜 수용 · X-MARKET)은 [2026-11-17] 로켓그로스 가정 항목으로 옮김
 - 경과: [2026-11-17] 고객 실기(2026-11-16) — CAFE24 orders/count의 시각 포함 조회가 동작(반나절 19 · 하루 38). 쿠팡 발주서 `+09:00`(`%2B09%3A00`)은 매출 소스가 30일 매출을 받아 동작 확인, T22 연결 확인의 날짜만 보내는 형식은 400으로 거부돼 고침(`fix/t23-coupang-check-date`). 남은 것: 쿠팡 로켓그로스 질의(쿠팡 측정 파일)
 
 ### [2026-11-10] 검증누락 — Linux에서 테스트 3건이 실패한 채 Linux를 검증 대상에서 뺐다

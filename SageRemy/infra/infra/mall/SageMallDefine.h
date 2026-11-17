@@ -113,6 +113,9 @@ inline constexpr int SAGE_MALL_CANCEL_POLL_MS = 50;
 inline constexpr int SAGE_NAVER_REQUEST_INTERVAL_MS = 500;
 inline constexpr int SAGE_COUPANG_REQUEST_INTERVAL_MS = 250;
 inline constexpr int SAGE_CAFE24_REQUEST_INTERVAL_MS = 500;
+inline constexpr int SAGE_COUPANG_RG_REQUEST_INTERVAL_MS = 1300;
+inline const QMap<SageMall, int> SAGE_COUPANG_RG_REQUEST_INTERVALS_MS = {
+    {SageMall::Coupang, SAGE_COUPANG_RG_REQUEST_INTERVAL_MS}};
 inline const QMap<SageMall, int> SAGE_MALL_REQUEST_INTERVALS_MS = {
     {SageMall::Naver, SAGE_NAVER_REQUEST_INTERVAL_MS},
     {SageMall::Coupang, SAGE_COUPANG_REQUEST_INTERVAL_MS},
@@ -170,6 +173,8 @@ inline const QString SAGE_OAUTH_KEY_ERROR = QStringLiteral("error");
 inline const QString SAGE_OAUTH_ERROR_INVALID_GRANT = QStringLiteral("invalid_grant");
 inline const QString SAGE_OAUTH_RESPONSE_TYPE_CODE = QStringLiteral("code");
 inline constexpr char SAGE_COUPANG_HEADER_REQUESTED_BY[] = "X-Requested-By";
+inline constexpr char SAGE_COUPANG_HEADER_MARKET[] = "X-MARKET";
+inline constexpr char SAGE_COUPANG_MARKET_KOREA[] = "KR";
 inline const QList<QByteArray> SAGE_MALL_RATE_LIMIT_HEADERS = {QByteArrayLiteral("GNCP-GW-RateLimit-Remaining"),
                                                                QByteArrayLiteral("X-CAG-Warnings"),
                                                                QByteArrayLiteral("X-Api-Call-Limit"),
@@ -306,6 +311,27 @@ inline const QString SAGE_COUPANG_RG_ORDERS_PATH =
 inline const QString SAGE_COUPANG_RG_QUERY_PAID_DATE_FROM = QStringLiteral("paidDateFrom");
 inline const QString SAGE_COUPANG_RG_QUERY_PAID_DATE_TO = QStringLiteral("paidDateTo");
 inline const QString SAGE_COUPANG_RG_DATE_FORMAT = QStringLiteral("yyyyMMdd");
+inline constexpr int SAGE_COUPANG_RG_PAID_DATE_MAX_DAYS = 30;
+inline constexpr int SAGE_COUPANG_RG_PAID_DATE_TO_EXTRA_DAYS = 1;
+inline const QString SAGE_COUPANG_KEY_ORDER_ID = QStringLiteral("orderId");
+inline const QString SAGE_COUPANG_KEY_VENDOR_ITEM_ID = QStringLiteral("vendorItemId");
+inline const QString SAGE_COUPANG_KEY_SALES_QUANTITY = QStringLiteral("salesQuantity");
+inline const QString SAGE_COUPANG_KEY_UNIT_SALES_PRICE = QStringLiteral("unitSalesPrice");
+inline const QString SAGE_COUPANG_RG_ORDER_ITEM_KEY_FORMAT = QStringLiteral("%1/%2");
+inline constexpr double SAGE_COUPANG_RG_MIN_SALES_QUANTITY = 1.0;
+inline constexpr double SAGE_COUPANG_RG_MIN_UNIT_SALES_PRICE = 0.0;
+inline const QString SAGE_COUPANG_ERROR_RG_ORDERS_RESPONSE =
+    QStringLiteral("쿠팡 로켓그로스 주문 응답을 읽을 수 없습니다. Body=%1");
+inline const QString SAGE_COUPANG_ERROR_RG_PAID_AT =
+    QStringLiteral("쿠팡 로켓그로스 주문의 결제 시각을 읽을 수 없습니다. Key=%1 Value=%2");
+inline const QString SAGE_COUPANG_ERROR_RG_ORDER_VALUE =
+    QStringLiteral("쿠팡 로켓그로스 주문 값을 읽을 수 없습니다. Key=%1 Value=%2");
+inline const QString SAGE_COUPANG_ERROR_RG_ORDER_ITEMS =
+    QStringLiteral("쿠팡 로켓그로스 주문의 주문 상품 목록을 읽을 수 없습니다. OrderId=%1");
+inline const QString SAGE_COUPANG_ERROR_RG_QUANTITY =
+    QStringLiteral("쿠팡 로켓그로스 주문의 수량을 읽을 수 없습니다. Key=%1 Value=%2");
+inline const QString SAGE_COUPANG_ERROR_RG_AMOUNT =
+    QStringLiteral("쿠팡 로켓그로스 주문의 금액을 읽을 수 없습니다. Key=%1 Value=%2");
 inline const QString SAGE_COUPANG_KEY_DATA = QStringLiteral("data");
 inline const QString SAGE_COUPANG_KEY_NEXT_TOKEN = QStringLiteral("nextToken");
 inline const QString SAGE_COUPANG_KEY_ORDERED_AT = QStringLiteral("orderedAt");
@@ -314,8 +340,43 @@ inline const QString SAGE_COUPANG_PROBE_LABEL_ORDERS = QStringLiteral("발주서
 inline const QString SAGE_COUPANG_PROBE_PAGE_FORMAT = QStringLiteral("건수 %1 · %2 %3 · %4 창 안 %5 · %6 창 안 %7");
 inline const QString SAGE_COUPANG_PROBE_LABEL_FIELDS = QStringLiteral("발주서 필드 이름");
 inline const QString SAGE_COUPANG_PROBE_LABEL_RG =
-    QStringLiteral("로켓그로스 주문 (%1 · %2는 조사 문서 2-2 기준, 공식 문서 미확인)");
+    QStringLiteral("로켓그로스 주문 (%1 · %2 yyyymmdd는 공식 문서 기준, X-MARKET 헤더는 비공식 사례 기준)");
+inline const QString SAGE_COUPANG_PROBE_RG_REQUEST_LABEL_FORMAT = QStringLiteral("%1 · %2=%3 %4=%5 (%6)");
+inline const QString SAGE_COUPANG_PROBE_RG_SHAPE_SAME_DAY = QStringLiteral("어제 하루를 시작 · 끝 같은 날로");
+inline const QString SAGE_COUPANG_PROBE_RG_SHAPE_YESTERDAY = QStringLiteral("매출 소스가 어제를 받을 때의 모양");
+inline const QString SAGE_COUPANG_PROBE_RG_SHAPE_TODAY =
+    QStringLiteral("매출 소스가 「오늘」을 받을 때의 모양 · 끝이 내일");
+inline const QString SAGE_COUPANG_PROBE_RG_SUMMARY_FORMAT =
+    QStringLiteral("건수 %1 · %2(KST) 날짜별 %3 · 한 응답 안에서 같은 %4+%5 키가 다시 나온 수 %6");
+inline const QString SAGE_COUPANG_PROBE_RG_PAID_DATE_COUNT_FORMAT = QStringLiteral("%1 %2건");
+inline const QString SAGE_COUPANG_PROBE_RG_PAID_AT_UNREADABLE = QStringLiteral("읽을 수 없음");
 inline const QString SAGE_COUPANG_PROBE_RG_NO_DATA_FORMAT = QStringLiteral("%1 배열 없음 · 최상위 필드 %2");
+inline const QString SAGE_COUPANG_PROBE_PAGE_LABEL_FORMAT = QStringLiteral("%1 · %2쪽");
+inline const QString SAGE_COUPANG_PROBE_LABEL_RG_FIELDS = QStringLiteral("로켓그로스 주문 필드 이름");
+inline const QString SAGE_COUPANG_PROBE_LABEL_ORDER_IDS = QStringLiteral("발주서 주문번호 모으기 %1=%2 (%3 ~ %4)");
+inline const QString SAGE_COUPANG_PROBE_LABEL_RG_OVERLAP =
+    QStringLiteral("로켓그로스 · 발주서 주문번호 겹침 (로켓그로스는 %1=%2 %3=%4 응답 모든 쪽의 주문 · "
+                   "발주서는 매출 소스와 같은 %5 ~ %6 조회)");
+inline const QString SAGE_COUPANG_PROBE_OVERLAP_FORMAT = QStringLiteral("로켓그로스 %1건 · 발주서 %2건 · 겹침 %3건");
+inline const QString SAGE_COUPANG_PROBE_NOT_COMPARABLE = QStringLiteral("비교 불가");
+inline constexpr int SAGE_COUPANG_PROBE_FIRST_PAGE = 1;
+inline const QString SAGE_COUPANG_RETURN_REQUESTS_PATH =
+    QStringLiteral("/v2/providers/openapi/apis/api/v6/vendors/%1/returnRequests");
+inline const QString SAGE_COUPANG_QUERY_SEARCH_TYPE = QStringLiteral("searchType");
+inline const QString SAGE_COUPANG_SEARCH_TYPE_TIME_FRAME = QStringLiteral("timeFrame");
+inline const QString SAGE_COUPANG_TIME_FRAME_FORMAT = QStringLiteral("yyyy-MM-dd'T'HH:mm");
+inline const QString SAGE_COUPANG_QUERY_CANCEL_TYPE = QStringLiteral("cancelType");
+inline const QString SAGE_COUPANG_CANCEL_TYPE_CANCEL = QStringLiteral("CANCEL");
+inline const QStringList SAGE_COUPANG_RETURN_STATUSES = {QStringLiteral("RU"), QStringLiteral("UC"),
+                                                         QStringLiteral("CC"), QStringLiteral("PR")};
+inline constexpr int SAGE_COUPANG_PROBE_RETURN_DAYS = 7;
+inline const QString SAGE_COUPANG_PROBE_QUERY_FIELD_FORMAT = QStringLiteral("%1=%2");
+inline const QString SAGE_COUPANG_PROBE_LABEL_RETURNS =
+    QStringLiteral("반품 · 취소 목록 %1 (%2 ~ %3, %4=%5 · 다음 쪽 없음(timeFrame)이라 건수가 잘렸는지 모름)");
+inline const QString SAGE_COUPANG_PROBE_LABEL_RETURN_FIELDS =
+    QStringLiteral("반품 · 취소 목록 %1 (%2 ~ %3) · 첫 건 필드 이름");
+inline const QString SAGE_COUPANG_PROBE_RETURN_SUMMARY_FORMAT =
+    QStringLiteral("건수 %1 · 로켓그로스 %2=%3 %4=%5 응답 주문번호 겹침 %6 · 발주서 %7 ~ %8 조회 주문번호 겹침 %9");
 inline constexpr int SAGE_COUPANG_ORDERS_PAGE_SIZE = 50;
 inline constexpr int SAGE_COUPANG_CREATED_AT_LEAD_DAYS = 1;
 inline constexpr int SAGE_COUPANG_CREATED_AT_MAX_SPAN_DAYS = 30;

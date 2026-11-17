@@ -200,22 +200,33 @@ QString SageSalesFormatter::mallShortName(SageMall mall)
     return QString();
 }
 
-QString SageSalesFormatter::mallStateLabel(SageMallSalesState state)
+QString SageSalesFormatter::mallStateLabel(const SageMallSalesStatusDto& status)
 {
-    switch (state) {
+    switch (status.m_state) {
     case SageMallSalesState::Normal:
         return SAGE_UI_MALL_STATE_NORMAL;
     case SageMallSalesState::Loading:
     case SageMallSalesState::Refreshing:
         return SAGE_UI_MALL_STATE_LOADING;
     case SageMallSalesState::Error:
-        return SAGE_UI_MALL_STATE_ERROR;
+        return mallErrorLabel(status.m_errorKind);
     case SageMallSalesState::Unlinked:
         return SAGE_UI_MALL_STATE_UNLINKED;
     case SageMallSalesState::NotProvided:
         return SAGE_UI_MALL_STATE_NOT_PROVIDED;
     case SageMallSalesState::EmptyRange:
         return SAGE_UI_MALL_STATE_EMPTY_RANGE;
+    }
+    return QString();
+}
+
+QString SageSalesFormatter::mallErrorLabel(SageMallErrorKind errorKind)
+{
+    switch (errorKind) {
+    case SageMallErrorKind::Connection:
+        return SAGE_UI_MALL_STATE_ERROR;
+    case SageMallErrorKind::RocketGrowth:
+        return SAGE_UI_MALL_STATE_ROCKET_GROWTH_ERROR;
     }
     return QString();
 }
@@ -479,10 +490,22 @@ QString SageSalesFormatter::excludedStateCounts(const SageMallSalesBoard& board)
 {
     QStringList stateCounts;
     for (const SageMallSalesState state : SAGE_SALES_EXCLUDED_STATE_ORDER) {
-        const int mallCount = board.noDataMallCount(state);
-        if (mallCount > SAGE_SALES_MALL_COUNT_NONE) {
-            stateCounts.append(SAGE_UI_SALES_STATE_MALL_COUNT_FORMAT.arg(mallCount).arg(mallStateLabel(state)));
+        if (state == SageMallSalesState::Error) {
+            for (const SageMallErrorKind errorKind : SAGE_MALL_ERROR_KIND_ORDER) {
+                appendStateCount(board.noDataErrorMallCount(errorKind), mallErrorLabel(errorKind), stateCounts);
+            }
+            continue;
         }
+        SageMallSalesStatusDto status;
+        status.m_state = state;
+        appendStateCount(board.noDataMallCount(state), mallStateLabel(status), stateCounts);
     }
     return stateCounts.join(SAGE_UI_SALES_NAME_SEPARATOR);
+}
+
+void SageSalesFormatter::appendStateCount(int mallCount, const QString& stateLabel, QStringList& outStateCounts)
+{
+    if (mallCount > SAGE_SALES_MALL_COUNT_NONE) {
+        outStateCounts.append(SAGE_UI_SALES_STATE_MALL_COUNT_FORMAT.arg(mallCount).arg(stateLabel));
+    }
 }

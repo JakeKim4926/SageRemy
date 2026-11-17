@@ -233,9 +233,19 @@ private:
 class SageTestMallSalesSource final : public ISageMallSalesSource
 {
 public:
-    bool fetchMallSales(const SageSalesRequest& request, const std::function<bool()>& isCanceled,
-                        SageMallSalesDto& outSales, QString& outError) const override
+    bool canDeductAllRefunds(SageMall mall) const override
     {
+        const QMutexLocker locker(&m_mutex);
+        return !m_refundUndeductibleMalls.contains(mall);
+    }
+
+    bool fetchMallSales(const SageSalesRequest& request, const std::function<bool()>& isCanceled,
+                        SageMallSalesDto& outSales, SageMallErrorKind& outErrorKind, QString& outError) const override
+    {
+        {
+            const QMutexLocker locker(&m_mutex);
+            outErrorKind = m_errorKinds.value(request.m_mall, SageMallErrorKind::Connection);
+        }
         const SageTestEventLog* eventLog = nullptr;
         {
             const QMutexLocker locker(&m_mutex);
@@ -311,6 +321,18 @@ public:
         }
     }
 
+    void setErrorKind(SageMall mall, SageMallErrorKind errorKind)
+    {
+        const QMutexLocker locker(&m_mutex);
+        m_errorKinds.insert(mall, errorKind);
+    }
+
+    void setRefundUndeductibleMalls(const QList<SageMall>& malls)
+    {
+        const QMutexLocker locker(&m_mutex);
+        m_refundUndeductibleMalls = malls;
+    }
+
     void setShippingFeePerBin(double shippingFee)
     {
         const QMutexLocker locker(&m_mutex);
@@ -326,6 +348,8 @@ public:
 private:
     mutable QMutex m_mutex{};
     QMap<SageMall, SageTestFetchBehavior> m_behaviors{};
+    QMap<SageMall, SageMallErrorKind> m_errorKinds{};
+    QList<SageMall> m_refundUndeductibleMalls{};
     double m_shippingFeePerBin = 0.0;
     mutable QList<SageSalesRequest> m_requests{};
     const SageTestEventLog* m_eventLog = nullptr;

@@ -76,6 +76,15 @@ int SageMallSalesBoard::noDataMallCount(SageMallSalesState state) const
         }));
 }
 
+int SageMallSalesBoard::noDataErrorMallCount(SageMallErrorKind errorKind) const
+{
+    return static_cast<int>(
+        std::count_if(m_mallRows.cbegin(), m_mallRows.cend(), [errorKind](const SageMallSalesBoardRow& row) {
+            return !row.m_hasData && row.m_status.m_state == SageMallSalesState::Error &&
+                   row.m_status.m_errorKind == errorKind;
+        }));
+}
+
 bool SageMallSalesBoard::isRefreshing() const
 {
     return std::any_of(m_mallRows.cbegin(), m_mallRows.cend(), [](const SageMallSalesBoardRow& row) {

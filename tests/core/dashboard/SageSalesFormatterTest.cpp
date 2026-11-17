@@ -46,6 +46,14 @@ QList<SageMallSalesStatusDto> makeStatuses(SageMallSalesState naver, SageMallSal
     return statuses;
 }
 
+QString stateLabelOf(SageMallSalesState state, SageMallErrorKind errorKind = SageMallErrorKind::Connection)
+{
+    SageMallSalesStatusDto status;
+    status.m_state = state;
+    status.m_errorKind = errorKind;
+    return SageSalesFormatter::mallStateLabel(status);
+}
+
 QStringList totalLabelFormsOf(SageSalesMetric metric, const QList<SageMall>& dataMalls,
                               const QList<SageMallSalesStatusDto>& statuses)
 {
@@ -83,11 +91,13 @@ private slots:
     void formatAxisTickWritesExactValue();
     void labelsMatchDesign();
     void mallStateLabelMatchesDesignBadges();
+    void mallErrorLabelNamesErrorKind();
     void previousPeriodLabelFollowsBinUnit();
     void totalLabelNamesSumOrOverall();
     void joinedMallShortNamesKeepsOrder();
     void totalLabelFormsShortenInDesignOrder();
     void totalLabelFormsCountStatesInDesignOrder();
+    void totalLabelFormsCountErrorKindsSeparately();
     void totalLabelFormsKeepHeadOnlyWithoutExclusion();
     void mallStateCauseMatchesDesign();
     void emptyRangeCauseWritesRangeTime();
@@ -368,13 +378,21 @@ void SageSalesFormatterTest::labelsMatchDesign()
 
 void SageSalesFormatterTest::mallStateLabelMatchesDesignBadges()
 {
-    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::Normal), QStringLiteral("정상"));
-    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::Loading), QStringLiteral("불러오는 중"));
-    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::Refreshing), QStringLiteral("불러오는 중"));
-    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::Error), QStringLiteral("연동 오류"));
-    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::Unlinked), QStringLiteral("미연동"));
-    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::NotProvided), QStringLiteral("미제공"));
-    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::EmptyRange), QStringLiteral("범위 없음"));
+    QCOMPARE(stateLabelOf(SageMallSalesState::Normal), QStringLiteral("정상"));
+    QCOMPARE(stateLabelOf(SageMallSalesState::Loading), QStringLiteral("불러오는 중"));
+    QCOMPARE(stateLabelOf(SageMallSalesState::Refreshing), QStringLiteral("불러오는 중"));
+    QCOMPARE(stateLabelOf(SageMallSalesState::Error), QStringLiteral("연동 오류"));
+    QCOMPARE(stateLabelOf(SageMallSalesState::Error, SageMallErrorKind::RocketGrowth),
+             QStringLiteral("로켓그로스 오류"));
+    QCOMPARE(stateLabelOf(SageMallSalesState::Unlinked), QStringLiteral("미연동"));
+    QCOMPARE(stateLabelOf(SageMallSalesState::NotProvided), QStringLiteral("미제공"));
+    QCOMPARE(stateLabelOf(SageMallSalesState::EmptyRange), QStringLiteral("범위 없음"));
+}
+
+void SageSalesFormatterTest::mallErrorLabelNamesErrorKind()
+{
+    QCOMPARE(SageSalesFormatter::mallErrorLabel(SageMallErrorKind::Connection), QStringLiteral("연동 오류"));
+    QCOMPARE(SageSalesFormatter::mallErrorLabel(SageMallErrorKind::RocketGrowth), QStringLiteral("로켓그로스 오류"));
 }
 
 void SageSalesFormatterTest::previousPeriodLabelFollowsBinUnit()
@@ -438,6 +456,23 @@ void SageSalesFormatterTest::totalLabelFormsCountStatesInDesignOrder()
                           makeStatuses(SageMallSalesState::Normal, SageMallSalesState::Error,
                                        SageMallSalesState::Unlinked, SageMallSalesState::Normal));
     QCOMPARE(unlinkedFirstForms.at(1), QStringLiteral("합계 · 1곳 (1곳 미연동 · 1곳 불러오는 중 · 1곳 연동 오류)"));
+}
+
+void SageSalesFormatterTest::totalLabelFormsCountErrorKindsSeparately()
+{
+    QList<SageMallSalesStatusDto> statuses = makeStatuses(SageMallSalesState::Normal, SageMallSalesState::Error,
+                                                          SageMallSalesState::Error, SageMallSalesState::Unlinked);
+    statuses[1].m_errorKind = SageMallErrorKind::RocketGrowth;
+
+    const QStringList forms = totalLabelFormsOf(SageSalesMetric::Revenue, {SageMall::Naver}, statuses);
+
+    QCOMPARE(forms, QStringList({QStringLiteral("합계 · 1곳 (쿠팡 윙 · CAFE24 · 마켓컬리 제외)"),
+                                 QStringLiteral("합계 · 1곳 (1곳 미연동 · 1곳 연동 오류 · 1곳 로켓그로스 오류)"),
+                                 QStringLiteral("합계 · 1곳 (3곳 제외)"), QStringLiteral("합계 · 1곳")}));
+
+    statuses[2].m_errorKind = SageMallErrorKind::RocketGrowth;
+    QCOMPARE(totalLabelFormsOf(SageSalesMetric::Revenue, {SageMall::Naver}, statuses).at(1),
+             QStringLiteral("합계 · 1곳 (1곳 미연동 · 2곳 로켓그로스 오류)"));
 }
 
 void SageSalesFormatterTest::totalLabelFormsKeepHeadOnlyWithoutExclusion()

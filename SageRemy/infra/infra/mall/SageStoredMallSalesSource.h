@@ -23,17 +23,18 @@ public:
     SageStoredMallSalesSource(const ISageMallHourlySalesSource& mallSource, const SageMallSalesRepository& repository,
                               const std::function<QDateTime()>& currentDateTime);
 
+    bool canDeductAllRefunds(SageMall mall) const override;
     bool fetchMallSales(const SageSalesRequest& request, const std::function<bool()>& isCanceled,
-                        SageMallSalesDto& outSales, QString& outError) const override;
+                        SageMallSalesDto& outSales, SageMallErrorKind& outErrorKind, QString& outError) const override;
 
 private:
     bool fetchToday(const SageSalesRequest& request, const QDateTime& until, const std::function<bool()>& isCanceled,
-                    SageMallSalesDto& outSales, QString& outError) const;
+                    SageMallSalesDto& outSales, SageMallErrorKind& outErrorKind, QString& outError) const;
     bool fetchDay(SageMall mall, const QDate& date, const QDateTime& until, const std::function<bool()>& isCanceled,
-                  SageSalesDayDto& outDay, QString& outError) const;
+                  SageSalesDayDto& outDay, SageMallErrorKind& outErrorKind, QString& outError) const;
     bool fetchDueDays(SageMall mall, const QList<QDate>& dates, const QMap<QDate, SageSalesDayDto>& storedDays,
                       const QDate& today, const QDateTime& until, const std::function<bool()>& isCanceled,
-                      QList<SageSalesDayDto>& outDays, QString& outError) const;
+                      QList<SageSalesDayDto>& outDays, SageMallErrorKind& outErrorKind, QString& outError) const;
 
 private:
     const ISageMallHourlySalesSource& m_mallSource;

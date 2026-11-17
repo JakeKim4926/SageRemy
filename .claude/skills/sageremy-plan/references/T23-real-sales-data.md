@@ -13,7 +13,7 @@
 3. 결정 대기 — 해당 PR 착수 때 사용자에게 확정받는다 (선택지와 권장안을 함께)
    - **PR1** 측정 기능의 형태 — 확정 (*결정 기록* 「PR1 측정 형태」, 사용자 결정 2026-11-11). 새 화면 없음
    - **PR5** 다시 받을 일수 · 과거 받기 방식 · 연동 정보 경로 · 데모 소스 — 확정 (*결정 기록* 「PR5 결정」, 사용자 결정 2026-11-12)
-   - **PR7** 쿠팡 로켓그로스 포함 여부 — 고객이 쓰는지 실기 때 확인 (조사 문서 결정 6)
+   - **PR7** 쿠팡 로켓그로스 포함 여부 — 확정: 포함한다 (고객 Wing 판매분석 11.09 ~ 11.15 「판매자배송 + 로켓그로스」 6,786,530원 vs SageRemy 1,002,510원, 사용자 결정 2026-11-17 — `feature/t23-coupang-rocket-growth`). 실기 때 고객이 쓰는지 먼저 확인했어야 했는데 확인하지 않은 채 넘어가 고객 화면에서 드러났다
    - **PR8** CAFE24 개발자센터 문의 답 — 개발 중 앱으로 운영 몰을 계속 써도 되는지, 지금 Redirect URI 방식이 정책에 맞는지, Analytics API(방문자) 사용 조건. 답이 오기 전에는 주문 소스만 만들고 방문자는 「미제공」으로 둔다 — **회신 받음 → PR9** (2026-11-12, *결정 기록* 「PR9 결정」)
 4. 재확인할 사실 — 몰별 PR 착수 때 조사 문서의 주소 · 필드 · 제한 값을 공식 문서로 다시 본다 (쿠팡 포털은 `developers.coupang.com`, CAFE24 API 명세는 `apidocs.cafe24.com`으로 옮겨졌다. 네이버 공식 문서는 자동 접근이 막혀 GitHub `commerce-api-naver/commerce-api`를 근거로 했다)
 
@@ -94,6 +94,7 @@ PR마다 브랜치 하나. 순서는 아래와 같다 — PR2 ~ PR5는 몰 소�
   - [x] `fix/t23-macos-deployment-target` — macOS 최소 버전 13.0 (고객 맥에서 15 이상 전용 .dmg가 열리지 않음, develop 로컬 2026-11-16)
   - [x] `fix/t23-coupang-check-date` — 쿠팡 연결 확인 날짜 `yyyy-MM-dd+09:00` (실제 서버가 날짜만 보낸 요청을 400으로 거부, develop 로컬 2026-11-17)
   - [x] `fix/t23-cafe24-real-response` — CAFE24 실제 응답에 맞춤: 품주 결제금액 빈 값 계산, 클레임 수량 빈 값, 교환 원래 줄 제외, 주문경로로 스마트스토어 · 쿠팡만 제외, 방문자 날마다 한 번 (develop 로컬 2026-11-17)
+  - [x] `feature/t23-coupang-rocket-growth` — 쿠팡 매출에 로켓그로스 주문 더하기(발주서 실패 = 연동 오류, 로켓그로스만 실패 = 쿠팡 전체 「로켓그로스 오류」), 오류 종류를 값으로 싣기, 로켓그로스 취소 · 반품 미차감 안내(계산 기준 펼친 창 · 상세 표 제목, Claude Design 6차 규격 23 · 24), 측정 확장(로켓그로스 필드 · 요청 모양 · 겹침, 반품 · 취소 timeFrame), 매출 기록 파일 스키마 2(쿠팡 · CAFE24 저장 매출 지움) (develop 로컬 2026-11-17)
   - [x] `feature/t23-cafe24-order-place-setting` — CAFE24 연결 확인 창에 주문 경로 구역(스마트스토어 · 쿠팡 · 그 밖의 마켓), 설정대로 거르기, 바뀌면 기다렸다 지우고 다시 받기, 연결 확인 창 offscreen 테스트 (develop 로컬 2026-11-17)
 
 ## 완료 기준
@@ -114,6 +115,8 @@ PR마다 브랜치 하나. 순서는 아래와 같다 — PR2 ~ PR5는 몰 소�
 - Linux 확인 — 검증 대상이 아니다 (사용자 결정 2026-11-10)
 
 ## 확인한 사실
+- 쿠팡 로켓그로스 (2026-11-17 메인 세션이 developers.coupang.com 공식 문서를 직접 읽음) — 주문 목록 `GET /v2/providers/rg_open_api/apis/api/v1/vendors/{vendorId}/rg/orders`, `paidDateFrom` · `paidDateTo`(yyyymmdd, 최대 30일) · `nextToken`, 분당 50회, 응답 `paidAt`(epoch ms) · `orderItems[]{vendorItemId, salesQuantity, unitSalesPrice(문자열)}` — 취소 · 반품 · 할인 정보 없음. 「Order API는 [출고일] 이후의 주문을 지원합니다」(뜻 미확인). 판매자배송 발주서(`ordersheets`)에는 로켓그로스 주문이 나오지 않는다. 반품 · 취소 목록(v6 `returnRequests`) 문서에는 로켓그로스 언급이 없고, `searchType`은 분 단위 `timeFrame` 값만 문서에 있다(일 단위 값 없음 — 현재판 · 예전판 모두). `X-MARKET: KR` 헤더 · 종료일 미포함 · 취소 주문 섞임은 비공식 공개 사례(github kyw1984-code/hoonpro PR #115 · #138) — 측정으로 확인한다
+- CAFE24 애널리틱스 「매출액」은 결제일 기준 · 배송비 포함 · 환불 · 취소 · 교환을 빼지 않는다(CAFE24 도움말 「매출 분석」) — SageRemy와 비교할 때는 「취소 · 반품 포함 · 배송비 포함」으로 맞춘다
 몰 API 사실은 `docs/research/MALL_SALES_API_RESEARCH.md`에 출처와 함께 있다. 여기에는 구현 · 실기 중 새로 확인한 것만 적는다.
 - 쿠팡 발주서 날짜는 `yyyy-MM-dd+09:00`만 받는다 — 실기(2026-11-16) 연결 확인이 날짜만 보내자 `{"code":400,"message":"startTime/endTime not valid, please follow format(ISO standard): yyyy-MM-dd+0X:00."}`. `+09:00`을 `%2B09%3A00`으로 보내는 매출 소스는 실기에서 30일 매출을 받았다 (`fix/t23-coupang-check-date`)
 - macOS 결과물의 최소 버전은 빌드한 맥을 따른다 — `CMAKE_OSX_DEPLOYMENT_TARGET`이 없으면 macos-15 러너가 만든 실행 파일 minos가 15.0이 되어 고객 맥(14 이하)에서 열리지 않았다(2026-11-16). Qt 6.11 라이브러리 minos는 13.0 (`fix/t23-macos-deployment-target`)

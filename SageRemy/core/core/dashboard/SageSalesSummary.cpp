@@ -124,6 +124,11 @@ SageSalesMetric SageSalesSummary::metric() const
     return m_metric;
 }
 
+bool SageSalesSummary::isRefundDeducted() const
+{
+    return m_basis.m_isRefundDeducted && isRefundDeductibleMetric(m_metric);
+}
+
 bool SageSalesSummary::hasData() const
 {
     return !m_rankedEntries.isEmpty();

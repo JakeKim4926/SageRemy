@@ -478,7 +478,7 @@ QList<SageSalesTooltipRow> SageSalesTrendChart::tooltipRows() const
         SageSalesTooltipRow row;
         row.m_mall = status.m_mall;
         row.m_name = SageSalesFormatter::mallShortName(status.m_mall);
-        row.m_value = SageSalesFormatter::mallStateLabel(status.m_state);
+        row.m_value = SageSalesFormatter::mallStateLabel(status);
         row.m_markerColor = SAGE_COLOR_SERIES_INACTIVE;
         row.m_nameColor = SAGE_COLOR_SECONDARY_TEXT;
         row.m_valueColor = SAGE_COLOR_SECONDARY_TEXT;

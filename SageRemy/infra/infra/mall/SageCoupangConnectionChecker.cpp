@@ -25,10 +25,12 @@
 
 SageCoupangConnectionChecker::SageCoupangConnectionChecker(const QString& host, const QString& probeDirectory,
                                                            SageMallRequestLimiter& requestLimiter,
+                                                           SageMallRequestLimiter& rocketGrowthRequestLimiter,
                                                            const SageMallSettingsRepository& settingsRepository)
     : m_host(host)
     , m_probeDirectory(probeDirectory)
     , m_requestLimiter(requestLimiter)
+    , m_rocketGrowthRequestLimiter(rocketGrowthRequestLimiter)
     , m_settingsRepository(settingsRepository)
 {
 }
@@ -88,7 +90,8 @@ bool SageCoupangConnectionChecker::check(const QStringList& values, const std::f
     outCredentialsSave.m_isSaved = saveCredentials(values, outCredentialsSave.m_error);
 
     SageMallProbeReport report(mall(), QDateTime::currentDateTime(), QCoreApplication::applicationVersion());
-    if (!SageCoupangApiProbe::run(m_host, credentials, QDate::currentDate(), m_requestLimiter, isCanceled, report)) {
+    if (!SageCoupangApiProbe::run(m_host, credentials, QDate::currentDate(), m_requestLimiter,
+                                  m_rocketGrowthRequestLimiter, isCanceled, report)) {
         outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(mall()));
         return false;
     }
@@ -109,6 +112,11 @@ bool SageCoupangConnectionChecker::saveCredentials(const QStringList& values, QS
 QString SageCoupangConnectionChecker::ordersPath(const QString& vendorId)
 {
     return SAGE_COUPANG_ORDERSHEETS_PATH.arg(vendorId);
+}
+
+QString SageCoupangConnectionChecker::rocketGrowthOrdersPath(const QString& vendorId)
+{
+    return SAGE_COUPANG_RG_ORDERS_PATH.arg(vendorId);
 }
 
 QString SageCoupangConnectionChecker::ordersQuery(const QDate& createdDate)
@@ -158,5 +166,14 @@ QNetworkRequest SageCoupangConnectionChecker::signedRequest(const QString& host,
     for (const std::pair<QByteArray, QByteArray>& header : parts.m_headers) {
         request.setRawHeader(header.first, header.second);
     }
+    return request;
+}
+
+QNetworkRequest SageCoupangConnectionChecker::rocketGrowthRequest(const QString& host,
+                                                                  const SageCoupangCredentials& credentials,
+                                                                  const QString& path, const QString& query)
+{
+    QNetworkRequest request = signedRequest(host, credentials, path, query);
+    request.setRawHeader(QByteArray(SAGE_COUPANG_HEADER_MARKET), QByteArray(SAGE_COUPANG_MARKET_KOREA));
     return request;
 }

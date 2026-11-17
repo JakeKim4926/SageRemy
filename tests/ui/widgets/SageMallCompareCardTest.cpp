@@ -80,6 +80,7 @@ private slots:
     void refreshingBarsAreDimmed();
     void firstLoadShowsDashAndStatus();
     void noNormalMallShowsStatusForEveryMall();
+    void rocketGrowthErrorRowNamesErrorKind();
     void emptyRangeShowsRangeStatus();
     void emptyRangeStatusFollowsRangeTime();
     void drawsHeaderBarsAndTrack();
@@ -252,6 +253,18 @@ void SageMallCompareCardTest::noNormalMallShowsStatusForEveryMall()
         QCOMPARE(row.m_markerColor, QColor(180, 171, 160));
     }
     QCOMPARE(card.hasReference(), false);
+}
+
+void SageMallCompareCardTest::rocketGrowthErrorRowNamesErrorKind()
+{
+    QList<SageMallSalesStatusDto> statuses =
+        allStatuses(SageMallSalesState::Error, QStringLiteral("인증 만료 (HTTP 401)"));
+    statuses[1].m_errorKind = SageMallErrorKind::RocketGrowth;
+    SageMallCompareCard card;
+    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}), statuses);
+
+    QCOMPARE(card.rows().at(0).m_status, QStringLiteral("연동 오류 · 인증 만료 (HTTP 401)"));
+    QCOMPARE(card.rows().at(1).m_status, QStringLiteral("로켓그로스 오류 · 인증 만료 (HTTP 401)"));
 }
 
 void SageMallCompareCardTest::emptyRangeShowsRangeStatus()

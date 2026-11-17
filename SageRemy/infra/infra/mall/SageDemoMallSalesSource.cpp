@@ -181,9 +181,17 @@ SageDemoMallSalesSource::SageDemoMallSalesSource(const SageMallSettingsRepositor
 {
 }
 
-bool SageDemoMallSalesSource::fetchMallSales(const SageSalesRequest& request, const std::function<bool()>& isCanceled,
-                                             SageMallSalesDto& outSales, QString& outError) const
+bool SageDemoMallSalesSource::canDeductAllRefunds(SageMall mall) const
 {
+    Q_UNUSED(mall)
+    return true;
+}
+
+bool SageDemoMallSalesSource::fetchMallSales(const SageSalesRequest& request, const std::function<bool()>& isCanceled,
+                                             SageMallSalesDto& outSales, SageMallErrorKind& outErrorKind,
+                                             QString& outError) const
+{
+    outErrorKind = SageMallErrorKind::Connection;
     const QString mallSection = mallSectionName(request.m_mall);
     const SageMallDemoState state = m_settingsRepository.demoState(request.m_mall);
     if (state == SageMallDemoState::Unlinked) {

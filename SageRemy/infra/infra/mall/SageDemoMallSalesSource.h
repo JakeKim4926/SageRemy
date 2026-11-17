@@ -18,8 +18,9 @@ public:
     SageDemoMallSalesSource(const SageMallSettingsRepository& settingsRepository,
                             const std::function<QDateTime()>& currentDateTime);
 
+    bool canDeductAllRefunds(SageMall mall) const override;
     bool fetchMallSales(const SageSalesRequest& request, const std::function<bool()>& isCanceled,
-                        SageMallSalesDto& outSales, QString& outError) const override;
+                        SageMallSalesDto& outSales, SageMallErrorKind& outErrorKind, QString& outError) const override;
 
     SageMallSalesDto demoSales(const SageSalesRequest& request) const;
     int responseDelayMs(SageMall mall) const;

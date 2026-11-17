@@ -3,8 +3,9 @@
 #include <QString>
 
 inline constexpr int SAGE_DB_BUSY_TIMEOUT_MS = 5000;
-inline constexpr int SAGE_DB_SCHEMA_VERSION = 1;
+inline constexpr int SAGE_DB_SCHEMA_VERSION = 2;
 inline constexpr int SAGE_DB_SCHEMA_VERSION_NONE = 0;
+inline constexpr int SAGE_DB_SCHEMA_VERSION_OLD_SALES_FORMULA = 1;
 
 inline const QString SAGE_DB_FILE_NAME = QStringLiteral("sageremy.db");
 inline const QString SAGE_DB_DRIVER = QStringLiteral("QSQLITE");

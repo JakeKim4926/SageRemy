@@ -103,6 +103,10 @@ private slots:
     void firstLoadRequestsLinkedMallsOnly();
     void firstLoadCompletesWithDenominatorOfLinkedMalls();
     void failedMallShowsCauseAndLastSuccess();
+    void rocketGrowthFailureKeepsErrorKindInStatusAndStatusText();
+    void nextRequestClearsRocketGrowthErrorKind();
+    void refundDeductionComesFromSalesSourceAtRequest();
+    void refundUndeductibleMallSignalFiresOnlyWhenValueChanges();
     void successSavesLastSuccessTime();
     void refreshKeepsPreviousValuesAsRefreshing();
     void periodChangeClearsValuesAndDropsOldResults();
@@ -230,6 +234,105 @@ void SageDashboardControllerTest::failedMallShowsCauseAndLastSuccess()
     QCOMPARE(controller.statusText(), QStringLiteral("동기화 완료 2 / 3곳 · 2026.10.07 14:32 · CAFE24 연동 오류 — "
                                                      "인증 만료 (HTTP 401) · 쿠팡 윙 미연동 — sageremy.ini에 "
                                                      "연동 정보 필요"));
+}
+
+void SageDashboardControllerTest::rocketGrowthFailureKeepsErrorKindInStatusAndStatusText()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    source.setBehavior(SageMall::Coupang, SageTestFetchBehavior::Fail);
+    source.setErrorKind(SageMall::Coupang, SageMallErrorKind::RocketGrowth);
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::Fail);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+
+    controller.start(monthRange());
+    waitUntilIdle(controller);
+
+    const QList<SageMallSalesStatusDto> statuses = controller.statuses();
+    QCOMPARE(statuses.at(1).m_state, SageMallSalesState::Error);
+    QCOMPARE(statuses.at(1).m_errorKind, SageMallErrorKind::RocketGrowth);
+    QCOMPARE(statuses.at(1).m_errorCause, QStringLiteral("인증 만료 (HTTP 401)"));
+    QCOMPARE(statuses.at(2).m_errorKind, SageMallErrorKind::Connection);
+    QCOMPARE(mallsOf(controller.salesList()), QList<SageMall>({SageMall::Naver, SageMall::Kurly}));
+    QCOMPARE(controller.statusText(),
+             QStringLiteral("동기화 완료 2 / 4곳 · 2026.10.07 14:32 · 쿠팡 윙 로켓그로스 오류 — "
+                            "인증 만료 (HTTP 401) · CAFE24 연동 오류 — "
+                            "인증 만료 (HTTP 401)"));
+}
+
+void SageDashboardControllerTest::nextRequestClearsRocketGrowthErrorKind()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    source.setBehavior(SageMall::Coupang, SageTestFetchBehavior::Fail);
+    source.setErrorKind(SageMall::Coupang, SageMallErrorKind::RocketGrowth);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    controller.start(monthRange());
+    waitUntilIdle(controller);
+    QCOMPARE(controller.statuses().at(1).m_errorKind, SageMallErrorKind::RocketGrowth);
+
+    source.setErrorKind(SageMall::Coupang, SageMallErrorKind::Connection);
+    controller.refresh(monthRange());
+    waitUntilIdle(controller);
+
+    QCOMPARE(controller.statuses().at(1).m_state, SageMallSalesState::Error);
+    QCOMPARE(controller.statuses().at(1).m_errorKind, SageMallErrorKind::Connection);
+}
+
+void SageDashboardControllerTest::refundDeductionComesFromSalesSourceAtRequest()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    QVERIFY(!controller.hasRefundUndeductibleMall());
+
+    source.setRefundUndeductibleMalls({SageMall::Coupang});
+    controller.start(monthRange());
+    waitUntilIdle(controller);
+
+    const QList<SageMallSalesStatusDto> statuses = controller.statuses();
+    QVERIFY(statuses.at(0).m_canDeductAllRefunds);
+    QVERIFY(!statuses.at(1).m_canDeductAllRefunds);
+    QVERIFY(controller.hasRefundUndeductibleMall());
+
+    source.setRefundUndeductibleMalls({});
+    controller.changePeriod(weekRange());
+    waitUntilIdle(controller);
+
+    QVERIFY(controller.statuses().at(1).m_canDeductAllRefunds);
+    QVERIFY(!controller.hasRefundUndeductibleMall());
+}
+
+void SageDashboardControllerTest::refundUndeductibleMallSignalFiresOnlyWhenValueChanges()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    QSignalSpy noteSpy(&controller, &SageDashboardController::refundUndeductibleMallChanged);
+
+    source.setRefundUndeductibleMalls({SageMall::Coupang});
+    controller.start(monthRange());
+    waitUntilIdle(controller);
+    QCOMPARE(noteSpy.count(), 1);
+    QCOMPARE(noteSpy.at(0).at(0).toBool(), true);
+
+    controller.refresh(monthRange());
+    waitUntilIdle(controller);
+    QCOMPARE(noteSpy.count(), 1);
+
+    source.setRefundUndeductibleMalls({});
+    controller.changePeriod(weekRange());
+    waitUntilIdle(controller);
+    QCOMPARE(noteSpy.count(), 2);
+    QCOMPARE(noteSpy.at(1).at(0).toBool(), false);
+
+    controller.refresh(weekRange());
+    waitUntilIdle(controller);
+    QCOMPARE(noteSpy.count(), 2);
 }
 
 void SageDashboardControllerTest::successSavesLastSuccessTime()

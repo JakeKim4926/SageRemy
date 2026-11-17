@@ -21,6 +21,7 @@
 #include <QPalette>
 #include <QPointF>
 #include <QString>
+#include <QStringList>
 #include <QStyle>
 #include <QStyleOptionViewItem>
 
@@ -42,10 +43,16 @@ SageMallSalesTableDelegate::SageMallSalesTableDelegate(QObject* parent)
 
 QString SageMallSalesTableDelegate::elidedDetail(const QModelIndex& index, const QFont& font, int width)
 {
+    const QFontMetrics metrics(font);
+    const QStringList forms = index.data(static_cast<int>(SageMallSalesRole::DetailForms)).toStringList();
+    for (const QString& form : forms) {
+        if (metrics.horizontalAdvance(form) <= width) {
+            return form;
+        }
+    }
     const Qt::TextElideMode elideMode =
         stateOf(index) == SageMallSalesState::Unlinked ? Qt::ElideMiddle : Qt::ElideRight;
-    return QFontMetrics(font).elidedText(index.data(static_cast<int>(SageMallSalesRole::Detail)).toString(), elideMode,
-                                         width);
+    return metrics.elidedText(forms.isEmpty() ? QString() : forms.constLast(), elideMode, width);
 }
 
 void SageMallSalesTableDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option,
