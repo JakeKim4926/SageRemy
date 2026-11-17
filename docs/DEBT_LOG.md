@@ -5,17 +5,42 @@
 
 ## 열린 항목
 
-### [2026-11-13] 가정 — CAFE24 방문자 응답 형식을 실기에서 확인하지 않았다
-- 위치: SageRemy/infra/infra/mall/SageCafe24MallSalesSource.cpp (`addVisitors` · 방문자 페이지 받기)
-- 설명: Analytics `visitors/view` 응답을 감싸는 배열 키가 하나뿐이고, 항목마다 `date`(yyyy-MM-dd) · `hour`(0 ~ 23) · `visit_count`가 있으며, `format_type=hour` · `device_type=total`이면 날 · 시마다 한 행이 온다고 가정했다(문서 예시가 보이지 않음). 형식이 다르면 403이 아닌 오류라 결정 1에 따라 CAFE24 매출까지 「연동 오류」로 가려진다
-- 위험도: 높음
-- 후속: 고객 PC 측정 파일의 방문자 단계(배열 키 · 필드 · hour 범위와 형)로 확인해 T23 확인한 사실에 적고 맞춘다
+### [2026-11-17] 가정 — CAFE24 품주 금액 계산식은 공개 자료의 해석이고 주문 전체 할인을 빼지 않는다
+- 위치: SageRemy/infra/infra/mall/SageCafe24MallSalesSource.cpp `readItemPaymentAmount`
+- 설명: 품주 `payment_amount`가 비면 `(판매가 + 옵션가) × 수량 − 추가할인 − 쿠폰할인 − 앱할인`으로 계산한다. 판매가가 개당 값 · 할인 칸이 줄 전체 값이라는 해석은 API 문서 설명과 운영 중인 집계(linkmerce)를 근거로 했고 고객 쇼핑몰 숫자와 대조하지 않았다. 「전체 금액 기준」 쇼핑몰은 주문 전체에 붙은 쿠폰 · 회원 할인이 품주 칸에 없을 수 있어 CAFE24 매출이 약간 많게 잡힐 수 있다
+- 위험도: 중
+- 후속: 고객에게 같은 기간 CAFE24 관리자 매출을 받아 대조하고, 차이가 크면 주문 단위 할인(`initial_order_amount`의 할인 칸)을 품주에 나눠 빼는 방식을 검토한다
+
+### [2026-11-17] 가정 — 「할인금액 자동계산」 쇼핑몰은 취소 줄 · 교환상품 줄이 결제금액 "0.00"으로 올 수 있다
+- 위치: SageRemy/infra/infra/mall/SageCafe24MallSalesSource.cpp `readItemPaymentAmount` (값이 있으면 그대로 씀)
+- 설명: 공개 실제 응답에서 취소 완료 줄의 `payment_amount`가 "0.00"이었다. 이 값을 그대로 쓰면 「취소 · 반품 차감」을 끈 총매출에서 그 취소액이 빠진다. 교환상품 줄(`N01`)이 "0.00"으로 오면 교환 건 매출이 0이 된다(미확인). 고객 쇼핑몰은 자동계산을 쓰지 않아(결제금액 null) 지금은 해당되지 않는다
+- 위험도: 중
+- 후속: 자동계산을 쓰는 쇼핑몰이 생기면 그 응답으로 취소 · 교환 줄 금액을 확인하고, 필요하면 결제금액이 있어도 취소 줄은 판매가로 계산한다
+
+### [2026-11-17] 가정 — 교환 신청만 된 줄(E00)은 교환상품 줄이 생기기 전까지 매출에서 빠진다
+- 위치: SageRemy/infra/infra/mall/SageCafe24MallSalesSource.cpp `addItem` (`SAGE_CAFE24_EXCHANGE_STATUS_PREFIX`)
+- 설명: 교환 원래 줄(E…)은 모두 뺀다(사용자 결정 2026-11-17 ②). 교환상품 줄 `N01`은 「교환접수」 때 생기므로, 신청(E00) · 접수 거부(E11) 상태 동안은 그 품주가 어디에도 세어지지 않는다(미확인 — 교환 실제 응답을 보지 못했다)
+- 위험도: 낮음
+- 후속: 교환 주문이 있는 기간을 관리자 화면과 대조해 차이가 나면 E00 · E11 원래 줄을 세는 방식을 검토한다
+
+### [2026-11-17] 검증누락 — 계산한 품주 금액이 음수면 그 실행의 CAFE24 매출 전체가 연동 오류가 된다
+- 위치: SageRemy/infra/infra/mall/SageCafe24MallSalesSource.cpp `readItemPaymentAmount` (`SAGE_CAFE24_ERROR_ITEM_PAYMENT_AMOUNT`)
+- 설명: 판매가 · 할인으로 계산한 값이 0보다 작으면 필드 뜻을 잘못 본 신호로 보고 오류로 멈춘다(사용자 결정 2026-11-17 R4, 배송비와 같은 원칙). 실기 응답에서 생기는지는 모른다
+- 위험도: 낮음
+- 후속: 실기에서 이 오류가 나면 문구의 값으로 원인 품주를 찾아 계산식을 고친다
+
+### [2026-11-17] 성능 — CAFE24 방문자를 날마다 한 번 요청해 긴 기간을 처음 받을 때 오래 걸린다
+- 위치: SageRemy/infra/infra/mall/SageCafe24MallSalesSource.cpp `fetchVisitors` · `fetchVisitorDay`
+- 설명: 실기 응답에 날짜가 없어 하루씩 요청한다. 저장되지 않은 1년을 고르면 방문자 요청만 365번이고 CAFE24 요청 간격 500ms 기준 약 3분이 더 걸린다(계산값, 실측 아님). 방문자가 NULL로 저장된 날을 다시 받을 때도 같다
+- 위험도: 낮음
+- 후속: 실기에서 체감되면 `format_type=day` 요청이 날짜를 주는지 확인해 긴 기간은 일 단위로 받는 방식을 검토한다
 
 ### [2026-11-13] 가정 — CAFE24 애널리틱스 미이용 · 과거 조회 한도 · 당일 반영 때의 방문자 응답을 모른다
 - 위치: SageRemy/infra/infra/mall/SageCafe24MallSalesSource.cpp (403 처리 · 방문자 페이지 받기), SageStoredMallSalesSource.cpp (방문자를 줄 수 있는 몰의 NULL 날 다시 받기)
 - 설명: 애널리틱스를 쓰지 않는 몰이 403이 아닌 오류를 주면 긴 기간 매출까지 실패한다. 조회 한도 밖 과거 날짜나 당일 실시간 반영 여부도 모른다(측정은 1 · 365 · 1095 · 3650일 전만 잼). 200 빈 배열이면 방문자 0을 「제공」으로 저장하고, 7일 밖 날은 다시 받지 않는다. 403이 이어지면 방문자가 NULL인 날이 있는 기간을 고를 때마다 주문까지 다시 받는다(사용자가 받아들인 대가, 2026-11-12)
 - 위험도: 중
 - 후속: 고객 PC 실기에서 애널리틱스 이용 여부 · 측정 파일의 과거 날짜 결과를 보고 403 처리 · 빈 배열 처리를 맞춘다
+- 경과: [2026-11-17] 고객 쇼핑몰은 애널리틱스를 쓴다(200). 과거 한도 — 1095일 전은 빈 배열(200 → 방문자 0을 「제공」으로 저장), 3650일 전은 **400** 「date 범위를 초과하였습니다.」라 403이 아니어서 그 기간을 고르면 CAFE24 매출까지 연동 오류가 된다(아주 오래된 기간만)
 
 ### [2026-11-13] 가정 — 「오늘」 비교에서 현재 시 방문자는 오늘은 지금까지, 어제는 한 시간 전체다
 - 위치: SageRemy/infra/infra/mall/SageStoredMallSalesSource.cpp (「오늘」 시간 칸 자르기), SageCafe24MallSalesSource.cpp (방문자 시 단위)
@@ -29,23 +54,12 @@
 - 위험도: 중
 - 후속: 필요해지면 자체 HTTPS 콜백 · 토큰 서버를 새 주제로 만든다
 
-### [2026-11-12] 검증누락 — 앱 권한에 접속통계가 없을 때 analytics 권한을 요청하면 CAFE24가 어떻게 응답하는지 모른다
-- 위치: SageRemy/infra/infra/mall/SageMallDefine.h `SAGE_CAFE24_SCOPES`, SageCafe24ConnectionChecker.cpp `authorizationUrl`
-- 설명: T23 PR9부터 인증 요청이 늘 `mall.read_order mall.read_analytics`를 요청한다. 앱 권한관리에 접속통계 읽기가 없거나 켜지 않은 채 인증하면 인증 자체가 실패해 주문 연결 확인까지 막힐 수 있다(문서로 미확인). 현장 가이드는 이 경우 「멈춤 규칙」으로 맞췄다 (`feature/t23-cafe24-analytics-scope` 리뷰 1회차 R1)
-- 위험도: 중
-- 후속: 방문 전에 개발자 계정의 제작중 앱 권한관리에서 `mall.read_analytics`가 보이는지 확인한다. 막히는 것이 확인되면 주문만 받는 인증 경로를 만들지 정한다
-
-### [2026-11-12] 검증누락 — CAFE24 측정의 방문자 요청 흐름을 테스트하지 않았다
-- 위치: SageRemy/infra/infra/mall/SageCafe24ApiProbe.cpp `run` · `probeVisitors`
-- 설명: 측정 테스트(`SageCafe24ApiProbeTest`)는 Qt::Network 테스트 링크 예외 밖이라 순수 함수(질의 · 측정 줄)만 테스트했다. 403에서 방문자 단계를 멈추는 처리, 과거 날짜 반복, Analytics 호스트가 CAFE24 제한기(500ms)를 함께 쓰는 점은 실행으로 확인하지 않았다. Analytics API의 429에는 기존 재시도 판단 헤더가 없어 기다리지 않고 실패로 끝난다 — T23 PR9 `feature/t23-cafe24-visitors`부터는 새로고침마다 Analytics를 부르므로 429면 CAFE24 받기 전체가 실패한다(요청 간격 500ms가 Analytics 보충 속도 초당 2회와 같아 가능성은 낮음)
-- 위험도: 낮음
-- 후속: 고객 PC 측정 파일로 방문자 단계가 끝까지 기록되는지 확인한다
-
 ### [2026-11-12] 가정 — CAFE24 주문 · 품주 필드 해석과 페이지 끝 판단을 실기에서 확인하지 않았다
 - 위치: SageRemy/infra/infra/mall/SageCafe24MallSalesSource.cpp (집계 · offset 페이지 · 요청 헤더), SageMallDefine.h (`SAGE_CAFE24_ORDERS_*`)
 - 설명: 품주 `payment_amount`를 수량을 포함한 줄 전체 금액(쿠폰 할인 뒤)으로 보고 적립금 · 예치금은 빼지 않는다. 배송비 세 필드(`shipping_fee` · `shipping_fee_discount_amount` · `coupon_shipping_fee_amount`)는 서로 겹치지 않는다고 본다. 페이지 끝은 「받은 건수 < limit(1000)」으로 판단한다 — 서버가 한 번에 1000건보다 적게 잘라 주면(문서 「요청제한 100건」 표기의 뜻이 미확인) 첫 페이지 뒤 주문이 조용히 빠진다. 완료 상태인데 `claim_quantity`가 0이면 차감이 0이라 매출이 많게 잡힌다. `shop_no`를 보내지 않아 멀티쇼핑몰이면 대표 쇼핑몰(1)만 받는다. `X-Cafe24-Api-Version`을 보내지 않아 응답 형식은 앱에 설정된 버전을 따른다 (`feature/t23-cafe24-orders` 리뷰 1회차 R4)
 - 위험도: 중
 - 후속: 고객 PC PR1 측정 파일(주문 필드 이름 · 건수)과 CAFE24 관리자 화면의 같은 기간 값으로 확인해 T23 확인한 사실에 적고 맞춘다
+- 경과: [2026-11-17] 실기로 바뀐 것 — 품주 `payment_amount`는 「할인금액 자동계산」을 안 쓰는 쇼핑몰에서 null이라 판매가 · 할인 칸으로 계산하고, 완료 상태의 `claim_quantity` null은 수량 전체로 보고, `market_id` 대신 주문경로로 스마트스토어 · 쿠팡만 거른다(`fix/t23-cafe24-real-response`). 「완료 상태인데 `claim_quantity`가 0」은 여전히 차감 0. 남은 것: 페이지 끝 판단 · `shop_no` · API 버전 헤더, 관리자 화면 숫자 대조
 
 ### [2026-11-12] 중복로직 — 「0인 24칸 날」 만들기가 네이버 소스와 매출 저장소에 따로 있다
 - 위치: SageRemy/infra/infra/mall/SageNaverMallSalesSource.cpp `fetchDay`, SageRemy/infra/infra/db/SageMallSalesRepository.cpp (빈 날 만들기)
@@ -71,12 +85,6 @@
 - 위험도: 중
 - 후속: 고객 PC 실기에서 빈도를 보고, 필요하면 안내 문구(연결 확인 가이드)를 더한다
 
-### [2026-11-12] 가정 — CAFE24 토큰 시각의 시간대 해석과 유효시간 여유 60초
-- 위치: SageRemy/infra/infra/mall/SageCafe24AccessTokenSource.cpp (`accessTokenReuseMs` · 시간대 없는 시각 읽기), SageMallDefine.h `SAGE_CAFE24_ACCESS_TOKEN_EXPIRY_MARGIN_SECONDS`
-- 설명: 문서는 「ISO_8601(yyyy-mm-ddThh:mm:ss.sssZ)」라고 하지만 예시 `expires_at` · `issued_at`에는 시간대가 없다. 시간대가 없으면 둘 다 UTC로 읽어 차이(유효시간)만 쓴다. PC가 일광 절약 시간을 쓰는 지역이면 경계 시각에서 어긋날 수 있다(한국은 해당 없음, 어긋나도 401 재발급 경로가 처리). 여유 60초는 문서 근거 없이 정했다(네이버와 같은 값)
-- 위험도: 낮음
-- 후속: 고객 PC PR1 측정 파일의 토큰 응답(`expires_at` · `issued_at` 형식)으로 확인해 T23 확인한 사실에 적는다
-
 ### [2026-11-12] 임시구현 — 쿠팡 반품완료로 발주서 목록에서 사라진 주문은 결제액 · 취소액에서 함께 빠진다
 - 위치: SageRemy/infra/infra/mall/SageCoupangMallSalesSource.cpp (발주서 목록만 조회)
 - 설명: 쿠팡 문서 「반품완료건은 발주서 목록에서 조회 불가」. 반품 · 취소 목록 API에는 금액이 없어, 발주서만 쓰기로 했다(사용자 결정 2026-11-12, PR7 결정 3). 반품이 끝난 주문은 결제액과 취소/반품액 양쪽에서 빠지므로 처음 값인 「차감 켬」 총매출은 맞고, 「차감 끔」 총매출 · 상품주문 수와 취소 건수는 작게 나온다. 부분 반품일 때 행이 통째로 사라지는지는 미확인
@@ -101,13 +109,6 @@
 - 위험도: 낮음 — 네이버 토큰 유효시간은 시간 단위로 알려져 있어(미확인) 넘칠 값과는 거리가 멀다
 - 후속: 고객 PC 측정 파일의 `expires_in`으로 실제 값을 확인해 T23 확인한 사실에 적고, 상한(넘으면 기억 안 함)을 정한다
 
-### [2026-11-12] 검증누락 — `main.cpp` 몰 소스 조립을 앱 실행으로 확인하지 않았다
-- 위치: SageRemy/main.cpp (몰 매출 저장소 → 네이버 주문 소스 → 저장 소스 → 몰 소스 라우터 → 대시보드 컨트롤러)
-- 설명: 라우터 · isLinked · 저장 소스 · 네이버 소스는 단위 테스트가 있지만 조립 자체는 컴파일로만 확인했다. 앱 실행 확인은 이 PC의 실제 `sageremy.ini`를 고쳐야 해서 하지 않았다(사용자 결정 2026-11-12)
-- 위험도: 낮음
-- 후속: T23 *방문 전 준비* 때 결과물로 세 경우를 본다 — 키 · 데모 없음 → 네 곳 모두 미연동, `demo_state`를 적은 몰 → 데모, 네이버 가짜 키 둘 → 네이버 연동 오류(토큰 실패)
-- 경과: [2026-11-12] T23 PR7 · PR8에서 쿠팡(쿠팡 주문 소스 → 저장 소스)과 CAFE24(토큰 소스 → 주문 소스 → 저장 소스)도 같은 라우터에 조립했다 — 이것도 실행으로 확인하지 않았다. 방문 전 준비 때 세 몰 모두 가짜 키 → 각 몰 연동 오류(네이버 토큰 실패 · 쿠팡 401 · CAFE24 재발급 실패)까지 본다
-
 ### [2026-11-12] 가정 — 네이버 주문 응답의 결제 시각 필드 · pageSize · 조회 경계를 실기에서 확인하지 않았다
 - 위치: SageRemy/infra/infra/mall/SageNaverMallSalesSource.cpp (`addProductOrders` · `readPaidAt` · `fetchDay`), SageMallDefine.h (결제 시각 키 · `SAGE_NAVER_ORDERS_PAGE_SIZE`), SageRemy/infra/infra/mall/SageStoredMallSalesSource.cpp `previousDayUntil`(어제 비교 끝 — T23 PR7에서 옮김)
 - 설명: 결제 시각 필드 `content.order.paymentDate`(+09:00)는 GitHub discussions에도 없어 가정했다. pageSize 300은 #3614 예시 값이고 최대값은 미확인이다. 서버가 `to` 경계 시각을 포함한다고 보고 어제 비교 창 끝을 정했다. 착불이 아닌 상품주문에서 배송비 세 필드가 빠질 수 있는지도 미확인이다. 형식이 다르면 조용히 틀리지 않고 결제 시각 · 금액 · 응답 오류로 끝나 네이버가 「연동 오류」로 보인다. 다만 창 밖 결제 시각도 「결제 시각을 읽을 수 없습니다」 문구로 나와, 형식 문제와 범위 문제를 Value 원문만으로 구분해야 한다(리뷰 3회차 제안). 같은 묶음배송(`packageNumber`)이 결제일 두 날에 걸치지 않는다고도 가정했다 — 「오늘」 보기는 T23 PR7부터 어제 · 오늘을 따로 받아 묶음 중복 제거가 날 사이에 공유되지 않는다. 가정이 틀리면 어제 배송비가 「오늘」 보기와 일 단위 보기에서 달라질 수 있다 (`refactor/t23-mall-source-common` 리뷰 1회차 R3)
@@ -119,13 +120,6 @@
 - 설명: Client Secret · Secret Key · CAFE24 refresh token이 AppDataLocation의 sageremy.ini에 평문으로 남는다. 이 PC를 쓸 수 있는 사람은 읽을 수 있다(사용자 결정 2026-11-10 · 11-12로 받아들인 위험). macOS 파일 권한이 다른 OS 사용자에게도 읽기 가능한지는 확인하지 않았다
 - 위험도: 높음
 - 후속: OS 키 저장소 또는 암호화 저장을 새 주제로 검토(T23 범위 밖). 그 전에 파일 권한을 실측한다
-
-### [2026-11-12] 가정 — CAFE24 토큰 응답의 refresh_token · refresh_token_expires_at 이름과 형식을 실기에서 확인하지 않았다
-- 위치: SageRemy/infra/infra/mall/SageCafe24ConnectionChecker.cpp `saveCredentials`, SageMallDefine.h `SAGE_CAFE24_KEY_REFRESH_TOKEN*`
-- 설명: OAuth 표준 이름과 PR1 측정 키 목록 이름으로 정했다. 응답에 없거나 문자열이 아니면 빈 값으로 덮어쓰고 성공으로 둔다(구현 때 정함). 그래서 형식이 틀리면 저장돼 있던 refresh token이 알림 없이 지워진다
-- 위험도: 중
-- 후속: 고객 PC 측정 파일로 확인해 T23 확인한 사실에 적고, PR8에서 빈 값을 저장 실패로 볼지 정한다
-- 경과: [2026-11-12] T23 PR8 `feature/t23-cafe24-token` — 필드 이름 `refresh_token` · `refresh_token_expires_at`은 공식 문서(developers.cafe24.com 「액세스 토큰 재발급」)로 확인했다. 빈 값 처리는 「저장 실패로 알리고 저장된 값을 덮어쓰지 않음」으로 바뀌었다(8d2c721, 사용자 결정 2026-11-12) — 알림 없이 지워지는 위험은 없어졌다. 위치에 `SageCafe24ConnectionChecker::refreshTokenCredentials` · `SageCafe24AccessTokenSource`를 더한다. 남은 가정: 문서 예시 응답에 `refresh_token_expires_at`이 없고 시각에 시간대가 없어, 실제 응답에 이 값이 오는지와 형식은 실기 전에는 모른다(없으면 그 키만 저장하지 않음). 위험도는 낮음으로 본다
 
 ### [2026-11-12] 가정 — 최근 7일 창 밖에서 생긴 취소 · 반품은 저장된 값에 반영되지 않는다
 - 위치: SageRemy/infra/infra/mall/SageStoredMallSalesSource.cpp `dueRuns` (다시 받을 범위 = 오늘 포함 최근 `SAGE_SALES_REFUND_CHANGEABLE_RECENT_DAYS` 7일)
@@ -150,6 +144,7 @@
 - 설명: 쿠팡 로켓그로스 질의 이름 paidDateFrom · paidDateTo(yyyyMMdd)는 공식 문서(403)로 확인하지 못해 조사 문서 2-2를 근거로 정했다. 쿠팡 발주서 날짜에 +09:00을 붙인 형식(T22 연결 확인은 붙이지 않음)과 CAFE24 orders/count의 시각 포함 end_date를 서버가 받는지, 쿠팡 시각에 시간대가 없을 때 KST로 읽는 것도 실기 전에는 알 수 없다. 앱이 만드는 문자열은 테스트로 고정했지만 서버가 받는지는 별개다. 틀리면 측정 파일에 4xx로 남고 연결 성공은 그대로다 T23 PR7 쿠팡 주문 소스도 발주서 날짜를 `+09:00`(공식 문서 형식)으로 보내되 `:`까지 `%3A`로 인코딩한다(문서 예시 `yyyy-mm-dd%2B09:00`는 `:` 그대로) — 서버가 이 인코딩을 받는지는 실기 전에는 모른다
 - 위험도: 낮음
 - 후속: 고객 PC 측정 파일로 확인해 T23 확인한 사실에 적고, PR7 · PR8에서 쓸 형식을 정한다
+- 경과: [2026-11-17] 고객 실기(2026-11-16) — CAFE24 orders/count의 시각 포함 조회가 동작(반나절 19 · 하루 38). 쿠팡 발주서 `+09:00`(`%2B09%3A00`)은 매출 소스가 30일 매출을 받아 동작 확인, T22 연결 확인의 날짜만 보내는 형식은 400으로 거부돼 고침(`fix/t23-coupang-check-date`). 남은 것: 쿠팡 로켓그로스 질의(쿠팡 측정 파일)
 
 ### [2026-11-10] 검증누락 — 직접 지정 달력 10년 하한의 화면 기록 없음
 - 위치: SageRemy/ui/ui/widgets/SageDateRangeCalendar.cpp (`isDateBlocked` · `canShowPreviousMonth` · `paintEvent`)
@@ -194,6 +189,7 @@
 - 위험도: 중 — 고객 실기 확인(T22 완료 기준)에서 바로 드러나지만, 원인이 판매자 설정 문제로 오해될 수 있다
 - 후속: macOS 결과물(CI)의 번들 `PlugIns/tls`와 Windows 로컬 결과물의 `plugins/tls`를 확인하고, 결과물로 연결 확인 창에서 실제 요청 한 번(키가 틀려도 HTTP 401이 오면 TLS는 된 것)을 해 본다 — T23 *방문 전 준비* 줄에서 한다 (2026-11-11)
 - 경과: [2026-11-13] macOS .dmg 앱 번들 `PlugIns/tls`에 `libqsecuretransportbackend` · `libqopensslbackend` · `libqcertonlybackend`가 들어 있음을 CI로 확인(`ci/t23-verify-tls`, 실행 43348989036). 남은 것: 결과물로 실제 HTTPS 요청 한 번(방문 때 연결 확인 창) · Windows 결과물 확인
+- 경과: [2026-11-17] 고객 맥북(2026-11-16)에서 .dmg 결과물로 세 몰 HTTPS 요청 성공(네이버 토큰 · 쿠팡 발주서 · CAFE24 토큰 · Analytics). macOS는 해결 — 남은 것: Windows 결과물
 
 ### [2026-10-09] 검증누락 — 차트 보관 그림(눈금 · 선 겹)을 소수 배율(125% · 150%)과 배율 2(macOS 레티나)에서 확인하지 않았다
 - 위치: SageRemy/ui/ui/widgets/SageSalesTrendChart.cpp `rebuildPaintCache` · `hasCurrentPaintCache` · `paintEvent`
@@ -237,6 +233,7 @@
 - 설명: Qt가 없는 새 러너에서 macOS 결과물이 실행되고 설정 파일(`sageremy.ini`)이 만들어지는 것까지만 CI로 확인한다 (2026-11-10부터 CI는 macOS만 — Windows · Linux 결과물은 CI가 만들지 않는다, 사용자 결정). T21 PR6(`refactor/t21-remove-login`)부터 앱이 시작 때 DB를 열지 않아 확인 대상을 `sageremy.db`에서 `sageremy.ini`(`SageMallSettingsRepository::writeExampleFileIfMissing`, 같은 `AppDataLocation`)로 바꿨다 — T23 PR5(2026-11-12)부터 앱이 다시 DB를 준비해 `sageremy.db` 확인도 되살렸다(CI 미실행) — 바꾼 확인은 `verify-macos-arm64-release`로 통과했다(build run 42741684299, `fix/t21-macos-pixel-tests` 1306a6d — `sageremy.ini` 생성 확인). 대시보드(데모 매출 받기) · 몰 연결 확인 창은 결과물로 해 보지 않았다 (로그인 창은 T21 PR6에서 앱에서 빠짐, 샘플 업무 · 파일 선택 창은 T21 PR7에서 삭제됨). Linux tar.gz는 시스템 라이브러리(`libopengl0 libegl1 libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0`)가 있어야 실행된다 — 배포 안내에 아직 적지 않았다
 - 위험도: 중 — 배포 직전 확인이다
 - 후속: macOS 실제 PC(Mac mini)에 CI 결과물을, Windows에는 로컬에서 만든 결과물을 풀어 대시보드 · 몰 연결 확인까지 해 본다. Linux 시스템 라이브러리 목록을 배포 안내에 적는 일은 (Linux는 2026-11-10부터 검증 대상이 아니다 — 다시 대상에 넣을 때 한다)
+- 경과: [2026-11-17] 고객 맥북(2026-11-16)에서 .dmg 결과물로 대시보드 · 세 몰 연결 확인을 함. macOS는 해결 — 남은 것: Windows 결과물
 
 ### [2026-10-01] 검증누락 — 남긴 위젯 5개에 쓰는 곳 · 직접 테스트가 없다
 - 위치: SageRemy/ui/ui/widgets/SageSearchBox.cpp · SageSummaryBar.cpp · SageSelectionBar.cpp · SageSelectionCountLabel.cpp · SageEmptyState.cpp
@@ -275,6 +272,50 @@
 - 후속: aqtinstall 3.4.0 이상이 릴리스되면 aqtsource를 지우고 aqtversion으로 되돌린다
 
 ## 해결됨
+
+### [2026-11-13] 가정 — CAFE24 방문자 응답 형식을 실기에서 확인하지 않았다
+- 위치: SageRemy/infra/infra/mall/SageCafe24MallSalesSource.cpp (`addVisitors` · 방문자 페이지 받기)
+- 설명: Analytics `visitors/view` 응답을 감싸는 배열 키가 하나뿐이고, 항목마다 `date`(yyyy-MM-dd) · `hour`(0 ~ 23) · `visit_count`가 있으며, `format_type=hour` · `device_type=total`이면 날 · 시마다 한 행이 온다고 가정했다(문서 예시가 보이지 않음). 형식이 다르면 403이 아닌 오류라 결정 1에 따라 CAFE24 매출까지 「연동 오류」로 가려진다
+- 위험도: 높음
+- 후속: 고객 PC 측정 파일의 방문자 단계(배열 키 · 필드 · hour 범위와 형)로 확인해 T23 확인한 사실에 적고 맞춘다
+- 해결: [2026-11-17] 고객 실기 측정(2026-11-16)으로 확인 — 최상위 키 `view` 하나, 항목 `first_visit_count` · `hour`(number 0 ~ 23) · `re_visit_count` · `visit_count`이고 **`date`는 없다**. `fix/t23-cafe24-real-response`에서 방문자를 날마다 한 번 요청하고 날짜는 요청한 날로 정함(페이지 · offset 가드 삭제)
+
+### [2026-11-12] 검증누락 — CAFE24 측정의 방문자 요청 흐름을 테스트하지 않았다
+- 위치: SageRemy/infra/infra/mall/SageCafe24ApiProbe.cpp `run` · `probeVisitors`
+- 설명: 측정 테스트(`SageCafe24ApiProbeTest`)는 Qt::Network 테스트 링크 예외 밖이라 순수 함수(질의 · 측정 줄)만 테스트했다. 403에서 방문자 단계를 멈추는 처리, 과거 날짜 반복, Analytics 호스트가 CAFE24 제한기(500ms)를 함께 쓰는 점은 실행으로 확인하지 않았다. Analytics API의 429에는 기존 재시도 판단 헤더가 없어 기다리지 않고 실패로 끝난다 — T23 PR9 `feature/t23-cafe24-visitors`부터는 새로고침마다 Analytics를 부르므로 429면 CAFE24 받기 전체가 실패한다(요청 간격 500ms가 Analytics 보충 속도 초당 2회와 같아 가능성은 낮음)
+- 위험도: 낮음
+- 후속: 고객 PC 측정 파일로 방문자 단계가 끝까지 기록되는지 확인한다
+- 해결: [2026-11-17] 고객 실기 측정 파일(2026-11-16 15:47 · 16:34 두 번)에 방문자 단계가 1 · 365 · 1095 · 3650일 전까지 끝까지 기록됨(3650일 전은 400 「date 범위를 초과」로 기록하고 다음 단계로 감). 429는 나오지 않았다(X-RateLimit-Remaining 38 ~ 39)
+
+### [2026-11-12] 검증누락 — 앱 권한에 접속통계가 없을 때 analytics 권한을 요청하면 CAFE24가 어떻게 응답하는지 모른다
+- 위치: SageRemy/infra/infra/mall/SageMallDefine.h `SAGE_CAFE24_SCOPES`, SageCafe24ConnectionChecker.cpp `authorizationUrl`
+- 설명: T23 PR9부터 인증 요청이 늘 `mall.read_order mall.read_analytics`를 요청한다. 앱 권한관리에 접속통계 읽기가 없거나 켜지 않은 채 인증하면 인증 자체가 실패해 주문 연결 확인까지 막힐 수 있다(문서로 미확인). 현장 가이드는 이 경우 「멈춤 규칙」으로 맞췄다 (`feature/t23-cafe24-analytics-scope` 리뷰 1회차 R1)
+- 위험도: 중
+- 후속: 방문 전에 개발자 계정의 제작중 앱 권한관리에서 `mall.read_analytics`가 보이는지 확인한다. 막히는 것이 확인되면 주문만 받는 인증 경로를 만들지 정한다
+- 해결: [2026-11-17] 고객 앱 권한관리에 「접속통계(Analytics) 읽기」가 있었고(캡처 2026-11-16), 인증 · 토큰 `scopes`에 `mall.read_order, mall.read_analytics`가 확인됨. 권한이 없는 앱의 동작은 여전히 모르지만, 현장 가이드(설명서 3-3)가 권한을 켜게 하므로 열어 둘 이유가 없다
+
+### [2026-11-12] 검증누락 — `main.cpp` 몰 소스 조립을 앱 실행으로 확인하지 않았다
+- 위치: SageRemy/main.cpp (몰 매출 저장소 → 네이버 주문 소스 → 저장 소스 → 몰 소스 라우터 → 대시보드 컨트롤러)
+- 설명: 라우터 · isLinked · 저장 소스 · 네이버 소스는 단위 테스트가 있지만 조립 자체는 컴파일로만 확인했다. 앱 실행 확인은 이 PC의 실제 `sageremy.ini`를 고쳐야 해서 하지 않았다(사용자 결정 2026-11-12)
+- 위험도: 낮음
+- 후속: T23 *방문 전 준비* 때 결과물로 세 경우를 본다 — 키 · 데모 없음 → 네 곳 모두 미연동, `demo_state`를 적은 몰 → 데모, 네이버 가짜 키 둘 → 네이버 연동 오류(토큰 실패)
+- 경과: [2026-11-12] T23 PR7 · PR8에서 쿠팡(쿠팡 주문 소스 → 저장 소스)과 CAFE24(토큰 소스 → 주문 소스 → 저장 소스)도 같은 라우터에 조립했다 — 이것도 실행으로 확인하지 않았다. 방문 전 준비 때 세 몰 모두 가짜 키 → 각 몰 연동 오류(네이버 토큰 실패 · 쿠팡 401 · CAFE24 재발급 실패)까지 본다
+- 해결: [2026-11-17] 고객 맥북 실기(2026-11-16)에서 결과물 앱으로 네이버 · 쿠팡 실제 매출, CAFE24 연동 오류 문구, 마켓컬리 미연동, 예전 ini의 `demo_state`로 데모가 보이는 것까지 확인 — 라우터 · 저장 소스 · 세 몰 소스 조립이 동작한다
+
+### [2026-11-12] 가정 — CAFE24 토큰 응답의 refresh_token · refresh_token_expires_at 이름과 형식을 실기에서 확인하지 않았다
+- 위치: SageRemy/infra/infra/mall/SageCafe24ConnectionChecker.cpp `saveCredentials`, SageMallDefine.h `SAGE_CAFE24_KEY_REFRESH_TOKEN*`
+- 설명: OAuth 표준 이름과 PR1 측정 키 목록 이름으로 정했다. 응답에 없거나 문자열이 아니면 빈 값으로 덮어쓰고 성공으로 둔다(구현 때 정함). 그래서 형식이 틀리면 저장돼 있던 refresh token이 알림 없이 지워진다
+- 위험도: 중
+- 후속: 고객 PC 측정 파일로 확인해 T23 확인한 사실에 적고, PR8에서 빈 값을 저장 실패로 볼지 정한다
+- 경과: [2026-11-12] T23 PR8 `feature/t23-cafe24-token` — 필드 이름 `refresh_token` · `refresh_token_expires_at`은 공식 문서(developers.cafe24.com 「액세스 토큰 재발급」)로 확인했다. 빈 값 처리는 「저장 실패로 알리고 저장된 값을 덮어쓰지 않음」으로 바뀌었다(8d2c721, 사용자 결정 2026-11-12) — 알림 없이 지워지는 위험은 없어졌다. 위치에 `SageCafe24ConnectionChecker::refreshTokenCredentials` · `SageCafe24AccessTokenSource`를 더한다. 남은 가정: 문서 예시 응답에 `refresh_token_expires_at`이 없고 시각에 시간대가 없어, 실제 응답에 이 값이 오는지와 형식은 실기 전에는 모른다(없으면 그 키만 저장하지 않음). 위험도는 낮음으로 본다
+- 해결: [2026-11-17] 고객 실기 측정 파일 — `refresh_token_expires_at` `2026-11-30T15:47:11.000`(14일 뒤, 시간대 없는 밀리초 형식)이 왔고, 재발급 뒤 다음 실행까지 refresh token이 저장 · 사용됨
+
+### [2026-11-12] 가정 — CAFE24 토큰 시각의 시간대 해석과 유효시간 여유 60초
+- 위치: SageRemy/infra/infra/mall/SageCafe24AccessTokenSource.cpp (`accessTokenReuseMs` · 시간대 없는 시각 읽기), SageMallDefine.h `SAGE_CAFE24_ACCESS_TOKEN_EXPIRY_MARGIN_SECONDS`
+- 설명: 문서는 「ISO_8601(yyyy-mm-ddThh:mm:ss.sssZ)」라고 하지만 예시 `expires_at` · `issued_at`에는 시간대가 없다. 시간대가 없으면 둘 다 UTC로 읽어 차이(유효시간)만 쓴다. PC가 일광 절약 시간을 쓰는 지역이면 경계 시각에서 어긋날 수 있다(한국은 해당 없음, 어긋나도 401 재발급 경로가 처리). 여유 60초는 문서 근거 없이 정했다(네이버와 같은 값)
+- 위험도: 낮음
+- 후속: 고객 PC PR1 측정 파일의 토큰 응답(`expires_at` · `issued_at` 형식)으로 확인해 T23 확인한 사실에 적는다
+- 해결: [2026-11-17] 고객 실기 측정 파일 — `expires_at` `2026-11-16T17:47:11.000`(시간대 없음, 발급 2시간 뒤)으로 가정한 형식과 같다. 두 시각 모두 UTC로 읽어 차이만 쓰는 계산이 맞다. 여유 60초는 근거 없이 정한 값 그대로지만 401 재발급 경로가 있어 위험이 없다
 
 ### [2026-11-10] 검증누락 — CI(macOS) 없이 반영한 브랜치
 - 위치: `docs/t21-close` · `docs/t20-branch-removed` · `fix/custom-period-ten-year-floor` · `fix/custom-period-floor-month` · `docs/t23-real-sales-data-plan` · `feature/t23-mall-api-probe` · `feature/t23-sales-basis` · `feature/t23-basis-toggle` · `feature/t23-total-cell-title` · `feature/t23-request-pool` · `feature/t23-request-rate-limit` · `feature/t23-sales-store` · `feature/t23-mall-credentials` · `feature/t23-naver-orders` · `feature/t23-mall-source-assembly` · `refactor/t23-mall-source-common` · `feature/t23-limiter-hold` · `feature/t23-coupang-orders` · `feature/t23-cafe24-token` · `feature/t23-cafe24-orders` · `feature/t23-cafe24-analytics-scope` · `feature/t23-cafe24-visitors`

@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-17] fix/t23-cafe24-real-response
+- **목적**: 고객 실기(2026-11-16)에서 CAFE24가 연동 오류 — 「품주 금액을 읽을 수 없습니다. Key=payment_amount」(최근 7일) → 수정 뒤 「품주의 수량을 읽을 수 없습니다. Key=claim_quantity」(최근 30일). 실제 응답 · 공식 문서 · 공개 응답 예 · 운영 중인 집계로 근거를 모아 규칙을 맞춤 (사용자 결정 2026-11-16 B1, 2026-11-17 ① ② ③ · R1 · R4)
+- **변경 내용**: 품주 결제금액이 null · 빈 글자 · 없음이면 `(판매가 + 옵션가) × 수량 − 할인 3칸`(빈 옵션 · 할인 0, 판매가 필수, 0보다 작으면 오류). 클레임 수량이 비면 완료 상태는 수량 전체 · 그 밖 0. 교환 원래 줄(E…) 제외. 주문경로 `order_place_id`가 `shopn` · `coupang`인 주문만 제외(`market_id`로 거르지 않음). 방문자는 날마다 한 번 요청하고 날짜는 요청한 날(페이지 · offset 가드 삭제). 상수 `SAGE_CAFE24_VISITORS_LIMIT`. 테스트(실제 응답 모양 · 경로 8가지 · 교환 · 빈 클레임 5가지 · "0.00" 취소 줄 · 음수 계산 · 둘째 날 취소), coding-design · T23 · DEBT_LOG
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회차 — 1회차 통과 Minor 7 · 제안 2: R1 · R4 사용자 결정, R2 · R3 · R5 · R7 · S1 반영, R6 문서는 이 docs 커밋, 2회차 통과 Minor 1(문서)은 이 docs 커밋 · 제안 S1 상수 이름 반영). 남긴 항목은 DEBT_LOG [2026-11-17] 다섯 건
+- **결과**: merged (develop, 2026-11-17, 로컬 — push 안 함)
+
 ## [2026-11-17] fix/t23-coupang-check-date
 - **목적**: 고객 실기(2026-11-16)에서 쿠팡 연결 확인이 `{"code":400,"message":"startTime/endTime not valid, please follow format(ISO standard): yyyy-MM-dd+0X:00."}`로 실패 — 키 · 서명 · IP는 통과했고 날짜 형식만 거부됨 (사용자 승인 2026-11-16)
 - **변경 내용**: `SageCoupangConnectionChecker::ordersQuery`가 매출 소스 · 측정과 같은 KST 자정 + `SAGE_COUPANG_CREATED_AT_DATE_FORMAT`(`yyyy-MM-dd+09:00`)으로 보냄. 테스트 기대값 수정

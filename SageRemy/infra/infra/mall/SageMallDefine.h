@@ -409,8 +409,8 @@ inline constexpr int SAGE_CAFE24_ORDERS_MAX_OFFSET = 15000;
 inline constexpr qsizetype SAGE_CAFE24_ORDERS_COUNT_NONE = 0;
 inline constexpr int SAGE_CAFE24_PAYMENT_DATE_MAX_SPAN_DAYS = 30;
 inline const QString SAGE_CAFE24_KEY_ORDER_ID = QStringLiteral("order_id");
-inline const QString SAGE_CAFE24_KEY_MARKET_ID = QStringLiteral("market_id");
-inline const QString SAGE_CAFE24_MARKET_ID_SELF = QStringLiteral("self");
+inline const QString SAGE_CAFE24_KEY_ORDER_PLACE_ID = QStringLiteral("order_place_id");
+inline const QStringList SAGE_CAFE24_DUPLICATE_ORDER_PLACE_IDS = {QStringLiteral("shopn"), QStringLiteral("coupang")};
 inline const QString SAGE_CAFE24_KEY_PAYMENT_DATE = QStringLiteral("payment_date");
 inline const QString SAGE_CAFE24_KEY_ITEMS = QStringLiteral("items");
 inline const QString SAGE_CAFE24_KEY_INITIAL_ORDER_AMOUNT = QStringLiteral("initial_order_amount");
@@ -418,14 +418,22 @@ inline const QString SAGE_CAFE24_KEY_SHIPPING_FEE = QStringLiteral("shipping_fee
 inline const QString SAGE_CAFE24_KEY_SHIPPING_FEE_DISCOUNT_AMOUNT = QStringLiteral("shipping_fee_discount_amount");
 inline const QString SAGE_CAFE24_KEY_COUPON_SHIPPING_FEE_AMOUNT = QStringLiteral("coupon_shipping_fee_amount");
 inline const QString SAGE_CAFE24_KEY_PAYMENT_AMOUNT = QStringLiteral("payment_amount");
+inline const QString SAGE_CAFE24_KEY_PRODUCT_PRICE = QStringLiteral("product_price");
+inline const QString SAGE_CAFE24_KEY_OPTION_PRICE = QStringLiteral("option_price");
+inline const QString SAGE_CAFE24_KEY_ADDITIONAL_DISCOUNT_PRICE = QStringLiteral("additional_discount_price");
+inline const QString SAGE_CAFE24_KEY_COUPON_DISCOUNT_PRICE = QStringLiteral("coupon_discount_price");
+inline const QString SAGE_CAFE24_KEY_APP_ITEM_DISCOUNT_AMOUNT = QStringLiteral("app_item_discount_amount");
 inline const QString SAGE_CAFE24_KEY_QUANTITY = QStringLiteral("quantity");
 inline const QString SAGE_CAFE24_KEY_CLAIM_QUANTITY = QStringLiteral("claim_quantity");
 inline const QString SAGE_CAFE24_KEY_ORDER_STATUS = QStringLiteral("order_status");
 inline const QStringList SAGE_CAFE24_REFUND_COMPLETED_STATUSES = {
     QStringLiteral("C40"), QStringLiteral("C41"), QStringLiteral("C42"), QStringLiteral("C43"),
     QStringLiteral("R40"), QStringLiteral("R41"), QStringLiteral("R42"), QStringLiteral("R43")};
+inline const QString SAGE_CAFE24_EXCHANGE_STATUS_PREFIX = QStringLiteral("E");
 inline constexpr double SAGE_CAFE24_MIN_QUANTITY = 1.0;
 inline constexpr double SAGE_CAFE24_MIN_CLAIM_QUANTITY = 0.0;
+inline constexpr double SAGE_CAFE24_NO_CLAIM_QUANTITY = 0.0;
+inline constexpr double SAGE_CAFE24_MIN_ITEM_PAYMENT_AMOUNT = 0.0;
 inline constexpr double SAGE_CAFE24_MIN_SHIPPING_FEE = 0.0;
 inline const QString SAGE_CAFE24_ERROR_ORDERS_RESPONSE = QStringLiteral("CAFE24 주문 응답을 읽을 수 없습니다. Body=%1");
 inline const QString SAGE_CAFE24_ERROR_PAYMENT_DATE =
@@ -436,6 +444,8 @@ inline const QString SAGE_CAFE24_ERROR_AMOUNT =
     QStringLiteral("CAFE24 주문의 금액을 읽을 수 없습니다. Key=%1 Value=%2");
 inline const QString SAGE_CAFE24_ERROR_SHIPPING_FEE =
     QStringLiteral("CAFE24 주문의 배송비에서 할인을 뺀 값이 0보다 작습니다. Key=%1 Value=%2");
+inline const QString SAGE_CAFE24_ERROR_ITEM_PAYMENT_AMOUNT =
+    QStringLiteral("CAFE24 품주의 판매가에서 할인을 뺀 값이 0보다 작습니다. Key=%1 Value=%2");
 inline const QString SAGE_CAFE24_ERROR_ITEMS = QStringLiteral("CAFE24 주문의 품주 목록을 읽을 수 없습니다. OrderId=%1");
 inline const QString SAGE_CAFE24_ERROR_QUANTITY =
     QStringLiteral("CAFE24 품주의 수량을 읽을 수 없습니다. Key=%1 Value=%2");
@@ -443,13 +453,9 @@ inline const QString SAGE_CAFE24_ERROR_CLAIM_QUANTITY =
     QStringLiteral("CAFE24 품주의 클레임 수량이 주문 수량보다 많습니다. Key=%1 Value=%2 %3=%4");
 inline const QString SAGE_CAFE24_ERROR_ORDERS_OFFSET =
     QStringLiteral("CAFE24 주문이 너무 많아 한 조회 구간에서 다 받을 수 없습니다. Key=%1 Value=%2");
-inline constexpr int SAGE_CAFE24_VISITORS_PAGE_SIZE = 1000;
-inline constexpr int SAGE_CAFE24_VISITORS_FIRST_OFFSET = 0;
-inline constexpr qsizetype SAGE_CAFE24_VISITORS_COUNT_NONE = 0;
+inline constexpr int SAGE_CAFE24_VISITORS_LIMIT = 1000;
 inline constexpr qsizetype SAGE_CAFE24_VISITORS_ARRAY_KEY_COUNT = 1;
 inline constexpr double SAGE_CAFE24_MIN_VISIT_COUNT = 0.0;
-inline const QString SAGE_CAFE24_KEY_DATE = QStringLiteral("date");
-inline const QString SAGE_CAFE24_VISITORS_DATE_FORMAT = QStringLiteral("yyyy-MM-dd");
 inline const QString SAGE_CAFE24_KEY_VISIT_COUNT = QStringLiteral("visit_count");
 inline const QString SAGE_CAFE24_ERROR_VISITORS_RESPONSE =
     QStringLiteral("CAFE24 방문자 응답을 읽을 수 없습니다. Body=%1");
@@ -457,8 +463,6 @@ inline const QString SAGE_CAFE24_ERROR_VISITORS_VALUE =
     QStringLiteral("CAFE24 방문자 값을 읽을 수 없습니다. Key=%1 Value=%2");
 inline const QString SAGE_CAFE24_ERROR_VISITORS_DUPLICATE_HOUR =
     QStringLiteral("CAFE24 방문자 응답에 같은 시간이 두 번 있습니다. Date=%1 Hour=%2");
-inline const QString SAGE_CAFE24_ERROR_VISITORS_OFFSET =
-    QStringLiteral("CAFE24 방문자 응답이 한 조회 구간의 시간 수보다 많습니다. Key=%1 Value=%2");
 
 inline const QList<double> SAGE_DEMO_HOUR_WEIGHTS = {1.0, 0.6, 0.4, 0.3, 0.3, 0.4, 0.8, 1.4, 2.0, 2.6, 3.0, 3.2,
                                                      3.6, 3.3, 3.1, 3.0, 3.2, 3.6, 4.0, 4.6, 5.2, 5.0, 3.6, 2.0};
