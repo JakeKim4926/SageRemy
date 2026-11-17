@@ -17,6 +17,8 @@ private slots:
     void footerLineOverlapOffRestoresRowHeights();
     void footerLineOverlapFollowsSortedRows();
     void contentHeightForRowsFollowsFooterLineOverlap();
+    void replacedModelNoLongerClearsHoveredRow();
+    void clearedModelNoLongerClearsHoveredRow();
 
 private:
     static void fillRows(QStandardItemModel& model, int rowCount);
@@ -110,6 +112,42 @@ void SageTableViewTest::contentHeightForRowsFollowsFooterLineOverlap()
 
     QCOMPARE(tableView.contentHeightForRows(4), 36 + 34 * 4 - 1);
     QCOMPARE(tableView.contentHeightForRows(0), 36);
+}
+
+void SageTableViewTest::replacedModelNoLongerClearsHoveredRow()
+{
+    QStandardItemModel previousModel;
+    fillRows(previousModel, 3);
+    QStandardItemModel currentModel;
+    fillRows(currentModel, 3);
+    SageTableView tableView;
+    tableView.setModel(&previousModel);
+    tableView.setModel(&currentModel);
+    emit tableView.entered(currentModel.index(1, 0));
+    QCOMPARE(tableView.hoveredRow(), 1);
+
+    fillRows(previousModel, 2);
+    previousModel.appendRow(new QStandardItem(QStringLiteral("added")));
+
+    QCOMPARE(tableView.hoveredRow(), 1);
+
+    fillRows(currentModel, 2);
+
+    QCOMPARE(tableView.hoveredRow(), -1);
+}
+
+void SageTableViewTest::clearedModelNoLongerClearsHoveredRow()
+{
+    QStandardItemModel previousModel;
+    fillRows(previousModel, 3);
+    SageTableView tableView;
+    tableView.setModel(&previousModel);
+    emit tableView.entered(previousModel.index(1, 0));
+    tableView.setModel(nullptr);
+
+    fillRows(previousModel, 2);
+
+    QCOMPARE(tableView.hoveredRow(), 1);
 }
 
 QTEST_MAIN(SageTableViewTest)

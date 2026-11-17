@@ -12,6 +12,8 @@
 #include <QScrollBar>
 #include <QStyleOptionViewItem>
 
+#include <utility>
+
 SageTableView::SageTableView(QWidget* parent)
     : QTableView(parent)
 {
@@ -70,17 +72,20 @@ int SageTableView::contentHeightForRows(int rowCount) const
 
 void SageTableView::setModel(QAbstractItemModel* model)
 {
+    disconnectModel();
     QTableView::setModel(model);
     if (model == nullptr) {
         return;
     }
-    connect(model, &QAbstractItemModel::modelReset, this, [this]() { setHoveredRow(-1); });
-    connect(model, &QAbstractItemModel::rowsInserted, this, [this]() { setHoveredRow(-1); });
-    connect(model, &QAbstractItemModel::rowsRemoved, this, [this]() { setHoveredRow(-1); });
-    connect(model, &QAbstractItemModel::modelReset, this, &SageTableView::onModelRowsChanged);
-    connect(model, &QAbstractItemModel::rowsInserted, this, &SageTableView::onModelRowsChanged);
-    connect(model, &QAbstractItemModel::rowsRemoved, this, &SageTableView::onModelRowsChanged);
-    connect(model, &QAbstractItemModel::layoutChanged, this, &SageTableView::onModelRowsChanged);
+    m_modelConnections = {
+        connect(model, &QAbstractItemModel::modelReset, this, [this]() { setHoveredRow(SAGE_INDEX_NONE); }),
+        connect(model, &QAbstractItemModel::rowsInserted, this, [this]() { setHoveredRow(SAGE_INDEX_NONE); }),
+        connect(model, &QAbstractItemModel::rowsRemoved, this, [this]() { setHoveredRow(SAGE_INDEX_NONE); }),
+        connect(model, &QAbstractItemModel::modelReset, this, &SageTableView::onModelRowsChanged),
+        connect(model, &QAbstractItemModel::rowsInserted, this, &SageTableView::onModelRowsChanged),
+        connect(model, &QAbstractItemModel::rowsRemoved, this, &SageTableView::onModelRowsChanged),
+        connect(model, &QAbstractItemModel::layoutChanged, this, &SageTableView::onModelRowsChanged),
+    };
     if (m_hasFooterLineOverlap) {
         applyRowHeights();
     }
@@ -171,4 +176,12 @@ void SageTableView::setHoveredRow(int row)
 {
     m_hoveredRow = row;
     viewport()->update();
+}
+
+void SageTableView::disconnectModel()
+{
+    for (const QMetaObject::Connection& connection : std::as_const(m_modelConnections)) {
+        disconnect(connection);
+    }
+    m_modelConnections.clear();
 }

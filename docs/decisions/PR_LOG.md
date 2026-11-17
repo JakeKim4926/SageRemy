@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-17] fix/table-view-model-connections
+- **목적**: `refactor/table-view-overlap` 리뷰 제안(기술부채 후보, 기록 전) 「`SageTableView::setModel`이 예전 모델과의 연결을 끊지 않는다」 해소 (사용자 결정 2026-11-17 「둘 다 지금 해결」 · 승인 계획 브랜치 1)
+- **변경 내용**: `setModel`이 이은 연결 7개를 `QList<QMetaObject::Connection>`에 두고 다음 `setModel`(nullptr 포함) 때 그 연결만 끊는다 — QTableView가 이은 연결은 그대로. 테스트 `replacedModelNoLongerClearsHoveredRow` · `clearedModelNoLongerClearsHoveredRow`(고치기 전 실패 확인). sageremy-ui widgets.md 한 문장
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 1 (리뷰 1회 통과 — R1 브랜치 접두사 `refactor/`와 커밋 타입 `fix` 불일치 → 로컬 브랜치 이름을 `fix/`로 바꿈). 같은 파일의 남은 `-1` 리터럴(`viewportEvent` · `applyColumnWidths`)은 기존 위반이라 보고만 함
+- **결과**: merged (develop, 2026-11-17, 로컬 — push 안 함)
+
 ## [2026-11-17] feature/t23-cafe24-order-place-setting
 - **목적**: CAFE24 매출에 넣을 마켓플러스 주문 경로를 사용자가 고른다 — 네이버 · 쿠팡과 두 번 세지 않으면서 다른 마켓 주문은 빠뜨리지 않게 (사용자 요청 2026-11-17, 승인 계획 13번, 디자인은 Claude Design 답 2026-11-17)
 - **변경 내용**: core `SageCafe24OrderPlaces` · `SageCafe24OrderPlaceSettingDto` · 경계 `ISageMallSalesStore`, 설정 저장소 `[cafe24_order_places]`(기본 끔 · 끔 · 켬), CAFE24 매출 소스가 받을 때마다 설정대로 거름(모르는 경로는 자사몰), 매출 저장소 `deleteStoredSales`. 컨트롤러 `orderPlaceSetting` · `changeOrderPlaces` — 바뀌면 CAFE24 받기(이미 취소된 것 포함)가 모두 끝난 뒤 지우기 → 저장 → 다시 받기(`QtFuture::whenAll` + `then`, 사용자 결정 「기다렸다 진행」). 연결 확인 창에 구분선 · 「주문 경로」 라벨 · 새 패널 `SageOrderPlacePanel`, 창 크기 내용 고정. `SageSurface` `DialogBody` 변형, `SAGE_NO_MINIMUM_SIZE`. 테스트: 설정 · 거르기(설정 조합 20행) · 설정 파일 읽기 · 삭제 · 컨트롤러 경합(취소된 받기 뒤 지우기, 종료, 변경 중 새로고침 · 기간 변경, 실패 경로) · 창 · 패널, 연결 확인 창의 기존 DEBT 테스트. 스크린샷 `docs/screenshots/T23/6a ~ 6c`

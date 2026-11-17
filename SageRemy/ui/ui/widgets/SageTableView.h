@@ -3,6 +3,7 @@
 #include "SageDefine.h"
 
 #include <QList>
+#include <QMetaObject>
 #include <QPersistentModelIndex>
 #include <QTableView>
 
@@ -45,10 +46,12 @@ private:
     void applyColumnWidths();
     void applyRowHeights();
     void setHoveredRow(int row);
+    void disconnectModel();
 
 private:
     QList<SageTableColumnSpec> m_columnSpecs;
     int m_hoveredRow = SAGE_INDEX_NONE;
     bool m_hasFooterLineOverlap = false;
     QPersistentModelIndex m_pressedIndex{};
+    QList<QMetaObject::Connection> m_modelConnections{};
 };
