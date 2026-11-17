@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-17] refactor/table-view-overlap
+- **목적**: DEBT [2026-10-08] 「SageTableView 겹침 설정의 상수 뜻 · 함수 이름 · 갱신 신호」 해소 (사용자 승인 계획 2026-11-17 ②)
+- **변경 내용**: 행 수를 개수 0 상수와 비교, `rowAreaHeight` → `contentHeightForRows`(호출부 · 테스트 · sageremy-ui widgets.md), `layoutChanged`에도 `onModelRowsChanged`. 테스트 `footerLineOverlapFollowsSortedRows`
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 1 (리뷰 1회차 통과 — R1 상수 정의를 coding-rules에서 넓힘. 제안 S1 `setModel`이 이전 모델 연결을 끊지 않는 기존 동작은 새 DEBT 후보로 사용자 확인 대기, S2 hover 해제 불필요 확인)
+- **결과**: merged (develop, 2026-11-17, 로컬 — push 안 함)
+
 ## [2026-11-17] refactor/period-bar-renew
 - **목적**: DEBT [2026-10-09] 「renewRangeToNow가 상태를 바꾸면서 마지막 날이 바뀌었는지를 bool로 돌려준다」 해소 (사용자 승인 계획 2026-11-17 ②)
 - **변경 내용**: `SageSalesPeriodBar::renewRangeToNow` void, `SageDashboardPanel::onRefreshButtonClicked`가 호출 전후 마지막 날을 비교. 테스트는 마지막 날로 확인

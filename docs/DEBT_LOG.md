@@ -6,7 +6,7 @@
 ## 열린 항목
 
 ### [2026-11-17] 검증누락 — CI(macOS) 없이 반영한 브랜치 (2026-11-16 이후)
-- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` · `refactor/period-bar-renew` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
+- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` · `refactor/period-bar-renew` · `refactor/table-view-overlap` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
 - 설명: push와 CI는 사용자가 지시할 때만 한다(사용자 지시 2026-11-17 「push도 하지마」). 위 브랜치는 Windows 로컬 검증(전체 빌드 경고 0 · ctest 전체 · `check_rules.py` · clang-format · 바뀐 cpp clang-tidy)과 리뷰만으로 로컬 develop에 반영했다. clazy · macOS 빌드 · 정적 분석 job은 돌지 않았다
 - 위험도: 낮음 ~ 중 — macOS 컴파일러 경고 · clazy 위반이 다음 CI에서 드러날 수 있다
 - 후속: 다음 push · CI 지시 때 develop HEAD의 macOS CI가 모두 통과하면 해결로 옮긴다. 결과물 저장 공간(artifact quota)이 차 있으니 그 전에 정리가 필요하다
@@ -197,12 +197,6 @@
 - 위험도: 낮음 — 두 식은 각자 디자인 숫자와 대조한다(infra는 `tests/infra/mall`). 한쪽 식만 바꾸면 ui 테스트의 입력이 앱 데모 화면과 어긋난다
 - 후속: 데모 생성식을 바꿀 때 두 곳을 함께 고친다. 공용 위치(예: 테스트 전용 헬퍼 타깃)가 생기면 하나로 합친다
 
-### [2026-10-08] 패턴불일치 — SageTableView 겹침 설정의 상수 뜻 · 함수 이름 · 갱신 신호
-- 위치: SageRemy/ui/ui/widgets/SageTableView.h:30 · SageTableView.cpp:63-81
-- 설명: `fix/t21-kpi-table-design-match` 리뷰 3회차(상한)에서 남긴 Minor. ① `rowCount > SAGE_FIRST_INDEX`가 개수를 인덱스 상수와 비교한다 ② `rowAreaHeight`는 헤더 높이까지 더하는데 이름은 행 영역만 말한다 ③ 겹침 행 높이를 `modelReset` · `rowsInserted` · `rowsRemoved`에서만 다시 맞춘다 — 정렬 proxy 표가 이 설정을 켜면 `layoutChanged` 때 마지막이 아닌 행이 33이 될 수 있다
-- 위험도: 낮음 — 동작은 지금 맞다. 겹침을 쓰는 표는 reset만 하는 쇼핑몰 표 하나다
-- 후속: 다음에 SageTableView를 고칠 때 ①은 개수 0 상수로, ②는 헤더 포함이 드러나는 이름(예: `contentHeightForRows`)으로 바꾸고 호출부 · 테스트 · widgets.md를 함께 고친다. ③은 정렬하는 표가 겹침을 켤 때 `layoutChanged`도 연결한다. T21 PR7(`refactor/t21-remove-workflow`, 2026-11-09)에서 SageTableView를 고쳤지만(지운 결과 표 delegate · `setRowSeparator` 삭제) 삭제만 하는 PR이라 범위 밖으로 두었다 — 그다음 SageTableView 변경 때 한다
-
 ### [2026-10-03] 임시구현 — Windows 글자 엔진을 Qt의 예전 엔진(GDI)으로 바꿨다
 - 위치: CMakePresets.json (`SAGE_QPA_PLATFORM_ARGUMENTS`), SageRemy/main.cpp, SageRemy/define/SageAppInfo.h.in
 - 설명: SageSDI와 같은 글자 모양을 위해 `windows:fontengine=gdi`를 쓴다 (사용자 결정). Qt 6.8부터 기본은 DirectWrite이고, GDI 엔진은 컬러 이모지 글꼴을 그리지 못한다. 앞으로 Qt 버전에서 GDI 엔진이 빠지거나 바뀌면 앱이 기본 엔진으로 돌아간다
@@ -253,6 +247,13 @@
 - 후속: aqtinstall 3.4.0 이상이 릴리스되면 aqtsource를 지우고 aqtversion으로 되돌린다
 
 ## 해결됨
+
+### [2026-10-08] 패턴불일치 — SageTableView 겹침 설정의 상수 뜻 · 함수 이름 · 갱신 신호
+- 위치: SageRemy/ui/ui/widgets/SageTableView.h:30 · SageTableView.cpp:63-81
+- 설명: `fix/t21-kpi-table-design-match` 리뷰 3회차(상한)에서 남긴 Minor. ① `rowCount > SAGE_FIRST_INDEX`가 개수를 인덱스 상수와 비교한다 ② `rowAreaHeight`는 헤더 높이까지 더하는데 이름은 행 영역만 말한다 ③ 겹침 행 높이를 `modelReset` · `rowsInserted` · `rowsRemoved`에서만 다시 맞춘다 — 정렬 proxy 표가 이 설정을 켜면 `layoutChanged` 때 마지막이 아닌 행이 33이 될 수 있다
+- 위험도: 낮음 — 동작은 지금 맞다. 겹침을 쓰는 표는 reset만 하는 쇼핑몰 표 하나다
+- 후속: 다음에 SageTableView를 고칠 때 ①은 개수 0 상수로, ②는 헤더 포함이 드러나는 이름(예: `contentHeightForRows`)으로 바꾸고 호출부 · 테스트 · widgets.md를 함께 고친다. ③은 정렬하는 표가 겹침을 켤 때 `layoutChanged`도 연결한다. T21 PR7(`refactor/t21-remove-workflow`, 2026-11-09)에서 SageTableView를 고쳤지만(지운 결과 표 delegate · `setRowSeparator` 삭제) 삭제만 하는 PR이라 범위 밖으로 두었다 — 그다음 SageTableView 변경 때 한다
+- 해결: [2026-11-17] `refactor/table-view-overlap` — ① 행 수를 개수 0 상수 `SAGE_MODEL_CHILD_COUNT_NONE`(coding-rules 정의를 「표가 보일 행 수 0」까지 넓힘)과 비교 ② `rowAreaHeight` → `contentHeightForRows` ③ `layoutChanged`(정렬)에도 마지막 행 높이를 다시 맞춤 — 테스트 `footerLineOverlapFollowsSortedRows`(연결을 빼면 실패 확인)
 
 ### [2026-10-09] 구조불일치 — SageSalesPeriodBar::renewRangeToNow가 상태를 바꾸면서 「마지막 날이 바뀌었는지」를 bool로 돌려준다
 - 위치: SageRemy/ui/ui/widgets/SageSalesPeriodBar.h:34 · SageSalesPeriodBar.cpp:72, 호출부 SageRemy/ui/ui/panels/SageDashboardPanel.cpp:41-49 (줄 번호 develop 8970ea9 기준)

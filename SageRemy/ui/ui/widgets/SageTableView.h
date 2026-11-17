@@ -27,7 +27,7 @@ public:
     void setFooterLineOverlap(bool enabled);
     int hoveredRow() const;
     bool hasRowBottomLine(int row) const;
-    int rowAreaHeight(int rowCount) const;
+    int contentHeightForRows(int rowCount) const;
     void setModel(QAbstractItemModel* model) override;
 
 signals:

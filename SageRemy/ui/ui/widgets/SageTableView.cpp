@@ -1,5 +1,6 @@
 #include "ui/widgets/SageTableView.h"
 
+#include "SageDefine.h"
 #include "ui/style/SageDesignDefine.h"
 
 #include <QAbstractItemDelegate>
@@ -60,10 +61,10 @@ bool SageTableView::hasRowBottomLine(int row) const
     return row != model()->rowCount() - SAGE_LAST_INDEX_OFFSET;
 }
 
-int SageTableView::rowAreaHeight(int rowCount) const
+int SageTableView::contentHeightForRows(int rowCount) const
 {
     const int footerOverlap =
-        m_hasFooterLineOverlap && rowCount > SAGE_FIRST_INDEX ? SAGE_BORDER_THICKNESS : SAGE_NO_MARGIN;
+        m_hasFooterLineOverlap && rowCount > SAGE_MODEL_CHILD_COUNT_NONE ? SAGE_BORDER_THICKNESS : SAGE_NO_MARGIN;
     return SAGE_LIST_HEADER_HEIGHT + SAGE_LIST_ROW_HEIGHT * rowCount - footerOverlap;
 }
 
@@ -79,6 +80,7 @@ void SageTableView::setModel(QAbstractItemModel* model)
     connect(model, &QAbstractItemModel::modelReset, this, &SageTableView::onModelRowsChanged);
     connect(model, &QAbstractItemModel::rowsInserted, this, &SageTableView::onModelRowsChanged);
     connect(model, &QAbstractItemModel::rowsRemoved, this, &SageTableView::onModelRowsChanged);
+    connect(model, &QAbstractItemModel::layoutChanged, this, &SageTableView::onModelRowsChanged);
     if (m_hasFooterLineOverlap) {
         applyRowHeights();
     }
