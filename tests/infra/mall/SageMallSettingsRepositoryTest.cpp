@@ -429,6 +429,7 @@ void SageMallSettingsRepositoryTest::readCafe24OrderPlacesFailsForUnknownFlag()
     QVERIFY(!repository.readCafe24OrderPlaces(places, error));
 
     QCOMPARE(error.m_cause, QStringLiteral("설정 파일의 값을 읽을 수 없습니다 (true · 1 · false · 0만 받음)."));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::NotApplicable);
     QCOMPARE(error.m_detail, expectedDetail);
     QVERIFY(repository.cafe24OrderPlaces() == SageCafe24OrderPlaces{});
 }
@@ -514,6 +515,7 @@ void SageMallSettingsRepositoryTest::failedCafe24OrderPlacesSaveKeepsSavedPlaces
     QVERIFY(!isSaved);
     QCOMPARE(error.m_cause, QStringLiteral("설정 파일 저장 실패."));
     QCOMPARE(error.m_detail, QStringLiteral("File=%1").arg(iniPath()));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::NotApplicable);
     for (const SageCafe24OrderPlaces& read : readPlaces) {
         QCOMPARE(read.m_isSmartstoreIncluded, true);
         QCOMPARE(read.m_isCoupangIncluded, false);

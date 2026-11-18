@@ -266,6 +266,7 @@ void SageMallSalesRepositoryTest::saveDaysRejectsDayWithoutTwentyFourHourBins()
 
     QCOMPARE(error.m_cause, QStringLiteral("시간 칸이 24개가 아닙니다."));
     QCOMPARE(error.m_detail, QStringLiteral("Date=2026-09-02, Count=23"));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::NotApplicable);
     QList<SageSalesDayDto> selected;
     QVERIFY2(repository.selectDays(SageMall::Naver, QDate(2026, 9, 1), QDate(2026, 9, 2), selected, error),
              qPrintable(error.m_cause));

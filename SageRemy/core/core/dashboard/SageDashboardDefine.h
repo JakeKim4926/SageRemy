@@ -3,6 +3,7 @@
 #include <QList>
 #include <QString>
 #include <QStringList>
+#include <QtTypes>
 
 #include <array>
 
@@ -58,6 +59,15 @@ enum class SageMallErrorKind
 {
     Connection,
     RocketGrowth
+};
+
+enum class SageMallServerResponseState
+{
+    Raw,
+    Missing,
+    TooLong,
+    Combined,
+    NotApplicable
 };
 
 enum class SageSalesDeltaDirection
@@ -338,6 +348,18 @@ inline const QString SAGE_UI_ERROR_DETAIL_REQUEST = QStringLiteral("요청");
 inline const QString SAGE_UI_ERROR_DETAIL_LAST_SUCCESS = QStringLiteral("마지막 성공");
 inline const QString SAGE_UI_ERROR_DETAIL_SERVER_RESPONSE = QStringLiteral("서버 응답");
 inline const QString SAGE_UI_ERROR_DETAIL_NO_SERVER_RESPONSE = QStringLiteral("서버가 응답 내용을 보내지 않았습니다.");
+inline const QString SAGE_UI_ERROR_DETAIL_SERVER_RESPONSE_TOO_LONG_FORMAT =
+    QStringLiteral("응답은 정상으로 받았지만 %1자가 넘어 담지 않았습니다.");
+inline const QString SAGE_UI_ERROR_DETAIL_SERVER_RESPONSE_TOO_LONG_SIZE_FORMAT =
+    QStringLiteral("응답은 정상으로 받았지만 %1자가 넘어(%2) 담지 않았습니다.");
+inline const QString SAGE_UI_ERROR_DETAIL_SERVER_RESPONSE_COMBINED =
+    QStringLiteral("여러 응답을 합쳐 비교한 결과라 응답 원문은 담지 않았습니다.");
+inline const QString SAGE_UI_ERROR_DETAIL_SERVER_RESPONSE_OMITTED_HINT_FORMAT =
+    QStringLiteral("문제가 된 값은 위 「%1」 줄에 있습니다.");
+inline const QString SAGE_UI_ERROR_DETAIL_APP_ERROR_FORMAT = QStringLiteral("서버와 관계없이 %1 안에서 난 오류입니다.");
+inline const QString SAGE_UI_ERROR_DETAIL_APP_ERROR_HINT_FORMAT =
+    QStringLiteral("원인이 된 파일 · 값은 위 「%1」 줄에 있습니다.");
+inline const QString SAGE_ERROR_DETAIL_NOTE_LINE_SEPARATOR = QStringLiteral("\n");
 inline const QString SAGE_UI_ERROR_DETAIL_COPY = QStringLiteral("오류 내용 복사");
 inline const QString SAGE_UI_ERROR_DETAIL_COPIED = QStringLiteral("복사했습니다");
 inline const QString SAGE_UI_ERROR_DETAIL_CLOSE = QStringLiteral("닫기");
@@ -351,5 +373,19 @@ inline const QString SAGE_UI_ERROR_REPORT_MALL_FORMAT = QStringLiteral("[%1] %2"
 inline const QString SAGE_UI_ERROR_REPORT_FIELD_FORMAT = QStringLiteral("%1: %2");
 inline const QString SAGE_UI_ERROR_REPORT_FIELD_TITLE_FORMAT = QStringLiteral("%1:");
 inline const QString SAGE_UI_ERROR_REPORT_NO_SERVER_RESPONSE = QStringLiteral("(없음)");
+inline const QString SAGE_UI_ERROR_REPORT_SERVER_RESPONSE_TOO_LONG_FORMAT =
+    QStringLiteral("(정상으로 받음 · %1자 넘어 담지 않음)");
+inline const QString SAGE_UI_ERROR_REPORT_SERVER_RESPONSE_TOO_LONG_SIZE_FORMAT =
+    QStringLiteral("(정상으로 받음 · %1 · %2자 넘어 담지 않음)");
+inline const QString SAGE_UI_ERROR_REPORT_SERVER_RESPONSE_COMBINED =
+    QStringLiteral("(정상으로 받음 · 여러 응답 비교 · 담지 않음)");
+inline const QString SAGE_UI_ERROR_REPORT_APP_ERROR = QStringLiteral("(해당 없음 · 앱 안에서 난 오류)");
+inline const QString SAGE_UI_BYTE_SIZE_B_FORMAT = QStringLiteral("%1 B");
+inline const QString SAGE_UI_BYTE_SIZE_KB_FORMAT = QStringLiteral("%1 KB");
+inline const QString SAGE_UI_BYTE_SIZE_MB_FORMAT = QStringLiteral("%1 MB");
+inline constexpr qint64 SAGE_BYTES_PER_KB = 1024;
+inline constexpr qint64 SAGE_BYTES_PER_MB = SAGE_BYTES_PER_KB * SAGE_BYTES_PER_KB;
+inline constexpr int SAGE_BYTE_SIZE_MB_DECIMALS = 1;
+inline constexpr int SAGE_SERVER_RESPONSE_PREVIEW_LENGTH = 300;
 inline const QString SAGE_ERROR_REPORT_LINE_SEPARATOR = QStringLiteral("\n");
 inline const QString SAGE_ERROR_REPORT_BLOCK_SEPARATOR = QStringLiteral("\n\n");

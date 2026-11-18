@@ -339,6 +339,7 @@ inline constexpr int SAGE_ERROR_DETAIL_SERVER_GAP = 6;
 inline constexpr int SAGE_RAW_TEXT_PAD_X = 10;
 inline constexpr int SAGE_RAW_TEXT_PAD_Y = 8;
 inline constexpr int SAGE_RAW_TEXT_LINE_HEIGHT = SAGE_ERROR_DETAIL_LINE_HEIGHT;
+inline constexpr int SAGE_RAW_TEXT_MIN_HEIGHT = 72;
 inline constexpr int SAGE_ERROR_DETAIL_FOOTER_HEIGHT = 56;
 inline constexpr int SAGE_ERROR_DETAIL_FOOTER_PAD_X = 16;
 inline constexpr int SAGE_ERROR_DETAIL_FOOTER_GAP = 8;

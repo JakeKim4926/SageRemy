@@ -37,7 +37,7 @@ bool SageMallSalesSourceRouter::fetchMallSales(const SageSalesRequest& request, 
         return mallSource->fetchMallSales(request, isCanceled, outSales, outError);
     }
 
-    outError = mallFetchError(SAGE_MALL_ERROR_UNLINKED, mall);
+    outError = mallAppError(SAGE_MALL_ERROR_UNLINKED, mall);
     return false;
 }
 

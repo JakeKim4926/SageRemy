@@ -30,6 +30,7 @@
 #include <QTest>
 #include <QTime>
 #include <QTimeZone>
+#include <QtTypes>
 
 #include <optional>
 
@@ -178,6 +179,8 @@ private slots:
     void fetchHourlySalesRequestsPagesUntilHasNextIsFalse();
     void fetchHourlySalesAsksUntilAsLastDayWindowEnd();
     void fetchHourlySalesReportsHttpFailure();
+    void fetchHourlySalesReportsEmptyHttpFailureBodyAsMissing();
+    void fetchHourlySalesMarksBadValueInLongPageAsTooLongWithReceivedBodySize();
     void fetchHourlySalesEndsWhenCanceled();
     void fetchHourlySalesFailsWithoutKeys();
     void fetchHourlySalesFailsWithoutUntil();
@@ -356,6 +359,8 @@ void SageNaverMallSalesSourceTest::addProductOrdersFailsWhenPaymentDateCannotBeR
 
     QCOMPARE(error.m_cause, QStringLiteral("네이버 상품주문의 결제 시각을 읽을 수 없습니다."));
     QCOMPARE(error.m_detail, QStringLiteral("Value=not-a-date"));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::TooLong);
+    QVERIFY(error.m_serverResponse.isEmpty());
 }
 
 void SageNaverMallSalesSourceTest::addProductOrdersFailsWhenPaymentDateHasNoOffset()
@@ -428,6 +433,7 @@ void SageNaverMallSalesSourceTest::addProductOrdersFailsWhenBodyIsNotJson()
     QCOMPARE(error.m_cause, QStringLiteral("네이버 주문 응답을 읽을 수 없습니다."));
     QVERIFY(error.m_detail.isEmpty());
     QCOMPARE(error.m_serverResponse, QStringLiteral("<html>busy</html>"));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::Raw);
 }
 
 void SageNaverMallSalesSourceTest::addProductOrdersFailsWhenDataIsMissing_data()
@@ -685,7 +691,61 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesReportsHttpFailure()
 
     QCOMPARE(causeThenDetail(error), QStringLiteral("연결 실패 (HTTP 500)"));
     QCOMPARE(error.m_serverResponse, QStringLiteral("oops"));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::Raw);
     QCOMPARE(served.m_connectionCount, 3);
+}
+
+void SageNaverMallSalesSourceTest::fetchHourlySalesReportsEmptyHttpFailureBodyAsMissing()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
+    QVERIFY(saveNaverKeys(settings));
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    serveResponses(server, {okResponse(SAGE_TEST_TOKEN_BODY), httpResponse(QByteArray("403 Forbidden"), QByteArray())},
+                   served);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageNaverMallSalesSource source(localHost(server), limiter, settings);
+    QList<SageSalesDayDto> days;
+    SageMallFetchErrorDto error;
+
+    QVERIFY(!source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 18), QDate(2026, 10, 18), testUntil()),
+                                     notCanceled(), days, error));
+
+    QVERIFY(error.m_serverResponse.isEmpty());
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::Missing);
+    QVERIFY(!error.m_serverResponseBytes.has_value());
+}
+
+void SageNaverMallSalesSourceTest::fetchHourlySalesMarksBadValueInLongPageAsTooLongWithReceivedBodySize()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
+    QVERIFY(saveNaverKeys(settings));
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    const QByteArray badPage =
+        ordersPage({paidOrder(QStringLiteral("2026-10-18T10:15:00.000+09:00"), 10000.0, QStringLiteral("P1")),
+                    paidOrder(QStringLiteral("not-a-date"), 2000.0, QStringLiteral("P2"))},
+                   false);
+    QVERIFY(QString::fromUtf8(badPage).size() > 300);
+    serveResponses(server, {okResponse(SAGE_TEST_TOKEN_BODY), okResponse(badPage)}, served);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageNaverMallSalesSource source(localHost(server), limiter, settings);
+    QList<SageSalesDayDto> days;
+    SageMallFetchErrorDto error;
+
+    QVERIFY(!source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 18), QDate(2026, 10, 18), testUntil()),
+                                     notCanceled(), days, error));
+
+    QCOMPARE(error.m_detail, QStringLiteral("Value=not-a-date"));
+    QVERIFY(error.m_serverResponse.isEmpty());
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::TooLong);
+    QCOMPARE(error.m_serverResponseBytes, std::optional<qint64>(badPage.size()));
 }
 
 void SageNaverMallSalesSourceTest::fetchHourlySalesEndsWhenCanceled()
@@ -708,6 +768,7 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesEndsWhenCanceled()
         [&served]() { return served.m_connectionCount >= 2; }, days, error));
 
     QCOMPARE(causeThenDetail(error), QStringLiteral("요청이 취소되었습니다. Mall=naver"));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::NotApplicable);
     QCOMPARE(served.m_connectionCount, 2);
 }
 
@@ -729,6 +790,7 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesFailsWithoutKeys()
                                      notCanceled(), days, error));
 
     QCOMPARE(causeThenDetail(error), QStringLiteral("연동 정보가 없는 쇼핑몰입니다. Mall=naver"));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::NotApplicable);
     QCOMPARE(served.m_connectionCount, 0);
 }
 
@@ -751,6 +813,7 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesFailsWithoutUntil()
                                      notCanceled(), days, error));
 
     QCOMPARE(causeThenDetail(error), QStringLiteral("받을 끝 시각이 없습니다. Mall=naver"));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::NotApplicable);
     QVERIFY(days.isEmpty());
     QCOMPARE(served.m_connectionCount, 0);
 }

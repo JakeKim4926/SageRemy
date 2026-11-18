@@ -1,6 +1,7 @@
 #include "infra/db/SageMallSalesRepository.h"
 
 #include "SageDefine.h"
+#include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallFetchErrorDto.h"
 #include "core/dashboard/SageSalesBinDto.h"
 #include "infra/db/SageDbConnection.h"
@@ -71,6 +72,7 @@ SageMallFetchErrorDto mallFetchErrorOf(const SageDbErrorDto& error)
     SageMallFetchErrorDto fetchError;
     fetchError.m_cause = error.m_cause;
     fetchError.m_detail = error.m_detail;
+    fetchError.m_serverResponseState = SageMallServerResponseState::NotApplicable;
     return fetchError;
 }
 

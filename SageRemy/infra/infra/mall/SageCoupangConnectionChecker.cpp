@@ -85,7 +85,7 @@ bool SageCoupangConnectionChecker::check(const QStringList& values, const std::f
         [this, &credentials, &path, &query]() { return signedRequest(m_host, credentials, path, query); }, mall(),
         m_requestLimiter, isCanceled);
     if (reply.m_isCanceled) {
-        outError = mallErrorLine(mallFetchError(SAGE_MALL_ERROR_CANCELED, mall()));
+        outError = mallErrorLine(mallAppError(SAGE_MALL_ERROR_CANCELED, mall()));
         return false;
     }
     if (reply.m_status != SAGE_HTTP_OK) {
@@ -101,7 +101,7 @@ bool SageCoupangConnectionChecker::check(const QStringList& values, const std::f
     SageMallProbeReport report(mall(), QDateTime::currentDateTime(), QCoreApplication::applicationVersion());
     if (!SageCoupangApiProbe::run(m_host, credentials, QDate::currentDate(), m_requestLimiter,
                                   m_rocketGrowthRequestLimiter, isCanceled, report)) {
-        outError = mallErrorLine(mallFetchError(SAGE_MALL_ERROR_CANCELED, mall()));
+        outError = mallErrorLine(mallAppError(SAGE_MALL_ERROR_CANCELED, mall()));
         return false;
     }
     outProbeFile.m_isSaved = report.save(m_probeDirectory, outProbeFile.m_fileName, outProbeFile.m_error);

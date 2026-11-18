@@ -20,6 +20,7 @@
 #include <QString>
 #include <QStringList>
 #include <QThread>
+#include <QtTypes>
 
 #include <functional>
 #include <optional>
@@ -280,6 +281,8 @@ public:
         QString failureDetail;
         QString failureRequest;
         QString failureServerResponse;
+        SageMallServerResponseState failureServerResponseState = SageMallServerResponseState::Missing;
+        std::optional<qint64> failureServerResponseBytes;
         {
             const QMutexLocker locker(&m_mutex);
             m_requests.append(request);
@@ -289,6 +292,9 @@ public:
             failureDetail = m_failureDetails.value(request.m_mall);
             failureRequest = m_failureRequests.value(request.m_mall);
             failureServerResponse = m_failureServerResponses.value(request.m_mall);
+            failureServerResponseState =
+                m_failureServerResponseStates.value(request.m_mall, SageMallServerResponseState::Missing);
+            failureServerResponseBytes = m_failureServerResponseBytes.value(request.m_mall);
         }
         if (behavior == SageTestFetchBehavior::WaitForCancel ||
             behavior == SageTestFetchBehavior::FinishLateAfterCancel) {
@@ -306,6 +312,8 @@ public:
             outError.m_detail = failureDetail;
             outError.m_request = failureRequest;
             outError.m_serverResponse = failureServerResponse;
+            outError.m_serverResponseState = failureServerResponseState;
+            outError.m_serverResponseBytes = failureServerResponseBytes;
             return false;
         }
         const QList<SageMallSalesDto> monthSales = SageTestDashboardSales::designMonthSales();
@@ -358,6 +366,15 @@ public:
     {
         const QMutexLocker locker(&m_mutex);
         m_failureServerResponses.insert(mall, serverResponse);
+        m_failureServerResponseStates.insert(mall, SageMallServerResponseState::Raw);
+    }
+
+    void setFailureServerResponseState(SageMall mall, SageMallServerResponseState state,
+                                       const std::optional<qint64>& bytes)
+    {
+        const QMutexLocker locker(&m_mutex);
+        m_failureServerResponseStates.insert(mall, state);
+        m_failureServerResponseBytes.insert(mall, bytes);
     }
 
     void setErrorKind(SageMall mall, SageMallErrorKind errorKind)
@@ -392,6 +409,8 @@ private:
     QMap<SageMall, QString> m_failureDetails{};
     QMap<SageMall, QString> m_failureRequests{};
     QMap<SageMall, QString> m_failureServerResponses{};
+    QMap<SageMall, SageMallServerResponseState> m_failureServerResponseStates{};
+    QMap<SageMall, std::optional<qint64>> m_failureServerResponseBytes{};
     QList<SageMall> m_refundUndeductibleMalls{};
     double m_shippingFeePerBin = 0.0;
     mutable QList<SageSalesRequest> m_requests{};

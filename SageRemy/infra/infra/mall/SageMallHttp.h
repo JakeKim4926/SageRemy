@@ -53,6 +53,9 @@ public:
     static QString tokenFailureMessage(const SageMallHttpReply& reply);
     static QString detailMessage(const SageMallFetchErrorDto& error);
     static QString serverResponsePreview(const QByteArray& body);
+    static SageMallFetchErrorDto responseError(const QString& cause, const QString& detail, const QByteArray& body);
+    static void setServerResponse(SageMallFetchErrorDto& error, const QByteArray& body);
+    static void resolveResponseValueError(SageMallFetchErrorDto& error, const QByteArray& body);
     static QString maskedSecrets(const QString& text);
     static bool readAccessToken(const SageMallHttpReply& reply, QString& outAccessToken,
                                 SageMallFetchErrorDto& outError);

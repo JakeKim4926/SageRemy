@@ -266,6 +266,34 @@ QString SageMallHttp::serverResponsePreview(const QByteArray& body)
     return maskedSecrets(QString::fromUtf8(body)).left(SAGE_MALL_CONNECTION_BODY_PREVIEW);
 }
 
+SageMallFetchErrorDto SageMallHttp::responseError(const QString& cause, const QString& detail, const QByteArray& body)
+{
+    SageMallFetchErrorDto error;
+    error.m_cause = cause;
+    error.m_detail = detail;
+    setServerResponse(error, body);
+    return error;
+}
+
+void SageMallHttp::setServerResponse(SageMallFetchErrorDto& error, const QByteArray& body)
+{
+    error.m_serverResponse = serverResponsePreview(body);
+    error.m_serverResponseState =
+        error.m_serverResponse.isEmpty() ? SageMallServerResponseState::Missing : SageMallServerResponseState::Raw;
+}
+
+void SageMallHttp::resolveResponseValueError(SageMallFetchErrorDto& error, const QByteArray& body)
+{
+    if (error.m_serverResponseState != SageMallServerResponseState::TooLong) {
+        return;
+    }
+    if (maskedSecrets(QString::fromUtf8(body)).size() <= SAGE_MALL_CONNECTION_BODY_PREVIEW) {
+        setServerResponse(error, body);
+        return;
+    }
+    error.m_serverResponseBytes = body.size();
+}
+
 QString SageMallHttp::maskedSecrets(const QString& text)
 {
     static thread_local const QRegularExpression jsonSecretPattern(
@@ -286,6 +314,7 @@ QString SageMallHttp::maskedSecrets(const QString& text)
 SageMallFetchErrorDto SageMallHttp::failureError(const SageMallHttpReply& reply, const QString& badRequestReason)
 {
     SageMallFetchErrorDto error;
+    error.m_serverResponseState = SageMallServerResponseState::Missing;
     if (reply.m_rateLimitHoldRemainingMs.has_value()) {
         const std::chrono::seconds holdSeconds = std::chrono::ceil<std::chrono::seconds>(
             std::chrono::milliseconds(reply.m_rateLimitHoldRemainingMs.value()));
@@ -313,7 +342,7 @@ SageMallFetchErrorDto SageMallHttp::failureError(const SageMallHttpReply& reply,
         const bool isIpRejected = body.contains(ipWordPattern);
         error.m_cause = isIpRejected ? SAGE_UI_MALL_CONNECT_BAD_IP : SAGE_UI_MALL_CONNECT_FORBIDDEN;
     }
-    error.m_serverResponse = serverResponsePreview(reply.m_body);
+    setServerResponse(error, reply.m_body);
     return error;
 }
 
@@ -322,9 +351,8 @@ bool SageMallHttp::readAccessToken(const SageMallHttpReply& reply, QString& outA
 {
     outAccessToken = QJsonDocument::fromJson(reply.m_body).object().value(SAGE_MALL_ACCESS_TOKEN_KEY).toString();
     if (outAccessToken.isEmpty()) {
-        outError = SageMallFetchErrorDto{};
-        outError.m_cause = SAGE_UI_MALL_CONNECT_NO_ACCESS_TOKEN.arg(SAGE_MALL_ACCESS_TOKEN_KEY);
-        outError.m_serverResponse = serverResponsePreview(reply.m_body);
+        outError = responseError(SAGE_UI_MALL_CONNECT_NO_ACCESS_TOKEN.arg(SAGE_MALL_ACCESS_TOKEN_KEY), QString(),
+                                 reply.m_body);
         return false;
     }
     return true;

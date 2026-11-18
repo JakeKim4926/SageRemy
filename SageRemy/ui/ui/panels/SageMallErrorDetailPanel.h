@@ -6,6 +6,7 @@
 #include <QWidget>
 
 class QGridLayout;
+class QScrollArea;
 class SageBadge;
 class SageLabel;
 class SageRawTextView;
@@ -28,6 +29,7 @@ public:
     const SageWrappedText& requestText() const;
     const SageLabel& lastSuccessLabel() const;
     const SageRawTextView& serverResponseView() const;
+    const QScrollArea& detailScrollArea() const;
 
 private:
     enum class SageMallErrorDetailPanelGridRow
@@ -54,6 +56,8 @@ private:
     SageLabel* m_mallNameLabel = nullptr;
     SageBadge* m_errorBadge = nullptr;
     SageLabel* m_occurredLabel = nullptr;
+    QScrollArea* m_detailScrollArea = nullptr;
+    QWidget* m_detailContent = nullptr;
     SageLabel* m_causeTitleLabel = nullptr;
     SageWrappedText* m_causeText = nullptr;
     SageLabel* m_detailTitleLabel = nullptr;

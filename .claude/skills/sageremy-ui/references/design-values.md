@@ -520,8 +520,8 @@ CAFE24 연결 확인 창(`SageMallConnectionDlg`)의 주문 경로 구역 값이
 | `SAGE_ERROR_DETAIL_NAME_LINE_HEIGHT` | `18` | 고정 | 목록 몰 짧은 이름 줄(본문 14, 고른 줄은 *본문 강조*) — v3 「몰 이름 14(줄 18)」 · 마크업 `line-height:18px` |
 | `SAGE_ERROR_DETAIL_ITEM_LINE_GAP` | `2` | 고정 | 목록 이름 줄과 오류 종류 줄 사이 — 마크업 `gap:2px` |
 | `SAGE_ERROR_DETAIL_KIND_LINE_HEIGHT` | `16` | 고정 | 목록 오류 종류 줄(캡션 12) — 마크업 `font-size:12px;line-height:16px` |
-| `SAGE_ERROR_DETAIL_PAD_X` · `SAGE_ERROR_DETAIL_PAD_Y` | `20` · `16` | 고정 | 오른쪽 상세 여백 좌우 · 위아래 — v3 「여백 위아래 16 · 좌우 20」 · 마크업 `padding:16px 20px` |
-| `SAGE_ERROR_DETAIL_BLOCK_GAP` | `12` | 고정 | 제목 줄 · 항목 표 · 서버 응답 사이 — v3 「덩어리 사이 12」 · 마크업 `gap:12px` |
+| `SAGE_ERROR_DETAIL_PAD_X` · `SAGE_ERROR_DETAIL_PAD_Y` | `20` · `16` | 고정 | 오른쪽 상세 여백 좌우 · 위아래 — v3 「여백 위아래 16 · 좌우 20」 · 마크업 `padding:16px 20px`. 11차 배치(design11 v3 「세부가 길 때 — 배치」 「제목 줄 위 16 · 좌우 20, 스크롤 덩어리 좌우 20 · 아래 16」 · 마크업 오른쪽 상세 `padding-top:16px`, 제목 줄 `padding:0 20px`, 스크롤 덩어리 `padding:0 20px 16px`)부터는 제목 줄의 위 · 좌우와 스크롤 덩어리 안쪽의 좌우 · 아래에 나눠 쓴다 — 스크롤 영역 자체는 패널 좌우 끝까지라 스크롤바가 여백 밖에 선다 |
+| `SAGE_ERROR_DETAIL_BLOCK_GAP` | `12` | 고정 | 제목 줄 · 항목 표 · 서버 응답 사이 — v3 「덩어리 사이 12」 · 마크업 `gap:12px`. 11차부터 제목 줄과 스크롤 덩어리 사이, 덩어리 안 항목 표와 서버 응답 사이 (design11 마크업 오른쪽 상세 · 스크롤 덩어리 둘 다 `gap:12px`) |
 | `SAGE_ERROR_DETAIL_TITLE_HEIGHT` | `24` | 고정 | 제목 줄(몰 이름 15 SemiBold · 오류 배지 · 「발생 MM.dd HH:mm」) — v3 「제목 줄 24」 |
 | `SAGE_ERROR_DETAIL_TITLE_GAP` | `8` | 고정 | 제목 줄 안 몰 이름 · 배지 · 「발생」 사이 — 마크업 `gap:8px` |
 | `SAGE_ERROR_DETAIL_LABEL_WIDTH` | `72` | **최소값** (글자 폭) | 항목 표 라벨 열 — v3 「라벨 72」 · 마크업 `grid-template-columns:72px` |
@@ -533,6 +533,7 @@ CAFE24 연결 확인 창(`SageMallConnectionDlg`)의 주문 경로 구역 값이
 | `SAGE_ERROR_DETAIL_SERVER_GAP` | `6` | 고정 | 「서버 응답」 라벨과 상자 사이 — v3 「아래 6에」 · 마크업 `gap:6px` |
 | `SAGE_RAW_TEXT_PAD_X` · `SAGE_RAW_TEXT_PAD_Y` | `10` · `8` | 고정 | 서버 응답 상자 안쪽 여백 좌우 · 위아래 (`SageRawTextView`) — v3 「여백 8 / 10」 · 마크업 `padding:8px 10px` |
 | `SAGE_RAW_TEXT_LINE_HEIGHT` | `= SAGE_ERROR_DETAIL_LINE_HEIGHT` (18) | 고정 | 서버 응답 상자 줄 — v3 「고정폭 글꼴 12 · 줄 18」 |
+| `SAGE_RAW_TEXT_MIN_HEIGHT` | `72` | 최소값 (높이 — 내용 높이만큼 늘어나고 남는 높이를 채운다) | 서버 응답 상자 최소 높이 — 11차 「세부가 길 때 — 배치」 「최소 72」 · 마크업(design11) 서버 응답 상자 `min-height:72px` (`fix/t23-server-response-states`) |
 | `SAGE_ERROR_DETAIL_FOOTER_HEIGHT` | `56` | 고정 | 아래 줄(안내 · 「오류 내용 복사」 · 「닫기」) — v3 「아래 줄 56」 |
 | `SAGE_ERROR_DETAIL_FOOTER_PAD_X` | `16` | 고정 | 아래 줄 좌우 여백 — 마크업 `padding:0 16px` |
 | `SAGE_ERROR_DETAIL_FOOTER_GAP` | `8` | 고정 | 아래 줄 안내 · 버튼 사이 — v3 「사이 8」 · 마크업 `gap:8px` |

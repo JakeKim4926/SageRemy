@@ -1,6 +1,7 @@
 #include "infra/mall/SageNaverConnectionChecker.h"
 
 #include "SageDefine.h"
+#include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallFetchErrorDto.h"
 #include "infra/mall/SageBcrypt.h"
 #include "infra/mall/SageMallDefine.h"
@@ -86,7 +87,7 @@ bool SageNaverConnectionChecker::check(const QStringList& values, const std::fun
         },
         mall(), m_requestLimiter, isCanceled);
     if (ordersReply.m_isCanceled) {
-        outError = mallErrorLine(mallFetchError(SAGE_MALL_ERROR_CANCELED, mall()));
+        outError = mallErrorLine(mallAppError(SAGE_MALL_ERROR_CANCELED, mall()));
         return false;
     }
     if (ordersReply.m_status != SAGE_HTTP_OK) {
@@ -99,7 +100,7 @@ bool SageNaverConnectionChecker::check(const QStringList& values, const std::fun
     SageMallProbeReport report(mall(), QDateTime::currentDateTime(), QCoreApplication::applicationVersion());
     if (!SageNaverApiProbe::run(m_host, accessToken, tokenBody, QDate::currentDate(), m_requestLimiter, isCanceled,
                                 report)) {
-        outError = mallErrorLine(mallFetchError(SAGE_MALL_ERROR_CANCELED, mall()));
+        outError = mallErrorLine(mallAppError(SAGE_MALL_ERROR_CANCELED, mall()));
         return false;
     }
     outProbeFile.m_isSaved = report.save(m_probeDirectory, outProbeFile.m_fileName, outProbeFile.m_error);
@@ -153,6 +154,7 @@ bool SageNaverConnectionChecker::requestAccessToken(const QString& host, const Q
     outError = SageMallFetchErrorDto{};
     QByteArray secretFormatCheckBody;
     if (!buildTokenRequestBody(clientId, clientSecret, secretFormatCheckBody, outError.m_cause)) {
+        outError.m_serverResponseState = SageMallServerResponseState::NotApplicable;
         return false;
     }
     const SageMallHttpReply tokenReply = SageMallHttp::postForm(
@@ -165,7 +167,7 @@ bool SageNaverConnectionChecker::requestAccessToken(const QString& host, const Q
         },
         SageMall::Naver, requestLimiter, isCanceled);
     if (tokenReply.m_isCanceled) {
-        outError = mallFetchError(SAGE_MALL_ERROR_CANCELED, SageMall::Naver);
+        outError = mallAppError(SAGE_MALL_ERROR_CANCELED, SageMall::Naver);
         return false;
     }
     if (tokenReply.m_status != SAGE_HTTP_OK) {

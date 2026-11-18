@@ -11,12 +11,6 @@
 - 위험도: 높음
 - 후속: 실제 Windows 앱 실행으로 확인하고, 실패하면 GDI의 굵기별 패밀리 이름도 받게 고친다
 
-### [2026-11-18] 가정 — 오류 상세 창에서 세부가 5줄 이상이면 세부 칸이 잘린다
-- 위치: SageRemy/ui/ui/panels/SageMallErrorDetailPanel.cpp (창 640 × 440 고정, 서버 응답 상자 최소 높이 72)
-- 설명: Windows offscreen 실측: 세부 2줄이면 다 보이고 상자 111, 세부 5줄 이상이면 상자가 72에서 멈추고 세부가 약 4줄에서 잘린다. 디자인 마크업도 같은 경우 넘친다. 「오류 내용 복사」에는 원문 전체가 들어간다(테스트 고정)
-- 위험도: 중
-- 후속: Claude Design에 긴 세부 배치를 묻는 중 — 답대로 고친다
-
 ### [2026-11-18] 검증누락 — 오류 상세 창 고정폭 글꼴(Menlo · Consolas · D2Coding)을 macOS · Linux 실제 화면에서 보지 않았다
 - 위치: SageRemy/ui/ui/style/SageFontCatalog.cpp (`makeMonospaceFont`), SageRawTextView.cpp (FixedHeight 줄 18 · 기준선 보정 — Qt 배치의 4/5 비율에 기댐)
 - 설명: Windows는 측정 프로그램으로 확인했다 — Consolas 12px, 한글은 맑은 고딕 12px로 대체. offscreen 캡처(`docs/screenshots/T23/9b`)의 요청 줄 한글은 캡처 환경이 고른 다른 글꼴(Ami R)이라 실제 화면보다 작다. Menlo의 한글 대체 · Linux 대체 고정폭 · 기준선 보정은 실기로 보지 않았다
@@ -34,12 +28,6 @@
 - 설명: 값 안에 백슬래시 뒤 줄바꿈이 그대로 든 본문, 문자열 안에 한 번 더 인코딩된 JSON(`"msg":"{\"access_token\":…}"`)은 가려지지 않는다. JSON 숫자 값 · 접두어 붙은 키 · XML도 대상 밖이다. 서버가 이런 본문을 보내는지는 확인하지 않았다 (리뷰 4회차 제안)
 - 위험도: 낮음
 - 후속: 실기 오류 본문에서 이런 모양이 보이면 패턴을 넓힌다
-
-### [2026-11-18] 구조불일치 — 응답 200의 값 형식 오류는 서버 응답이 빈 값이라 다음 창에서 「서버가 응답 내용을 보내지 않았습니다.」로 보인다
-- 위치: SageRemy/infra/infra/mall/Sage*MallSalesSource.cpp (값 형식 오류 — 세부만 담음), Claude Design 8차 규격 25 빈 응답 문구
-- 설명: 서버는 응답을 보냈지만 값 하나가 틀린 경우(예: 「CAFE24 품주 상태를 알 수 없습니다.」)에도 서버 응답 칸이 비어, 디자인의 빈 응답 문구가 사실과 다르게 읽힌다 (리뷰 3회차 S5)
-- 위험도: 중
-- 후속: 다음 브랜치 `feature/t23-error-detail-dialog`에서 빈 값 문구의 뜻(보내지 않음 / 담지 않음)을 디자인에 확인하고 정한다
 
 ### [2026-11-18] 가정 — 「네트워크 오류: %1」의 Qt 오류 글에 `key=value` 꼬리표가 섞이지 않는다고 본다
 - 위치: SageRemy/infra/infra/mall/SageMallHttp.cpp (`failureError` — 상태 없는 실패의 `reply.m_networkError`)
@@ -126,7 +114,7 @@
 - 후속: 같은 키 저장이 겹치는 경로가 늘면 설정 저장소에 파일 단위 잠금을 둔다
 
 ### [2026-11-17] 검증누락 — CI(macOS) 없이 반영한 브랜치 (2026-11-16 이후)
-- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` · `refactor/period-bar-renew` · `refactor/table-view-overlap` · `fix/settings-save-failure-cache` · `test/connection-check-cancel` · `feature/t23-cafe24-order-place-setting` · `fix/table-view-model-connections` · `test/mall-test-http-helpers` · `test/mall-test-shared-helpers` · `test/mall-test-more-helpers` · `feature/t23-coupang-rocket-growth` · `fix/t23-mall-response-guards` · `fix/t23-error-cause-split` · `feature/t23-error-detail-dialog` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
+- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` · `refactor/period-bar-renew` · `refactor/table-view-overlap` · `fix/settings-save-failure-cache` · `test/connection-check-cancel` · `feature/t23-cafe24-order-place-setting` · `fix/table-view-model-connections` · `test/mall-test-http-helpers` · `test/mall-test-shared-helpers` · `test/mall-test-more-helpers` · `feature/t23-coupang-rocket-growth` · `fix/t23-mall-response-guards` · `fix/t23-error-cause-split` · `feature/t23-error-detail-dialog` · `fix/t23-server-response-states` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
 - 설명: push와 CI는 사용자가 지시할 때만 한다(사용자 지시 2026-11-17 「push도 하지마」). 위 브랜치는 Windows 로컬 검증(전체 빌드 경고 0 · ctest 전체 · `check_rules.py` · clang-format · 바뀐 cpp clang-tidy)과 리뷰만으로 로컬 develop에 반영했다. clazy · macOS 빌드 · 정적 분석 job은 돌지 않았다
 - 위험도: 낮음 ~ 중 — macOS 컴파일러 경고 · clazy 위반이 다음 CI에서 드러날 수 있다
 - 후속: 다음 push · CI 지시 때 develop HEAD의 macOS CI가 모두 통과하면 해결로 옮긴다. 결과물 저장 공간(artifact quota)이 차 있으니 그 전에 정리가 필요하다
@@ -339,6 +327,20 @@
 - 후속: aqtinstall 3.4.0 이상이 릴리스되면 aqtsource를 지우고 aqtversion으로 되돌린다
 
 ## 해결됨
+
+### [2026-11-18] 구조불일치 — 응답 200의 값 형식 오류는 서버 응답이 빈 값이라 다음 창에서 「서버가 응답 내용을 보내지 않았습니다.」로 보인다
+- 위치: SageRemy/infra/infra/mall/Sage*MallSalesSource.cpp (값 형식 오류 — 세부만 담음), Claude Design 8차 규격 25 빈 응답 문구
+- 설명: 서버는 응답을 보냈지만 값 하나가 틀린 경우(예: 「CAFE24 품주 상태를 알 수 없습니다.」)에도 서버 응답 칸이 비어, 디자인의 빈 응답 문구가 사실과 다르게 읽힌다 (리뷰 3회차 S5)
+- 위험도: 중
+- 후속: 다음 브랜치 `feature/t23-error-detail-dialog`에서 빈 값 문구의 뜻(보내지 않음 / 담지 않음)을 디자인에 확인하고 정한다
+- 해결: [2026-11-18] `fix/t23-server-response-states` — 서버 응답을 다섯 상태(원문 / 없음 / 300자 넘음(크기) / 여러 응답 비교 / 해당 없음)로 담고, 값 형식 오류는 응답이 300자 이하면 원문, 넘으면 「300자가 넘어(412 KB) 담지 않았습니다」, CAFE24 주문 수 대조는 「여러 응답을 합쳐 비교한 결과라…」, 앱 안 오류는 「서버와 관계없이 SageRemy 안에서 난 오류입니다」로 보인다(Claude Design 10 · 11 · 12차). 캡처 `docs/screenshots/T23/10a` ~ `10d`
+
+### [2026-11-18] 가정 — 오류 상세 창에서 세부가 5줄 이상이면 세부 칸이 잘린다
+- 위치: SageRemy/ui/ui/panels/SageMallErrorDetailPanel.cpp (창 640 × 440 고정, 서버 응답 상자 최소 높이 72)
+- 설명: Windows offscreen 실측: 세부 2줄이면 다 보이고 상자 111, 세부 5줄 이상이면 상자가 72에서 멈추고 세부가 약 4줄에서 잘린다. 디자인 마크업도 같은 경우 넘친다. 「오류 내용 복사」에는 원문 전체가 들어간다(테스트 고정)
+- 위험도: 중
+- 후속: Claude Design에 긴 세부 배치를 묻는 중 — 답대로 고친다
+- 해결: [2026-11-18] `fix/t23-server-response-states` — Claude Design 11 · 12차대로 오른쪽 상세의 제목 줄만 고정하고 나머지를 한 덩어리로 세로 스크롤한다. 서버 응답 상자는 자기 스크롤 없이 내용 높이(최소 72)라 세부 · 서버 응답이 잘리지 않는다. 몰을 바꾸거나 창을 다시 열면 맨 위. 테스트 `longDetailScrolls…` · `switchingBetweenLongAndShortMall…` · `choosingAnotherMallScrollsDetailBackToTop`, 캡처 `docs/screenshots/T23/10d`
 
 ### [2026-11-18] 검증누락 — 실제 오류 원인(서버 응답 포함)이 길어 상세 표의 로켓그로스 오류 설명이 잘린다
 - 위치: SageRemy/ui/ui/widgets/SageMallSalesTableDelegate.cpp (원인 · 설명 한 칸), Claude Design 6차 규격 23

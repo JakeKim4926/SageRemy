@@ -5,6 +5,7 @@
 #include <QtTypes>
 
 class QFont;
+class QTextDocument;
 
 class SageRawTextView : public QTextEdit
 {
@@ -13,13 +14,18 @@ class SageRawTextView : public QTextEdit
 public:
     explicit SageRawTextView(QWidget* parent = nullptr);
 
-    bool isShowingEmptyText() const;
-    void setRawText(const QString& rawText, const QString& emptyText);
+    bool isShowingNoteText() const;
+    void setRawText(const QString& rawText);
+    void setNoteText(const QString& noteText);
+
+    bool hasHeightForWidth() const override;
+    int heightForWidth(int width) const override;
 
 private:
-    void applyTextFormat();
+    void showText(const QString& text, bool isNoteText);
+    static void applyTextFormat(QTextDocument& document, bool isNoteText);
     static qreal centeredBaselineShift(const QFont& textFont);
 
 private:
-    bool m_isShowingEmptyText = false;
+    bool m_isShowingNoteText = false;
 };

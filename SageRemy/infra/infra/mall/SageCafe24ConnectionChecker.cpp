@@ -99,7 +99,7 @@ bool SageCafe24ConnectionChecker::check(const QStringList& values, const std::fu
     const SageMallHttpReply tokenReply = SageMallHttp::postForm(
         [&tokenRequest]() { return tokenRequest; }, [&body]() { return body; }, mall(), m_requestLimiter, isCanceled);
     if (tokenReply.m_isCanceled) {
-        outError = mallErrorLine(mallFetchError(SAGE_MALL_ERROR_CANCELED, mall()));
+        outError = mallErrorLine(mallAppError(SAGE_MALL_ERROR_CANCELED, mall()));
         return false;
     }
     if (tokenReply.m_status != SAGE_HTTP_OK) {
@@ -127,7 +127,7 @@ bool SageCafe24ConnectionChecker::check(const QStringList& values, const std::fu
     const SageMallHttpReply countReply =
         SageMallHttp::get([&countRequest]() { return countRequest; }, mall(), m_requestLimiter, isCanceled);
     if (countReply.m_isCanceled) {
-        outError = mallErrorLine(mallFetchError(SAGE_MALL_ERROR_CANCELED, mall()));
+        outError = mallErrorLine(mallAppError(SAGE_MALL_ERROR_CANCELED, mall()));
         return false;
     }
     if (countReply.m_status != SAGE_HTTP_OK) {
@@ -140,7 +140,7 @@ bool SageCafe24ConnectionChecker::check(const QStringList& values, const std::fu
     SageMallProbeReport report(mall(), QDateTime::currentDateTime(), QCoreApplication::applicationVersion());
     if (!SageCafe24ApiProbe::run(m_buildApiUrl, m_buildAnalyticsApiUrl, mallId, accessToken, tokenReply.m_body,
                                  QDate::currentDate(), m_requestLimiter, isCanceled, report)) {
-        outError = mallErrorLine(mallFetchError(SAGE_MALL_ERROR_CANCELED, mall()));
+        outError = mallErrorLine(mallAppError(SAGE_MALL_ERROR_CANCELED, mall()));
         return false;
     }
     outProbeFile.m_isSaved = report.save(m_probeDirectory, outProbeFile.m_fileName, outProbeFile.m_error);

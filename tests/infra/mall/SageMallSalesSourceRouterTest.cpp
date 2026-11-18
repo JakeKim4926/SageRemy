@@ -176,6 +176,7 @@ void SageMallSalesSourceRouterTest::missingDemoStateAndKeysIsUnlinked()
 
     QCOMPARE(error.m_cause, QStringLiteral("연동 정보가 없는 쇼핑몰입니다."));
     QCOMPARE(error.m_detail, QStringLiteral("Mall=naver"));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::NotApplicable);
     QVERIFY(demoSource.requestedMalls().isEmpty());
     QVERIFY(naverSource.requestedMalls().isEmpty());
 }
@@ -194,6 +195,7 @@ void SageMallSalesSourceRouterTest::oneSavedKeyIsUnlinked()
 
     QCOMPARE(error.m_cause, QStringLiteral("연동 정보가 없는 쇼핑몰입니다."));
     QCOMPARE(error.m_detail, QStringLiteral("Mall=naver"));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::NotApplicable);
     QVERIFY(demoSource.requestedMalls().isEmpty());
     QVERIFY(naverSource.requestedMalls().isEmpty());
 }

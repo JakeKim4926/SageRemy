@@ -739,6 +739,7 @@ void SageDemoMallSalesSourceTest::errorStateFailsWithCause()
     QCOMPARE(isFetched, false);
     QCOMPARE(error.m_cause, QStringLiteral("인증 만료 (HTTP 401)"));
     QVERIFY(error.m_serverResponse.isEmpty());
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::Missing);
 }
 
 void SageDemoMallSalesSourceTest::loadingStateWaitsUntilCanceled()
@@ -776,6 +777,7 @@ void SageDemoMallSalesSourceTest::unlinkedStateFailsWithoutWaiting()
     QCOMPARE(isFetched, false);
     QVERIFY(timer.elapsed() < 600);
     QCOMPARE(error.m_cause, QStringLiteral("연동 정보가 없는 쇼핑몰입니다."));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::NotApplicable);
     QCOMPARE(error.m_detail, QStringLiteral("Mall=naver"));
 }
 

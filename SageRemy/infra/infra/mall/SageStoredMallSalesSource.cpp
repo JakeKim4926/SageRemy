@@ -46,15 +46,15 @@ bool hasRequestedDays(const SageHourlySalesRequest& request, const QList<SageSal
     const QString mallSection = mallSectionName(request.m_mall);
     if (dayDates(days) != datesBetween(request.m_firstDate, request.m_lastDate)) {
         outError =
-            mallFetchError(SAGE_MALL_ERROR_RUN_DATES, SAGE_MALL_ERROR_RUN_DATES_DETAIL_FORMAT
-                                                          .arg(mallSection, request.m_firstDate.toString(Qt::ISODate),
-                                                               request.m_lastDate.toString(Qt::ISODate))
-                                                          .arg(days.size()));
+            mallAppError(SAGE_MALL_ERROR_RUN_DATES, SAGE_MALL_ERROR_RUN_DATES_DETAIL_FORMAT
+                                                        .arg(mallSection, request.m_firstDate.toString(Qt::ISODate),
+                                                             request.m_lastDate.toString(Qt::ISODate))
+                                                        .arg(days.size()));
         return false;
     }
     for (const SageSalesDayDto& day : days) {
         if (day.m_hourBins.size() != SAGE_SALES_HOURS_PER_DAY) {
-            outError = mallFetchError(
+            outError = mallAppError(
                 SAGE_MALL_ERROR_DAY_HOUR_BIN_COUNT.arg(SAGE_SALES_HOURS_PER_DAY),
                 SAGE_MALL_ERROR_DAY_HOUR_BIN_COUNT_DETAIL_FORMAT.arg(mallSection, day.m_date.toString(Qt::ISODate))
                     .arg(day.m_hourBins.size()));
@@ -235,7 +235,7 @@ bool SageStoredMallSalesSource::fetchMallSales(const SageSalesRequest& request, 
         return false;
     }
     if (isCanceled()) {
-        outError = mallFetchError(SAGE_MALL_ERROR_CANCELED, request.m_mall);
+        outError = mallAppError(SAGE_MALL_ERROR_CANCELED, request.m_mall);
         return false;
     }
     for (const SageSalesDayDto& day : std::as_const(fetchedDays)) {

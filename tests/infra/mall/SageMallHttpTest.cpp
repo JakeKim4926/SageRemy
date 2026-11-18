@@ -8,6 +8,7 @@
 
 #include <QAtomicInt>
 #include <QByteArray>
+#include <QChar>
 #include <QDeadlineTimer>
 #include <QElapsedTimer>
 #include <QHostAddress>
@@ -21,7 +22,9 @@
 #include <QTest>
 #include <QThreadPool>
 #include <QUrl>
+#include <QtTypes>
 
+#include <optional>
 #include <utility>
 
 using SageTestMallServer::SageTestServedRequests;
@@ -106,6 +109,10 @@ private slots:
     void isTransientFailureCoversServerErrorAndNetworkError();
     void readAccessTokenReadsTokenField();
     void readAccessTokenFailsWithoutToken();
+    void responseErrorKeepsRawBodyOrMarksEmptyBodyMissing();
+    void resolveResponseValueErrorKeepsShortBodyAndMeasuresLongBody_data();
+    void resolveResponseValueErrorKeepsShortBodyAndMeasuresLongBody();
+    void resolveResponseValueErrorLeavesOtherStates();
     void readAccessTokenMasksSecretsInServerResponse();
     void maskedSecretsHidesSecretValues_data();
     void maskedSecretsHidesSecretValues();
@@ -301,6 +308,9 @@ void SageMallHttpTest::failureErrorSplitsCauseAndServerResponse()
     QCOMPARE(error.m_kind, SageMallErrorKind::Connection);
     QCOMPARE(error.m_cause, expectedCause);
     QCOMPARE(error.m_serverResponse, expectedServerResponse);
+    QCOMPARE(error.m_serverResponseState, expectedServerResponse.isEmpty() ? SageMallServerResponseState::Missing
+                                                                           : SageMallServerResponseState::Raw);
+    QVERIFY(!error.m_serverResponseBytes.has_value());
     QCOMPARE(SageMallHttp::detailMessage(error), expectedDetailMessage);
     QCOMPARE(SageMallHttp::failureMessage(reply), expectedDetailMessage);
 }
@@ -333,6 +343,7 @@ void SageMallHttpTest::failureErrorKeepsServerResponseEmptyWithoutServerReply()
 
     QCOMPARE(error.m_cause, expectedCause);
     QVERIFY(error.m_serverResponse.isEmpty());
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::Missing);
     QCOMPARE(SageMallHttp::failureMessage(reply), expectedCause);
 }
 
@@ -346,6 +357,7 @@ void SageMallHttpTest::tokenFailureErrorKeepsBadKeyCauseForBadRequest()
 
     QCOMPARE(error.m_cause, QStringLiteral("키 또는 인증 정보가 올바르지 않습니다."));
     QCOMPARE(error.m_serverResponse, QStringLiteral("{\"error\":\"invalid_client\"}"));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::Raw);
 }
 
 void SageMallHttpTest::detailMessageJoinsDetailAndAddsServerResponseOnlyWhenPresent()
@@ -425,6 +437,82 @@ void SageMallHttpTest::readAccessTokenFailsWithoutToken()
     QVERIFY(!SageMallHttp::readAccessToken(reply, accessToken, error));
     QCOMPARE(error.m_cause, QStringLiteral("토큰 응답에 access_token 값이 없습니다."));
     QCOMPARE(error.m_serverResponse, QStringLiteral("{\"error\":\"invalid\"}"));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::Raw);
+}
+
+void SageMallHttpTest::responseErrorKeepsRawBodyOrMarksEmptyBodyMissing()
+{
+    const SageMallFetchErrorDto rawError = SageMallHttp::responseError(
+        QStringLiteral("쿠팡 발주서 응답을 읽을 수 없습니다."), QString(), QByteArray("<html>busy</html>"));
+    QCOMPARE(rawError.m_cause, QStringLiteral("쿠팡 발주서 응답을 읽을 수 없습니다."));
+    QCOMPARE(rawError.m_serverResponse, QStringLiteral("<html>busy</html>"));
+    QCOMPARE(rawError.m_serverResponseState, SageMallServerResponseState::Raw);
+
+    const SageMallFetchErrorDto emptyError =
+        SageMallHttp::responseError(QStringLiteral("쿠팡 발주서 응답을 읽을 수 없습니다."), QString(), QByteArray());
+    QVERIFY(emptyError.m_serverResponse.isEmpty());
+    QCOMPARE(emptyError.m_serverResponseState, SageMallServerResponseState::Missing);
+}
+
+void SageMallHttpTest::resolveResponseValueErrorKeepsShortBodyAndMeasuresLongBody_data()
+{
+    QTest::addColumn<QByteArray>("body");
+    QTest::addColumn<SageMallServerResponseState>("expectedState");
+    QTest::addColumn<QString>("expectedServerResponse");
+    QTest::addColumn<std::optional<qint64>>("expectedBytes");
+
+    QTest::newRow("short json") << QByteArray("{\"data\":[]}") << SageMallServerResponseState::Raw
+                                << QStringLiteral("{\"data\":[]}") << std::optional<qint64>();
+    QTest::newRow("300 characters") << QByteArray(300, 'a') << SageMallServerResponseState::Raw
+                                    << QString(300, QLatin1Char('a')) << std::optional<qint64>();
+    QTest::newRow("301 characters") << QByteArray(301, 'a') << SageMallServerResponseState::TooLong << QString()
+                                    << std::optional<qint64>(301);
+    QTest::newRow("300 korean characters are 900 bytes")
+        << QString(300, QChar(0xAC00)).toUtf8() << SageMallServerResponseState::Raw << QString(300, QChar(0xAC00))
+        << std::optional<qint64>();
+    QTest::newRow("long secret masked to short")
+        << QByteArray("{\"access_token\":\"") + QByteArray(400, 'x') + QByteArray("\"}")
+        << SageMallServerResponseState::Raw << QStringLiteral("{\"access_token\":\"****\"}") << std::optional<qint64>();
+    QTest::newRow("412 KB") << QByteArray(421888, 'a') << SageMallServerResponseState::TooLong << QString()
+                            << std::optional<qint64>(421888);
+}
+
+void SageMallHttpTest::resolveResponseValueErrorKeepsShortBodyAndMeasuresLongBody()
+{
+    QFETCH(QByteArray, body);
+    QFETCH(SageMallServerResponseState, expectedState);
+    QFETCH(QString, expectedServerResponse);
+    QFETCH(std::optional<qint64>, expectedBytes);
+    SageMallFetchErrorDto error;
+    error.m_serverResponseState = SageMallServerResponseState::TooLong;
+
+    SageMallHttp::resolveResponseValueError(error, body);
+
+    QCOMPARE(error.m_serverResponseState, expectedState);
+    QCOMPARE(error.m_serverResponse, expectedServerResponse);
+    QCOMPARE(error.m_serverResponseBytes, expectedBytes);
+}
+
+void SageMallHttpTest::resolveResponseValueErrorLeavesOtherStates()
+{
+    const QByteArray body(421888, 'a');
+    SageMallFetchErrorDto rawError = SageMallHttp::responseError(QStringLiteral("cause"), QString(), QByteArray("{}"));
+    SageMallHttp::resolveResponseValueError(rawError, body);
+    QVERIFY(!rawError.m_serverResponseBytes.has_value());
+    QCOMPARE(rawError.m_serverResponseState, SageMallServerResponseState::Raw);
+    QCOMPARE(rawError.m_serverResponse, QStringLiteral("{}"));
+
+    SageMallFetchErrorDto combinedError;
+    combinedError.m_serverResponseState = SageMallServerResponseState::Combined;
+    SageMallHttp::resolveResponseValueError(combinedError, body);
+    QCOMPARE(combinedError.m_serverResponseState, SageMallServerResponseState::Combined);
+    QVERIFY(!combinedError.m_serverResponseBytes.has_value());
+
+    SageMallFetchErrorDto appError;
+    appError.m_serverResponseState = SageMallServerResponseState::NotApplicable;
+    SageMallHttp::resolveResponseValueError(appError, body);
+    QCOMPARE(appError.m_serverResponseState, SageMallServerResponseState::NotApplicable);
+    QVERIFY(!appError.m_serverResponseBytes.has_value());
 }
 
 void SageMallHttpTest::readAccessTokenMasksSecretsInServerResponse()

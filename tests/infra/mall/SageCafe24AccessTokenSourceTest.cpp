@@ -323,6 +323,7 @@ void SageCafe24AccessTokenSourceTest::accessTokenReportsBadMallIdBeforeRequest()
     QVERIFY(!source.accessToken([]() { return false; }, accessToken, error));
 
     QCOMPARE(error.m_cause, QStringLiteral("쇼핑몰 ID는 영문 · 숫자 · 하이픈(-)만 쓸 수 있습니다."));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::NotApplicable);
     QCOMPARE(settingsRepository.credential(SageMall::Cafe24, QStringLiteral("refresh_token")).value(),
              QStringLiteral("refresh-1"));
 }
@@ -529,6 +530,7 @@ void SageCafe24AccessTokenSourceTest::accessTokenReportsExpiredAuthorizationOnIn
     QCOMPARE(error.m_cause, QStringLiteral("CAFE24 인증이 만료되었습니다. 연결 확인 창에서 다시 인증하세요."));
     QCOMPARE(error.m_serverResponse,
              QStringLiteral("{\"error\":\"invalid_grant\",\"error_description\":\"Validation error: refresh_token\"}"));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::Raw);
     QCOMPARE(served.m_connectionCount, 1);
     QVERIFY(accessToken.m_value.isEmpty());
     QCOMPARE(storedValue(settingsRepository, QStringLiteral("refresh_token")), QStringLiteral("refresh-1"));
@@ -555,6 +557,7 @@ void SageCafe24AccessTokenSourceTest::accessTokenReportsSaveFailureAndSavesKeptR
 
     QCOMPARE(saveError.m_cause, QStringLiteral("연동 정보를 저장하지 못했습니다.\n\n사유: 설정 파일 저장 실패."));
     QCOMPARE(saveError.m_detail, QStringLiteral("File=%1").arg(m_settingsPath));
+    QCOMPARE(saveError.m_serverResponseState, SageMallServerResponseState::NotApplicable);
     QVERIFY(failedAccessToken.m_value.isEmpty());
     QCOMPARE(served.m_connectionCount, 1);
     QVERIFY(settingsFileText(m_settingsPath).contains("refresh_token=refresh-1"));
@@ -600,6 +603,7 @@ void SageCafe24AccessTokenSourceTest::accessTokenFailsWhenResponseHasNoRefreshTo
     QVERIFY(!source.accessToken(notCanceled(), accessToken, error));
 
     QCOMPARE(error.m_cause, QStringLiteral("토큰 응답에 refresh_token 값이 없습니다."));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::Raw);
     QCOMPARE(served.m_connectionCount, 1);
     QVERIFY(accessToken.m_value.isEmpty());
     QCOMPARE(storedValue(settingsRepository, QStringLiteral("refresh_token")), QStringLiteral("refresh-1"));

@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-18] fix/t23-server-response-states
+- **목적**: 오류 상세 창의 서버 응답 상자가 비었을 때 사실과 다른 문구(「서버가 응답 내용을 보내지 않았습니다.」)가 나오고, 세부가 5줄 이상이면 잘리던 것을 고친다 (Claude Design 10 · 11 · 12차, 사용자 승인 2026-11-18)
+- **변경 내용**: 서버 응답 상태 다섯 가지 SageMallServerResponseState { Raw, Missing, TooLong, Combined, NotApplicable } + 받은 바이트 수를 오류 DTO · 상태 DTO에, 오류를 만드는 자리마다 상태를 고르지 않으면 컴파일되지 않게(mallAppError · mallResponseValueError · mallCombinedResponsesError · responseError), 값 오류 응답이 300자 이하면 원문(가린 뒤 길이로 판단), 넘으면 300자 넘음 + 크기, CAFE24 주문 수 대조는 여러 응답 비교, 앱 안 오류는 해당 없음. 상자 문구 · 복사 글 12차대로, 크기 B · KB(쉼표 묶음) · MB 소수 1자리, 오른쪽 상세 제목 줄 고정 + 한 덩어리 스크롤(서버 응답 상자는 내용 높이 · 최소 72), 몰을 바꾸면 맨 위, 상자 테두리 1px(Plain). 캡처 `docs/screenshots/T23/10a` ~ `10d`
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 4회 — 1회차 통과 Minor 2: 테두리 2px · 몰 바꿀 때 배치 테스트 / 2회차 통과 지적 없음 / 디자인 12차 반영 뒤 3회차 통과 Minor 3: 쉼표 · 쿠팡 다음 쪽 반복 분류(사용자 결정) · 문서 용어 / 4회차 통과 지적 없음). DEBT 해결 2건(빈 응답 문구 · 긴 세부 잘림)
+- **결과**: merged (develop, 2026-11-18, 로컬 — push 안 함)
+
 ## [2026-11-18] feature/t23-error-detail-dialog
 - **목적**: 서버 응답 원문 · 진단 세부를 툴팁 대신 「오류 상세」 창에서 보이고, 고객이 캡처 대신 「오류 내용 복사」로 보낼 수 있게 한다 (Claude Design 8차 규격 25 · 26, 9차 세부 줄, 사용자 승인 계획 2026-11-18)
 - **변경 내용**: 오류 상세 창(SageMallErrorDetailDlg — 오류 몰 목록 SageMallErrorList(키보드 위 · 아래), 상세 SageMallErrorDetailPanel(원인 두 줄 · 세부 · 요청 · 마지막 성공 · 서버 응답 SageRawTextView 원문 · 줄 18), 복사 글 core SageSalesFormatter::errorReportText, 복사 2초 표시), 실패 시각 m_errorTime · errorStatuses · errorReportTime, 상세 표 「자세히」(설명 줄임 규격 26), 상태 표시줄을 SageStatusBarPanel로 옮기고 「오류 자세히」(SageButton Link 변형), 고정폭 글꼴 역할 Mono, 표 「자세히」 · 「폴더 열기」 #9A6B3F(위젯 Ghost는 그대로). 사용자 결정: 캡션 바 40 · 14, 테두리 · 그림자는 다른 창과 같게, 복사 글에서 마지막 성공 없으면 줄째 뺌, 목록 키보드, D2Coding. 캡처 `docs/screenshots/T23/9a` ~ `9d`

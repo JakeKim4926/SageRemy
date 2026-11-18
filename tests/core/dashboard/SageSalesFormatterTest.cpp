@@ -17,6 +17,9 @@
 #include <QStringList>
 #include <QTest>
 #include <QTime>
+#include <QtTypes>
+
+#include <optional>
 
 namespace {
 
@@ -125,6 +128,11 @@ private slots:
     void dateTimeLabelsMatchDesign();
     void errorReportTextListsEveryErrorMallInDesignOrder();
     void errorReportTextMarksMissingServerResponse();
+    void formatByteSizeWritesBytesThenRoundedKilobytesThenMegabytes_data();
+    void formatByteSizeWritesBytesThenRoundedKilobytesThenMegabytes();
+    void serverResponseTextsMatchDesignForEachState_data();
+    void serverResponseTextsMatchDesignForEachState();
+    void errorReportTextWritesServerResponseStateNote();
     void calendarTitlesMatchDesign();
     void shippingFeeBasisNoteMatchesDesign();
     void salesBasisLabelMatchesDesign_data();
@@ -821,6 +829,7 @@ void SageSalesFormatterTest::errorReportTextListsEveryErrorMallInDesignOrder()
     naver.m_errorCause = QStringLiteral("키 또는 인증 정보가 올바르지 않습니다.");
     naver.m_lastSuccess = QDateTime(QDate(2026, 10, 6), QTime(23, 10));
     naver.m_errorServerResponse = QStringLiteral("{\"code\": 401,\n \"message\": \"Unauthorized\"}");
+    naver.m_errorServerResponseState = SageMallServerResponseState::Raw;
     SageMallSalesStatusDto coupang;
     coupang.m_mall = SageMall::Coupang;
     coupang.m_state = SageMallSalesState::Error;
@@ -830,6 +839,7 @@ void SageSalesFormatterTest::errorReportTextListsEveryErrorMallInDesignOrder()
     coupang.m_errorRequest = QStringLiteral("로켓그로스 paidDateFrom=20260907 paidDateTo=20261006 · 1쪽");
     coupang.m_lastSuccess = QDateTime(QDate(2026, 10, 6), QTime(22, 40));
     coupang.m_errorServerResponse = QStringLiteral("{\"code\": 401}");
+    coupang.m_errorServerResponseState = SageMallServerResponseState::Raw;
 
     QCOMPARE(SageSalesFormatter::errorReportText({naver, coupang}, QStringLiteral("09.08 ~ 10.07 (30일)"),
                                                  QDateTime(QDate(2026, 10, 7), QTime(14, 32)), QStringLiteral("1.2.3")),
@@ -870,6 +880,141 @@ void SageSalesFormatterTest::errorReportTextMarksMissingServerResponse()
                             "원인: 네트워크 연결 실패\n"
                             "서버 응답:\n"
                             "(없음)"));
+}
+
+void SageSalesFormatterTest::formatByteSizeWritesBytesThenRoundedKilobytesThenMegabytes_data()
+{
+    QTest::addColumn<qint64>("byteCount");
+    QTest::addColumn<QString>("expected");
+
+    QTest::newRow("0 bytes") << static_cast<qint64>(0) << QStringLiteral("0 B");
+    QTest::newRow("301 bytes") << static_cast<qint64>(301) << QStringLiteral("301 B");
+    QTest::newRow("1023 bytes") << static_cast<qint64>(1023) << QStringLiteral("1,023 B");
+    QTest::newRow("1024 bytes") << static_cast<qint64>(1024) << QStringLiteral("1 KB");
+    QTest::newRow("1536 bytes rounds half up") << static_cast<qint64>(1536) << QStringLiteral("2 KB");
+    QTest::newRow("design 412 KB") << static_cast<qint64>(421888) << QStringLiteral("412 KB");
+    QTest::newRow("1048575 bytes stays KB") << static_cast<qint64>(1048575) << QStringLiteral("1,024 KB");
+    QTest::newRow("1048576 bytes") << static_cast<qint64>(1048576) << QStringLiteral("1.0 MB");
+    QTest::newRow("1000 MB keeps plain decimal") << static_cast<qint64>(1048576000) << QStringLiteral("1000.0 MB");
+    QTest::newRow("1.5 MB") << static_cast<qint64>(1572864) << QStringLiteral("1.5 MB");
+}
+
+void SageSalesFormatterTest::formatByteSizeWritesBytesThenRoundedKilobytesThenMegabytes()
+{
+    QFETCH(qint64, byteCount);
+    QFETCH(QString, expected);
+
+    QCOMPARE(SageSalesFormatter::formatByteSize(byteCount), expected);
+}
+
+void SageSalesFormatterTest::serverResponseTextsMatchDesignForEachState_data()
+{
+    QTest::addColumn<SageMallServerResponseState>("state");
+    QTest::addColumn<QString>("serverResponse");
+    QTest::addColumn<std::optional<qint64>>("bytes");
+    QTest::addColumn<QString>("detail");
+    QTest::addColumn<QString>("expectedBoxText");
+    QTest::addColumn<QString>("expectedReportText");
+
+    QTest::newRow("raw") << SageMallServerResponseState::Raw << QStringLiteral("{\"code\": 401,\n \"x\": 1}")
+                         << std::optional<qint64>() << QStringLiteral("Key=code")
+                         << QStringLiteral("{\"code\": 401,\n \"x\": 1}")
+                         << QStringLiteral("{\"code\": 401,\n \"x\": 1}");
+    QTest::newRow("raw but empty") << SageMallServerResponseState::Raw << QString() << std::optional<qint64>()
+                                   << QString() << QStringLiteral("서버가 응답 내용을 보내지 않았습니다.")
+                                   << QStringLiteral("(없음)");
+    QTest::newRow("missing") << SageMallServerResponseState::Missing << QString() << std::optional<qint64>()
+                             << QStringLiteral("Mall=naver") << QStringLiteral("서버가 응답 내용을 보내지 않았습니다.")
+                             << QStringLiteral("(없음)");
+    QTest::newRow("too long with size and detail")
+        << SageMallServerResponseState::TooLong << QString() << std::optional<qint64>(421888)
+        << QStringLiteral("Key=paidAt Value=null")
+        << QStringLiteral("응답은 정상으로 받았지만 300자가 넘어(412 KB) 담지 않았습니다.\n"
+                          "문제가 된 값은 위 「세부」 줄에 있습니다.")
+        << QStringLiteral("(정상으로 받음 · 412 KB · 300자 넘어 담지 않음)");
+    QTest::newRow("too long in bytes without detail")
+        << SageMallServerResponseState::TooLong << QString() << std::optional<qint64>(412) << QString()
+        << QStringLiteral("응답은 정상으로 받았지만 300자가 넘어(412 B) 담지 않았습니다.")
+        << QStringLiteral("(정상으로 받음 · 412 B · 300자 넘어 담지 않음)");
+    QTest::newRow("too long in megabytes")
+        << SageMallServerResponseState::TooLong << QString() << std::optional<qint64>(1572864) << QString()
+        << QStringLiteral("응답은 정상으로 받았지만 300자가 넘어(1.5 MB) 담지 않았습니다.")
+        << QStringLiteral("(정상으로 받음 · 1.5 MB · 300자 넘어 담지 않음)");
+    QTest::newRow("too long without size")
+        << SageMallServerResponseState::TooLong << QString() << std::optional<qint64>() << QString()
+        << QStringLiteral("응답은 정상으로 받았지만 300자가 넘어 담지 않았습니다.")
+        << QStringLiteral("(정상으로 받음 · 300자 넘어 담지 않음)");
+    QTest::newRow("combined with detail")
+        << SageMallServerResponseState::Combined << QString() << std::optional<qint64>()
+        << QStringLiteral("Key=orders/count Expected=2 Received=1")
+        << QStringLiteral("여러 응답을 합쳐 비교한 결과라 응답 원문은 담지 않았습니다.\n"
+                          "문제가 된 값은 위 「세부」 줄에 있습니다.")
+        << QStringLiteral("(정상으로 받음 · 여러 응답 비교 · 담지 않음)");
+    QTest::newRow("combined without detail")
+        << SageMallServerResponseState::Combined << QString() << std::optional<qint64>() << QString()
+        << QStringLiteral("여러 응답을 합쳐 비교한 결과라 응답 원문은 담지 않았습니다.")
+        << QStringLiteral("(정상으로 받음 · 여러 응답 비교 · 담지 않음)");
+    QTest::newRow("app error with detail") << SageMallServerResponseState::NotApplicable << QString()
+                                           << std::optional<qint64>() << QStringLiteral("File=/settings/sageremy.ini")
+                                           << QStringLiteral("서버와 관계없이 SageRemy 안에서 난 오류입니다.\n"
+                                                             "원인이 된 파일 · 값은 위 「세부」 줄에 있습니다.")
+                                           << QStringLiteral("(해당 없음 · 앱 안에서 난 오류)");
+    QTest::newRow("app error without detail")
+        << SageMallServerResponseState::NotApplicable << QString() << std::optional<qint64>() << QString()
+        << QStringLiteral("서버와 관계없이 SageRemy 안에서 난 오류입니다.")
+        << QStringLiteral("(해당 없음 · 앱 안에서 난 오류)");
+}
+
+void SageSalesFormatterTest::serverResponseTextsMatchDesignForEachState()
+{
+    QFETCH(SageMallServerResponseState, state);
+    QFETCH(QString, serverResponse);
+    QFETCH(std::optional<qint64>, bytes);
+    QFETCH(QString, detail);
+    QFETCH(QString, expectedBoxText);
+    QFETCH(QString, expectedReportText);
+    SageMallSalesStatusDto status;
+    status.m_state = SageMallSalesState::Error;
+    status.m_errorServerResponseState = state;
+    status.m_errorServerResponse = serverResponse;
+    status.m_errorServerResponseBytes = bytes;
+    status.m_errorDetail = detail;
+
+    QCOMPARE(SageSalesFormatter::serverResponseBoxText(status), expectedBoxText);
+    QCOMPARE(SageSalesFormatter::serverResponseReportText(status), expectedReportText);
+}
+
+void SageSalesFormatterTest::errorReportTextWritesServerResponseStateNote()
+{
+    SageMallSalesStatusDto cafe24;
+    cafe24.m_mall = SageMall::Cafe24;
+    cafe24.m_state = SageMallSalesState::Error;
+    cafe24.m_errorCause = QStringLiteral("연동 정보를 저장하지 못했습니다.");
+    cafe24.m_errorDetail = QStringLiteral("File=/settings/sageremy.ini");
+    cafe24.m_errorServerResponseState = SageMallServerResponseState::NotApplicable;
+    SageMallSalesStatusDto coupang;
+    coupang.m_mall = SageMall::Coupang;
+    coupang.m_state = SageMallSalesState::Error;
+    coupang.m_errorCause = QStringLiteral("쿠팡 결제 시각을 읽을 수 없습니다.");
+    coupang.m_errorServerResponseState = SageMallServerResponseState::TooLong;
+    coupang.m_errorServerResponseBytes = 421888;
+
+    QCOMPARE(SageSalesFormatter::errorReportText({coupang, cafe24}, QStringLiteral("기간"),
+                                                 QDateTime(QDate(2026, 10, 7), QTime(9, 5)), QStringLiteral("0.1.0")),
+             QStringLiteral("SageRemy 오류 상세 · 2026.10.07 09:05 · 버전 0.1.0\n"
+                            "\n"
+                            "기간: 기간\n"
+                            "\n"
+                            "[쿠팡 윙] 연동 오류\n"
+                            "원인: 쿠팡 결제 시각을 읽을 수 없습니다.\n"
+                            "서버 응답:\n"
+                            "(정상으로 받음 · 412 KB · 300자 넘어 담지 않음)\n"
+                            "\n"
+                            "[CAFE24 자사몰] 연동 오류\n"
+                            "원인: 연동 정보를 저장하지 못했습니다.\n"
+                            "세부: File=/settings/sageremy.ini\n"
+                            "서버 응답:\n"
+                            "(해당 없음 · 앱 안에서 난 오류)"));
 }
 
 QTEST_GUILESS_MAIN(SageSalesFormatterTest)

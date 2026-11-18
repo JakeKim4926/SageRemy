@@ -30,8 +30,8 @@ bool readAmount(const QJsonObject& productOrder, const QString& key, double& out
 {
     const QJsonValue value = productOrder.value(key);
     if (!value.isDouble()) {
-        outError = mallFetchError(SAGE_NAVER_ERROR_AMOUNT,
-                                  SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(key, value.toVariant().toString()));
+        outError = mallResponseValueError(
+            SAGE_NAVER_ERROR_AMOUNT, SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(key, value.toVariant().toString()));
         return false;
     }
     outAmount = value.toDouble();
@@ -83,7 +83,8 @@ bool readPaidAt(const QJsonObject& content, const QDateTime& windowStart, const 
         content.value(SAGE_NAVER_KEY_ORDER).toObject().value(SAGE_NAVER_KEY_PAYMENT_DATE).toString();
     const QDateTime paidAt = QDateTime::fromString(paymentDate, Qt::ISODateWithMs);
     if (!paidAt.isValid() || paidAt.timeSpec() == Qt::LocalTime || paidAt < windowStart || paidAt > windowEnd) {
-        outError = mallFetchError(SAGE_NAVER_ERROR_PAYMENT_DATE, SAGE_MALL_ERROR_VALUE_DETAIL_FORMAT.arg(paymentDate));
+        outError =
+            mallResponseValueError(SAGE_NAVER_ERROR_PAYMENT_DATE, SAGE_MALL_ERROR_VALUE_DETAIL_FORMAT.arg(paymentDate));
         return false;
     }
     outPaidAt = paidAt;
@@ -116,7 +117,7 @@ bool SageNaverMallSalesSource::fetchHourlySales(const SageHourlySalesRequest& re
 {
     outError = SageMallFetchErrorDto{};
     if (!request.m_until.isValid()) {
-        outError = mallFetchError(SAGE_MALL_ERROR_UNTIL_INVALID, SageMall::Naver);
+        outError = mallAppError(SAGE_MALL_ERROR_UNTIL_INVALID, SageMall::Naver);
         return false;
     }
     SageNaverAccessToken accessToken;
@@ -157,8 +158,7 @@ bool SageNaverMallSalesSource::addProductOrders(const QByteArray& body, const QD
     const QJsonValue contentsValue = dataValue.toObject().value(SAGE_NAVER_KEY_CONTENTS);
     const QJsonValue paginationValue = dataValue.toObject().value(SAGE_NAVER_KEY_PAGINATION);
     if (!dataValue.isObject() || !contentsValue.isArray() || !paginationValue.isObject()) {
-        outError = mallFetchError(SAGE_NAVER_ERROR_ORDERS_RESPONSE, QString());
-        outError.m_serverResponse = SageMallHttp::serverResponsePreview(body);
+        outError = SageMallHttp::responseError(SAGE_NAVER_ERROR_ORDERS_RESPONSE, QString(), body);
         return false;
     }
     const QJsonArray contents = contentsValue.toArray();
@@ -199,7 +199,7 @@ bool SageNaverMallSalesSource::readCredentials(QString& outClientId, QString& ou
     const std::optional<QString> clientSecret =
         m_settingsRepository.credential(SageMall::Naver, SAGE_MALL_KEY_CLIENT_SECRET);
     if (!clientId.has_value() || !clientSecret.has_value()) {
-        outError = mallFetchError(SAGE_MALL_ERROR_UNLINKED, SageMall::Naver);
+        outError = mallAppError(SAGE_MALL_ERROR_UNLINKED, SageMall::Naver);
         return false;
     }
     outClientId = clientId.value();
@@ -317,7 +317,7 @@ bool SageNaverMallSalesSource::fetchDay(SageNaverAccessToken& accessToken, const
             reply = requestOrdersPage(accessToken.m_value, query, isCanceled);
         }
         if (reply.m_isCanceled) {
-            outError = mallFetchError(SAGE_MALL_ERROR_CANCELED, SageMall::Naver);
+            outError = mallAppError(SAGE_MALL_ERROR_CANCELED, SageMall::Naver);
             return false;
         }
         if (reply.m_status != SAGE_HTTP_OK) {
@@ -326,6 +326,7 @@ bool SageNaverMallSalesSource::fetchDay(SageNaverAccessToken& accessToken, const
         }
         if (!addProductOrders(reply.m_body, windowStart, windowEnd, seenPackageNumbers, day.m_hourBins, hasNext,
                               outError)) {
+            SageMallHttp::resolveResponseValueError(outError, reply.m_body);
             return false;
         }
     }

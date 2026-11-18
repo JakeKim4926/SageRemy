@@ -137,7 +137,7 @@ bool SageMallSettingsRepository::readSectionFlag(const QString& section, const Q
     settings.beginGroup(section);
     const QVariant value = settings.value(key);
     if (!readFlag(value, defaultFlag, outFlag)) {
-        outError = mallFetchError(
+        outError = mallAppError(
             SAGE_MALL_ERROR_FLAG_VALUE.arg(
                 (SAGE_MALL_FLAG_TRUE_TEXTS + SAGE_MALL_FLAG_FALSE_TEXTS).join(SAGE_MALL_FLAG_TEXT_SEPARATOR)),
             SAGE_MALL_ERROR_SECTION_KEY_VALUE_DETAIL_FORMAT.arg(section, key, value.toString()));
@@ -260,7 +260,7 @@ bool SageMallSettingsRepository::writeValues(const QString& section, const QMap<
     }
     settings.endGroup();
     settings.sync();
-    outError = mallFetchError(SAGE_MALL_ERROR_SAVE, SAGE_MALL_ERROR_FILE_DETAIL_FORMAT.arg(m_filePath));
+    outError = mallAppError(SAGE_MALL_ERROR_SAVE, SAGE_MALL_ERROR_FILE_DETAIL_FORMAT.arg(m_filePath));
     return false;
 }
 

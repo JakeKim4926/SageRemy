@@ -195,27 +195,28 @@ bool SageDemoMallSalesSource::fetchMallSales(const SageSalesRequest& request, co
     outError = SageMallFetchErrorDto{};
     const SageMallDemoState state = m_settingsRepository.demoState(request.m_mall);
     if (state == SageMallDemoState::Unlinked) {
-        outError = mallFetchError(SAGE_MALL_ERROR_UNLINKED, request.m_mall);
+        outError = mallAppError(SAGE_MALL_ERROR_UNLINKED, request.m_mall);
         return false;
     }
     if (state == SageMallDemoState::Loading) {
         waitForCancel(isCanceled);
-        outError = mallFetchError(SAGE_MALL_ERROR_CANCELED, request.m_mall);
+        outError = mallAppError(SAGE_MALL_ERROR_CANCELED, request.m_mall);
         return false;
     }
     if (!SageMallHttp::waitForInterval(responseDelayMs(request.m_mall), isCanceled)) {
-        outError = mallFetchError(SAGE_MALL_ERROR_CANCELED, request.m_mall);
+        outError = mallAppError(SAGE_MALL_ERROR_CANCELED, request.m_mall);
         return false;
     }
     if (state == SageMallDemoState::Error) {
         outError.m_cause = SAGE_UI_DEMO_MALL_ERROR_CAUSE;
+        outError.m_serverResponseState = SageMallServerResponseState::Missing;
         return false;
     }
     const QDate referenceDate = m_currentDateTime().date();
     if (request.m_range.lastDate() > referenceDate) {
         outError =
-            mallFetchError(SAGE_MALL_ERROR_FUTURE_DATE,
-                           SAGE_MALL_ERROR_DATE_DETAIL_FORMAT.arg(request.m_range.lastDate().toString(Qt::ISODate)));
+            mallAppError(SAGE_MALL_ERROR_FUTURE_DATE,
+                         SAGE_MALL_ERROR_DATE_DETAIL_FORMAT.arg(request.m_range.lastDate().toString(Qt::ISODate)));
         return false;
     }
 

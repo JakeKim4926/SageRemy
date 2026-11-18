@@ -33,9 +33,10 @@ bool readMoneyPart(const QJsonObject& money, const QString& moneyKey, const QStr
 {
     const QJsonValue value = money.value(partKey);
     if (!value.isDouble()) {
-        outError = mallFetchError(SAGE_COUPANG_ERROR_AMOUNT,
-                                  SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(
-                                      SAGE_MALL_FIELD_PATH_FORMAT.arg(moneyKey, partKey), mallJsonValueText(value)));
+        outError =
+            mallResponseValueError(SAGE_COUPANG_ERROR_AMOUNT,
+                                   SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(
+                                       SAGE_MALL_FIELD_PATH_FORMAT.arg(moneyKey, partKey), mallJsonValueText(value)));
         return false;
     }
     outPart = value.toDouble();
@@ -49,8 +50,8 @@ bool readCurrency(const QJsonObject& object, const QString& key, const QString& 
     if (value.isUndefined() || value.isNull() || value == QJsonValue(SAGE_MALL_CURRENCY_KRW)) {
         return true;
     }
-    outError = mallFetchError(errorFormat.arg(SAGE_MALL_CURRENCY_KRW),
-                              SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(shownKey, mallJsonValueText(value)));
+    outError = mallResponseValueError(errorFormat.arg(SAGE_MALL_CURRENCY_KRW),
+                                      SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(shownKey, mallJsonValueText(value)));
     return false;
 }
 
@@ -58,8 +59,8 @@ bool readMoney(const QJsonObject& object, const QString& key, double& outAmount,
 {
     const QJsonValue value = object.value(key);
     if (!value.isObject()) {
-        outError = mallFetchError(SAGE_COUPANG_ERROR_AMOUNT,
-                                  SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(key, mallJsonValueText(value)));
+        outError = mallResponseValueError(SAGE_COUPANG_ERROR_AMOUNT,
+                                          SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(key, mallJsonValueText(value)));
         return false;
     }
     const QJsonObject money = value.toObject();
@@ -73,14 +74,14 @@ bool readMoney(const QJsonObject& object, const QString& key, double& outAmount,
         return false;
     }
     if (units < SAGE_COUPANG_MIN_MONEY_UNITS) {
-        outError = mallFetchError(
+        outError = mallResponseValueError(
             SAGE_COUPANG_ERROR_AMOUNT,
             SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(SAGE_MALL_FIELD_PATH_FORMAT.arg(key, SAGE_COUPANG_KEY_UNITS),
                                                         mallJsonValueText(money.value(SAGE_COUPANG_KEY_UNITS))));
         return false;
     }
     if (nanos < SAGE_COUPANG_MIN_NANOS || nanos > SAGE_COUPANG_MAX_NANOS) {
-        outError = mallFetchError(
+        outError = mallResponseValueError(
             SAGE_COUPANG_ERROR_AMOUNT,
             SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(SAGE_MALL_FIELD_PATH_FORMAT.arg(key, SAGE_COUPANG_KEY_NANOS),
                                                         mallJsonValueText(money.value(SAGE_COUPANG_KEY_NANOS))));
@@ -106,8 +107,8 @@ bool readCount(const QJsonObject& object, const QString& key, double minimumCoun
 {
     const QJsonValue value = object.value(key);
     if (!isMallJsonWholeNumber(value) || value.toDouble() < minimumCount) {
-        outError = mallFetchError(SAGE_COUPANG_ERROR_COUNT,
-                                  SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(key, mallJsonValueText(value)));
+        outError = mallResponseValueError(SAGE_COUPANG_ERROR_COUNT,
+                                          SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(key, mallJsonValueText(value)));
         return false;
     }
     outCount = value.toDouble();
@@ -120,8 +121,8 @@ bool readId(const QJsonObject& object, const QString& key, const QString& errorC
     const QJsonValue value = object.value(key);
     const bool isId = value.isDouble() || (value.isString() && !value.toString().isEmpty());
     if (!isId) {
-        outError =
-            mallFetchError(errorCause, SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(key, mallJsonValueText(value)));
+        outError = mallResponseValueError(errorCause,
+                                          SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(key, mallJsonValueText(value)));
         return false;
     }
     outId = value.toVariant().toString();
@@ -146,7 +147,7 @@ bool addOrderItem(const QJsonObject& orderItem, SageSalesBinDto& bin, SageMallFe
     }
     const double canceledCount = cancelCount + holdCountForCancel;
     if (canceledCount > shippingCount) {
-        outError = mallFetchError(
+        outError = mallResponseValueError(
             SAGE_COUPANG_ERROR_CANCELED_COUNT,
             SAGE_MALL_ERROR_KEY_VALUE_FIELD_DETAIL_FORMAT.arg(
                 SAGE_COUPANG_CANCELED_COUNT_FIELD_FORMAT.arg(SAGE_COUPANG_KEY_CANCEL_COUNT,
@@ -156,7 +157,7 @@ bool addOrderItem(const QJsonObject& orderItem, SageSalesBinDto& bin, SageMallFe
     }
     const double paymentAmount = orderPrice - discountPrice;
     if (paymentAmount < SAGE_COUPANG_MIN_PAYMENT_AMOUNT) {
-        outError = mallFetchError(
+        outError = mallResponseValueError(
             SAGE_COUPANG_ERROR_PAYMENT_AMOUNT,
             SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(
                 SAGE_COUPANG_PAYMENT_FIELD_FORMAT.arg(SAGE_COUPANG_KEY_ORDER_PRICE, SAGE_COUPANG_KEY_DISCOUNT_PRICE),
@@ -182,19 +183,19 @@ bool addOrderSheet(const QJsonObject& orderSheet, SageSalesBinDto& bin, SageMall
     }
     const QJsonValue orderItemsValue = orderSheet.value(SAGE_COUPANG_KEY_ORDER_ITEMS);
     if (!orderItemsValue.isArray()) {
-        outError = mallFetchError(SAGE_COUPANG_ERROR_ORDER_ITEMS,
-                                  SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(SAGE_COUPANG_KEY_ORDER_ITEMS,
-                                                                              mallJsonValueText(orderItemsValue)));
+        outError = mallResponseValueError(SAGE_COUPANG_ERROR_ORDER_ITEMS,
+                                          SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(
+                                              SAGE_COUPANG_KEY_ORDER_ITEMS, mallJsonValueText(orderItemsValue)));
         return false;
     }
     const QJsonArray orderItems = orderItemsValue.toArray();
     for (qsizetype index = SAGE_FIRST_INDEX; index < orderItems.size(); ++index) {
         const QJsonValue orderItem = orderItems.at(index);
         if (!orderItem.isObject()) {
-            outError =
-                mallFetchError(SAGE_COUPANG_ERROR_NOT_OBJECT,
-                               SAGE_MALL_ERROR_KEY_INDEX_VALUE_DETAIL_FORMAT.arg(
-                                   SAGE_COUPANG_KEY_ORDER_ITEMS, QString::number(index), mallJsonValueText(orderItem)));
+            outError = mallResponseValueError(
+                SAGE_COUPANG_ERROR_NOT_OBJECT,
+                SAGE_MALL_ERROR_KEY_INDEX_VALUE_DETAIL_FORMAT.arg(SAGE_COUPANG_KEY_ORDER_ITEMS, QString::number(index),
+                                                                  mallJsonValueText(orderItem)));
             return false;
         }
         if (!addOrderItem(orderItem.toObject(), bin, outError)) {
@@ -214,7 +215,7 @@ bool readRocketGrowthPaidAt(const QJsonObject& order, QDateTime& outPaidAt, Sage
                                  ? QDateTime::fromMSecsSinceEpoch(paidAtMs, kstTimeZone())
                                  : QDateTime();
     if (!paidAt.isValid()) {
-        outError = mallFetchError(
+        outError = mallResponseValueError(
             SAGE_COUPANG_ERROR_RG_PAID_AT,
             SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(SAGE_COUPANG_KEY_PAID_AT, mallJsonValueText(value)));
         return false;
@@ -227,9 +228,9 @@ bool addRocketGrowthItem(const QJsonObject& orderItem, SageSalesBinDto& bin, Sag
 {
     const QJsonValue quantityValue = orderItem.value(SAGE_COUPANG_KEY_SALES_QUANTITY);
     if (!isMallJsonWholeNumber(quantityValue) || quantityValue.toDouble() < SAGE_COUPANG_RG_MIN_SALES_QUANTITY) {
-        outError = mallFetchError(SAGE_COUPANG_ERROR_RG_QUANTITY,
-                                  SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(SAGE_COUPANG_KEY_SALES_QUANTITY,
-                                                                              mallJsonValueText(quantityValue)));
+        outError = mallResponseValueError(SAGE_COUPANG_ERROR_RG_QUANTITY,
+                                          SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(
+                                              SAGE_COUPANG_KEY_SALES_QUANTITY, mallJsonValueText(quantityValue)));
         return false;
     }
     const QJsonValue priceValue = orderItem.value(SAGE_COUPANG_KEY_UNIT_SALES_PRICE);
@@ -237,9 +238,9 @@ bool addRocketGrowthItem(const QJsonObject& orderItem, SageSalesBinDto& bin, Sag
     const double unitSalesPrice = priceValue.toString().toDouble(&isNumber);
     if (!priceValue.isString() || !isNumber || !std::isfinite(unitSalesPrice) ||
         unitSalesPrice < SAGE_COUPANG_RG_MIN_UNIT_SALES_PRICE) {
-        outError = mallFetchError(SAGE_COUPANG_ERROR_RG_AMOUNT,
-                                  SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(SAGE_COUPANG_KEY_UNIT_SALES_PRICE,
-                                                                              mallJsonValueText(priceValue)));
+        outError = mallResponseValueError(SAGE_COUPANG_ERROR_RG_AMOUNT,
+                                          SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(SAGE_COUPANG_KEY_UNIT_SALES_PRICE,
+                                                                                      mallJsonValueText(priceValue)));
         return false;
     }
     if (!readCurrency(orderItem, SAGE_COUPANG_KEY_CURRENCY, SAGE_COUPANG_KEY_CURRENCY, SAGE_COUPANG_ERROR_RG_CURRENCY,
@@ -256,16 +257,16 @@ bool addRocketGrowthOrder(const QJsonObject& order, const QString& orderId, QSet
 {
     const QJsonValue orderItemsValue = order.value(SAGE_COUPANG_KEY_ORDER_ITEMS);
     if (!orderItemsValue.isArray()) {
-        outError = mallFetchError(SAGE_COUPANG_ERROR_RG_ORDER_ITEMS,
-                                  SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(SAGE_COUPANG_KEY_ORDER_ITEMS,
-                                                                              mallJsonValueText(orderItemsValue)));
+        outError = mallResponseValueError(SAGE_COUPANG_ERROR_RG_ORDER_ITEMS,
+                                          SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(
+                                              SAGE_COUPANG_KEY_ORDER_ITEMS, mallJsonValueText(orderItemsValue)));
         return false;
     }
     const QJsonArray orderItems = orderItemsValue.toArray();
     for (qsizetype index = SAGE_FIRST_INDEX; index < orderItems.size(); ++index) {
         const QJsonValue orderItemValue = orderItems.at(index);
         if (!orderItemValue.isObject()) {
-            outError = mallFetchError(
+            outError = mallResponseValueError(
                 SAGE_COUPANG_ERROR_RG_NOT_OBJECT,
                 SAGE_MALL_ERROR_KEY_INDEX_VALUE_DETAIL_FORMAT.arg(SAGE_COUPANG_KEY_ORDER_ITEMS, QString::number(index),
                                                                   mallJsonValueText(orderItemValue)));
@@ -294,8 +295,9 @@ bool readPaidAt(const QJsonObject& orderSheet, QDateTime& outPaidAt, SageMallFet
     const QJsonValue value = orderSheet.value(SAGE_COUPANG_KEY_PAID_AT);
     const QDateTime paidAt = QDateTime::fromString(value.toString(), Qt::ISODateWithMs);
     if (!value.isString() || !paidAt.isValid() || paidAt.timeSpec() == Qt::LocalTime) {
-        outError = mallFetchError(SAGE_COUPANG_ERROR_PAID_AT, SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(
-                                                                  SAGE_COUPANG_KEY_PAID_AT, mallJsonValueText(value)));
+        outError = mallResponseValueError(
+            SAGE_COUPANG_ERROR_PAID_AT,
+            SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(SAGE_COUPANG_KEY_PAID_AT, mallJsonValueText(value)));
         return false;
     }
     outPaidAt = paidAt;
@@ -307,23 +309,20 @@ bool readResponseData(const QByteArray& body, const QString& responseError, QJso
 {
     const QJsonDocument document = QJsonDocument::fromJson(body);
     if (!document.isObject()) {
-        outError = mallFetchError(responseError, QString());
-        outError.m_serverResponse = SageMallHttp::serverResponsePreview(body);
+        outError = SageMallHttp::responseError(responseError, QString(), body);
         return false;
     }
     const QJsonObject response = document.object();
     const QJsonValue code = response.value(SAGE_COUPANG_KEY_CODE);
     if (!SageCoupangConnectionChecker::isSuccessResponseCode(code)) {
-        outError =
-            mallFetchError(SAGE_COUPANG_ERROR_RESPONSE_CODE,
-                           SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(SAGE_COUPANG_KEY_CODE, mallJsonValueText(code)));
-        outError.m_serverResponse = SageMallHttp::serverResponsePreview(body);
+        outError = SageMallHttp::responseError(
+            SAGE_COUPANG_ERROR_RESPONSE_CODE,
+            SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(SAGE_COUPANG_KEY_CODE, mallJsonValueText(code)), body);
         return false;
     }
     const QJsonValue dataValue = response.value(SAGE_COUPANG_KEY_DATA);
     if (!dataValue.isArray()) {
-        outError = mallFetchError(responseError, QString());
-        outError.m_serverResponse = SageMallHttp::serverResponsePreview(body);
+        outError = SageMallHttp::responseError(responseError, QString(), body);
         return false;
     }
     outResponse = response;
@@ -360,7 +359,7 @@ bool SageCoupangMallSalesSource::fetchHourlySales(const SageHourlySalesRequest& 
 {
     outError = SageMallFetchErrorDto{};
     if (!request.m_until.isValid()) {
-        outError = mallFetchError(SAGE_MALL_ERROR_UNTIL_INVALID, SageMall::Coupang);
+        outError = mallAppError(SAGE_MALL_ERROR_UNTIL_INVALID, SageMall::Coupang);
         return false;
     }
     SageCoupangCredentials credentials;
@@ -464,10 +463,10 @@ bool SageCoupangMallSalesSource::addRocketGrowthOrders(const QByteArray& body, c
     for (qsizetype index = SAGE_FIRST_INDEX; index < orders.size(); ++index) {
         const QJsonValue orderValue = orders.at(index);
         if (!orderValue.isObject()) {
-            outError =
-                mallFetchError(SAGE_COUPANG_ERROR_RG_NOT_OBJECT,
-                               SAGE_MALL_ERROR_KEY_INDEX_VALUE_DETAIL_FORMAT.arg(
-                                   SAGE_COUPANG_KEY_DATA, QString::number(index), mallJsonValueText(orderValue)));
+            outError = mallResponseValueError(
+                SAGE_COUPANG_ERROR_RG_NOT_OBJECT,
+                SAGE_MALL_ERROR_KEY_INDEX_VALUE_DETAIL_FORMAT.arg(SAGE_COUPANG_KEY_DATA, QString::number(index),
+                                                                  mallJsonValueText(orderValue)));
             return false;
         }
         const QJsonObject order = orderValue.toObject();
@@ -507,9 +506,10 @@ bool SageCoupangMallSalesSource::addOrderSheets(const QByteArray& body, const QD
     for (qsizetype index = SAGE_FIRST_INDEX; index < orderSheets.size(); ++index) {
         const QJsonValue orderSheetValue = orderSheets.at(index);
         if (!orderSheetValue.isObject()) {
-            outError = mallFetchError(SAGE_COUPANG_ERROR_NOT_OBJECT, SAGE_MALL_ERROR_KEY_INDEX_VALUE_DETAIL_FORMAT.arg(
-                                                                         SAGE_COUPANG_KEY_DATA, QString::number(index),
-                                                                         mallJsonValueText(orderSheetValue)));
+            outError = mallResponseValueError(
+                SAGE_COUPANG_ERROR_NOT_OBJECT,
+                SAGE_MALL_ERROR_KEY_INDEX_VALUE_DETAIL_FORMAT.arg(SAGE_COUPANG_KEY_DATA, QString::number(index),
+                                                                  mallJsonValueText(orderSheetValue)));
             return false;
         }
         const QJsonObject orderSheet = orderSheetValue.toObject();
@@ -557,7 +557,7 @@ bool SageCoupangMallSalesSource::readNextToken(const QJsonObject& response, QStr
         outNextToken = value.toVariant().toString();
         return true;
     }
-    outError = mallFetchError(
+    outError = mallResponseValueError(
         SAGE_COUPANG_ERROR_NEXT_TOKEN,
         SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(SAGE_COUPANG_KEY_NEXT_TOKEN, mallJsonValueText(value)));
     return false;
@@ -572,7 +572,7 @@ bool SageCoupangMallSalesSource::readCredentials(SageCoupangCredentials& outCred
     const std::optional<QString> secretKey =
         m_settingsRepository.credential(SageMall::Coupang, SAGE_MALL_KEY_SECRET_KEY);
     if (!vendorId.has_value() || !accessKey.has_value() || !secretKey.has_value()) {
-        outError = mallFetchError(SAGE_MALL_ERROR_UNLINKED, SageMall::Coupang);
+        outError = mallAppError(SAGE_MALL_ERROR_UNLINKED, SageMall::Coupang);
         return false;
     }
     outCredentials.m_vendorId = vendorId.value();
@@ -612,7 +612,7 @@ bool SageCoupangMallSalesSource::fetchStatusPages(const SageCoupangCredentials& 
             createdDateRange.m_to.toString(Qt::ISODate), QString::number(pageNumber));
         const SageMallHttpReply reply = requestOrdersPage(credentials, query, isCanceled);
         if (reply.m_isCanceled) {
-            outError = mallFetchError(SAGE_MALL_ERROR_CANCELED, SageMall::Coupang);
+            outError = mallAppError(SAGE_MALL_ERROR_CANCELED, SageMall::Coupang);
             return false;
         }
         if (reply.m_status != SAGE_HTTP_OK) {
@@ -622,13 +622,15 @@ bool SageCoupangMallSalesSource::fetchStatusPages(const SageCoupangCredentials& 
         }
         QString pageNextToken;
         if (!addOrderSheets(reply.m_body, until, seenShipmentBoxIds, days, pageNextToken, outError)) {
+            SageMallHttp::resolveResponseValueError(outError, reply.m_body);
             outError.m_request = requestLabel;
             return false;
         }
         if (!pageNextToken.isEmpty() && sentNextTokens.contains(pageNextToken)) {
-            outError =
-                mallFetchError(SAGE_COUPANG_ERROR_NEXT_TOKEN_REPEATED,
-                               SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(SAGE_COUPANG_KEY_NEXT_TOKEN, pageNextToken));
+            outError = mallResponseValueError(
+                SAGE_COUPANG_ERROR_NEXT_TOKEN_REPEATED,
+                SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(SAGE_COUPANG_KEY_NEXT_TOKEN, pageNextToken));
+            SageMallHttp::resolveResponseValueError(outError, reply.m_body);
             outError.m_request = requestLabel;
             return false;
         }
@@ -669,7 +671,7 @@ bool SageCoupangMallSalesSource::fetchRocketGrowthPages(const SageCoupangCredent
             QString::number(pageNumber));
         const SageMallHttpReply reply = requestRocketGrowthPage(credentials, query, isCanceled);
         if (reply.m_isCanceled) {
-            outError = mallFetchError(SAGE_MALL_ERROR_CANCELED, SageMall::Coupang);
+            outError = mallAppError(SAGE_MALL_ERROR_CANCELED, SageMall::Coupang);
             return false;
         }
         if (reply.m_status != SAGE_HTTP_OK) {
@@ -680,14 +682,16 @@ bool SageCoupangMallSalesSource::fetchRocketGrowthPages(const SageCoupangCredent
         }
         QString pageNextToken;
         if (!addRocketGrowthOrders(reply.m_body, until, seenOrderItemKeys, days, pageNextToken, outError)) {
+            SageMallHttp::resolveResponseValueError(outError, reply.m_body);
             outError.m_kind = SageMallErrorKind::RocketGrowth;
             outError.m_request = requestLabel;
             return false;
         }
         if (!pageNextToken.isEmpty() && sentNextTokens.contains(pageNextToken)) {
-            outError =
-                mallFetchError(SAGE_COUPANG_ERROR_NEXT_TOKEN_REPEATED,
-                               SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(SAGE_COUPANG_KEY_NEXT_TOKEN, pageNextToken));
+            outError = mallResponseValueError(
+                SAGE_COUPANG_ERROR_NEXT_TOKEN_REPEATED,
+                SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(SAGE_COUPANG_KEY_NEXT_TOKEN, pageNextToken));
+            SageMallHttp::resolveResponseValueError(outError, reply.m_body);
             outError.m_kind = SageMallErrorKind::RocketGrowth;
             outError.m_request = requestLabel;
             return false;

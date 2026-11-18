@@ -500,6 +500,7 @@ void SageStoredMallSalesSourceTest::saveErrorWinsWhenFetchAndSaveBothFail()
     QCOMPARE(isFetched, false);
     QCOMPARE(error.m_cause, QStringLiteral("SQLite SQL 실행 실패."));
     QCOMPARE(error.m_detail, QStringLiteral("Error=attempt to write a readonly database Unable to fetch row"));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::NotApplicable);
     QCOMPARE(error.m_kind, SageMallErrorKind::Connection);
     QCOMPARE(mallSource.requests().size(), 3);
     QList<SageSalesDayDto> storedDays;
@@ -628,6 +629,7 @@ void SageStoredMallSalesSourceTest::dayRunFailsWhenMallSourceDoesNotReturnEachRe
 
     QCOMPARE(isFetched, false);
     QCOMPARE(causeThenDetail(error), expectedError);
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::NotApplicable);
     QCOMPARE(mallSource.requests().size(), 3);
     QCOMPARE(mallSource.requests().at(2).m_firstDate, QDate(2026, 9, 5));
     QCOMPARE(mallSource.requests().at(2).m_lastDate, QDate(2026, 9, 7));
@@ -1008,6 +1010,7 @@ void SageStoredMallSalesSourceTest::todayRangeFailsWhenMallSourceDoesNotReturnOn
 
     QCOMPARE(isFetched, false);
     QCOMPARE(causeThenDetail(error), expectedError);
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::NotApplicable);
     QCOMPARE(mallSource.requests().size(), expectedRequestCount);
 }
 

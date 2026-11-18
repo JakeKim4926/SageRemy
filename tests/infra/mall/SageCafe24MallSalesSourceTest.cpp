@@ -36,9 +36,11 @@
 #include <QTest>
 #include <QTime>
 #include <QUrl>
+#include <QtTypes>
 
 #include <cmath>
 #include <functional>
+#include <optional>
 #include <utility>
 
 using SageTestMallFile::SAGE_TEST_READ_ONLY_PERMISSIONS;
@@ -379,6 +381,7 @@ private slots:
     void fetchHourlySalesKeepsSalesWithoutVisitorsWhenVisitorsFail_data();
     void fetchHourlySalesKeepsSalesWithoutVisitorsWhenVisitorsFail();
     void fetchHourlySalesFailsWhenFewerOrdersThanCount();
+    void fetchHourlySalesMarksBadOrderValueInLongPageAsTooLongWithReceivedBodySize();
     void fetchHourlySalesAcceptsMoreOrdersThanCount();
     void fetchHourlySalesFailsWhenOrdersCountCannotBeRead();
     void fetchHourlySalesFailsWhenOrderPlaceSettingIsNotFlag();
@@ -1693,6 +1696,7 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesFailsWithoutKeys()
                                      notCanceled(), days, error));
 
     QCOMPARE(causeThenDetail(error), QStringLiteral("연동 정보가 없는 쇼핑몰입니다. Mall=cafe24"));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::NotApplicable);
     QVERIFY(days.isEmpty());
 }
 
@@ -1712,6 +1716,7 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesFailsWithoutUntil()
                                      notCanceled(), days, error));
 
     QCOMPARE(causeThenDetail(error), QStringLiteral("받을 끝 시각이 없습니다. Mall=cafe24"));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::NotApplicable);
     QVERIFY(days.isEmpty());
 }
 
@@ -2036,6 +2041,7 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesFailsWhenOffsetPassesLimit()
 
     QCOMPARE(causeThenDetail(error),
              QStringLiteral("CAFE24 주문이 너무 많아 한 조회 구간에서 다 받을 수 없습니다. Key=offset Value=16000"));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::NotApplicable);
     QCOMPARE(served.m_connectionCount, 18);
     QCOMPARE(requestLines(served).constLast(),
              ordersRequestLine(QByteArray("2026-10-20"), QByteArray("2026-10-20"), 15000));
@@ -2217,7 +2223,43 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesFailsWhenFewerOrdersThanCoun
 
     QCOMPARE(error.m_cause, QStringLiteral("CAFE24 주문 수 조회보다 받은 주문이 적습니다."));
     QCOMPARE(error.m_detail, QStringLiteral("Key=orders/count Expected=2 Received=1 Range=2026-10-20 ~ 2026-10-20"));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::Combined);
+    QVERIFY(error.m_serverResponse.isEmpty());
+    QVERIFY(!error.m_serverResponseBytes.has_value());
     QCOMPARE(served.m_connectionCount, 3);
+    QVERIFY(days.isEmpty());
+}
+
+void SageCafe24MallSalesSourceTest::fetchHourlySalesMarksBadOrderValueInLongPageAsTooLongWithReceivedBodySize()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
+    QVERIFY(saveCafe24Keys(settings));
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    const QByteArray badPage =
+        ordersPage({paidOrder(SAGE_TEST_ORDER_ID, QStringLiteral("not-a-date"), QStringLiteral("8000.00"))});
+    serveResponses(
+        server,
+        {tokenResponse(QStringLiteral("access-1"), QStringLiteral("refresh-2")), countResponse(1), okResponse(badPage)},
+        served);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageCafe24AccessTokenSource tokenSource(localApiUrl(server), limiter, settings);
+    const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
+                                           settings);
+    QList<SageSalesDayDto> days;
+    SageMallFetchErrorDto error;
+
+    QVERIFY(!source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
+                                     notCanceled(), days, error));
+
+    QVERIFY(!error.m_detail.isEmpty());
+    QVERIFY(error.m_serverResponse.isEmpty());
+    QVERIFY(QString::fromUtf8(badPage).size() > 300);
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::TooLong);
+    QCOMPARE(error.m_serverResponseBytes, std::optional<qint64>(badPage.size()));
     QVERIFY(days.isEmpty());
 }
 
@@ -2279,6 +2321,8 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesFailsWhenOrdersCountCannotBe
     QCOMPARE(error.m_cause, QStringLiteral("CAFE24 주문 수 응답을 읽을 수 없습니다."));
     QCOMPARE(error.m_detail, QStringLiteral("Key=count Value=many (string)"));
     QCOMPARE(error.m_serverResponse, QStringLiteral("{\"count\":\"many\"}"));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::Raw);
+    QVERIFY(!error.m_serverResponseBytes.has_value());
     QCOMPARE(served.m_connectionCount, 2);
     QVERIFY(days.isEmpty());
 }
@@ -2307,6 +2351,7 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesFailsWhenOrderPlaceSettingIs
 
     QCOMPARE(error.m_cause, QStringLiteral("설정 파일의 값을 읽을 수 없습니다 (true · 1 · false · 0만 받음)."));
     QCOMPARE(error.m_detail, QStringLiteral("Section=cafe24_order_places Key=coupang_included Value=no"));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::NotApplicable);
     QCOMPARE(error.m_kind, SageMallErrorKind::Connection);
     QVERIFY(days.isEmpty());
 }

@@ -92,6 +92,8 @@ QList<SageMallSalesStatusDto> SageDashboardController::statuses() const
         status.m_errorDetail = state.m_error.m_detail;
         status.m_errorRequest = state.m_error.m_request;
         status.m_errorServerResponse = state.m_error.m_serverResponse;
+        status.m_errorServerResponseState = state.m_error.m_serverResponseState;
+        status.m_errorServerResponseBytes = state.m_error.m_serverResponseBytes;
         status.m_errorTime = state.m_errorTime;
         status.m_lastSuccess = state.m_lastSuccess;
         status.m_canDeductAllRefunds = state.m_canDeductAllRefunds;

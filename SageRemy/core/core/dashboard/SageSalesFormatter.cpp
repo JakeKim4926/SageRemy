@@ -48,6 +48,19 @@ QString SageSalesFormatter::formatValueWithUnit(SageSalesMetric metric, double v
     return SAGE_UI_SALES_VALUE_UNIT_FORMAT.arg(formatValue(metric, value), unitLabel(unit));
 }
 
+QString SageSalesFormatter::formatByteSize(qint64 byteCount)
+{
+    if (byteCount < SAGE_BYTES_PER_KB) {
+        return SAGE_UI_BYTE_SIZE_B_FORMAT.arg(formatGroupedInteger(static_cast<double>(byteCount)));
+    }
+    if (byteCount >= SAGE_BYTES_PER_MB) {
+        return SAGE_UI_BYTE_SIZE_MB_FORMAT.arg(
+            formatFixed(static_cast<double>(byteCount) / SAGE_BYTES_PER_MB, SAGE_BYTE_SIZE_MB_DECIMALS));
+    }
+    return SAGE_UI_BYTE_SIZE_KB_FORMAT.arg(
+        formatGroupedInteger(roundHalfUp(static_cast<double>(byteCount) / SAGE_BYTES_PER_KB)));
+}
+
 QString SageSalesFormatter::formatSharePercent(double sharePercent)
 {
     return SAGE_UI_SALES_PERCENT_FORMAT.arg(formatFixed(sharePercent, SAGE_SALES_SHARE_DECIMALS));
@@ -499,6 +512,53 @@ QString SageSalesFormatter::todayPopupTitle(const QDate& referenceDate)
                                          koreanLocale().toString(referenceDate, SAGE_UI_PERIOD_DATE_WEEKDAY_FORMAT));
 }
 
+QString SageSalesFormatter::serverResponseBoxText(const SageMallSalesStatusDto& status)
+{
+    const bool hasDetail = !status.m_errorDetail.isEmpty();
+    switch (shownServerResponseState(status)) {
+    case SageMallServerResponseState::Raw:
+        return status.m_errorServerResponse;
+    case SageMallServerResponseState::Missing:
+        return SAGE_UI_ERROR_DETAIL_NO_SERVER_RESPONSE;
+    case SageMallServerResponseState::TooLong:
+        return withDetailHint(
+            status.m_errorServerResponseBytes.has_value()
+                ? SAGE_UI_ERROR_DETAIL_SERVER_RESPONSE_TOO_LONG_SIZE_FORMAT.arg(SAGE_SERVER_RESPONSE_PREVIEW_LENGTH)
+                      .arg(formatByteSize(*status.m_errorServerResponseBytes))
+                : SAGE_UI_ERROR_DETAIL_SERVER_RESPONSE_TOO_LONG_FORMAT.arg(SAGE_SERVER_RESPONSE_PREVIEW_LENGTH),
+            SAGE_UI_ERROR_DETAIL_SERVER_RESPONSE_OMITTED_HINT_FORMAT.arg(SAGE_UI_ERROR_DETAIL_DETAIL), hasDetail);
+    case SageMallServerResponseState::Combined:
+        return withDetailHint(SAGE_UI_ERROR_DETAIL_SERVER_RESPONSE_COMBINED,
+                              SAGE_UI_ERROR_DETAIL_SERVER_RESPONSE_OMITTED_HINT_FORMAT.arg(SAGE_UI_ERROR_DETAIL_DETAIL),
+                              hasDetail);
+    case SageMallServerResponseState::NotApplicable:
+        return withDetailHint(SAGE_UI_ERROR_DETAIL_APP_ERROR_FORMAT.arg(SAGE_UI_APP_TITLE),
+                              SAGE_UI_ERROR_DETAIL_APP_ERROR_HINT_FORMAT.arg(SAGE_UI_ERROR_DETAIL_DETAIL), hasDetail);
+    }
+    return SAGE_UI_ERROR_DETAIL_NO_SERVER_RESPONSE;
+}
+
+QString SageSalesFormatter::serverResponseReportText(const SageMallSalesStatusDto& status)
+{
+    switch (shownServerResponseState(status)) {
+    case SageMallServerResponseState::Raw:
+        return status.m_errorServerResponse;
+    case SageMallServerResponseState::Missing:
+        return SAGE_UI_ERROR_REPORT_NO_SERVER_RESPONSE;
+    case SageMallServerResponseState::TooLong:
+        return status.m_errorServerResponseBytes.has_value()
+                   ? SAGE_UI_ERROR_REPORT_SERVER_RESPONSE_TOO_LONG_SIZE_FORMAT
+                         .arg(formatByteSize(*status.m_errorServerResponseBytes))
+                         .arg(SAGE_SERVER_RESPONSE_PREVIEW_LENGTH)
+                   : SAGE_UI_ERROR_REPORT_SERVER_RESPONSE_TOO_LONG_FORMAT.arg(SAGE_SERVER_RESPONSE_PREVIEW_LENGTH);
+    case SageMallServerResponseState::Combined:
+        return SAGE_UI_ERROR_REPORT_SERVER_RESPONSE_COMBINED;
+    case SageMallServerResponseState::NotApplicable:
+        return SAGE_UI_ERROR_REPORT_APP_ERROR;
+    }
+    return SAGE_UI_ERROR_REPORT_NO_SERVER_RESPONSE;
+}
+
 QString SageSalesFormatter::errorReportText(const QList<SageMallSalesStatusDto>& errorStatuses,
                                             const QString& periodText, const QDateTime& syncTime,
                                             const QString& appVersion)
@@ -528,14 +588,30 @@ QString SageSalesFormatter::errorReportMallBlock(const SageMallSalesStatusDto& s
         lines.append(errorReportField(SAGE_UI_ERROR_DETAIL_LAST_SUCCESS, shortDateTimeLabel(*status.m_lastSuccess)));
     }
     lines.append(SAGE_UI_ERROR_REPORT_FIELD_TITLE_FORMAT.arg(SAGE_UI_ERROR_DETAIL_SERVER_RESPONSE));
-    lines.append(status.m_errorServerResponse.isEmpty() ? SAGE_UI_ERROR_REPORT_NO_SERVER_RESPONSE
-                                                        : status.m_errorServerResponse);
+    lines.append(serverResponseReportText(status));
     return lines.join(SAGE_ERROR_REPORT_LINE_SEPARATOR);
 }
 
 QString SageSalesFormatter::errorReportField(const QString& label, const QString& value)
 {
     return SAGE_UI_ERROR_REPORT_FIELD_FORMAT.arg(label, value);
+}
+
+SageMallServerResponseState SageSalesFormatter::shownServerResponseState(const SageMallSalesStatusDto& status)
+{
+    if (status.m_errorServerResponseState == SageMallServerResponseState::Raw &&
+        status.m_errorServerResponse.isEmpty()) {
+        return SageMallServerResponseState::Missing;
+    }
+    return status.m_errorServerResponseState;
+}
+
+QString SageSalesFormatter::withDetailHint(const QString& note, const QString& detailHint, bool hasDetail)
+{
+    if (!hasDetail) {
+        return note;
+    }
+    return note + SAGE_ERROR_DETAIL_NOTE_LINE_SEPARATOR + detailHint;
 }
 
 QString SageSalesFormatter::formatFixed(double value, int decimals)

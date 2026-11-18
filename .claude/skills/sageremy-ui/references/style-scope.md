@@ -29,7 +29,7 @@
 
 `SageLabel`의 변형은 polish에서 폰트와 글자색(`WindowText`)을 받는다 — `Title`(화면 제목 · 팔레트 그대로), `SecondaryCaption`(캡션 · `SAGE_COLOR_SECONDARY_TEXT`), `MutedCaption`(캡션 · `SAGE_COLOR_TEXT_MUTED`), `Section`(섹션 제목 · 면 `SAGE_COLOR_LIST_HEADER` 채움), `FormLabel`(본문 · `SAGE_COLOR_TEXT_MUTED`), `SidebarLogo`(로고 · 면 팔레트 그대로), `Heading`(섹션 제목 · 면 없음, T23 오류 상세 창 몰 이름).
 
-서버 응답 상자 `SageRawTextView`(T23)는 `SageStyle::polish`에서 팔레트 `Base`(상자 면)를 `SAGE_COLOR_APP_BACKGROUND`로 받는다. 테두리는 `QFrame::Box`라 *재정의하는 표준 위젯 요소*의 패널 경계와 같은 1px `SAGE_COLOR_BORDER`다. **글자 글꼴 · 글자색 · 줄 높이 · 안쪽 여백은 위젯이 문서 형식(`QTextCharFormat` · `QTextBlockFormat` · 루트 `QTextFrameFormat`)으로 스스로 정한다** — `QTextEdit`의 글자는 위젯 글꼴 · 팔레트가 아니라 문서 형식을 따르고, 원문(고정폭 · `SAGE_COLOR_TEXT`)과 빈 문구(본문 · `SAGE_COLOR_SECONDARY_TEXT`)가 형식이 달라 polish 한 번으로 정할 수 없어서다(리뷰 R4, 2026-11-18)
+서버 응답 상자 `SageRawTextView`(T23)는 `SageStyle::polish`에서 팔레트 `Base`(상자 면)를 `SAGE_COLOR_APP_BACKGROUND`로 받는다. 테두리는 `QFrame::Box`라 *재정의하는 표준 위젯 요소*의 패널 경계와 같은 1px `SAGE_COLOR_BORDER`다. `QAbstractScrollArea` 파생(`QTextEdit` · `QTableView`)은 기본 그림자가 `Sunken`이라 `setFrameShape(QFrame::Box)`만 하면 frameWidth가 2가 된다 — `setFrameShadow(QFrame::Plain)`을 함께 줘야 1이다(`SageTableView` · `SageRawTextView`, 리뷰 2회차 S1). **글자 글꼴 · 글자색 · 줄 높이 · 안쪽 여백은 위젯이 문서 형식(`QTextCharFormat` · `QTextBlockFormat` · 루트 `QTextFrameFormat`)으로 스스로 정한다** — `QTextEdit`의 글자는 위젯 글꼴 · 팔레트가 아니라 문서 형식을 따르고, 원문(고정폭 · `SAGE_COLOR_TEXT`)과 안내 문구(캡션 12 · `SAGE_COLOR_SECONDARY_TEXT` — 서버 응답이 없음 · 300자 넘음 · 여러 응답 비교 · 해당 없음일 때, `fix/t23-server-response-states`)가 형식이 달라 polish 한 번으로 정할 수 없어서다(리뷰 R4, 2026-11-18)
 
 ## 재정의하는 표준 위젯 요소
 

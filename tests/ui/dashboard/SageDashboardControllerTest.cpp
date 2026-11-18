@@ -23,6 +23,7 @@
 #include <QTest>
 #include <QThreadPool>
 #include <QTime>
+#include <QtTypes>
 
 #include <algorithm>
 #include <optional>
@@ -104,6 +105,7 @@ private slots:
     void firstLoadCompletesWithDenominatorOfLinkedMalls();
     void failedMallShowsCauseAndLastSuccess();
     void failureCauseAndServerResponseStaySeparate();
+    void failureServerResponseStateAndSizeReachStatus();
     void multiLineFailureCauseIsJoinedButOtherErrorPartsKeepOriginalText();
     void statusTextListsErrorMallsWithoutCausesWhenTwoOrMoreFail();
     void rocketGrowthFailureKeepsErrorKindInStatusAndStatusText();
@@ -264,9 +266,32 @@ void SageDashboardControllerTest::failureCauseAndServerResponseStaySeparate()
     QCOMPARE(cafe24.m_errorDetail, QStringLiteral("Key=count Value=many (string)"));
     QCOMPARE(cafe24.m_errorRequest, QStringLiteral("orders/count start_date=2026-10-01"));
     QCOMPARE(cafe24.m_errorServerResponse, QStringLiteral("{\"code\": 401, \"message\": \"a · b\"}"));
+    QCOMPARE(cafe24.m_errorServerResponseState, SageMallServerResponseState::Raw);
     QCOMPARE(controller.statusText(), QStringLiteral("동기화 완료 2 / 3곳 · 2026.10.07 14:32 · CAFE24 연동 오류 — "
                                                      "인증 만료 (HTTP 401) · 쿠팡 윙 미연동 — sageremy.ini에 "
                                                      "연동 정보 필요"));
+}
+
+void SageDashboardControllerTest::failureServerResponseStateAndSizeReachStatus()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    source.setBehavior(SageMall::Naver, SageTestFetchBehavior::Fail);
+    source.setFailureServerResponseState(SageMall::Naver, SageMallServerResponseState::TooLong, 421888);
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::Fail);
+    source.setFailureServerResponseState(SageMall::Cafe24, SageMallServerResponseState::NotApplicable, std::nullopt);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+
+    controller.start(monthRange());
+    waitUntilIdle(controller);
+
+    const SageMallSalesStatusDto naver = controller.statuses().at(0);
+    QCOMPARE(naver.m_errorServerResponseState, SageMallServerResponseState::TooLong);
+    QCOMPARE(naver.m_errorServerResponseBytes, std::optional<qint64>(421888));
+    const SageMallSalesStatusDto cafe24 = controller.statuses().at(2);
+    QCOMPARE(cafe24.m_errorServerResponseState, SageMallServerResponseState::NotApplicable);
+    QVERIFY(!cafe24.m_errorServerResponseBytes.has_value());
 }
 
 void SageDashboardControllerTest::multiLineFailureCauseIsJoinedButOtherErrorPartsKeepOriginalText()

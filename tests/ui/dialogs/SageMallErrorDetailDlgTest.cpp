@@ -25,13 +25,18 @@
 #include <QGuiApplication>
 #include <QList>
 #include <QObject>
+#include <QPoint>
 #include <QRect>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QSize>
 #include <QString>
 #include <QStringList>
 #include <QTest>
 #include <QTime>
 #include <QToolButton>
+#include <QWidget>
+#include <QtTypes>
 
 #include <optional>
 
@@ -60,6 +65,7 @@ SageMallSalesStatusDto coupangError()
     status.m_errorTime = QDateTime(QDate(2026, 10, 7), QTime(14, 32));
     status.m_lastSuccess = QDateTime(QDate(2026, 10, 6), QTime(22, 40));
     status.m_errorServerResponse = QStringLiteral("{\"code\": 401,\n \"message\": \"Unauthorized\"}");
+    status.m_errorServerResponseState = SageMallServerResponseState::Raw;
     return status;
 }
 
@@ -83,9 +89,14 @@ private slots:
     void arrowKeyInListShowsNextMall();
     void showsEveryItemWhenPresent();
     void hidesMissingItems();
-    void longDetailShrinksServerResponseBox_data();
-    void longDetailShrinksServerResponseBox();
+    void shortContentServerBoxFillsRemainingHeight();
+    void longDetailScrollsWholeContentWithoutCuttingDetailOrServerResponse();
+    void titleRowStaysWhenContentScrolls();
+    void switchingBetweenLongAndShortMallRelaysOutScrollAndServerBox();
+    void choosingAnotherMallScrollsDetailBackToTop();
     void serverResponseKeepsLineBreaksOrShowsEmptyMessage();
+    void serverResponseBoxShowsNoteForEachState_data();
+    void serverResponseBoxShowsNoteForEachState();
     void copyPutsEveryErrorMallOnClipboardAndRevertsButtonAfterTwoSeconds();
     void escapeRejects();
     void captionCloseButtonRejects();
@@ -94,6 +105,8 @@ private slots:
 
 private:
     static void showAndWait(SageMallErrorDetailDlg& dialog);
+    static SageMallSalesStatusDto longDetailError();
+    static QRect geometryInViewport(const SageMallErrorDetailPanel& panel, const QWidget& widget);
 };
 
 void SageMallErrorDetailDlgTest::initTestCase()
@@ -190,43 +203,157 @@ void SageMallErrorDetailDlgTest::showsEveryItemWhenPresent()
     QVERIFY(panel.lastSuccessLabel().geometry().top() > panel.requestText().geometry().bottom());
 }
 
-void SageMallErrorDetailDlgTest::longDetailShrinksServerResponseBox_data()
+SageMallSalesStatusDto SageMallErrorDetailDlgTest::longDetailError()
 {
-    QTest::addColumn<int>("pairCount");
-    QTest::addColumn<bool>("isDetailWhole");
-    QTest::addRow("short detail") << 6 << true;
-    QTest::addRow("long detail") << 60 << false;
+    SageMallSalesStatusDto status = coupangError();
+    QStringList detailLines;
+    for (int index = 0; index < 20; ++index) {
+        detailLines.append(QStringLiteral("Key%1=Value%1").arg(index, 2, 10, QChar(u'0')));
+    }
+    status.m_errorDetail = detailLines.join(QChar(u'\n'));
+    status.m_errorServerResponse = QString(300, QChar(u'a'));
+    return status;
 }
 
-void SageMallErrorDetailDlgTest::longDetailShrinksServerResponseBox()
+QRect SageMallErrorDetailDlgTest::geometryInViewport(const SageMallErrorDetailPanel& panel, const QWidget& widget)
 {
-    QFETCH(int, pairCount);
-    QFETCH(bool, isDetailWhole);
-    SageMallSalesStatusDto status = coupangError();
-    QStringList pairs;
-    for (int index = 0; index < pairCount; ++index) {
-        pairs.append(QStringLiteral("Key%1=Value%1").arg(index, 2, 10, QChar(u'0')));
-    }
-    status.m_errorDetail = pairs.join(QChar(u' '));
-    SageMallErrorDetailDlg dialog({status}, SageMall::Coupang, QStringLiteral("기간"), SAGE_TEST_SYNC_TIME);
+    const QWidget* viewport = panel.detailScrollArea().viewport();
+    return QRect(widget.mapTo(viewport, QPoint(0, 0)), widget.size());
+}
+
+void SageMallErrorDetailDlgTest::shortContentServerBoxFillsRemainingHeight()
+{
+    SageMallErrorDetailDlg dialog({coupangError()}, SageMall::Coupang, QStringLiteral("기간"), SAGE_TEST_SYNC_TIME);
     showAndWait(dialog);
     const SageMallErrorDetailPanel& panel = dialog.detailPanel();
-    const SageWrappedText& detailText = panel.detailText();
-    const QRect serverBox = panel.serverResponseView().geometry();
-    const int detailLineCount = static_cast<int>(detailText.lines(detailText.width()).size());
-    qInfo() << "detail lines" << detailLineCount << "detail" << detailText.geometry() << "server" << serverBox;
+    const QScrollArea& scrollArea = panel.detailScrollArea();
+    const SageRawTextView& serverBox = panel.serverResponseView();
+    const QRect serverRect = geometryInViewport(panel, serverBox);
 
+    QCOMPARE(scrollArea.verticalScrollBar()->maximum(), 0);
+    QCOMPARE(serverRect.bottom() + 1, scrollArea.viewport()->height() - 16);
+    QVERIFY(serverRect.height() > serverBox.heightForWidth(serverBox.width()));
+    QVERIFY(serverRect.height() >= 72);
+    QCOMPARE(serverBox.verticalScrollBarPolicy(), Qt::ScrollBarAlwaysOff);
+    QCOMPARE(serverBox.verticalScrollBar()->maximum(), 0);
+}
+
+void SageMallErrorDetailDlgTest::longDetailScrollsWholeContentWithoutCuttingDetailOrServerResponse()
+{
+    SageMallErrorDetailDlg dialog({longDetailError()}, SageMall::Coupang, QStringLiteral("기간"), SAGE_TEST_SYNC_TIME);
+    showAndWait(dialog);
+    const SageMallErrorDetailPanel& panel = dialog.detailPanel();
+    const QScrollArea& scrollArea = panel.detailScrollArea();
+    const SageWrappedText& detailText = panel.detailText();
+    const SageRawTextView& serverBox = panel.serverResponseView();
+    const QRect serverRect = geometryInViewport(panel, serverBox);
+    const QWidget& content = *scrollArea.widget();
+    qInfo() << "detail" << detailText.geometry() << "server" << serverRect << "content" << content.size() << "viewport"
+            << scrollArea.viewport()->size();
+
+    QCOMPARE(detailText.lines(detailText.width()).size(), 20);
+    QCOMPARE(detailText.height(), 20 * 18);
     QVERIFY(panel.requestText().geometry().top() > detailText.geometry().bottom());
     QVERIFY(panel.lastSuccessLabel().geometry().top() > panel.requestText().geometry().bottom());
-    QVERIFY(serverBox.top() > panel.lastSuccessLabel().geometry().bottom());
-    QCOMPARE(serverBox.bottom() + 1, panel.height() - 16);
-    QVERIFY(serverBox.height() >= panel.serverResponseView().minimumSizeHint().height());
-    QCOMPARE(detailText.height() == detailLineCount * 18, isDetailWhole);
+    QVERIFY(serverRect.top() > geometryInViewport(panel, panel.lastSuccessLabel()).bottom());
+    QVERIFY(serverBox.heightForWidth(serverBox.width()) > 72);
+    QCOMPARE(serverRect.height(), serverBox.heightForWidth(serverBox.width()));
+    QCOMPARE(serverBox.verticalScrollBar()->maximum(), 0);
+    QVERIFY(content.height() > scrollArea.viewport()->height());
+    QVERIFY(scrollArea.verticalScrollBar()->isVisible());
+    QCOMPARE(scrollArea.verticalScrollBar()->maximum(), content.height() - scrollArea.viewport()->height());
+    QCOMPARE(serverBox.mapTo(&content, QPoint(0, 0)).y() + serverBox.height(), content.height() - 16);
+    QCOMPARE(serverRect.left(), 20);
+    QCOMPARE(serverRect.right() + 1, scrollArea.viewport()->width() - 20);
+    QCOMPARE(scrollArea.geometry().left(), 0);
+    QCOMPARE(scrollArea.geometry().right() + 1, panel.width());
 
     QGuiApplication::clipboard()->clear();
     QTest::mouseClick(&dialog.copyButton(), Qt::LeftButton);
-    QVERIFY(QGuiApplication::clipboard()->text().contains(QStringLiteral("세부: ") + status.m_errorDetail +
+    QVERIFY(QGuiApplication::clipboard()->text().contains(QStringLiteral("세부: ") + longDetailError().m_errorDetail +
                                                           QStringLiteral("\n요청: ")));
+}
+
+void SageMallErrorDetailDlgTest::titleRowStaysWhenContentScrolls()
+{
+    SageMallErrorDetailDlg dialog({longDetailError()}, SageMall::Coupang, QStringLiteral("기간"), SAGE_TEST_SYNC_TIME);
+    showAndWait(dialog);
+    const SageMallErrorDetailPanel& panel = dialog.detailPanel();
+    const QScrollArea& scrollArea = panel.detailScrollArea();
+    QVERIFY(!scrollArea.isAncestorOf(&panel.mallNameLabel()));
+    QVERIFY(scrollArea.isAncestorOf(&panel.causeText()));
+    QCOMPARE(panel.mallNameLabel().mapTo(&panel, QPoint(0, 0)), QPoint(20, 16));
+    QCOMPARE(scrollArea.geometry().top(), 16 + 24 + 12);
+    const QPoint titleBefore = panel.mallNameLabel().mapTo(&dialog, QPoint(0, 0));
+    const QPoint causeBefore = panel.causeText().mapTo(&dialog, QPoint(0, 0));
+
+    QScrollBar* scrollBar = scrollArea.verticalScrollBar();
+    scrollBar->setValue(scrollBar->maximum());
+    QCoreApplication::processEvents();
+
+    QVERIFY(scrollBar->maximum() > 0);
+    QCOMPARE(panel.mallNameLabel().mapTo(&dialog, QPoint(0, 0)), titleBefore);
+    QCOMPARE(panel.causeText().mapTo(&dialog, QPoint(0, 0)), causeBefore - QPoint(0, scrollBar->maximum()));
+}
+
+void SageMallErrorDetailDlgTest::switchingBetweenLongAndShortMallRelaysOutScrollAndServerBox()
+{
+    SageMallErrorDetailDlg dialog({naverError(), longDetailError()}, SageMall::Coupang, QStringLiteral("기간"),
+                                  SAGE_TEST_SYNC_TIME);
+    showAndWait(dialog);
+    const SageMallErrorDetailPanel& panel = dialog.detailPanel();
+    const QScrollArea& scrollArea = panel.detailScrollArea();
+    const SageRawTextView& serverBox = panel.serverResponseView();
+    QVERIFY(scrollArea.verticalScrollBar()->maximum() > 0);
+    QCOMPARE(serverBox.height(), serverBox.heightForWidth(serverBox.width()));
+
+    QTest::mouseClick(&dialog.errorList(), Qt::LeftButton, Qt::NoModifier, dialog.errorList().itemRect(0).center());
+
+    QCOMPARE(dialog.errorList().currentMall(), std::optional<SageMall>(SageMall::Naver));
+    QTRY_COMPARE(scrollArea.verticalScrollBar()->maximum(), 0);
+    QTRY_COMPARE(geometryInViewport(panel, serverBox).bottom() + 1, scrollArea.viewport()->height() - 16);
+    QVERIFY(serverBox.height() > serverBox.heightForWidth(serverBox.width()));
+    QVERIFY(serverBox.height() >= 72);
+
+    QTest::mouseClick(&dialog.errorList(), Qt::LeftButton, Qt::NoModifier, dialog.errorList().itemRect(1).center());
+
+    QCOMPARE(dialog.errorList().currentMall(), std::optional<SageMall>(SageMall::Coupang));
+    QTRY_VERIFY(scrollArea.verticalScrollBar()->maximum() > 0);
+    QTRY_COMPARE(serverBox.height(), serverBox.heightForWidth(serverBox.width()));
+    QCOMPARE(panel.detailText().height(), 20 * 18);
+    QCOMPARE(serverBox.verticalScrollBar()->maximum(), 0);
+}
+
+void SageMallErrorDetailDlgTest::choosingAnotherMallScrollsDetailBackToTop()
+{
+    SageMallSalesStatusDto longNaver = longDetailError();
+    longNaver.m_mall = SageMall::Naver;
+    SageMallErrorDetailDlg dialog({longNaver, longDetailError()}, SageMall::Coupang, QStringLiteral("기간"),
+                                  SAGE_TEST_SYNC_TIME);
+    showAndWait(dialog);
+    QScrollBar* scrollBar = dialog.detailPanel().detailScrollArea().verticalScrollBar();
+    QCOMPARE(scrollBar->value(), 0);
+    scrollBar->setValue(scrollBar->maximum());
+    QVERIFY(scrollBar->value() > 0);
+
+    QTest::mouseClick(&dialog.errorList(), Qt::LeftButton, Qt::NoModifier, dialog.errorList().itemRect(0).center());
+
+    QCOMPARE(dialog.errorList().currentMall(), std::optional<SageMall>(SageMall::Naver));
+    QTRY_VERIFY(scrollBar->maximum() > 0);
+    QCOMPARE(scrollBar->value(), 0);
+    scrollBar->setValue(scrollBar->maximum());
+
+    QTest::keyClick(&dialog.errorList(), Qt::Key_Down);
+
+    QCOMPARE(dialog.errorList().currentMall(), std::optional<SageMall>(SageMall::Coupang));
+    QTRY_VERIFY(scrollBar->maximum() > 0);
+    QCOMPARE(scrollBar->value(), 0);
+
+    SageMallErrorDetailDlg reopenedDialog({longNaver, longDetailError()}, SageMall::Coupang, QStringLiteral("기간"),
+                                          SAGE_TEST_SYNC_TIME);
+    showAndWait(reopenedDialog);
+    QVERIFY(reopenedDialog.detailPanel().detailScrollArea().verticalScrollBar()->maximum() > 0);
+    QCOMPARE(reopenedDialog.detailPanel().detailScrollArea().verticalScrollBar()->value(), 0);
 }
 
 void SageMallErrorDetailDlgTest::hidesMissingItems()
@@ -250,13 +377,61 @@ void SageMallErrorDetailDlgTest::serverResponseKeepsLineBreaksOrShowsEmptyMessag
     showAndWait(dialog);
     QCOMPARE(dialog.detailPanel().serverResponseView().toPlainText(),
              QStringLiteral("{\"code\": 401,\n \"message\": \"Unauthorized\"}"));
-    QVERIFY(!dialog.detailPanel().serverResponseView().isShowingEmptyText());
+    QVERIFY(!dialog.detailPanel().serverResponseView().isShowingNoteText());
 
     QTest::mouseClick(&dialog.errorList(), Qt::LeftButton, Qt::NoModifier, dialog.errorList().itemRect(0).center());
 
     QCOMPARE(dialog.detailPanel().serverResponseView().toPlainText(),
              QStringLiteral("서버가 응답 내용을 보내지 않았습니다."));
-    QVERIFY(dialog.detailPanel().serverResponseView().isShowingEmptyText());
+    QVERIFY(dialog.detailPanel().serverResponseView().isShowingNoteText());
+}
+
+void SageMallErrorDetailDlgTest::serverResponseBoxShowsNoteForEachState_data()
+{
+    QTest::addColumn<SageMallServerResponseState>("state");
+    QTest::addColumn<std::optional<qint64>>("bytes");
+    QTest::addColumn<QString>("detail");
+    QTest::addColumn<QString>("expectedText");
+    QTest::addRow("missing") << SageMallServerResponseState::Missing << std::optional<qint64>() << QString()
+                             << QStringLiteral("서버가 응답 내용을 보내지 않았습니다.");
+    QTest::addRow("too long with detail")
+        << SageMallServerResponseState::TooLong << std::optional<qint64>(421888)
+        << QStringLiteral("Key=paidAt Value=null")
+        << QStringLiteral("응답은 정상으로 받았지만 300자가 넘어(412 KB) 담지 않았습니다.\n"
+                          "문제가 된 값은 위 「세부」 줄에 있습니다.");
+    QTest::addRow("too long without detail")
+        << SageMallServerResponseState::TooLong << std::optional<qint64>(421888) << QString()
+        << QStringLiteral("응답은 정상으로 받았지만 300자가 넘어(412 KB) 담지 않았습니다.");
+    QTest::addRow("combined with detail")
+        << SageMallServerResponseState::Combined << std::optional<qint64>()
+        << QStringLiteral("Key=orders/count Expected=2 Received=1")
+        << QStringLiteral("여러 응답을 합쳐 비교한 결과라 응답 원문은 담지 않았습니다.\n"
+                          "문제가 된 값은 위 「세부」 줄에 있습니다.");
+    QTest::addRow("app error with detail")
+        << SageMallServerResponseState::NotApplicable << std::optional<qint64>()
+        << QStringLiteral("File=D:/data/sageremy.ini")
+        << QStringLiteral(
+               "서버와 관계없이 SageRemy 안에서 난 오류입니다.\n원인이 된 파일 · 값은 위 「세부」 줄에 있습니다.");
+    QTest::addRow("app error without detail")
+        << SageMallServerResponseState::NotApplicable << std::optional<qint64>() << QString()
+        << QStringLiteral("서버와 관계없이 SageRemy 안에서 난 오류입니다.");
+}
+
+void SageMallErrorDetailDlgTest::serverResponseBoxShowsNoteForEachState()
+{
+    QFETCH(SageMallServerResponseState, state);
+    QFETCH(std::optional<qint64>, bytes);
+    QFETCH(QString, detail);
+    QFETCH(QString, expectedText);
+    SageMallSalesStatusDto status = naverError();
+    status.m_errorServerResponseState = state;
+    status.m_errorServerResponseBytes = bytes;
+    status.m_errorDetail = detail;
+    SageMallErrorDetailDlg dialog({status}, SageMall::Naver, QStringLiteral("기간"), SAGE_TEST_SYNC_TIME);
+    showAndWait(dialog);
+
+    QCOMPARE(dialog.detailPanel().serverResponseView().toPlainText(), expectedText);
+    QVERIFY(dialog.detailPanel().serverResponseView().isShowingNoteText());
 }
 
 void SageMallErrorDetailDlgTest::copyPutsEveryErrorMallOnClipboardAndRevertsButtonAfterTwoSeconds()

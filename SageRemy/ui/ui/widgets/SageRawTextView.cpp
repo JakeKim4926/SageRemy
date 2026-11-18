@@ -7,6 +7,7 @@
 #include <QFont>
 #include <QFontMetricsF>
 #include <QFrame>
+#include <QMargins>
 #include <QTextBlockFormat>
 #include <QTextCharFormat>
 #include <QTextCursor>
@@ -14,6 +15,7 @@
 #include <QTextFrame>
 #include <QTextFrameFormat>
 #include <QTextOption>
+#include <QtMath>
 
 #include <algorithm>
 
@@ -24,42 +26,73 @@ SageRawTextView::SageRawTextView(QWidget* parent)
     setAcceptRichText(false);
     setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
     setFrameShape(QFrame::Box);
+    setFrameShadow(QFrame::Plain);
     setLineWidth(SAGE_BORDER_THICKNESS);
     setLineWrapMode(QTextEdit::WidgetWidth);
-    setWordWrapMode(QTextOption::WrapAnywhere);
+    setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    applyTextFormat();
+    setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    setMinimumHeight(SAGE_RAW_TEXT_MIN_HEIGHT);
+    applyTextFormat(*document(), m_isShowingNoteText);
 }
 
-bool SageRawTextView::isShowingEmptyText() const
+bool SageRawTextView::isShowingNoteText() const
 {
-    return m_isShowingEmptyText;
+    return m_isShowingNoteText;
 }
 
-void SageRawTextView::setRawText(const QString& rawText, const QString& emptyText)
+void SageRawTextView::setRawText(const QString& rawText)
 {
-    m_isShowingEmptyText = rawText.isEmpty();
-    setPlainText(m_isShowingEmptyText ? emptyText : rawText);
-    applyTextFormat();
+    showText(rawText, false);
 }
 
-void SageRawTextView::applyTextFormat()
+void SageRawTextView::setNoteText(const QString& noteText)
 {
-    const QFont textFont = SageFontCatalog::font(m_isShowingEmptyText ? SageFontRole::Body : SageFontRole::Mono);
+    showText(noteText, true);
+}
+
+bool SageRawTextView::hasHeightForWidth() const
+{
+    return true;
+}
+
+int SageRawTextView::heightForWidth(int width) const
+{
+    const QMargins frameMargins = contentsMargins();
+    QTextDocument measureDocument;
+    measureDocument.setDefaultFont(document()->defaultFont());
+    measureDocument.setDefaultTextOption(document()->defaultTextOption());
+    measureDocument.setPlainText(toPlainText());
+    applyTextFormat(measureDocument, m_isShowingNoteText);
+    measureDocument.setTextWidth(width - frameMargins.left() - frameMargins.right());
+    return qCeil(measureDocument.size().height()) + frameMargins.top() + frameMargins.bottom();
+}
+
+void SageRawTextView::showText(const QString& text, bool isNoteText)
+{
+    m_isShowingNoteText = isNoteText;
+    setPlainText(text);
+    applyTextFormat(*document(), m_isShowingNoteText);
+    updateGeometry();
+}
+
+void SageRawTextView::applyTextFormat(QTextDocument& document, bool isNoteText)
+{
+    const QFont textFont = SageFontCatalog::font(isNoteText ? SageFontRole::Caption : SageFontRole::Mono);
     const qreal baselineShift = centeredBaselineShift(textFont);
-    QTextFrameFormat frameFormat = document()->rootFrame()->frameFormat();
+    QTextFrameFormat frameFormat = document.rootFrame()->frameFormat();
     frameFormat.setLeftMargin(SAGE_RAW_TEXT_PAD_X);
     frameFormat.setRightMargin(SAGE_RAW_TEXT_PAD_X);
     frameFormat.setTopMargin(SAGE_RAW_TEXT_PAD_Y + baselineShift);
     frameFormat.setBottomMargin(SAGE_RAW_TEXT_PAD_Y - baselineShift);
-    document()->rootFrame()->setFrameFormat(frameFormat);
+    document.rootFrame()->setFrameFormat(frameFormat);
 
     QTextBlockFormat blockFormat;
     blockFormat.setLineHeight(SAGE_RAW_TEXT_LINE_HEIGHT, QTextBlockFormat::FixedHeight);
     QTextCharFormat charFormat;
     charFormat.setFont(textFont);
-    charFormat.setForeground(m_isShowingEmptyText ? SAGE_COLOR_SECONDARY_TEXT : SAGE_COLOR_TEXT);
-    QTextCursor cursor(document());
+    charFormat.setForeground(isNoteText ? SAGE_COLOR_SECONDARY_TEXT : SAGE_COLOR_TEXT);
+    QTextCursor cursor(&document);
     cursor.select(QTextCursor::Document);
     cursor.mergeBlockFormat(blockFormat);
     cursor.mergeCharFormat(charFormat);

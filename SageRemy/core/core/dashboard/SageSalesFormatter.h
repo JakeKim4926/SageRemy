@@ -7,6 +7,7 @@
 #include <QList>
 #include <QString>
 #include <QStringList>
+#include <QtTypes>
 
 class SageMallSalesBoard;
 class SageSalesPeriodRange;
@@ -29,6 +30,7 @@ public:
     static QString formatSharePercent(double sharePercent);
     static QString formatDifference(SageSalesMetric metric, double differenceFromTotal);
     static QString formatDelta(SageSalesMetric metric, double change);
+    static QString formatByteSize(qint64 byteCount);
     static SageSalesDeltaDirection deltaDirection(SageSalesMetric metric, double change);
 
     static SageSalesAxisStep niceAxisStep(double rawStep);
@@ -69,6 +71,9 @@ public:
     static QString customRangeHint(const QDate& firstDate, const QDate& lastDate, const QDate& referenceDate);
     static QString calendarMonthTitle(const QDate& month);
     static QString todayPopupTitle(const QDate& referenceDate);
+    static SageMallServerResponseState shownServerResponseState(const SageMallSalesStatusDto& status);
+    static QString serverResponseBoxText(const SageMallSalesStatusDto& status);
+    static QString serverResponseReportText(const SageMallSalesStatusDto& status);
     static QString errorReportText(const QList<SageMallSalesStatusDto>& errorStatuses, const QString& periodText,
                                    const QDateTime& syncTime, const QString& appVersion);
 
@@ -82,4 +87,5 @@ private:
     static void appendStateCount(int mallCount, const QString& stateLabel, QStringList& outStateCounts);
     static QString errorReportMallBlock(const SageMallSalesStatusDto& status);
     static QString errorReportField(const QString& label, const QString& value);
+    static QString withDetailHint(const QString& note, const QString& detailHint, bool hasDetail);
 };

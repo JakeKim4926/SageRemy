@@ -8,10 +8,13 @@
 #include <QApplication>
 #include <QChar>
 #include <QColor>
+#include <QFont>
 #include <QFrame>
 #include <QList>
+#include <QMargins>
 #include <QObject>
 #include <QPalette>
+#include <QScrollBar>
 #include <QString>
 #include <QStringList>
 #include <QTest>
@@ -23,6 +26,8 @@
 #include <QTextFrameFormat>
 #include <QTextLayout>
 #include <QTextLine>
+#include <QTextOption>
+#include <QtMath>
 #include <QtTypes>
 
 class SageRawTextViewTest : public QObject
@@ -34,7 +39,10 @@ private slots:
     void isReadOnlySelectableBoxOnPaleSurface();
     void keepsRawTextLineBreaksAtFixedLinePitch();
     void wrapsLongLineAtBoxWidthAtFixedLinePitch();
-    void rawTextUsesMonospaceAndEmptyTextUsesBodyFont();
+    void wrapsAtWordBoundaryBeforeBreakingWord();
+    void rawTextUsesMonospaceAndNoteTextUsesCaptionFont();
+    void heightForWidthFitsWholeDocumentWithoutOwnScrollBar_data();
+    void heightForWidthFitsWholeDocumentWithoutOwnScrollBar();
     void centersTextInEachLineLikeCssLineHeight_data();
     void centersTextInEachLineLikeCssLineHeight();
     void keepsPaddingAfterTextChanges();
@@ -71,8 +79,13 @@ void SageRawTextViewTest::isReadOnlySelectableBoxOnPaleSurface()
     QVERIFY(view.textInteractionFlags().testFlag(Qt::TextSelectableByMouse));
     QCOMPARE(view.frameShape(), QFrame::Box);
     QCOMPARE(view.lineWidth(), 1);
+    QCOMPARE(view.frameShadow(), QFrame::Plain);
+    QCOMPARE(view.frameWidth(), 1);
     QCOMPARE(view.palette().color(QPalette::Base), QColor(248, 246, 241));
     QCOMPARE(view.horizontalScrollBarPolicy(), Qt::ScrollBarAlwaysOff);
+    QCOMPARE(view.verticalScrollBarPolicy(), Qt::ScrollBarAlwaysOff);
+    QCOMPARE(view.wordWrapMode(), QTextOption::WrapAtWordBoundaryOrAnywhere);
+    QCOMPARE(view.minimumHeight(), 72);
 }
 
 QList<qreal> SageRawTextViewTest::lineTops(const SageRawTextView& view)
@@ -98,11 +111,11 @@ void SageRawTextViewTest::keepsRawTextLineBreaksAtFixedLinePitch()
 {
     SageRawTextView view;
     view.resize(400, 200);
-    view.setRawText(QStringLiteral("{\"code\": 401,\n  \"message\": \"Unauthorized\"}\nend"), QStringLiteral("empty"));
+    view.setRawText(QStringLiteral("{\"code\": 401,\n  \"message\": \"Unauthorized\"}\nend"));
     view.show();
     QVERIFY(QTest::qWaitForWindowExposed(&view));
 
-    QVERIFY(!view.isShowingEmptyText());
+    QVERIFY(!view.isShowingNoteText());
     QCOMPARE(view.toPlainText(), QStringLiteral("{\"code\": 401,\n  \"message\": \"Unauthorized\"}\nend"));
     QCOMPARE(view.document()->blockCount(), 3);
     const QList<qreal> tops = lineTops(view);
@@ -115,7 +128,7 @@ void SageRawTextViewTest::wrapsLongLineAtBoxWidthAtFixedLinePitch()
 {
     SageRawTextView view;
     view.resize(300, 200);
-    view.setRawText(QString(300, QChar(u'a')), QStringLiteral("empty"));
+    view.setRawText(QString(300, QChar(u'a')));
     view.show();
     QVERIFY(QTest::qWaitForWindowExposed(&view));
 
@@ -125,29 +138,82 @@ void SageRawTextViewTest::wrapsLongLineAtBoxWidthAtFixedLinePitch()
     QCOMPARE(view.document()->size().height(), 8.0 + 18.0 * lineCount + 8.0);
 }
 
-void SageRawTextViewTest::rawTextUsesMonospaceAndEmptyTextUsesBodyFont()
+void SageRawTextViewTest::wrapsAtWordBoundaryBeforeBreakingWord()
 {
     SageRawTextView view;
-    view.setRawText(QStringLiteral("{\"code\": 401}"), QStringLiteral("서버가 응답 내용을 보내지 않았습니다."));
+    view.resize(200, 200);
+    view.setRawText(QStringLiteral("alpha beta gamma delta epsilon zeta eta theta iota kappa lambda"));
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+
+    const QTextBlock block = view.document()->firstBlock();
+    QVERIFY(block.layout()->lineCount() > 1);
+    for (int lineIndex = 1; lineIndex < block.layout()->lineCount(); ++lineIndex) {
+        const int lineStart = block.layout()->lineAt(lineIndex).textStart();
+        QCOMPARE(block.text().at(lineStart - 1), QChar(u' '));
+    }
+}
+
+void SageRawTextViewTest::rawTextUsesMonospaceAndNoteTextUsesCaptionFont()
+{
+    SageRawTextView view;
+    view.setRawText(QStringLiteral("{\"code\": 401}"));
     QTextCharFormat format = firstCharFormat(view);
     QCOMPARE(format.font().families(),
              QStringList({QStringLiteral("Menlo"), QStringLiteral("Consolas"), QStringLiteral("D2Coding")}));
     QCOMPARE(format.foreground().color(), QColor(47, 42, 36));
+    QVERIFY(!view.isShowingNoteText());
 
-    view.setRawText(QString(), QStringLiteral("서버가 응답 내용을 보내지 않았습니다."));
+    view.setNoteText(QStringLiteral("서버가 응답 내용을 보내지 않았습니다."));
 
-    QVERIFY(view.isShowingEmptyText());
+    QVERIFY(view.isShowingNoteText());
     QCOMPARE(view.toPlainText(), QStringLiteral("서버가 응답 내용을 보내지 않았습니다."));
     format = firstCharFormat(view);
     QCOMPARE(format.font().families(), QStringList({QStringLiteral("Pretendard")}));
+    QCOMPARE(format.font().pixelSize(), 12);
+    QCOMPARE(format.font().weight(), QFont::Normal);
     QCOMPARE(format.foreground().color(), QColor(122, 112, 100));
+}
+
+void SageRawTextViewTest::heightForWidthFitsWholeDocumentWithoutOwnScrollBar_data()
+{
+    QTest::addColumn<QString>("text");
+    QTest::addColumn<bool>("isNoteText");
+    QTest::addRow("one raw line") << QStringLiteral("{\"code\": 401}") << false;
+    QTest::addRow("300 raw characters") << QString(300, QChar(u'a')) << false;
+    QTest::addRow("two note lines")
+        << QStringLiteral(
+               "서버와 관계없이 SageRemy 안에서 난 오류입니다.\n원인이 된 파일 · 값은 위 「세부」 줄에 있습니다.")
+        << true;
+}
+
+void SageRawTextViewTest::heightForWidthFitsWholeDocumentWithoutOwnScrollBar()
+{
+    QFETCH(QString, text);
+    QFETCH(bool, isNoteText);
+    SageRawTextView view;
+    if (isNoteText) {
+        view.setNoteText(text);
+    } else {
+        view.setRawText(text);
+    }
+    QVERIFY(view.hasHeightForWidth());
+    const int expectedHeight = view.heightForWidth(300);
+    view.resize(300, expectedHeight);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+
+    const QMargins frameMargins = view.contentsMargins();
+    QCOMPARE(expectedHeight, qCeil(view.document()->size().height()) + frameMargins.top() + frameMargins.bottom());
+    QCOMPARE(view.verticalScrollBar()->maximum(), 0);
+    QVERIFY(!view.verticalScrollBar()->isVisible());
 }
 
 void SageRawTextViewTest::centersTextInEachLineLikeCssLineHeight_data()
 {
     QTest::addColumn<QString>("rawText");
     QTest::addRow("raw") << QStringLiteral("{\"code\": 401,\n \"message\": \"Unauthorized\"}");
-    QTest::addRow("empty") << QString();
+    QTest::addRow("note") << QString();
 }
 
 void SageRawTextViewTest::centersTextInEachLineLikeCssLineHeight()
@@ -155,7 +221,11 @@ void SageRawTextViewTest::centersTextInEachLineLikeCssLineHeight()
     QFETCH(QString, rawText);
     SageRawTextView view;
     view.resize(400, 200);
-    view.setRawText(rawText, QStringLiteral("서버가 응답 내용을 보내지 않았습니다."));
+    if (rawText.isEmpty()) {
+        view.setNoteText(QStringLiteral("서버가 응답 내용을 보내지 않았습니다."));
+    } else {
+        view.setRawText(rawText);
+    }
     view.show();
     QVERIFY(QTest::qWaitForWindowExposed(&view));
     const QTextBlock lastBlock = view.document()->lastBlock();
@@ -172,8 +242,8 @@ void SageRawTextViewTest::centersTextInEachLineLikeCssLineHeight()
 void SageRawTextViewTest::keepsPaddingAfterTextChanges()
 {
     SageRawTextView view;
-    view.setRawText(QStringLiteral("first"), QStringLiteral("empty"));
-    view.setRawText(QStringLiteral("second"), QStringLiteral("empty"));
+    view.setRawText(QStringLiteral("first"));
+    view.setNoteText(QStringLiteral("second"));
 
     const QTextFrameFormat frameFormat = view.document()->rootFrame()->frameFormat();
     QCOMPARE(frameFormat.leftMargin(), 10.0);
