@@ -42,7 +42,8 @@ private slots:
     void disabledSecondaryButtonDrawsPlaceholderTextAndIcon();
     void secondaryIconButtonWidthFollowsDesignPadding();
     void secondaryTextButtonWidthFollowsDesignPadding();
-    void flatButtonOptionWithoutWidgetDrawsGhost();
+    void flatButtonOptionWithoutWidgetDrawsGhostFaceWithOptionTextColor();
+    void ghostButtonWidgetKeepsMutedText();
     void standardIconsAreDrawn();
     void messageIconHasTransparentBackground();
     void lineEditTextStartsAfterBorderAndPad();
@@ -199,7 +200,7 @@ void SageStyleTest::secondaryTextButtonWidthFollowsDesignPadding()
     QCOMPARE(button.sizeHint().height(), 32);
 }
 
-void SageStyleTest::flatButtonOptionWithoutWidgetDrawsGhost()
+void SageStyleTest::flatButtonOptionWithoutWidgetDrawsGhostFaceWithOptionTextColor()
 {
     const SageStyle style;
     QStyleOptionButton option;
@@ -207,14 +208,33 @@ void SageStyleTest::flatButtonOptionWithoutWidgetDrawsGhost()
     option.text = QStringLiteral("I");
     option.rect = QRect(0, 0, 80, 60);
     option.palette.setColor(QPalette::Window, QColor(250, 248, 244));
+    option.palette.setColor(QPalette::ButtonText, QColor(154, 107, 63));
 
     option.state = QStyle::State_Enabled | QStyle::State_Raised;
     const QImage raised = drawnFlatButton(style, option);
     QCOMPARE(raised.pixelColor(1, 1), QColor(250, 248, 244));
-    QCOMPARE(darkestColor(raised), QColor(110, 101, 91));
+    QCOMPARE(darkestColor(raised), QColor(154, 107, 63));
 
     option.state = QStyle::State_Enabled | QStyle::State_Sunken;
     QCOMPARE(drawnFlatButton(style, option).pixelColor(1, 1), QColor(242, 238, 231));
+}
+
+void SageStyleTest::ghostButtonWidgetKeepsMutedText()
+{
+    SageStyle style;
+    SageButton button(QStringLiteral("I"));
+    button.setStyle(&style);
+    button.setVariant(SageButton::SageButtonVariant::Ghost);
+    QFont font = button.font();
+    font.setPixelSize(40);
+    font.setBold(true);
+    button.setFont(font);
+    QPalette palette = button.palette();
+    palette.setColor(QPalette::ButtonText, QColor(154, 107, 63));
+    button.setPalette(palette);
+    button.resize(80, 60);
+
+    QCOMPARE(darkestColor(button.grab().toImage()), QColor(110, 101, 91));
 }
 
 QImage SageStyleTest::drawnFlatButton(const QStyle& style, const QStyleOptionButton& option)

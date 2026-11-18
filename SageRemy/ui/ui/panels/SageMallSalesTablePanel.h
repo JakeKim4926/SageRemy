@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesSummary.h"
@@ -27,6 +28,7 @@ public:
 
 signals:
     void openSettingsFolderRequested();
+    void errorDetailRequested(SageMall mall);
 
 private slots:
     void onModelReset();

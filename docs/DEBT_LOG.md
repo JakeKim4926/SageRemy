@@ -5,6 +5,24 @@
 
 ## 열린 항목
 
+### [2026-11-18] 기존부채 — Windows GDI 글꼴 엔진에서 앱 글꼴 등록이 「패밀리가 다릅니다」로 실패할 수 있다
+- 위치: SageRemy/ui/ui/style/SageFontRegistry.cpp (`applicationFontFamilies` 대조), SageRemy/main.cpp (`SAGE_QPA_PLATFORM_ARGUMENTS` = `windows:fontengine=gdi`)
+- 설명: 오류 상세 창 고정폭 글꼴을 재려고 만든 측정 프로그램을 `-platform windows:fontengine=gdi`로 띄우니 `registerApplicationFonts`가 「Path=:/fonts/PretendardSemiBold.ttf, Expected=Pretendard, Actual=Pretendard SemiBold」로 실패했다(GDI는 굵기별 옛 패밀리 이름을 돌려줌). 앱도 같은 등록 코드와 같은 엔진 인자를 쓰므로 Windows에서 시작 때 글꼴 오류로 멈출 수 있다. 실제 앱 실행으로는 확인하지 않았다. macOS(고객) · offscreen 테스트는 해당 없음
+- 위험도: 높음
+- 후속: 실제 Windows 앱 실행으로 확인하고, 실패하면 GDI의 굵기별 패밀리 이름도 받게 고친다
+
+### [2026-11-18] 가정 — 오류 상세 창에서 세부가 5줄 이상이면 세부 칸이 잘린다
+- 위치: SageRemy/ui/ui/panels/SageMallErrorDetailPanel.cpp (창 640 × 440 고정, 서버 응답 상자 최소 높이 72)
+- 설명: Windows offscreen 실측: 세부 2줄이면 다 보이고 상자 111, 세부 5줄 이상이면 상자가 72에서 멈추고 세부가 약 4줄에서 잘린다. 디자인 마크업도 같은 경우 넘친다. 「오류 내용 복사」에는 원문 전체가 들어간다(테스트 고정)
+- 위험도: 중
+- 후속: Claude Design에 긴 세부 배치를 묻는 중 — 답대로 고친다
+
+### [2026-11-18] 검증누락 — 오류 상세 창 고정폭 글꼴(Menlo · Consolas · D2Coding)을 macOS · Linux 실제 화면에서 보지 않았다
+- 위치: SageRemy/ui/ui/style/SageFontCatalog.cpp (`makeMonospaceFont`), SageRawTextView.cpp (FixedHeight 줄 18 · 기준선 보정 — Qt 배치의 4/5 비율에 기댐)
+- 설명: Windows는 측정 프로그램으로 확인했다 — Consolas 12px, 한글은 맑은 고딕 12px로 대체. offscreen 캡처(`docs/screenshots/T23/9b`)의 요청 줄 한글은 캡처 환경이 고른 다른 글꼴(Ami R)이라 실제 화면보다 작다. Menlo의 한글 대체 · Linux 대체 고정폭 · 기준선 보정은 실기로 보지 않았다
+- 위험도: 중
+- 후속: macOS 빌드를 돌릴 때 오류 상세 창을 캡처해 확인한다
+
 ### [2026-11-18] 검증누락 — 측정 파일의 서버 응답 미리보기는 키 · 토큰 값을 가리지 않는다
 - 위치: SageRemy/infra/infra/mall/SageMallProbeReport.cpp (`addReply` — 2xx가 아닌 응답 본문 앞 300자), SageCafe24ApiProbe.cpp (`addVisitorsReply` — 403 본문)
 - 설명: 대시보드 오류의 서버 응답은 이제 `SageMallHttp::maskedSecrets`로 가리지만, 고객이 보내 주는 측정 파일은 범위 밖이라 그대로다. 토큰 응답 본문은 측정 파일에 넘기지 않으므로, 실리는 경우는 주문 · 방문자 API 오류 본문이 키나 토큰을 되돌려 보낼 때뿐이다(서버가 그러는지는 확인하지 않음)
@@ -108,7 +126,7 @@
 - 후속: 같은 키 저장이 겹치는 경로가 늘면 설정 저장소에 파일 단위 잠금을 둔다
 
 ### [2026-11-17] 검증누락 — CI(macOS) 없이 반영한 브랜치 (2026-11-16 이후)
-- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` · `refactor/period-bar-renew` · `refactor/table-view-overlap` · `fix/settings-save-failure-cache` · `test/connection-check-cancel` · `feature/t23-cafe24-order-place-setting` · `fix/table-view-model-connections` · `test/mall-test-http-helpers` · `test/mall-test-shared-helpers` · `test/mall-test-more-helpers` · `feature/t23-coupang-rocket-growth` · `fix/t23-mall-response-guards` · `fix/t23-error-cause-split` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
+- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` · `refactor/period-bar-renew` · `refactor/table-view-overlap` · `fix/settings-save-failure-cache` · `test/connection-check-cancel` · `feature/t23-cafe24-order-place-setting` · `fix/table-view-model-connections` · `test/mall-test-http-helpers` · `test/mall-test-shared-helpers` · `test/mall-test-more-helpers` · `feature/t23-coupang-rocket-growth` · `fix/t23-mall-response-guards` · `fix/t23-error-cause-split` · `feature/t23-error-detail-dialog` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
 - 설명: push와 CI는 사용자가 지시할 때만 한다(사용자 지시 2026-11-17 「push도 하지마」). 위 브랜치는 Windows 로컬 검증(전체 빌드 경고 0 · ctest 전체 · `check_rules.py` · clang-format · 바뀐 cpp clang-tidy)과 리뷰만으로 로컬 develop에 반영했다. clazy · macOS 빌드 · 정적 분석 job은 돌지 않았다
 - 위험도: 낮음 ~ 중 — macOS 컴파일러 경고 · clazy 위반이 다음 CI에서 드러날 수 있다
 - 후속: 다음 push · CI 지시 때 develop HEAD의 macOS CI가 모두 통과하면 해결로 옮긴다. 결과물 저장 공간(artifact quota)이 차 있으니 그 전에 정리가 필요하다

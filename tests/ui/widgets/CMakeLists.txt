@@ -129,3 +129,33 @@ qt_add_resources(SageSalesBasisPopupTest "sage_test_fonts"
 target_link_libraries(SageSalesBasisPopupTest PRIVATE sage_ui Qt::Test)
 add_test(NAME SageSalesBasisPopupTest COMMAND SageSalesBasisPopupTest)
 set_tests_properties(SageSalesBasisPopupTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+qt_add_executable(SageWrappedTextTest SageWrappedTextTest.cpp)
+qt_add_resources(SageWrappedTextTest "sage_test_fonts"
+    PREFIX "/fonts"
+    BASE ${SAGE_FONT_RESOURCE_DIR}
+    FILES ${SAGE_FONT_RESOURCES}
+)
+target_link_libraries(SageWrappedTextTest PRIVATE sage_ui Qt::Test)
+add_test(NAME SageWrappedTextTest COMMAND SageWrappedTextTest)
+set_tests_properties(SageWrappedTextTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+qt_add_executable(SageRawTextViewTest SageRawTextViewTest.cpp)
+qt_add_resources(SageRawTextViewTest "sage_test_fonts"
+    PREFIX "/fonts"
+    BASE ${SAGE_FONT_RESOURCE_DIR}
+    FILES ${SAGE_FONT_RESOURCES}
+)
+target_link_libraries(SageRawTextViewTest PRIVATE sage_ui Qt::Test)
+add_test(NAME SageRawTextViewTest COMMAND SageRawTextViewTest)
+set_tests_properties(SageRawTextViewTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+qt_add_executable(SageMallErrorListTest SageMallErrorListTest.cpp)
+qt_add_resources(SageMallErrorListTest "sage_test_fonts"
+    PREFIX "/fonts"
+    BASE ${SAGE_FONT_RESOURCE_DIR}
+    FILES ${SAGE_FONT_RESOURCES}
+)
+target_link_libraries(SageMallErrorListTest PRIVATE sage_ui Qt::Test)
+add_test(NAME SageMallErrorListTest COMMAND SageMallErrorListTest)
+set_tests_properties(SageMallErrorListTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)

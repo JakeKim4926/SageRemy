@@ -10,6 +10,7 @@
 #include "core/dashboard/SageSalesSummary.h"
 
 #include <QDate>
+#include <QDateTime>
 #include <QList>
 #include <QObject>
 #include <QString>
@@ -121,6 +122,9 @@ private slots:
     void customRangeHintWithBothDatesShowsDayCount();
     void hourLabelWritesTimeOnly();
     void currentTimeLabelMarksCurrentTime();
+    void dateTimeLabelsMatchDesign();
+    void errorReportTextListsEveryErrorMallInDesignOrder();
+    void errorReportTextMarksMissingServerResponse();
     void calendarTitlesMatchDesign();
     void shippingFeeBasisNoteMatchesDesign();
     void salesBasisLabelMatchesDesign_data();
@@ -799,6 +803,73 @@ void SageSalesFormatterTest::salesBasisLabelMatchesDesign()
     basis.m_isShippingFeeIncluded = isShippingFeeIncluded;
 
     QCOMPARE(SageSalesFormatter::salesBasisLabel(static_cast<SageSalesMetric>(metric), basis), expected);
+}
+
+void SageSalesFormatterTest::dateTimeLabelsMatchDesign()
+{
+    const QDateTime dateTime(QDate(2026, 10, 7), QTime(14, 32));
+
+    QCOMPARE(SageSalesFormatter::dateTimeLabel(dateTime), QStringLiteral("2026.10.07 14:32"));
+    QCOMPARE(SageSalesFormatter::shortDateTimeLabel(dateTime), QStringLiteral("10.07 14:32"));
+}
+
+void SageSalesFormatterTest::errorReportTextListsEveryErrorMallInDesignOrder()
+{
+    SageMallSalesStatusDto naver;
+    naver.m_mall = SageMall::Naver;
+    naver.m_state = SageMallSalesState::Error;
+    naver.m_errorCause = QStringLiteral("키 또는 인증 정보가 올바르지 않습니다.");
+    naver.m_lastSuccess = QDateTime(QDate(2026, 10, 6), QTime(23, 10));
+    naver.m_errorServerResponse = QStringLiteral("{\"code\": 401,\n \"message\": \"Unauthorized\"}");
+    SageMallSalesStatusDto coupang;
+    coupang.m_mall = SageMall::Coupang;
+    coupang.m_state = SageMallSalesState::Error;
+    coupang.m_errorKind = SageMallErrorKind::RocketGrowth;
+    coupang.m_errorCause = QStringLiteral("인증 만료 (HTTP 401)");
+    coupang.m_errorDetail = QStringLiteral("Key=order_count Expected=42 Received=40");
+    coupang.m_errorRequest = QStringLiteral("로켓그로스 paidDateFrom=20260907 paidDateTo=20261006 · 1쪽");
+    coupang.m_lastSuccess = QDateTime(QDate(2026, 10, 6), QTime(22, 40));
+    coupang.m_errorServerResponse = QStringLiteral("{\"code\": 401}");
+
+    QCOMPARE(SageSalesFormatter::errorReportText({naver, coupang}, QStringLiteral("09.08 ~ 10.07 (30일)"),
+                                                 QDateTime(QDate(2026, 10, 7), QTime(14, 32)), QStringLiteral("1.2.3")),
+             QStringLiteral("SageRemy 오류 상세 · 2026.10.07 14:32 · 버전 1.2.3\n"
+                            "\n"
+                            "기간: 09.08 ~ 10.07 (30일)\n"
+                            "\n"
+                            "[네이버 스마트스토어] 연동 오류\n"
+                            "원인: 키 또는 인증 정보가 올바르지 않습니다.\n"
+                            "마지막 성공: 10.06 23:10\n"
+                            "서버 응답:\n"
+                            "{\"code\": 401,\n"
+                            " \"message\": \"Unauthorized\"}\n"
+                            "\n"
+                            "[쿠팡 윙] 로켓그로스 오류\n"
+                            "원인: 인증 만료 (HTTP 401)\n"
+                            "세부: Key=order_count Expected=42 Received=40\n"
+                            "요청: 로켓그로스 paidDateFrom=20260907 paidDateTo=20261006 · 1쪽\n"
+                            "마지막 성공: 10.06 22:40\n"
+                            "서버 응답:\n"
+                            "{\"code\": 401}"));
+}
+
+void SageSalesFormatterTest::errorReportTextMarksMissingServerResponse()
+{
+    SageMallSalesStatusDto cafe24;
+    cafe24.m_mall = SageMall::Cafe24;
+    cafe24.m_state = SageMallSalesState::Error;
+    cafe24.m_errorCause = QStringLiteral("네트워크 연결 실패");
+
+    QCOMPARE(SageSalesFormatter::errorReportText({cafe24}, QStringLiteral("비교: 어제 00:00 ~ 현재 14:32"),
+                                                 QDateTime(QDate(2026, 10, 7), QTime(9, 5)), QStringLiteral("0.1.0")),
+             QStringLiteral("SageRemy 오류 상세 · 2026.10.07 09:05 · 버전 0.1.0\n"
+                            "\n"
+                            "기간: 비교: 어제 00:00 ~ 현재 14:32\n"
+                            "\n"
+                            "[CAFE24 자사몰] 연동 오류\n"
+                            "원인: 네트워크 연결 실패\n"
+                            "서버 응답:\n"
+                            "(없음)"));
 }
 
 QTEST_GUILESS_MAIN(SageSalesFormatterTest)

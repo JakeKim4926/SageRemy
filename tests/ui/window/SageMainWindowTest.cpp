@@ -1,6 +1,7 @@
 #include "ui/window/SageMainWindow.h"
 
 #include "SageTestDashboardSources.h"
+#include "SageTestModalDriver.h"
 #include "SageTestToolTip.h"
 #include "core/dashboard/ISageMallConnectionChecker.h"
 #include "core/dashboard/SageCafe24OrderPlaces.h"
@@ -8,13 +9,18 @@
 #include "core/dashboard/SageSalesBasis.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "ui/dashboard/SageDashboardController.h"
+#include "ui/dialogs/SageMallErrorDetailDlg.h"
 #include "ui/panels/SageDashboardPanel.h"
 #include "ui/panels/SageHeaderPanel.h"
 #include "ui/panels/SageSidebarPanel.h"
+#include "ui/panels/SageStatusBarPanel.h"
 #include "ui/style/SageFontRegistry.h"
 #include "ui/style/SageStyle.h"
+#include "ui/widgets/SageButton.h"
 #include "ui/widgets/SageCheckBox.h"
+#include "ui/widgets/SageElidedLabel.h"
 #include "ui/widgets/SageLabel.h"
+#include "ui/widgets/SageMallErrorList.h"
 #include "ui/widgets/SagePeriodField.h"
 #include "ui/widgets/SageSalesBasisPopup.h"
 #include "ui/widgets/SageSalesKpiStrip.h"
@@ -45,6 +51,7 @@
 #include <QUrl>
 
 #include <functional>
+#include <optional>
 
 class SageTestMallConnectionChecker final : public ISageMallConnectionChecker
 {
@@ -119,6 +126,7 @@ private slots:
     void statusBarShowsDashboardStatus();
     void statusBarElidesLongTextWithFullTextToolTip();
     void statusBarShowsHtmlLikeCauseAsTextWithoutServerResponse();
+    void statusBarErrorLinkOpensErrorDetailWithFirstErrorMall();
     void drawsSidebarDividerAndAlignedLines();
 
 private:
@@ -362,7 +370,7 @@ void SageMainWindowTest::statusBarShowsDashboardStatus()
     SageMainWindow window(controller, m_mallRequestPool, {});
     window.show();
 
-    const SageLabel* statusLabel = window.statusBar()->findChild<SageLabel*>();
+    const SageElidedLabel* statusLabel = window.statusBar()->findChild<SageElidedLabel*>();
     QCOMPARE(statusLabel->text(), QStringLiteral("처음 데이터를 받는 중 — 0 / 4곳 완료"));
     QVERIFY(!window.statusBar()->isSizeGripEnabled());
     QCOMPARE(window.statusBar()->height(), 24);
@@ -370,6 +378,7 @@ void SageMainWindowTest::statusBarShowsDashboardStatus()
     QCOMPARE(statusLabel->text(), controller.statusText());
     QVERIFY(statusLabel->text().startsWith(QStringLiteral("동기화 완료 4 / 4곳 · ")));
     QVERIFY(statusLabel->toolTip().isEmpty());
+    QVERIFY(window.findChild<SageStatusBarPanel*>()->errorDetailButton().isHidden());
     QCOMPARE(statusLabel->mapTo(&window, QPoint()).x() + statusLabel->indent(), 24);
     QCOMPARE(statusLabel->mapTo(&window, QPoint(statusLabel->contentsRect().right() + 1, 0)).x(), window.width() - 24);
 }
@@ -385,7 +394,7 @@ void SageMainWindowTest::statusBarElidesLongTextWithFullTextToolTip()
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     QTRY_VERIFY(!controller.isBusy());
-    const SageLabel* statusLabel = window.statusBar()->findChild<SageLabel*>();
+    const SageElidedLabel* statusLabel = window.statusBar()->findChild<SageElidedLabel*>();
     const QString fullText = controller.statusText();
     const int textWidth = statusLabel->contentsRect().width() - statusLabel->indent();
     QVERIFY(QFontMetrics(statusLabel->font()).horizontalAdvance(fullText) > textWidth);
@@ -412,12 +421,46 @@ void SageMainWindowTest::statusBarShowsHtmlLikeCauseAsTextWithoutServerResponse(
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     QTRY_VERIFY(!controller.isBusy());
-    const SageLabel* statusLabel = window.statusBar()->findChild<SageLabel*>();
+    const SageElidedLabel* statusLabel = window.statusBar()->findChild<SageElidedLabel*>();
 
     QVERIFY(controller.statusText().contains(QStringLiteral(" · CAFE24 연동 오류 — <b>연결</b> 실패 (HTTP 502)")));
     QVERIFY(!controller.statusText().contains(QStringLiteral("<html>")));
     QCOMPARE(statusLabel->textFormat(), Qt::PlainText);
     QTRY_COMPARE(statusLabel->text(), controller.statusText());
+}
+
+void SageMainWindowTest::statusBarErrorLinkOpensErrorDetailWithFirstErrorMall()
+{
+    SageTestMallSalesSource source;
+    source.setBehavior(SageMall::Coupang, SageTestFetchBehavior::Fail);
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::Fail);
+    SageDashboardController controller(source, m_mallSettings, m_mallSalesStore, m_mallRequestPool);
+    SageMainWindow window(controller, m_mallRequestPool, {});
+    window.resize(1229, 709);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTRY_VERIFY(!controller.isBusy());
+    SageStatusBarPanel* statusBarPanel = window.findChild<SageStatusBarPanel*>();
+    SageButton& errorLink = statusBarPanel->errorDetailButton();
+    QTRY_VERIFY(errorLink.isVisible());
+    QCOMPARE(errorLink.mapTo(&window, QPoint(errorLink.width(), 0)).x(), window.width() - 24);
+    const SageElidedLabel& statusLabel = statusBarPanel->statusLabel();
+    QCOMPARE(errorLink.mapTo(&window, QPoint()).x() - statusLabel.mapTo(&window, QPoint(statusLabel.width(), 0)).x(),
+             12);
+    std::optional<SageMall> shownMall;
+    SageTestModalDriver modalDriver([&shownMall](QDialog& dialog) {
+        SageMallErrorDetailDlg* errorDetailDialog = qobject_cast<SageMallErrorDetailDlg*>(&dialog);
+        if (errorDetailDialog != nullptr) {
+            shownMall = errorDetailDialog->errorList().currentMall();
+        }
+        dialog.reject();
+    });
+
+    QTest::mouseClick(&errorLink, Qt::LeftButton);
+
+    QTRY_COMPARE(modalDriver.titles(), QStringList({QStringLiteral("오류 상세 · 2곳")}));
+    QCOMPARE(shownMall, std::optional<SageMall>(SageMall::Coupang));
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 
 void SageMainWindowTest::drawsSidebarDividerAndAlignedLines()

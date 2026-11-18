@@ -67,9 +67,10 @@ private slots:
     void unlinkedDetailElidesPathInMiddle();
     void errorDetailElidesAtEnd();
     void rocketGrowthDetailPicksFirstFormThatFits();
+    void connectionErrorDetailDropsRetryHintWhenNarrow();
     void causeElidesAtCauseMaxWidth();
     void shortCauseKeepsItsOwnWidth();
-    void longCauseLeavesRocketGrowthDetailRoomForSecondForm();
+    void longCauseBesideDetailButtonLeavesRocketGrowthReasonOnly();
     void longCauseInkStaysWithinCauseMaxWidth();
     void causeToolTipShowsShortCauseOnlyWhenCauseIsCut();
 };
@@ -131,17 +132,39 @@ void SageMallSalesTableDelegateTest::rocketGrowthDetailPicksFirstFormThatFits()
     const QStringList forms = index.data(static_cast<int>(SageMallSalesRole::DetailForms)).toStringList();
     const QFont font;
     const QFontMetrics metrics(font);
-    QCOMPARE(forms.size(), 2);
+    QCOMPARE(forms.size(), 3);
+    QCOMPARE(forms.at(2), QStringLiteral("로켓그로스 주문을 받지 못해 쿠팡 전체를 뺐습니다"));
 
     QCOMPARE(SageMallSalesTableDelegate::elidedDetail(index, font, metrics.horizontalAdvance(forms.at(0))),
              forms.at(0));
     QCOMPARE(SageMallSalesTableDelegate::elidedDetail(index, font, metrics.horizontalAdvance(forms.at(0)) - 1),
              forms.at(1));
-    const int narrowWidth = metrics.horizontalAdvance(forms.at(1)) - 1;
+    QCOMPARE(SageMallSalesTableDelegate::elidedDetail(index, font, metrics.horizontalAdvance(forms.at(1)) - 1),
+             forms.at(2));
+    const int narrowWidth = metrics.horizontalAdvance(forms.at(2)) - 1;
     const QString elided = SageMallSalesTableDelegate::elidedDetail(index, font, narrowWidth);
     QVERIFY(elided.endsWith(QChar(0x2026)));
-    QVERIFY(forms.at(1).startsWith(elided.chopped(1)));
+    QVERIFY(forms.at(2).startsWith(elided.chopped(1)));
     QVERIFY(metrics.horizontalAdvance(elided) <= narrowWidth);
+}
+
+void SageMallSalesTableDelegateTest::connectionErrorDetailDropsRetryHintWhenNarrow()
+{
+    QList<SageMallSalesStatusDto> statuses =
+        allStatuses(SageMallSalesState::Error, QStringLiteral("인증 만료 (HTTP 401)"));
+    statuses[0].m_lastSuccess = QDateTime(QDate(2026, 10, 6), QTime(23, 10));
+    SageMallSalesTableModel model;
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}), statuses);
+    const QModelIndex index = messageIndex(model);
+    const QStringList forms = index.data(static_cast<int>(SageMallSalesRole::DetailForms)).toStringList();
+    const QFont font = SageFontCatalog::font(SageFontRole::Caption);
+    const QFontMetrics metrics(font);
+    QCOMPARE(forms, QStringList({QStringLiteral("마지막 성공 10.06 23:10 · 새로고침하면 다시 요청합니다"),
+                                 QStringLiteral("마지막 성공 10.06 23:10")}));
+
+    QCOMPARE(SageMallSalesTableDelegate::elidedDetail(index, font, 282), forms.at(0));
+    QCOMPARE(SageMallSalesTableDelegate::elidedDetail(index, font, metrics.horizontalAdvance(forms.at(0)) - 1),
+             forms.at(1));
 }
 
 void SageMallSalesTableDelegateTest::causeElidesAtCauseMaxWidth()
@@ -176,7 +199,7 @@ void SageMallSalesTableDelegateTest::shortCauseKeepsItsOwnWidth()
              QFontMetrics(causeFont).elidedText(QStringLiteral("인증 만료 (HTTP 401)"), Qt::ElideRight, 40));
 }
 
-void SageMallSalesTableDelegateTest::longCauseLeavesRocketGrowthDetailRoomForSecondForm()
+void SageMallSalesTableDelegateTest::longCauseBesideDetailButtonLeavesRocketGrowthReasonOnly()
 {
     QList<SageMallSalesStatusDto> statuses =
         allStatuses(SageMallSalesState::Error,
@@ -188,20 +211,21 @@ void SageMallSalesTableDelegateTest::longCauseLeavesRocketGrowthDetailRoomForSec
     model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}), statuses);
     const QModelIndex index = model.index(1, static_cast<int>(SageMallSalesColumn::Value));
     const QStringList forms = index.data(static_cast<int>(SageMallSalesRole::DetailForms)).toStringList();
-    QCOMPARE(forms.size(), 2);
+    QCOMPARE(forms.size(), 3);
     const QFont causeFont = SageFontCatalog::font(SageFontRole::CaptionStrong);
     const QFont detailFont = SageFontCatalog::font(SageFontRole::Caption);
-    const int messageAreaWidth = 550 - 12;
+    const int messageAreaWidth = 550 - 12 - 8 - 80;
 
     const int causeWidth = QFontMetrics(causeFont).horizontalAdvance(
         SageMallSalesTableDelegate::elidedCause(index, causeFont, messageAreaWidth));
     const int detailWidth = messageAreaWidth - causeWidth - 8;
     qInfo() << "cause" << causeWidth << "detail" << detailWidth << "form 1"
             << QFontMetrics(detailFont).horizontalAdvance(forms.at(0)) << "form 2"
-            << QFontMetrics(detailFont).horizontalAdvance(forms.at(1));
+            << QFontMetrics(detailFont).horizontalAdvance(forms.at(1)) << "form 3"
+            << QFontMetrics(detailFont).horizontalAdvance(forms.at(2));
 
-    QVERIFY(detailWidth >= 370);
-    QCOMPARE(SageMallSalesTableDelegate::elidedDetail(index, detailFont, detailWidth), forms.at(1));
+    QVERIFY(detailWidth >= 282);
+    QCOMPARE(SageMallSalesTableDelegate::elidedDetail(index, detailFont, detailWidth), forms.at(2));
 }
 
 void SageMallSalesTableDelegateTest::longCauseInkStaysWithinCauseMaxWidth()
@@ -220,8 +244,9 @@ void SageMallSalesTableDelegateTest::longCauseInkStaysWithinCauseMaxWidth()
     tableView.show();
     QVERIFY(QTest::qWaitForWindowExposed(&tableView));
     const QRect cellRect = tableView.visualRect(messageIndex(model));
+    const QRect messageTextArea = cellRect.adjusted(0, 0, -(6 + 80 + 8), 0);
 
-    const QRect causeInk = redInkBounds(tableView.viewport()->grab().toImage(), cellRect);
+    const QRect causeInk = redInkBounds(tableView.viewport()->grab().toImage(), messageTextArea);
 
     QVERIFY(causeInk.isValid());
     QVERIFY(causeInk.left() >= cellRect.left() + 6);

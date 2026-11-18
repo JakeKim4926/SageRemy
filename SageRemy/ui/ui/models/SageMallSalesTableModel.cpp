@@ -137,6 +137,8 @@ QVariant SageMallSalesTableModel::data(const QModelIndex& index, int role) const
         return isMessageRow(row);
     case static_cast<int>(SageMallSalesRole::HasFolderAction):
         return isMessageCell && row.m_status.m_state == SageMallSalesState::Unlinked;
+    case static_cast<int>(SageMallSalesRole::HasErrorDetailAction):
+        return isMessageCell && row.m_status.m_state == SageMallSalesState::Error;
     default:
         return {};
     }
@@ -240,13 +242,6 @@ QString SageMallSalesTableModel::messageDetail(const SageMallSalesBoardRow& row)
 {
     const SageMall mall = row.m_status.m_mall;
     switch (row.m_status.m_state) {
-    case SageMallSalesState::Error:
-        if (!row.m_status.m_lastSuccess.has_value()) {
-            return SAGE_UI_SALES_RETRY_HINT;
-        }
-        return SAGE_UI_SALES_PAIR_FORMAT.arg(SAGE_UI_SALES_LAST_SUCCESS_FORMAT.arg(row.m_status.m_lastSuccess->toString(
-                                                 SAGE_UI_SALES_LAST_SUCCESS_TIME_FORMAT)),
-                                             SAGE_UI_SALES_RETRY_HINT);
     case SageMallSalesState::Unlinked:
         return SAGE_UI_SALES_UNLINKED_DETAIL_FORMAT.arg(QDir::toNativeSeparators(m_settingsFilePath),
                                                         mallSectionName(mall));
@@ -254,6 +249,7 @@ QString SageMallSalesTableModel::messageDetail(const SageMallSalesBoardRow& row)
         return (metric() == SageSalesMetric::Visitors ? SAGE_UI_SALES_NOT_PROVIDED_VISITORS_FORMAT
                                                       : SAGE_UI_SALES_NOT_PROVIDED_RATE_FORMAT)
             .arg(SageSalesFormatter::mallShortName(mall));
+    case SageMallSalesState::Error:
     case SageMallSalesState::Normal:
     case SageMallSalesState::Loading:
     case SageMallSalesState::Refreshing:
@@ -266,22 +262,36 @@ QString SageMallSalesTableModel::messageDetail(const SageMallSalesBoardRow& row)
 QStringList SageMallSalesTableModel::messageDetailForms(const SageMallSalesBoardRow& row) const
 {
     const SageMallSalesStatusDto& status = row.m_status;
-    if (status.m_state == SageMallSalesState::Error && status.m_errorKind == SageMallErrorKind::RocketGrowth) {
+    if (status.m_state != SageMallSalesState::Error) {
+        return {messageDetail(row)};
+    }
+    if (status.m_errorKind == SageMallErrorKind::RocketGrowth) {
         return rocketGrowthErrorDetailForms(status);
     }
-    return {messageDetail(row)};
+    return connectionErrorDetailForms(status);
+}
+
+QStringList SageMallSalesTableModel::connectionErrorDetailForms(const SageMallSalesStatusDto& status)
+{
+    if (!status.m_lastSuccess.has_value()) {
+        return {SAGE_UI_SALES_RETRY_HINT};
+    }
+    const QString lastSuccess =
+        SAGE_UI_SALES_LAST_SUCCESS_FORMAT.arg(SageSalesFormatter::shortDateTimeLabel(*status.m_lastSuccess));
+    return {SAGE_UI_SALES_PAIR_FORMAT.arg(lastSuccess, SAGE_UI_SALES_RETRY_HINT), lastSuccess};
 }
 
 QStringList SageMallSalesTableModel::rocketGrowthErrorDetailForms(const SageMallSalesStatusDto& status)
 {
     if (!status.m_lastSuccess.has_value()) {
-        return {SAGE_UI_SALES_PAIR_FORMAT.arg(SAGE_UI_SALES_ROCKET_GROWTH_EXCLUDED, SAGE_UI_SALES_RETRY_HINT)};
+        return {SAGE_UI_SALES_PAIR_FORMAT.arg(SAGE_UI_SALES_ROCKET_GROWTH_EXCLUDED, SAGE_UI_SALES_RETRY_HINT),
+                SAGE_UI_SALES_ROCKET_GROWTH_EXCLUDED};
     }
     const QString excludedSinceLastSuccess = SAGE_UI_SALES_PAIR_FORMAT.arg(
         SAGE_UI_SALES_ROCKET_GROWTH_EXCLUDED,
-        SAGE_UI_SALES_LAST_SUCCESS_FORMAT.arg(status.m_lastSuccess->toString(SAGE_UI_SALES_LAST_SUCCESS_TIME_FORMAT)));
-    return {SAGE_UI_SALES_PAIR_FORMAT.arg(excludedSinceLastSuccess, SAGE_UI_SALES_RETRY_HINT),
-            excludedSinceLastSuccess};
+        SAGE_UI_SALES_LAST_SUCCESS_FORMAT.arg(SageSalesFormatter::shortDateTimeLabel(*status.m_lastSuccess)));
+    return {SAGE_UI_SALES_PAIR_FORMAT.arg(excludedSinceLastSuccess, SAGE_UI_SALES_RETRY_HINT), excludedSinceLastSuccess,
+            SAGE_UI_SALES_ROCKET_GROWTH_EXCLUDED};
 }
 
 bool SageMallSalesTableModel::hasRefundUndeductedData() const

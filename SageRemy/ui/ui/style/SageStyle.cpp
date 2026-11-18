@@ -10,6 +10,7 @@
 #include "ui/widgets/SageComboItemDelegate.h"
 #include "ui/widgets/SageLabel.h"
 #include "ui/widgets/SageLineEdit.h"
+#include "ui/widgets/SageRawTextView.h"
 #include "ui/widgets/SageSurface.h"
 
 #include <QAbstractButton>
@@ -62,6 +63,7 @@ void SageStyle::polish(QWidget* widget)
     polishSurface(widget);
     polishLabel(widget);
     polishCheckBox(widget);
+    polishRawTextView(widget);
 }
 
 void SageStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* option, QPainter* painter,
@@ -115,6 +117,10 @@ void SageStyle::drawControl(ControlElement element, const QStyleOption* option, 
 {
     if (element == CE_PushButtonLabel) {
         const QStyleOptionButton* buttonOption = qstyleoption_cast<const QStyleOptionButton*>(option);
+        if (buttonOption != nullptr && isLinkButton(widget)) {
+            drawLinkButtonLabel(*buttonOption, painter);
+            return;
+        }
         if (buttonOption != nullptr && !buttonOption->icon.isNull()) {
             drawPushButtonIconLabel(*buttonOption, painter, pushButtonTextColor(option, widget));
             return;
@@ -195,7 +201,9 @@ QSize SageStyle::sizeFromContents(ContentsType type, const QStyleOption* option,
     if (type == CT_PushButton) {
         size.setHeight(SAGE_BUTTON_HEIGHT);
         const QStyleOptionButton* buttonOption = qstyleoption_cast<const QStyleOptionButton*>(option);
-        if (buttonOption != nullptr && !isPrimaryButton(widget) && !isGhostButton(option, widget)) {
+        if (buttonOption != nullptr && isLinkButton(widget)) {
+            size = linkButtonSize(*buttonOption);
+        } else if (buttonOption != nullptr && !isPrimaryButton(widget) && !isGhostButton(option, widget)) {
             size.setWidth(secondaryButtonWidth(*buttonOption));
         }
     }
@@ -300,6 +308,35 @@ QColor SageStyle::surfaceColor(const QStyleOption* option, const QWidget* widget
         }
     }
     return option->palette.color(QPalette::Window);
+}
+
+bool SageStyle::isLinkButton(const QWidget* widget)
+{
+    const SageButton* button = qobject_cast<const SageButton*>(widget);
+    return button != nullptr && button->variant() == SageButton::SageButtonVariant::Link;
+}
+
+QFont SageStyle::linkButtonFont()
+{
+    QFont font = SageFontCatalog::font(SageFontRole::Caption);
+    font.setUnderline(true);
+    return font;
+}
+
+QSize SageStyle::linkButtonSize(const QStyleOptionButton& option)
+{
+    return {QFontMetrics(linkButtonFont()).horizontalAdvance(option.text) +
+                SAGE_LINK_BUTTON_PAD_X * SAGE_CENTER_DIVISOR,
+            SAGE_LINK_BUTTON_HEIGHT};
+}
+
+void SageStyle::drawLinkButtonLabel(const QStyleOptionButton& option, QPainter* painter)
+{
+    painter->save();
+    painter->setFont(linkButtonFont());
+    painter->setPen(option.state.testFlag(State_Enabled) ? SAGE_COLOR_PRIMARY : SAGE_COLOR_TEXT_PLACEHOLDER);
+    painter->drawText(option.rect, Qt::AlignCenter, option.text);
+    painter->restore();
 }
 
 bool SageStyle::isGhostButton(const QStyleOption* option, const QWidget* widget)
@@ -418,6 +455,11 @@ void SageStyle::drawPushButtonPanel(const QStyleOption* option, QPainter* painte
 
     if (isGhostButton(option, widget)) {
         painter->fillRect(option->rect, isEnabled && isPressed ? SAGE_COLOR_LIST_HEADER : surfaceColor(option, widget));
+        return;
+    }
+
+    if (isLinkButton(widget)) {
+        painter->fillRect(option->rect, surfaceColor(option, widget));
         return;
     }
 
@@ -620,6 +662,9 @@ void SageStyle::polishLabel(QWidget* widget)
     case SageLabel::SageLabelVariant::SidebarLogo:
         widget->setFont(SageFontCatalog::font(SageFontRole::Logo));
         return;
+    case SageLabel::SageLabelVariant::Heading:
+        widget->setFont(SageFontCatalog::font(SageFontRole::Section));
+        return;
     }
 }
 
@@ -634,6 +679,16 @@ void SageStyle::polishCheckBox(QWidget* widget)
     widget->setPalette(palette);
 }
 
+void SageStyle::polishRawTextView(QWidget* widget)
+{
+    if (qobject_cast<const SageRawTextView*>(widget) == nullptr) {
+        return;
+    }
+    QPalette palette = widget->palette();
+    palette.setColor(QPalette::Base, SAGE_COLOR_APP_BACKGROUND);
+    widget->setPalette(palette);
+}
+
 void SageStyle::setTextColor(QWidget* widget, const QColor& color)
 {
     QPalette palette = widget->palette();
@@ -645,7 +700,10 @@ void SageStyle::setTextColor(QWidget* widget, const QColor& color)
 QColor SageStyle::pushButtonTextColor(const QStyleOption* option, const QWidget* widget)
 {
     if (isGhostButton(option, widget)) {
-        return option->state.testFlag(State_Enabled) ? SAGE_COLOR_TEXT_MUTED : SAGE_COLOR_BORDER;
+        if (!option->state.testFlag(State_Enabled)) {
+            return SAGE_COLOR_BORDER;
+        }
+        return widget == nullptr ? option->palette.color(QPalette::ButtonText) : SAGE_COLOR_TEXT_MUTED;
     }
     if (isPrimaryButton(widget)) {
         return SAGE_COLOR_BUTTON_TEXT;

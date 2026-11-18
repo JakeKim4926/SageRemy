@@ -502,3 +502,41 @@ CAFE24 연결 확인 창(`SageMallConnectionDlg`)의 주문 경로 구역 값이
 | `SAGE_ORDER_PLACE_NOTE_INDENT` | `= SAGE_SELECTION_CHECK_GLYPH_WIDTH` (20) | 고정 | 항목 설명 왼쪽 들여 씀 = 상자 14 + 사이 6 |
 | `SAGE_ORDER_PLACE_OPTION_GAP` | `8` | 고정 | 항목 사이 |
 | `SAGE_ORDER_PLACE_HINT_GAP` | `8` | 고정 | 마지막 항목 → 안내 줄 — 디자인 답의 높이 식 「(+8+16)」의 8 (안내 줄이 숨으면 함께 빠짐) |
+
+## T23 오류 상세 창 · 들어가는 곳 값
+
+대시보드 「오류 상세」 창(`SageMallErrorDetailDlg`)과 그 창을 여는 곳(상세 표 오류 행 「자세히」 · 상태 표시줄 「오류 자세히」)의 값이다. 근거는 모두 T23 Claude Design 8차 규격 25 · 26과 9차 「세부 (9차, 8e)」(저장소 밖 사본 `D:\ClaudeWork\SageRemy\scratch\design9\project\` — 「v3」 = `SageRemy Dashboard B v3.dc.html`, 「마크업」 = `DashboardScreenB3.dc.html`의 오류 상세 창 · 표 행 · 상태 표시줄 마크업)이다. 위 합계에 들지 않는다. 화면 규격은 `screens.md` *오류 상세 창*.
+
+- 이미 있는 값을 그대로 쓰는 곳: 목록 면 `SAGE_COLOR_LIST_ROW_ALT`(#FAF8F4) · 목록 오른쪽 선 · 아래 줄 위 선 `SAGE_COLOR_LIST_GRID`(#EDE8E0) · 고른 줄 면 `SAGE_COLOR_LIST_HEADER`(#F2EEE7) · 고른 줄 왼쪽 막대 `SAGE_SELECTION_ACCENT_WIDTH` 3 `SAGE_COLOR_PRIMARY` · 오류 종류 글자 `SAGE_COLOR_ERROR`(#B85C4A) · 마커 칸 `SAGE_MALL_MARKER_BOX_SIZE` 12 · 마커와 이름 사이 `SAGE_MALL_MARKER_TEXT_GAP` 8 · 마커 지름 `SAGE_CHART_MARKER_SIZE` 8(마크업 `markerPath(…, 6, 6, 4)`) · 라벨 · 「발생」 글자 `SAGE_COLOR_SECONDARY_TEXT`(#7A7064, `SageLabel` `SecondaryCaption`) · 세부 · 요청 · 마지막 성공 글자 `SAGE_COLOR_TEXT_MUTED`(#6E655B) · 서버 응답 상자 면 `SAGE_COLOR_APP_BACKGROUND`(#F8F6F1) · 테두리 `SAGE_COLOR_BORDER`(#DCD6CD) · 버튼 최소 폭 `SAGE_LOGIN_DLG_BTN_WIDTH` 96 · 버튼 높이 `SAGE_BUTTON_HEIGHT` 32 · 「자세히」 최소 폭 `SAGE_STATUS_CARD_ACTION_WIDTH` 80(「폴더 열기」와 같은 자리 · 모양) · 「자세히」 · 「폴더 열기」 글자 `SAGE_COLOR_PRIMARY`(#9A6B3F — 마크업 `color:#9A6B3F`, 사용자 결정 2026-11-18. `Ghost` 위젯 버튼의 #6E655B는 그대로) · 오류 배지 `SageBadge`(요약 칸 배지와 같다 — 규격 25. 마크업의 `border-radius:10px`는 따르지 않는다) · 캡션 바 `SageDialogCaptionBar`(연결 확인 창과 같은 캡션 바 — 규격 25. 그림의 높이 36 · 제목 13 대신 `SAGE_DLG_CAPTION_HEIGHT` 40 · *본문 강조* 14, 사용자 결정 2026-11-18) · 창 테두리 · 그림자는 다른 프레임리스 창과 같다(1px `SAGE_COLOR_BORDER`, 그림자 없음 — 마크업의 #C9BFB1 · 그림자는 따르지 않음, 사용자 결정 2026-11-18)
+- 「오류 내용 복사」 뒤 「복사했습니다」를 보이는 시간 2초는 화면 값이 아니라 `SageDefine.h`의 `SAGE_ERROR_DETAIL_COPIED_FEEDBACK_MS`(2000)에 둔다
+
+| 이름 | 값 | 쓰는 방식 | 근거 |
+|---|---|---|---|
+| `SAGE_ERROR_DETAIL_DLG_WIDTH` · `SAGE_ERROR_DETAIL_DLG_HEIGHT` | `640` · `440` | 고정 | 창 크기 — v3 규격 25 「640 × 440 고정」 · 마크업 `width:640px;height:440px` |
+| `SAGE_ERROR_DETAIL_LIST_WIDTH` | `176` | 고정 (오른쪽 선 포함, 몰 이름은 말줄임 — 사이드바 폭과 같은 방식) | 왼쪽 목록 — v3 규격 25 「왼쪽 목록 (176)」 · 마크업 `width:176px;box-sizing:border-box;border-right:1px` |
+| `SAGE_ERROR_DETAIL_LIST_PAD_Y` | `8` | 고정 | 목록 위아래 여백 — v3 「위아래 여백 8」 · 마크업 `padding:8px 0` |
+| `SAGE_ERROR_DETAIL_ITEM_HEIGHT` | `48` | 고정 | 목록 줄 — v3 「줄 48」 |
+| `SAGE_ERROR_DETAIL_ITEM_PAD_LEFT` · `SAGE_ERROR_DETAIL_ITEM_PAD_RIGHT` | `16` · `12` | 고정 | 목록 줄 안쪽 왼쪽(고른 줄 막대 3 포함) · 오른쪽 — 마크업 `border-left:3px` + `padding:0 12px 0 13px` |
+| `SAGE_ERROR_DETAIL_NAME_LINE_HEIGHT` | `18` | 고정 | 목록 몰 짧은 이름 줄(본문 14, 고른 줄은 *본문 강조*) — v3 「몰 이름 14(줄 18)」 · 마크업 `line-height:18px` |
+| `SAGE_ERROR_DETAIL_ITEM_LINE_GAP` | `2` | 고정 | 목록 이름 줄과 오류 종류 줄 사이 — 마크업 `gap:2px` |
+| `SAGE_ERROR_DETAIL_KIND_LINE_HEIGHT` | `16` | 고정 | 목록 오류 종류 줄(캡션 12) — 마크업 `font-size:12px;line-height:16px` |
+| `SAGE_ERROR_DETAIL_PAD_X` · `SAGE_ERROR_DETAIL_PAD_Y` | `20` · `16` | 고정 | 오른쪽 상세 여백 좌우 · 위아래 — v3 「여백 위아래 16 · 좌우 20」 · 마크업 `padding:16px 20px` |
+| `SAGE_ERROR_DETAIL_BLOCK_GAP` | `12` | 고정 | 제목 줄 · 항목 표 · 서버 응답 사이 — v3 「덩어리 사이 12」 · 마크업 `gap:12px` |
+| `SAGE_ERROR_DETAIL_TITLE_HEIGHT` | `24` | 고정 | 제목 줄(몰 이름 15 SemiBold · 오류 배지 · 「발생 MM.dd HH:mm」) — v3 「제목 줄 24」 |
+| `SAGE_ERROR_DETAIL_TITLE_GAP` | `8` | 고정 | 제목 줄 안 몰 이름 · 배지 · 「발생」 사이 — 마크업 `gap:8px` |
+| `SAGE_ERROR_DETAIL_LABEL_WIDTH` | `72` | **최소값** (글자 폭) | 항목 표 라벨 열 — v3 「라벨 72」 · 마크업 `grid-template-columns:72px` |
+| `SAGE_ERROR_DETAIL_ROW_GAP` | `6` | 고정 | 항목 표 줄 사이 — v3 「줄 사이 6」 · 마크업 `row-gap:6px` |
+| `SAGE_ERROR_DETAIL_CAUSE_LINE_HEIGHT` | `20` | 고정 | 「원인」 라벨 · 짧은 원인(본문 14 `SAGE_COLOR_TEXT`) 줄 — 마크업 원인 `line-height:20px` |
+| `SAGE_ERROR_DETAIL_CAUSE_MAX_LINES` | `2` | 최대값 | 짧은 원인 줄 수 — v3 「두 줄까지 줄바꿈」. 넘치면 둘째 줄 끝을 말줄임(가정 — CSS line-clamp와 같은 뜻으로 읽었다, 디자인에 넘칠 때 처리 없음) |
+| `SAGE_ERROR_DETAIL_LINE_HEIGHT` | `18` | 고정 | 세부 · 요청(고정폭 12) · 마지막 성공(캡션 12) · 그 라벨 줄 — 9차 「값 고정폭 글꼴 12 · 줄 18」 · 마크업 표 `font-size:12px;line-height:18px` |
+| `SAGE_ERROR_DETAIL_SERVER_LABEL_HEIGHT` | `16` | 고정 | 「서버 응답」 라벨 줄 — 마크업 `font-size:12px;line-height:16px` |
+| `SAGE_ERROR_DETAIL_SERVER_GAP` | `6` | 고정 | 「서버 응답」 라벨과 상자 사이 — v3 「아래 6에」 · 마크업 `gap:6px` |
+| `SAGE_RAW_TEXT_PAD_X` · `SAGE_RAW_TEXT_PAD_Y` | `10` · `8` | 고정 | 서버 응답 상자 안쪽 여백 좌우 · 위아래 (`SageRawTextView`) — v3 「여백 8 / 10」 · 마크업 `padding:8px 10px` |
+| `SAGE_RAW_TEXT_LINE_HEIGHT` | `= SAGE_ERROR_DETAIL_LINE_HEIGHT` (18) | 고정 | 서버 응답 상자 줄 — v3 「고정폭 글꼴 12 · 줄 18」 |
+| `SAGE_ERROR_DETAIL_FOOTER_HEIGHT` | `56` | 고정 | 아래 줄(안내 · 「오류 내용 복사」 · 「닫기」) — v3 「아래 줄 56」 |
+| `SAGE_ERROR_DETAIL_FOOTER_PAD_X` | `16` | 고정 | 아래 줄 좌우 여백 — 마크업 `padding:0 16px` |
+| `SAGE_ERROR_DETAIL_FOOTER_GAP` | `8` | 고정 | 아래 줄 안내 · 버튼 사이 — v3 「사이 8」 · 마크업 `gap:8px` |
+| `SAGE_STATUS_LINK_GAP` | `12` | 고정 | 상태 표시줄 글과 「오류 자세히」 사이 — 마크업 상태 표시줄 `gap:12px` |
+| `SAGE_LINK_BUTTON_PAD_X` | `4` | 고정 | `SageButton` `Link` 좌우 여백(「오류 자세히」) — 마크업 `padding:0 4px` |
+| `SAGE_LINK_BUTTON_HEIGHT` | `22` | 고정 | 「오류 자세히」 높이(캡션 12 `SAGE_COLOR_PRIMARY` 밑줄) — 마크업 `height:22px;font-size:12px;color:#9A6B3F;text-decoration:underline` |
+| `SAGE_FONT_FAMILY_MENLO` · `SAGE_FONT_FAMILY_CONSOLAS` · `SAGE_FONT_FAMILY_D2CODING` | `"Menlo"` · `"Consolas"` · `"D2Coding"` | 패밀리 이름 (OS 글꼴, 앱에 넣지 않음) | 고정폭 역할 `Mono`(SKILL.md *폰트*) — 마크업 서버 응답 `serverFont` `Menlo, Consolas, "D2Coding", monospace` · 세부 · 요청 `Menlo, Consolas, monospace`(D2Coding은 사용자 결정 2026-11-18) |

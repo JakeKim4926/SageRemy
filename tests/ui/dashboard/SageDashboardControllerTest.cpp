@@ -108,6 +108,9 @@ private slots:
     void statusTextListsErrorMallsWithoutCausesWhenTwoOrMoreFail();
     void rocketGrowthFailureKeepsErrorKindInStatusAndStatusText();
     void nextRequestClearsRocketGrowthErrorKind();
+    void failedMallRecordsErrorTimeAndErrorStatusesListOnlyFailedMalls();
+    void nextRequestClearsErrorTime();
+    void errorReportTimeIsLastSyncOrControllerNowBeforeFirstSync();
     void refundDeductionComesFromSalesSourceAtRequest();
     void refundUndeductibleMallSignalFiresOnlyWhenValueChanges();
     void successSavesLastSuccessTime();
@@ -357,6 +360,76 @@ void SageDashboardControllerTest::nextRequestClearsRocketGrowthErrorKind()
 
     QCOMPARE(controller.statuses().at(1).m_state, SageMallSalesState::Error);
     QCOMPARE(controller.statuses().at(1).m_errorKind, SageMallErrorKind::Connection);
+}
+
+void SageDashboardControllerTest::failedMallRecordsErrorTimeAndErrorStatusesListOnlyFailedMalls()
+{
+    SageTestMallSettingsRepository settings;
+    settings.setUnlinkedMalls({SageMall::Naver});
+    SageTestMallSalesSource source;
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::Fail);
+    source.setBehavior(SageMall::Coupang, SageTestFetchBehavior::Fail);
+    source.setErrorKind(SageMall::Coupang, SageMallErrorKind::RocketGrowth);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+
+    controller.start(monthRange());
+    waitUntilIdle(controller);
+
+    const QList<SageMallSalesStatusDto> errorStatuses = controller.errorStatuses();
+    QCOMPARE(errorStatuses.size(), 2);
+    QCOMPARE(errorStatuses.at(0).m_mall, SageMall::Coupang);
+    QCOMPARE(errorStatuses.at(0).m_errorKind, SageMallErrorKind::RocketGrowth);
+    QCOMPARE(errorStatuses.at(1).m_mall, SageMall::Cafe24);
+    QCOMPARE(errorStatuses.at(0).m_errorTime, std::optional<QDateTime>(SAGE_TEST_NOW));
+    QCOMPARE(errorStatuses.at(1).m_errorTime, std::optional<QDateTime>(SAGE_TEST_NOW));
+    QVERIFY(!controller.statuses().at(3).m_errorTime.has_value());
+    QCOMPARE(controller.errorReportTime(), SAGE_TEST_NOW);
+}
+
+void SageDashboardControllerTest::errorReportTimeIsLastSyncOrControllerNowBeforeFirstSync()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    source.setAllBehaviors(SageTestFetchBehavior::WaitForCancel);
+    source.setBehavior(SageMall::Naver, SageTestFetchBehavior::Fail);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+
+    controller.start(monthRange());
+    QTRY_COMPARE(controller.errorStatuses().size(), 1);
+    QVERIFY(controller.isBusy());
+    QCOMPARE(controller.errorReportTime(), SAGE_TEST_NOW);
+    controller.cancelRequests();
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
+
+    source.setAllBehaviors(SageTestFetchBehavior::Fail);
+    controller.start(monthRange());
+    waitUntilIdle(controller);
+    const QDateTime laterNow(QDate(2026, 10, 7), QTime(15, 0));
+    controller.setFixedNow(laterNow);
+
+    QCOMPARE(controller.errorReportTime(), SAGE_TEST_NOW);
+}
+
+void SageDashboardControllerTest::nextRequestClearsErrorTime()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::Fail);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    controller.start(monthRange());
+    waitUntilIdle(controller);
+    QVERIFY(controller.statuses().at(2).m_errorTime.has_value());
+
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::Succeed);
+    controller.refresh(monthRange());
+    waitUntilIdle(controller);
+
+    QCOMPARE(controller.statuses().at(2).m_state, SageMallSalesState::Normal);
+    QVERIFY(!controller.statuses().at(2).m_errorTime.has_value());
+    QVERIFY(controller.errorStatuses().isEmpty());
 }
 
 void SageDashboardControllerTest::refundDeductionComesFromSalesSourceAtRequest()

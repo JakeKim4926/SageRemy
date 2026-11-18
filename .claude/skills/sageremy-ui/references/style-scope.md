@@ -27,7 +27,9 @@
 | `Panel` | `SAGE_COLOR_PANEL` | 앱 팔레트 그대로 | 앱 팔레트 그대로 |
 | `DialogBody` | `Window`만 `SAGE_COLOR_PANEL` (다이얼로그 흰 면) | 앱 팔레트 그대로 | `SAGE_COLOR_LIST_GRID` — 다이얼로그 본문 안 구역 구분선 (CAFE24 연결 확인 창 주문 경로, T23) |
 
-`SageLabel`의 변형은 polish에서 폰트와 글자색(`WindowText`)을 받는다 — `Title`(화면 제목 · 팔레트 그대로), `SecondaryCaption`(캡션 · `SAGE_COLOR_SECONDARY_TEXT`), `MutedCaption`(캡션 · `SAGE_COLOR_TEXT_MUTED`), `Section`(섹션 제목 · 면 `SAGE_COLOR_LIST_HEADER` 채움), `FormLabel`(본문 · `SAGE_COLOR_TEXT_MUTED`), `SidebarLogo`(로고 · 면 팔레트 그대로).
+`SageLabel`의 변형은 polish에서 폰트와 글자색(`WindowText`)을 받는다 — `Title`(화면 제목 · 팔레트 그대로), `SecondaryCaption`(캡션 · `SAGE_COLOR_SECONDARY_TEXT`), `MutedCaption`(캡션 · `SAGE_COLOR_TEXT_MUTED`), `Section`(섹션 제목 · 면 `SAGE_COLOR_LIST_HEADER` 채움), `FormLabel`(본문 · `SAGE_COLOR_TEXT_MUTED`), `SidebarLogo`(로고 · 면 팔레트 그대로), `Heading`(섹션 제목 · 면 없음, T23 오류 상세 창 몰 이름).
+
+서버 응답 상자 `SageRawTextView`(T23)는 `SageStyle::polish`에서 팔레트 `Base`(상자 면)를 `SAGE_COLOR_APP_BACKGROUND`로 받는다. 테두리는 `QFrame::Box`라 *재정의하는 표준 위젯 요소*의 패널 경계와 같은 1px `SAGE_COLOR_BORDER`다. **글자 글꼴 · 글자색 · 줄 높이 · 안쪽 여백은 위젯이 문서 형식(`QTextCharFormat` · `QTextBlockFormat` · 루트 `QTextFrameFormat`)으로 스스로 정한다** — `QTextEdit`의 글자는 위젯 글꼴 · 팔레트가 아니라 문서 형식을 따르고, 원문(고정폭 · `SAGE_COLOR_TEXT`)과 빈 문구(본문 · `SAGE_COLOR_SECONDARY_TEXT`)가 형식이 달라 polish 한 번으로 정할 수 없어서다(리뷰 R4, 2026-11-18)
 
 ## 재정의하는 표준 위젯 요소
 
@@ -54,13 +56,14 @@ SageSDI `SageButton.cpp:68-93`의 그리기를 옮긴다. 글자는 모두 Regul
 |---|---|---|---|---|
 | `Secondary` (기본) | `SAGE_COLOR_PANEL` / `SAGE_COLOR_APP_BACKGROUND` / `SAGE_COLOR_APP_BACKGROUND` | `SAGE_COLOR_BUTTON_BORDER` / `SAGE_COLOR_BORDER` | `SAGE_COLOR_TEXT` / `SAGE_COLOR_TEXT_PLACEHOLDER` (T21 디자인 `DashboardScreenB3.dc.html` 10-08f :152 · v3 규격 10 :271 글자와 아이콘 #B4ABA0, 사용자 결정 2026-10-08 — 앱 전체) | 파일 · 폴더 선택, 취소, 폴더 열기, 새로고침 |
 | `Primary` | `SAGE_COLOR_PRIMARY` / `SAGE_COLOR_PRIMARY_PRESS` / `SAGE_COLOR_BORDER` | 없음 | `SAGE_COLOR_BUTTON_TEXT` / `SAGE_COLOR_BUTTON_TEXT` (T21 디자인 `DashboardScreenB3.dc.html` 10-08d :106 면 #DCD6CD · 글자 #FFFFFF, 사용자 결정 2026-10-08 — 앱 전체) | 실행 · 저장 · 확인 · 메시지 상자 「확인」 — **화면당 1개** |
-| `Ghost` | 놓인 면 `SAGE_COLOR_PANEL` / `SAGE_COLOR_LIST_HEADER` / 놓인 면 | 없음 | `SAGE_COLOR_TEXT_MUTED` / `SAGE_COLOR_BORDER` | 초기화 · 선택 해제, 캡션 닫기(`QToolButton`) |
+| `Ghost` | 놓인 면 `SAGE_COLOR_PANEL` / `SAGE_COLOR_LIST_HEADER` / 놓인 면 | 없음 | `SAGE_COLOR_TEXT_MUTED` / `SAGE_COLOR_BORDER` — 위젯 없이 그리는 표 안 버튼은 보통 글자가 옵션 팔레트 `ButtonText`(아래) | 초기화 · 선택 해제, 캡션 닫기(`QToolButton`), 표 안 「폴더 열기」 · 「자세히」(위젯 없음) |
+| `Link` (T23) | 놓인 면 / 놓인 면 / 놓인 면 | 없음 | `SAGE_COLOR_PRIMARY` 밑줄 / `SAGE_COLOR_TEXT_PLACEHOLDER` — 글꼴은 위젯 글꼴이 아니라 스타일이 캡션 12 + 밑줄로 그린다(변형을 바꿔도 위젯 글꼴은 그대로라 `setVariant`로 바꿀 수 있다) | 상태 표시줄 「오류 자세히」 — 크기 = 글자 폭 + `SAGE_LINK_BUTTON_PAD_X` × 2, 높이 `SAGE_LINK_BUTTON_HEIGHT` (`SageStyle::linkButtonSize`). 디자인 마크업 `<button>` 높이 22 · 좌우 4 · 12 #9A6B3F 밑줄(T23 Claude Design 8차 규격 26). 키보드 포커스 · 누름(스페이스)은 `QPushButton` 기본, 포커스 표시는 그리지 않는다(버튼 공통) |
 
 - 버튼 아이콘(`SageIconEngine`의 초기화 · 닫기)의 선 색은 `SageIconEngine::strokeColor` 한 곳이 정한다 — 보통 `SAGE_COLOR_TEXT_MUTED`, 비활성 `SAGE_COLOR_TEXT_PLACEHOLDER` (T21, Secondary 비활성 아이콘 #B4ABA0과 같게, 사용자 결정 2026-10-08). 아이콘은 변형을 모르므로 `Ghost` 비활성 아이콘도 이 색이다 — `Ghost` 비활성 글자(`SAGE_COLOR_BORDER`)와 다르다
 - **`Secondary` 버튼의 폭** = 테두리 `SAGE_BORDER_THICKNESS` + 여백 `SAGE_BUTTON_PAD_X` + (아이콘이 있으면 아이콘 `SAGE_ICON_SIZE` + 사이 `SAGE_ICON_TEXT_GAP`) + 글자 폭(`QFontMetrics::horizontalAdvance`) + 여백 + 테두리 (`SageStyle::sizeFromContents` `CT_PushButton`, 아이콘 유무 공통 식). 근거: 아이콘 있음 T21 디자인 10-08f :146 · :152 `box-sizing:border-box;padding:0 12px;border:1px;gap:6px`, 아이콘 없음 :48 로그아웃 `box-sizing:border-box;padding:0 12px;border:1px` (사용자 결정 2026-10-08 — 앱 전체). Fusion의 글자 버튼 최소 80은 쓰지 않는다. 최소 폭은 쓰는 곳이 `setMinimumWidth`로 준다 — 새로고침 · 다이얼로그 · 팝업 버튼 `SAGE_LOGIN_DLG_BTN_WIDTH` 96, 상태 카드 「폴더 열기」 `SAGE_STATUS_CARD_ACTION_WIDTH` 80. `SageButton`이 아닌 `QPushButton`도 `Secondary` 식을 받는다. `Primary` · `Ghost`의 폭은 Fusion 계산 그대로다 (디자인의 `Primary` :106 · :137은 여백 없이 `min-width:96px`, `Ghost` 「폴더 열기」 :359는 `padding:0 8px;min-width:80px` — 같은 식이 아니다)
 - SageSDI의 `Danger`는 메시지 상자 확인형(예 · 아니오)에서만 쓰였고, 확인형은 호출 0곳이라 옮기지 않는다 (2026-09-28). 확인형의 포커스 링(`SAGE_FOCUS_RING_WIDTH` · `SAGE_COLOR_FOCUS_RING_*`)도 같은 이유로 옮기지 않는다
 - `QPushButton` `Ghost`의 면은 **놓인 면(팔레트 `Window`)**을 칠한다 — SageSDI는 `SetSurfaceColor` 값이고, 부르지 않은 「선택 해제」는 흰 사각형이었다. 배경과 같게 하기로 정했다 (T15 사용자 결정 2026-10-01). 아이콘이 있으면 아이콘(`SAGE_ICON_SIZE`) · 6(`SAGE_ICON_TEXT_GAP`) · 글자를 가운데에 묶는다
-- `SageButton`이 아닌 버튼은 `QStyleOptionButton::Flat`이면 `Ghost`로 그린다 — 위젯 없이(`widget == nullptr`) 그리는 delegate 안 버튼(`SageMallSalesTableDelegate`의 「폴더 열기」, T21)이 이 경로다. 위젯이 없으면 놓인 면은 **옵션 팔레트 `Window`**이므로 그리는 쪽이 행 배경을 넣는다
+- `SageButton`이 아닌 버튼은 `QStyleOptionButton::Flat`이면 `Ghost`로 그린다 — 위젯 없이(`widget == nullptr`) 그리는 delegate 안 버튼(`SageMallSalesTableDelegate`의 「폴더 열기」, T21)이 이 경로다. 위젯이 없으면 놓인 면은 **옵션 팔레트 `Window`**이므로 그리는 쪽이 행 배경을 넣는다. 보통 글자색도 **옵션 팔레트 `ButtonText`**를 쓰고 그리는 쪽이 넣는다 — 몰별 상세 표 「폴더 열기」 · 「자세히」는 `SAGE_COLOR_PRIMARY`(#9A6B3F, 디자인 `DashboardScreenB3.dc.html` 표 행 마크업 `color:#9A6B3F`, 사용자 결정 2026-11-18). 위젯이 있는 `SageButton` `Ghost`(지금 쓰는 곳은 쓰지 않는 `SageSelectionBar` 「선택 해제」뿐)는 그대로 `SAGE_COLOR_TEXT_MUTED`라 함께 바뀌지 않는다. 캡션 닫기 `QToolButton`은 이 경로가 아니라 `PE_PanelButtonTool` + 아이콘 색이다
 - (`QToolButton` 캡션 닫기) `Ghost`의 "놓인 면"은 SageSDI `SetSurfaceColor` 값이다. 부르지 않으면 `SAGE_COLOR_PANEL`이라 캡션(`SAGE_COLOR_LIST_HEADER`) 위 닫기 버튼은 흰 사각형이 된다 (`SageDialogCaptionBar.cpp` — `SetSurfaceColor` 호출 없음)
 
 ## 폰트 적용

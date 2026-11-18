@@ -56,9 +56,11 @@ public:
     QString settingsFilePath() const;
     QList<SageMallSalesDto> salesList() const;
     QList<SageMallSalesStatusDto> statuses() const;
+    QList<SageMallSalesStatusDto> errorStatuses() const;
     bool hasRefundUndeductibleMall() const;
     bool isBusy() const;
     QString syncText() const;
+    QDateTime errorReportTime() const;
     QString statusText() const;
     std::optional<SageCafe24OrderPlaceSettingDto> orderPlaceSetting(SageMall mall) const;
 
@@ -105,6 +107,7 @@ private:
         bool m_isVisitorsProvided = true;
         bool m_canDeductAllRefunds = true;
         SageMallFetchErrorDto m_error{};
+        std::optional<QDateTime> m_errorTime{};
         std::optional<QDateTime> m_lastSuccess{};
     };
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QColor>
+#include <QFont>
 #include <QIcon>
 #include <QPalette>
 #include <QProxyStyle>
@@ -46,6 +47,10 @@ public:
 private:
     static bool isPrimaryButton(const QWidget* widget);
     static bool isGhostButton(const QStyleOption* option, const QWidget* widget);
+    static bool isLinkButton(const QWidget* widget);
+    static QFont linkButtonFont();
+    static QSize linkButtonSize(const QStyleOptionButton& option);
+    static void drawLinkButtonLabel(const QStyleOptionButton& option, QPainter* painter);
     static QColor surfaceColor(const QStyleOption* option, const QWidget* widget);
     static int secondaryButtonWidth(const QStyleOptionButton& option);
     static void drawPushButtonIconLabel(const QStyleOptionButton& option, QPainter* painter, const QColor& textColor);
@@ -71,5 +76,6 @@ private:
     static void polishSurface(QWidget* widget);
     static void polishLabel(QWidget* widget);
     static void polishCheckBox(QWidget* widget);
+    static void polishRawTextView(QWidget* widget);
     static void setTextColor(QWidget* widget, const QColor& color);
 };

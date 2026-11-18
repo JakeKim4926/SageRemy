@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/dashboard/SageDashboardDefine.h"
+
 #include <QColor>
 #include <QFont>
 #include <QPersistentModelIndex>
@@ -33,6 +35,7 @@ public:
 
 signals:
     void openFolderRequested();
+    void errorDetailRequested(SageMall mall);
 
 public slots:
     bool helpEvent(QHelpEvent* event, QAbstractItemView* view, const QStyleOptionViewItem& option,
@@ -47,18 +50,20 @@ private:
     static QColor valueColor(const QModelIndex& index);
     static QColor deltaColor(const QModelIndex& index);
     static QRect textRect(const QRect& cellRect);
-    static bool hasFolderButton(const QModelIndex& index);
-    static QStyleOptionButton folderButtonOption();
-    static int folderButtonWidth();
-    static QRect folderButtonRect(const QRect& cellRect);
+    static bool hasActionButton(const QModelIndex& index);
+    static bool hasErrorDetailButton(const QModelIndex& index);
+    static QString actionButtonText(const QModelIndex& index);
+    static QStyleOptionButton actionButtonOption(const QString& text);
+    static int actionButtonWidth(const QString& text);
+    static QRect actionButtonRect(const QModelIndex& index, const QRect& cellRect);
     static QRect messageTextRect(const QModelIndex& index, const QRect& cellRect);
     static void drawText(QPainter* painter, const QModelIndex& index, const QRect& cellRect, const QFont& font,
                          const QColor& color);
     static void drawMallCell(QPainter* painter, const QModelIndex& index, const QRect& cellRect);
     static void drawStateCell(QPainter* painter, const QModelIndex& index, const QRect& cellRect);
     static void drawMessageCell(QPainter* painter, const QModelIndex& index, const QRect& cellRect);
-    static void drawFolderButton(QPainter* painter, const QStyleOptionViewItem& option, const QColor& surface,
-                                 bool isPressed);
+    static void drawActionButton(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index,
+                                 const QColor& surface, bool isPressed);
 
 private:
     QPersistentModelIndex m_pressedIndex{};

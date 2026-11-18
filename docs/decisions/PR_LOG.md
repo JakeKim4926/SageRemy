@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-18] feature/t23-error-detail-dialog
+- **목적**: 서버 응답 원문 · 진단 세부를 툴팁 대신 「오류 상세」 창에서 보이고, 고객이 캡처 대신 「오류 내용 복사」로 보낼 수 있게 한다 (Claude Design 8차 규격 25 · 26, 9차 세부 줄, 사용자 승인 계획 2026-11-18)
+- **변경 내용**: 오류 상세 창(SageMallErrorDetailDlg — 오류 몰 목록 SageMallErrorList(키보드 위 · 아래), 상세 SageMallErrorDetailPanel(원인 두 줄 · 세부 · 요청 · 마지막 성공 · 서버 응답 SageRawTextView 원문 · 줄 18), 복사 글 core SageSalesFormatter::errorReportText, 복사 2초 표시), 실패 시각 m_errorTime · errorStatuses · errorReportTime, 상세 표 「자세히」(설명 줄임 규격 26), 상태 표시줄을 SageStatusBarPanel로 옮기고 「오류 자세히」(SageButton Link 변형), 고정폭 글꼴 역할 Mono, 표 「자세히」 · 「폴더 열기」 #9A6B3F(위젯 Ghost는 그대로). 사용자 결정: 캡션 바 40 · 14, 테두리 · 그림자는 다른 창과 같게, 복사 글에서 마지막 성공 없으면 줄째 뺌, 목록 키보드, D2Coding. 캡처 `docs/screenshots/T23/9a` ~ `9d`
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 3회 — 1회차 통과 Minor 7 / 2회차 통과 Minor 2: 문서 분류 용어 · 커밋 하나에 두 목적(9e61917 — 기준선 보정 수정과 SageRawTextView 분류 문서 정리, 이 기록과 squash 메시지에 나눠 적음) / 3회차 통과 지적 없음). 첫 테스트에서 줄 높이 테스트 실패 → 원인 실측(마지막 줄을 글꼴 높이로 셈 · 기준선 4/5) 후 가운데 맞춤 보정. 새 DEBT [2026-11-18] 3건
+- **결과**: merged (develop, 2026-11-18, 로컬 — push 안 함)
+
 ## [2026-11-18] fix/t23-error-cause-split
 - **목적**: 몰 받기 오류의 긴 원인 · 서버 응답이 상세 표 설명을 가리고 툴팁이 화면 밖으로 나가던 것을, Claude Design 7 · 8 · 9차 규격대로 오류를 나눠 담아 고친다. 다음 브랜치의 오류 상세 창이 쓸 원문을 그대로 전달한다 (사용자 결정 2026-11-18 — 「8차대로 따로 두기」, 긴 원인은 디자인에 묻기 → 9차 세부 줄)
 - **변경 내용**: `SageMallFetchErrorDto {종류, 원인, 세부, 요청, 서버 응답}`을 몰 · 저장 소스 경계와 상태 DTO까지. 진단 꼬리표(Key= 39개 · Mall= · File= · Date= · OrderId= · DB 오류)는 원인을 만드는 자리에서 세부로, Body= 7개는 서버 응답으로, 쿠팡 요청 정보는 요청으로. 원인 + 세부 잇기는 core `SageSalesFormatter::joinedErrorText` 한 곳(연결 확인 창 · 앱 시작 실패 창 · 로그 글은 이전과 같음). 서버 응답은 키 · 토큰 · 서명 값을 「****」로 가린 뒤 300자로 자름(끊긴 값 포함). invalid_grant · refresh_token 없음에도 서버 응답. 세부 · 요청 · 서버 응답은 원문 그대로(줄바꿈 유지). 표 원인 칸 짧은 원인 최대 160 · 잘렸을 때만 툴팁(delegate `helpEvent`), 요약 줄도 같음, 상태 표시줄 1곳 「몰 종류 — 원인」 · 2곳 이상 「n곳 오류 (…)」. 캡처 `docs/screenshots/T23/8a` ~ `8c`(실제 창에서 툴팁이 잘린 원인에만 뜨는 것도 확인)

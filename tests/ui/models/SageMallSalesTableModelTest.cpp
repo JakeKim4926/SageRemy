@@ -105,7 +105,7 @@ private slots:
     void noteNamesExcludedMalls();
     void dataResetsModel();
     void rocketGrowthErrorRowPutsReasonFirst();
-    void rocketGrowthErrorRowWithoutLastSuccessHasOneForm();
+    void rocketGrowthErrorRowWithoutLastSuccessEndsWithReasonOnly();
     void refundUndeductedNoteFollowsOtherNote();
     void refundUndeductedNoteIsHiddenWhenNotApplicable();
 };
@@ -242,7 +242,13 @@ void SageMallSalesTableModelTest::errorRowMergesCauseAndLastSuccess()
     QCOMPARE(cellText(model, 2, SageMallSalesColumn::Value), QStringLiteral("인증 만료 (HTTP 401)"));
     QCOMPARE(cellRole(model, 2, SageMallSalesColumn::Value, SageMallSalesRole::Detail).toString(),
              QStringLiteral("마지막 성공 10.06 23:10 · 새로고침하면 다시 요청합니다"));
+    QCOMPARE(cellRole(model, 2, SageMallSalesColumn::Value, SageMallSalesRole::DetailForms).toStringList(),
+             QStringList({QStringLiteral("마지막 성공 10.06 23:10 · 새로고침하면 다시 요청합니다"),
+                          QStringLiteral("마지막 성공 10.06 23:10")}));
     QCOMPARE(cellRole(model, 2, SageMallSalesColumn::Value, SageMallSalesRole::HasFolderAction).toBool(), false);
+    QCOMPARE(cellRole(model, 2, SageMallSalesColumn::Value, SageMallSalesRole::HasErrorDetailAction).toBool(), true);
+    QCOMPARE(cellRole(model, 2, SageMallSalesColumn::Share, SageMallSalesRole::HasErrorDetailAction).toBool(), false);
+    QCOMPARE(cellRole(model, 0, SageMallSalesColumn::Value, SageMallSalesRole::HasErrorDetailAction).toBool(), false);
     QCOMPARE(
         model.index(2, static_cast<int>(SageMallSalesColumn::Value)).data(Qt::TextAlignmentRole).value<Qt::Alignment>(),
         Qt::AlignLeft | Qt::AlignVCenter);
@@ -324,6 +330,7 @@ void SageMallSalesTableModelTest::unlinkedRowShowsSettingsPathAndFolderAction()
                  .arg(QDir::toNativeSeparators(filePath)));
     QCOMPARE(cellRole(model, 3, SageMallSalesColumn::Value, SageMallSalesRole::HasFolderAction).toBool(), true);
     QCOMPARE(cellRole(model, 3, SageMallSalesColumn::Share, SageMallSalesRole::HasFolderAction).toBool(), false);
+    QCOMPARE(cellRole(model, 3, SageMallSalesColumn::Value, SageMallSalesRole::HasErrorDetailAction).toBool(), false);
     QCOMPARE(cellText(model, 3, SageMallSalesColumn::State), QStringLiteral("미연동"));
     QCOMPARE(cellText(model, 0, SageMallSalesColumn::Share), QStringLiteral("81.0%"));
     QCOMPARE(model.noteText(), QStringLiteral("쿠팡 윙 제외 — 합계 · 비중 · 순위는 3곳 기준"));
@@ -449,18 +456,18 @@ void SageMallSalesTableModelTest::rocketGrowthErrorRowPutsReasonFirst()
     QCOMPARE(cellText(model, 3, SageMallSalesColumn::Mall), QStringLiteral("쿠팡 윙"));
     QCOMPARE(cellText(model, 3, SageMallSalesColumn::Value), QStringLiteral("인증 만료 (HTTP 401)"));
     QCOMPARE(cellText(model, 3, SageMallSalesColumn::State), QStringLiteral("로켓그로스 오류"));
-    QCOMPARE(
-        cellRole(model, 3, SageMallSalesColumn::Value, SageMallSalesRole::DetailForms).toStringList(),
-        QStringList({QStringLiteral("로켓그로스 주문을 받지 못해 쿠팡 전체를 뺐습니다 · 마지막 성공 11.16 09:05 · "
-                                    "새로고침하면 다시 요청합니다"),
-                     QStringLiteral("로켓그로스 주문을 받지 못해 쿠팡 전체를 뺐습니다 · 마지막 성공 11.16 09:05")}));
+    QCOMPARE(cellRole(model, 3, SageMallSalesColumn::Value, SageMallSalesRole::DetailForms).toStringList(),
+             QStringList({QStringLiteral("로켓그로스 주문을 받지 못해 쿠팡 전체를 뺐습니다 · 마지막 성공 11.16 09:05 · "
+                                         "새로고침하면 다시 요청합니다"),
+                          QStringLiteral("로켓그로스 주문을 받지 못해 쿠팡 전체를 뺐습니다 · 마지막 성공 11.16 09:05"),
+                          QStringLiteral("로켓그로스 주문을 받지 못해 쿠팡 전체를 뺐습니다")}));
     QCOMPARE(cellRole(model, 3, SageMallSalesColumn::Value, SageMallSalesRole::Detail).toString(),
              QStringLiteral("로켓그로스 주문을 받지 못해 쿠팡 전체를 뺐습니다 · 마지막 성공 11.16 09:05 · "
                             "새로고침하면 다시 요청합니다"));
     QVERIFY(cellRole(model, 0, SageMallSalesColumn::Value, SageMallSalesRole::DetailForms).toStringList().isEmpty());
 }
 
-void SageMallSalesTableModelTest::rocketGrowthErrorRowWithoutLastSuccessHasOneForm()
+void SageMallSalesTableModelTest::rocketGrowthErrorRowWithoutLastSuccessEndsWithReasonOnly()
 {
     QList<SageMallSalesStatusDto> statuses =
         allStatuses(SageMallSalesState::Error, QStringLiteral("인증 만료 (HTTP 401)"));
@@ -468,9 +475,10 @@ void SageMallSalesTableModelTest::rocketGrowthErrorRowWithoutLastSuccessHasOneFo
     SageMallSalesTableModel model;
     model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}), statuses);
 
-    QCOMPARE(cellRole(model, 1, SageMallSalesColumn::Value, SageMallSalesRole::DetailForms).toStringList(),
-             QStringList(
-                 {QStringLiteral("로켓그로스 주문을 받지 못해 쿠팡 전체를 뺐습니다 · 새로고침하면 다시 요청합니다")}));
+    QCOMPARE(
+        cellRole(model, 1, SageMallSalesColumn::Value, SageMallSalesRole::DetailForms).toStringList(),
+        QStringList({QStringLiteral("로켓그로스 주문을 받지 못해 쿠팡 전체를 뺐습니다 · 새로고침하면 다시 요청합니다"),
+                     QStringLiteral("로켓그로스 주문을 받지 못해 쿠팡 전체를 뺐습니다")}));
     QCOMPARE(cellRole(model, 0, SageMallSalesColumn::Value, SageMallSalesRole::DetailForms).toStringList(),
              QStringList({QStringLiteral("새로고침하면 다시 요청합니다")}));
 }

@@ -1,5 +1,5 @@
 qt_add_executable(SageMainWindowTest SageMainWindowTest.cpp ../SageTestDashboardSources.h ../SageTestDashboardSales.h
-    ../SageTestToolTip.h)
+    ../SageTestToolTip.h ../SageTestModalDriver.h)
 qt_add_resources(SageMainWindowTest "sage_test_fonts"
     PREFIX "/fonts"
     BASE ${SAGE_FONT_RESOURCE_DIR}

@@ -11,6 +11,7 @@
 class SageMallSalesBoard;
 class SageSalesPeriodRange;
 class QDate;
+class QDateTime;
 class QTime;
 
 struct SageSalesAxisStep
@@ -58,6 +59,8 @@ public:
 
     static QString formatPeriodDate(const QDate& date);
     static QString hourLabel(const QTime& time);
+    static QString dateTimeLabel(const QDateTime& dateTime);
+    static QString shortDateTimeLabel(const QDateTime& dateTime);
     static QString currentTimeLabel(const QTime& currentTime);
     static QString periodFieldText(const SageSalesPeriodRange& range);
     static QString customFieldText(const QDate& firstDate, const QDate& lastDate);
@@ -66,6 +69,8 @@ public:
     static QString customRangeHint(const QDate& firstDate, const QDate& lastDate, const QDate& referenceDate);
     static QString calendarMonthTitle(const QDate& month);
     static QString todayPopupTitle(const QDate& referenceDate);
+    static QString errorReportText(const QList<SageMallSalesStatusDto>& errorStatuses, const QString& periodText,
+                                   const QDateTime& syncTime, const QString& appVersion);
 
 private:
     static QString formatFixed(double value, int decimals);
@@ -75,4 +80,6 @@ private:
     static QString emptyRangeCause(const SageSalesPeriodRange& range);
     static QString excludedStateCounts(const SageMallSalesBoard& board);
     static void appendStateCount(int mallCount, const QString& stateLabel, QStringList& outStateCounts);
+    static QString errorReportMallBlock(const SageMallSalesStatusDto& status);
+    static QString errorReportField(const QString& label, const QString& value);
 };

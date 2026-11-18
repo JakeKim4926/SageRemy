@@ -40,6 +40,7 @@
 using SageTestDashboardSales::allStatuses;
 using SageTestDashboardSales::designMonthSales;
 using SageTestDashboardSales::designMonthSalesOf;
+using SageTestDashboardSales::makeStatus;
 using SageTestDashboardSales::statusesOf;
 using SageTestTablePixels::headerSectionRect;
 using SageTestTablePixels::inkBounds;
@@ -66,6 +67,26 @@ QStringList totalTexts(const SageMallSalesTablePanel& panel)
         texts.append(cell.m_text);
     }
     return texts;
+}
+
+int nearColorCount(const QImage& image, const QRect& area, const QColor& color)
+{
+    int count = 0;
+    for (int y = area.top(); y <= area.bottom(); ++y) {
+        for (int x = area.left(); x <= area.right(); ++x) {
+            const QColor pixel = image.pixelColor(x, y);
+            if (qAbs(pixel.red() - color.red()) <= 6 && qAbs(pixel.green() - color.green()) <= 6 &&
+                qAbs(pixel.blue() - color.blue()) <= 6) {
+                ++count;
+            }
+        }
+    }
+    return count;
+}
+
+QRect actionButtonArea(const QRect& messageCell)
+{
+    return QRect(messageCell.right() - 6 - 80, messageCell.top(), 80, messageCell.height());
 }
 
 QColor screenPixel(const QWidget& widget, const QPoint& point)
@@ -129,6 +150,7 @@ private slots:
     void unlinkedRowMergesCellsAndOpensFolder();
     void folderButtonFaceFollowsRowBackground();
     void folderButtonPressEndsWhenReleasedOnAnotherRow();
+    void errorRowDetailButtonRequestsThatMall();
     void rowsAreNotSelectable();
     void totalBarFollowsColumnPositions();
     void drawsTitleRowAndStripedRows();
@@ -224,6 +246,9 @@ void SageMallSalesTablePanelTest::unlinkedRowMergesCellsAndOpensFolder()
 
     const QRect messageCell = messageCellRect(*tableView, 3);
     QCOMPARE(messageCell.width(), 160 + 120 + 160 + 110);
+    const QImage image = tableView->viewport()->grab().toImage();
+    QVERIFY(nearColorCount(image, actionButtonArea(messageCell), QColor(154, 107, 63)) > 0);
+    QCOMPARE(nearColorCount(image, actionButtonArea(messageCell), QColor(110, 101, 91)), 0);
     QTest::mouseClick(tableView->viewport(), Qt::LeftButton, {},
                       QPoint(messageCell.left() + 10, messageCell.center().y()));
     QCOMPARE(folderSpy.count(), 0);
@@ -278,6 +303,37 @@ void SageMallSalesTablePanelTest::folderButtonPressEndsWhenReleasedOnAnotherRow(
     QTest::mouseRelease(viewport, Qt::LeftButton, {}, otherRowPoint);
     QTRY_COMPARE(screenPixel(*viewport, faceProbe), QColor(250, 248, 244));
     QCOMPARE(viewport->grab().toImage().pixelColor(faceProbe), QColor(250, 248, 244));
+    QCOMPARE(folderSpy.count(), 0);
+}
+
+void SageMallSalesTablePanelTest::errorRowDetailButtonRequestsThatMall()
+{
+    SageMallSalesTablePanel panel;
+    QSignalSpy folderSpy(&panel, &SageMallSalesTablePanel::openSettingsFolderRequested);
+    QSignalSpy detailSpy(&panel, &SageMallSalesTablePanel::errorDetailRequested);
+    panel.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{},
+                                   designMonthSalesOf({SageMall::Naver, SageMall::Coupang, SageMall::Kurly})),
+                  {makeStatus(SageMall::Naver, SageMallSalesState::Normal),
+                   makeStatus(SageMall::Coupang, SageMallSalesState::Normal),
+                   makeStatus(SageMall::Cafe24, SageMallSalesState::Error, QStringLiteral("인증 만료 (HTTP 401)")),
+                   makeStatus(SageMall::Kurly, SageMallSalesState::Normal)});
+    showPanel(panel);
+    const SageTableView* tableView = panel.findChild<SageTableView*>();
+    const QRect messageCell = messageCellRect(*tableView, 3);
+    QCOMPARE(tableView->model()->index(3, static_cast<int>(SageMallSalesColumn::Mall)).data().toString(),
+             QStringLiteral("CAFE24 자사몰"));
+    const QImage image = tableView->viewport()->grab().toImage();
+    QVERIFY(nearColorCount(image, actionButtonArea(messageCell), QColor(154, 107, 63)) > 0);
+    QCOMPARE(nearColorCount(image, actionButtonArea(messageCell), QColor(110, 101, 91)), 0);
+
+    QTest::mouseClick(tableView->viewport(), Qt::LeftButton, {},
+                      QPoint(messageCell.left() + 10, messageCell.center().y()));
+    QCOMPARE(detailSpy.count(), 0);
+    QTest::mouseClick(tableView->viewport(), Qt::LeftButton, {},
+                      QPoint(messageCell.right() - 6 - 40, messageCell.center().y()));
+
+    QCOMPARE(detailSpy.count(), 1);
+    QCOMPARE(detailSpy.at(0).at(0).value<SageMall>(), SageMall::Cafe24);
     QCOMPARE(folderSpy.count(), 0);
 }
 

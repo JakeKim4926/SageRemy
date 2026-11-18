@@ -1,12 +1,14 @@
 #include "ui/panels/SageDashboardPanel.h"
 
 #include "SageTestDashboardSources.h"
+#include "SageTestModalDriver.h"
 #include "SageTestToolTip.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
 #include "core/dashboard/SageSalesBasis.h"
 #include "core/dashboard/SageSalesRequest.h"
 #include "ui/dashboard/SageDashboardController.h"
+#include "ui/dialogs/SageMallErrorDetailDlg.h"
 #include "ui/models/SageMallSalesTableModel.h"
 #include "ui/panels/SageMallSalesTablePanel.h"
 #include "ui/style/SageFontRegistry.h"
@@ -16,6 +18,7 @@
 #include "ui/widgets/SageHourRangePopup.h"
 #include "ui/widgets/SageLabel.h"
 #include "ui/widgets/SageMallCompareCard.h"
+#include "ui/widgets/SageMallErrorList.h"
 #include "ui/widgets/SagePeriodField.h"
 #include "ui/widgets/SageSalesKpiStrip.h"
 #include "ui/widgets/SageSalesPeriodBar.h"
@@ -25,12 +28,15 @@
 
 #include <QAbstractItemModel>
 #include <QApplication>
+#include <QClipboard>
 #include <QColor>
 #include <QCoreApplication>
 #include <QDate>
 #include <QDateTime>
 #include <QDesktopServices>
+#include <QDialog>
 #include <QFontMetrics>
+#include <QGuiApplication>
 #include <QList>
 #include <QModelIndex>
 #include <QObject>
@@ -38,12 +44,15 @@
 #include <QPointF>
 #include <QRect>
 #include <QString>
+#include <QStringList>
 #include <QTest>
 #include <QThreadPool>
 #include <QTime>
 #include <QUrl>
 #include <QVariant>
 #include <QtGlobal>
+
+#include <optional>
 
 namespace {
 
@@ -74,6 +83,9 @@ private slots:
     void openFolderRequestOpensSettingsFolder();
     void salesBasisChangeRecalculatesWithoutRequest();
     void failureShowsOnlyShortCauseInKpiCompareCardAndTable();
+    void tableDetailRequestOpensErrorDetailWithThatMall();
+    void errorDetailIsNotOpenedWithoutErrorMall();
+    void errorDetailOpenedDuringFirstLoadUsesControllerNow();
 
 private:
     static SageLabel* syncLabel(SageDashboardPanel& panel);
@@ -470,6 +482,87 @@ void SageDashboardPanelTest::failureShowsOnlyShortCauseInKpiCompareCardAndTable(
     }
     QCOMPARE(tableCause, oneLineCause);
     QCOMPARE(SageTestToolTip::shownText(tableToolTip), oneLineCause);
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
+}
+
+void SageDashboardPanelTest::tableDetailRequestOpensErrorDetailWithThatMall()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    source.setBehavior(SageMall::Naver, SageTestFetchBehavior::Fail);
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::Fail);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    SageDashboardPanel panel(controller);
+    QTRY_VERIFY(!controller.isBusy());
+    QCOMPARE(controller.errorReportTime(), SAGE_TEST_NOW);
+    std::optional<SageMall> shownMall;
+    int listedMallCount = 0;
+    QString copiedText;
+    SageTestModalDriver modalDriver([&shownMall, &listedMallCount, &copiedText](QDialog& dialog) {
+        SageMallErrorDetailDlg* errorDetailDialog = qobject_cast<SageMallErrorDetailDlg*>(&dialog);
+        if (errorDetailDialog != nullptr) {
+            shownMall = errorDetailDialog->errorList().currentMall();
+            listedMallCount = errorDetailDialog->errorList().itemCount();
+            errorDetailDialog->copyButton().click();
+            copiedText = QGuiApplication::clipboard()->text();
+        }
+        dialog.reject();
+    });
+
+    emit panel.findChild<SageMallSalesTablePanel*>()->errorDetailRequested(SageMall::Cafe24);
+
+    QCOMPARE(modalDriver.titles(), QStringList({QStringLiteral("오류 상세 · 2곳")}));
+    QCOMPARE(shownMall, std::optional<SageMall>(SageMall::Cafe24));
+    QCOMPARE(listedMallCount, 2);
+    QVERIFY2(copiedText.startsWith(QStringLiteral("SageRemy 오류 상세 · 2026.10.07 14:32 · 버전 ")),
+             qPrintable(copiedText));
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
+}
+
+void SageDashboardPanelTest::errorDetailOpenedDuringFirstLoadUsesControllerNow()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    source.setAllBehaviors(SageTestFetchBehavior::WaitForCancel);
+    source.setBehavior(SageMall::Naver, SageTestFetchBehavior::Fail);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    SageDashboardPanel panel(controller);
+    QTRY_COMPARE(controller.errorStatuses().size(), 1);
+    QVERIFY(controller.isBusy());
+    QString copiedText;
+    SageTestModalDriver modalDriver([&copiedText](QDialog& dialog) {
+        SageMallErrorDetailDlg* errorDetailDialog = qobject_cast<SageMallErrorDetailDlg*>(&dialog);
+        if (errorDetailDialog != nullptr) {
+            errorDetailDialog->copyButton().click();
+            copiedText = QGuiApplication::clipboard()->text();
+        }
+        dialog.reject();
+    });
+
+    emit panel.findChild<SageMallSalesTablePanel*>()->errorDetailRequested(SageMall::Naver);
+
+    QCOMPARE(modalDriver.titles(), QStringList({QStringLiteral("오류 상세 · 1곳")}));
+    QVERIFY2(copiedText.startsWith(QStringLiteral("SageRemy 오류 상세 · 2026.10.07 14:32 · 버전 ")),
+             qPrintable(copiedText));
+    controller.cancelRequests();
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
+}
+
+void SageDashboardPanelTest::errorDetailIsNotOpenedWithoutErrorMall()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
+    SageDashboardPanel panel(controller);
+    QTRY_VERIFY(!controller.isBusy());
+    SageTestModalDriver modalDriver([](QDialog& dialog) { dialog.reject(); });
+
+    panel.showErrorDetail(SageMall::Naver);
+    QTest::qWait(50);
+
+    QVERIFY(modalDriver.titles().isEmpty());
     QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 

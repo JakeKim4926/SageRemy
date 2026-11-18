@@ -1,10 +1,12 @@
 #include "core/dashboard/SageSalesFormatter.h"
 
+#include "SageDefine.h"
 #include "core/dashboard/SageMallSalesBoard.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesSummary.h"
 
 #include <QDate>
+#include <QDateTime>
 #include <QLocale>
 #include <QStringList>
 #include <QTime>
@@ -408,6 +410,16 @@ QString SageSalesFormatter::hourLabel(const QTime& time)
     return time.toString(SAGE_UI_SALES_HOUR_TIME_FORMAT);
 }
 
+QString SageSalesFormatter::dateTimeLabel(const QDateTime& dateTime)
+{
+    return SAGE_UI_SALES_SYNC_TIME_FORMAT.arg(formatPeriodDate(dateTime.date()), hourLabel(dateTime.time()));
+}
+
+QString SageSalesFormatter::shortDateTimeLabel(const QDateTime& dateTime)
+{
+    return dateTime.toString(SAGE_UI_SALES_LAST_SUCCESS_TIME_FORMAT);
+}
+
 QString SageSalesFormatter::currentTimeLabel(const QTime& currentTime)
 {
     return SAGE_UI_PERIOD_CURRENT_TIME_FORMAT.arg(hourLabel(currentTime));
@@ -485,6 +497,45 @@ QString SageSalesFormatter::todayPopupTitle(const QDate& referenceDate)
 {
     return SAGE_UI_SALES_PAIR_FORMAT.arg(SAGE_UI_PERIOD_TODAY,
                                          koreanLocale().toString(referenceDate, SAGE_UI_PERIOD_DATE_WEEKDAY_FORMAT));
+}
+
+QString SageSalesFormatter::errorReportText(const QList<SageMallSalesStatusDto>& errorStatuses,
+                                            const QString& periodText, const QDateTime& syncTime,
+                                            const QString& appVersion)
+{
+    QStringList blocks;
+    blocks.append(SAGE_UI_ERROR_REPORT_TITLE_FORMAT.arg(SAGE_UI_APP_TITLE, SAGE_UI_ERROR_DETAIL_NAME,
+                                                        dateTimeLabel(syncTime), appVersion));
+    blocks.append(errorReportField(SAGE_UI_ERROR_REPORT_PERIOD, periodText));
+    for (const SageMallSalesStatusDto& status : errorStatuses) {
+        blocks.append(errorReportMallBlock(status));
+    }
+    return blocks.join(SAGE_ERROR_REPORT_BLOCK_SEPARATOR);
+}
+
+QString SageSalesFormatter::errorReportMallBlock(const SageMallSalesStatusDto& status)
+{
+    QStringList lines;
+    lines.append(SAGE_UI_ERROR_REPORT_MALL_FORMAT.arg(mallName(status.m_mall), mallErrorLabel(status.m_errorKind)));
+    lines.append(errorReportField(SAGE_UI_ERROR_DETAIL_CAUSE, status.m_errorCause));
+    if (!status.m_errorDetail.isEmpty()) {
+        lines.append(errorReportField(SAGE_UI_ERROR_DETAIL_DETAIL, status.m_errorDetail));
+    }
+    if (!status.m_errorRequest.isEmpty()) {
+        lines.append(errorReportField(SAGE_UI_ERROR_DETAIL_REQUEST, status.m_errorRequest));
+    }
+    if (status.m_lastSuccess.has_value()) {
+        lines.append(errorReportField(SAGE_UI_ERROR_DETAIL_LAST_SUCCESS, shortDateTimeLabel(*status.m_lastSuccess)));
+    }
+    lines.append(SAGE_UI_ERROR_REPORT_FIELD_TITLE_FORMAT.arg(SAGE_UI_ERROR_DETAIL_SERVER_RESPONSE));
+    lines.append(status.m_errorServerResponse.isEmpty() ? SAGE_UI_ERROR_REPORT_NO_SERVER_RESPONSE
+                                                        : status.m_errorServerResponse);
+    return lines.join(SAGE_ERROR_REPORT_LINE_SEPARATOR);
+}
+
+QString SageSalesFormatter::errorReportField(const QString& label, const QString& value)
+{
+    return SAGE_UI_ERROR_REPORT_FIELD_FORMAT.arg(label, value);
 }
 
 QString SageSalesFormatter::formatFixed(double value, int decimals)

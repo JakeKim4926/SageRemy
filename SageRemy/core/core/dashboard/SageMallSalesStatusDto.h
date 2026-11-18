@@ -16,6 +16,7 @@ struct SageMallSalesStatusDto
     QString m_errorDetail{};
     QString m_errorRequest{};
     QString m_errorServerResponse{};
+    std::optional<QDateTime> m_errorTime{};
     std::optional<QDateTime> m_lastSuccess{};
     bool m_canDeductAllRefunds = true;
 };

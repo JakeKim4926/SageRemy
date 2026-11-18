@@ -2,8 +2,10 @@
 
 #include "core/dashboard/SageMallSalesStatusDto.h"
 #include "core/dashboard/SageSalesBasis.h"
+#include "core/dashboard/SageSalesFormatter.h"
 #include "core/dashboard/SageSalesSummary.h"
 #include "ui/dashboard/SageDashboardController.h"
+#include "ui/dialogs/SageMallErrorDetailDlg.h"
 #include "ui/panels/SageMallSalesTablePanel.h"
 #include "ui/style/SageDesignDefine.h"
 #include "ui/widgets/SageButton.h"
@@ -67,6 +69,18 @@ void SageDashboardPanel::onControllerStateChanged()
     m_syncLabel->setText(m_controller.syncText());
 }
 
+void SageDashboardPanel::showErrorDetail(SageMall mall)
+{
+    const QList<SageMallSalesStatusDto> errorStatuses = m_controller.errorStatuses();
+    if (errorStatuses.isEmpty()) {
+        return;
+    }
+    SageMallErrorDetailDlg errorDetailDialog(
+        errorStatuses, mall, SageSalesFormatter::periodCaption(m_periodBar->period(), m_periodBar->periodRange()),
+        m_controller.errorReportTime(), this);
+    errorDetailDialog.exec();
+}
+
 void SageDashboardPanel::onTablePanelOpenSettingsFolderRequested()
 {
     QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(m_controller.settingsFilePath()).path()));
@@ -117,6 +131,7 @@ void SageDashboardPanel::connectSignals()
     connect(&m_controller, &SageDashboardController::stateChanged, this, &SageDashboardPanel::onControllerStateChanged);
     connect(m_tablePanel, &SageMallSalesTablePanel::openSettingsFolderRequested, this,
             &SageDashboardPanel::onTablePanelOpenSettingsFolderRequested);
+    connect(m_tablePanel, &SageMallSalesTablePanel::errorDetailRequested, this, &SageDashboardPanel::showErrorDetail);
 }
 
 void SageDashboardPanel::applyPeriod(SageSalesPeriod period, const SageSalesPeriodRange& range)

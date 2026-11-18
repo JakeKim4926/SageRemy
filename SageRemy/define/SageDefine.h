@@ -126,6 +126,7 @@ inline const QString SAGE_UI_MSGBOX_TITLE_WARNING = QStringLiteral("경고");
 inline const QString SAGE_UI_MSGBOX_TITLE_ERROR = QStringLiteral("오류");
 inline const QString SAGE_UI_MSGBOX_OK = QStringLiteral("확인");
 inline const QString SAGE_UI_MESSAGE_PARAGRAPH_BREAK = QStringLiteral("\n\n");
+inline constexpr QChar SAGE_WRAPPED_TEXT_LINE_BREAK = u'\n';
 inline const QString SAGE_LOG_WINDOW_MOVE_UNSUPPORTED =
     QStringLiteral("창 끌어서 이동을 시작할 수 없습니다. Platform=%1");
 
@@ -144,6 +145,8 @@ inline const QString SAGE_UI_PROGRESS_FORMAT = QStringLiteral("%1%");
 inline const QString SAGE_UI_STATUS_CARD_IDLE = QStringLiteral("대기 중 — 입력 파일을 선택한 뒤 생성하세요");
 inline const QString SAGE_UI_STATUS_CARD_RUNNING = QStringLiteral("처리 중 — 엑셀 데이터를 읽는 중입니다");
 inline const QString SAGE_UI_OPEN_FOLDER = QStringLiteral("폴더 열기");
+inline constexpr int SAGE_ERROR_DETAIL_COPIED_FEEDBACK_MS = 2000;
+inline constexpr int SAGE_ERROR_DETAIL_LIST_KEY_STEP = 1;
 
 inline constexpr int SAGE_PROGRESS_COMPLETE = 100;
 

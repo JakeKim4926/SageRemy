@@ -93,6 +93,8 @@ void SageMallSalesTablePanel::connectSignals()
     connect(m_model, &SageMallSalesTableModel::modelReset, this, &SageMallSalesTablePanel::onModelReset);
     connect(m_delegate, &SageMallSalesTableDelegate::openFolderRequested, this,
             &SageMallSalesTablePanel::openSettingsFolderRequested);
+    connect(m_delegate, &SageMallSalesTableDelegate::errorDetailRequested, this,
+            &SageMallSalesTablePanel::errorDetailRequested);
     connect(m_tableView, &SageTableView::columnPositionsChanged, this,
             &SageMallSalesTablePanel::onTableViewColumnPositionsChanged);
 }

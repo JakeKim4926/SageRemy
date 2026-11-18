@@ -8,10 +8,8 @@
 #include "ui/panels/SageDashboardPanel.h"
 #include "ui/panels/SageHeaderPanel.h"
 #include "ui/panels/SageSidebarPanel.h"
+#include "ui/panels/SageStatusBarPanel.h"
 #include "ui/style/SageDesignDefine.h"
-#include "ui/style/SageStyleDefine.h"
-#include "ui/widgets/SageElidedLabel.h"
-#include "ui/widgets/SageLabel.h"
 
 #include <QFrame>
 #include <QHBoxLayout>
@@ -96,12 +94,8 @@ void SageMainWindow::createWidgets()
     setCentralWidget(m_centralWidget);
     statusBar()->setSizeGripEnabled(false);
     statusBar()->setFixedHeight(SAGE_STATUS_BAR_HEIGHT);
-    m_statusLabel =
-        new SageElidedLabel(SageLabel::SageLabelVariant::Hint, m_dashboardController.statusText(), statusBar());
-    m_statusLabel->setIndent(SAGE_CONTENT_PAD_X - SAGE_QT_STATUS_BAR_ITEM_OFFSET);
-    m_statusLabel->setContentsMargins(SAGE_NO_MARGIN, SAGE_NO_MARGIN,
-                                      SAGE_CONTENT_PAD_X - SAGE_QT_STATUS_BAR_ITEM_RIGHT_OFFSET, SAGE_NO_MARGIN);
-    statusBar()->addWidget(m_statusLabel, 1);
+    m_statusBarPanel = new SageStatusBarPanel(m_dashboardController, statusBar());
+    statusBar()->addWidget(m_statusBarPanel, SAGE_LAYOUT_STRETCH);
 }
 
 void SageMainWindow::createLayout()
@@ -127,8 +121,8 @@ void SageMainWindow::connectSignals()
             &SageDashboardController::setMetric);
     connect(m_sidebarPanel, &SageSidebarPanel::mallConnectionRequested, this,
             &SageMainWindow::onSidebarPanelMallConnectionRequested);
-    connect(&m_dashboardController, &SageDashboardController::statusTextChanged, m_statusLabel,
-            &SageElidedLabel::setText);
+    connect(m_statusBarPanel, &SageStatusBarPanel::errorDetailRequested, m_dashboardPanel,
+            &SageDashboardPanel::showErrorDetail);
     connect(m_headerPanel, &SageHeaderPanel::salesBasisChanged, &m_dashboardController,
             &SageDashboardController::setSalesBasis);
     connect(&m_dashboardController, &SageDashboardController::refundUndeductibleMallChanged, m_headerPanel,

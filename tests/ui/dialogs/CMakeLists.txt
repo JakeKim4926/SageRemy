@@ -40,3 +40,13 @@ target_include_directories(SageMallConnectionDlgTest PRIVATE ${CMAKE_CURRENT_SOU
 target_link_libraries(SageMallConnectionDlgTest PRIVATE sage_ui Qt::Test)
 add_test(NAME SageMallConnectionDlgTest COMMAND SageMallConnectionDlgTest)
 set_tests_properties(SageMallConnectionDlgTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+qt_add_executable(SageMallErrorDetailDlgTest SageMallErrorDetailDlgTest.cpp)
+qt_add_resources(SageMallErrorDetailDlgTest "sage_test_fonts"
+    PREFIX "/fonts"
+    BASE ${SAGE_FONT_RESOURCE_DIR}
+    FILES ${SAGE_FONT_RESOURCES}
+)
+target_link_libraries(SageMallErrorDetailDlgTest PRIVATE sage_ui Qt::Test)
+add_test(NAME SageMallErrorDetailDlgTest COMMAND SageMallErrorDetailDlgTest)
+set_tests_properties(SageMallErrorDetailDlgTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)

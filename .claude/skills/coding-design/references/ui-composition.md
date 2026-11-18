@@ -49,9 +49,11 @@ if (metric == SageSalesMetric::Visitors) {
 SageMainWindow                          조립과 최상위 배치만
   ├ SageSidebarPanel                    지표 선택 · 몰 연결 확인
   ├ SageHeaderPanel                     제목(지표) · 분류 · 계산 기준 버튼과 펼친 창 (T23)
-  ├ SageDashboardPanel                  기간 줄 · 새로고침 · 요약 줄 · 추이 차트 · 비교 카드
+  ├ SageDashboardPanel                  기간 줄 · 새로고침 · 요약 줄 · 추이 차트 · 비교 카드 · 오류 상세 창 열기(T23)
   │    └ SageMallSalesTablePanel        몰별 상세 표 + 합계 줄
-  └ 상태 표시줄 (SageElidedLabel)
+  └ 상태 표시줄 SageStatusBarPanel      상태 글(SageElidedLabel) + 「오류 자세히」(T23)
+
+SageMallErrorDetailDlg                  오류 상세 창(T23) — 목록 SageMallErrorList + 상세 SageMallErrorDetailPanel + 복사 · 닫기
 
   새 화면 영역 패널은 여기에 형제로 추가한다.
 
@@ -187,7 +189,7 @@ void SageSamplePanel::onRunButtonClicked()
 - `QObject`. 몰별 받기 상태 보관, 백그라운드 작업 시작 · 완료 · 취소 조정 — 작업은 `main.cpp`가 넘긴 몰 요청 풀에서 돌린다 (`threads-and-db.md` *몰 요청 풀*)
 - 지표와 총매출 기준 전환 `SageSalesBasis`를 들고, 바뀌면 받은 데이터로 다시 계산하도록 `stateChanged`를 낸다(다시 요청하지 않음). 전환 값은 시작할 때 `ISageMallSettingsRepository::salesBasis`로 읽고(작은 ini 조회 — `threads-and-db.md` 예외), 바뀌면 백그라운드에서 `saveSalesBasis`로 저장한다 — 방식은 `threads-and-db.md` *결과 전달 구조*의 「결과를 받지 않는 저장」 (T23)
 - **위젯 API 호출 금지** (`setText` / `setModel` 류)
-- 상태 변화와 상태 문구는 **signal로 내보낸다** — `stateChanged`는 `SageDashboardPanel`이 자기 slot에서, `statusTextChanged`는 창의 상태 표시줄이 받는다
+- 상태 변화와 상태 문구는 **signal로 내보낸다** — `stateChanged`는 `SageDashboardPanel`이 자기 slot에서, `statusTextChanged`는 상태 표시줄 패널 `SageStatusBarPanel`이 받는다(T23 — 그 전에는 창의 상태 표시줄 라벨). 상태 표시줄 패널은 `stateChanged`도 받아 「오류 자세히」를 보이거나 숨기고, 누르면 `errorDetailRequested(몰)`을 낸다 — 창은 그 signal을 `SageDashboardPanel::showErrorDetail`에 잇기만 한다(앱 수준 연결). 오류 상세 창은 대시보드 패널이 연다 — 기간 줄 캡션(`SageSalesPeriodBar`가 아는 기간 종류)이 복사 글에 필요해서다
 
 ### 증상 지표 (목표가 아니다)
 

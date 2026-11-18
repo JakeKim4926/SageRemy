@@ -37,7 +37,8 @@ enum class SageMallSalesRole
     Detail,
     IsMessage,
     HasFolderAction,
-    DetailForms
+    DetailForms,
+    HasErrorDetailAction
 };
 
 class SageMallSalesTableModel : public QAbstractTableModel
@@ -65,6 +66,7 @@ private:
     static QString messageCause(const SageMallSalesBoardRow& row);
     QString messageDetail(const SageMallSalesBoardRow& row) const;
     QStringList messageDetailForms(const SageMallSalesBoardRow& row) const;
+    static QStringList connectionErrorDetailForms(const SageMallSalesStatusDto& status);
     static QStringList rocketGrowthErrorDetailForms(const SageMallSalesStatusDto& status);
     QString baseNoteText(int dataMallCount) const;
     bool hasRefundUndeductedData() const;
