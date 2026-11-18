@@ -1,15 +1,21 @@
 #include "ui/panels/SageDashboardPanel.h"
 
+#include "SageTestDashboardSales.h"
 #include "SageTestDashboardSources.h"
 #include "SageTestModalDriver.h"
 #include "SageTestToolTip.h"
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageMallSalesDto.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
 #include "core/dashboard/SageSalesBasis.h"
+#include "core/dashboard/SageSalesFormatter.h"
+#include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesRequest.h"
+#include "core/dashboard/SageSalesSummary.h"
 #include "ui/dashboard/SageDashboardController.h"
 #include "ui/dialogs/SageMallErrorDetailDlg.h"
 #include "ui/models/SageMallSalesTableModel.h"
+#include "ui/models/SageResultTotalCell.h"
 #include "ui/panels/SageMallSalesTablePanel.h"
 #include "ui/style/SageFontRegistry.h"
 #include "ui/style/SageStyle.h"
@@ -86,6 +92,8 @@ private slots:
     void tableDetailRequestOpensErrorDetailWithThatMall();
     void errorDetailIsNotOpenedWithoutErrorMall();
     void errorDetailOpenedDuringFirstLoadUsesControllerNow();
+    void todayVisitorsShowCompletedHoursInEveryPlace();
+    void todayVisitorsInFirstHourShowDashDelta();
 
 private:
     static SageLabel* syncLabel(SageDashboardPanel& panel);
@@ -563,6 +571,121 @@ void SageDashboardPanelTest::errorDetailIsNotOpenedWithoutErrorMall()
     QTest::qWait(50);
 
     QVERIFY(modalDriver.titles().isEmpty());
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
+}
+
+void SageDashboardPanelTest::todayVisitorsShowCompletedHoursInEveryPlace()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    source.setSalesList(SageTestDashboardSales::designTodaySales(14, 32));
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    SageDashboardPanel panel(controller);
+    QTRY_VERIFY(!controller.isBusy());
+    SageSalesPeriodBar* periodBar = panel.findChild<SageSalesPeriodBar*>();
+    periodBar->setFixedNow(SAGE_TEST_NOW);
+    emit periodBar->pillBar().pillClicked(0);
+    QTRY_VERIFY(!controller.isBusy());
+    QCOMPARE(periodBar->caption(), QStringLiteral("비교: 어제 00:00 ~ 14:32"));
+
+    controller.setMetric(SageSalesMetric::Visitors);
+
+    const SageSalesKpiStrip* kpiStrip = panel.findChild<SageSalesKpiStrip*>();
+    const SageMallCompareCard* compareCard = panel.findChild<SageMallCompareCard*>();
+    const SageSalesTrendChart* trendChart = panel.findChild<SageSalesTrendChart*>();
+    const QAbstractItemModel* tableModel = panel.findChild<SageTableView*>()->model();
+    QCOMPARE(periodBar->caption(), QStringLiteral("방문자는 14:00까지 비교 · 1시간 단위"));
+    QCOMPARE(kpiStrip->cells().at(0).m_sub, QStringLiteral("14:00까지 · 어제 대비"));
+    QCOMPARE(tableModel->headerData(static_cast<int>(SageMallSalesColumn::Previous), Qt::Horizontal).toString(),
+             QStringLiteral("어제 ~14:00"));
+
+    const QList<SageMallSalesDto> salesList = controller.salesList();
+    const SageSalesSummary expected(SageSalesMetric::Visitors, SageSalesBasis{}, salesList, periodBar->periodRange());
+    QVERIFY(expected.total() !=
+            SageSalesSummary(SageSalesMetric::Visitors, SageSalesBasis{}, salesList, SageSalesPeriodRange()).total());
+    QCOMPARE(kpiStrip->cells().at(0).m_value,
+             SageSalesFormatter::formatNumber(SageSalesMetric::Visitors, expected.total()));
+    QCOMPARE(kpiStrip->cells().at(0).m_delta,
+             SageSalesFormatter::formatDelta(SageSalesMetric::Visitors, expected.totalChange()));
+    for (const SageSalesSummaryEntry& entry : expected.rankedEntries()) {
+        const QString shownValue = SageSalesFormatter::formatNumber(SageSalesMetric::Visitors, entry.m_value);
+        const qsizetype mallIndex = SAGE_MALLS.indexOf(entry.m_mall);
+        QCOMPARE(kpiStrip->cells().at(mallIndex + 1).m_value, shownValue);
+        for (const SageMallCompareRow& row : compareCard->rows()) {
+            if (row.m_mall == entry.m_mall) {
+                QCOMPARE(row.m_value, shownValue);
+            }
+        }
+        for (int row = 0; row < tableModel->rowCount(); ++row) {
+            const QModelIndex valueIndex = tableModel->index(row, static_cast<int>(SageMallSalesColumn::Value));
+            if (tableModel->data(valueIndex, static_cast<int>(SageMallSalesRole::Mall)).value<SageMall>() !=
+                entry.m_mall) {
+                continue;
+            }
+            QCOMPARE(tableModel->data(valueIndex).toString(),
+                     SageSalesFormatter::formatValue(SageSalesMetric::Visitors, entry.m_value));
+            QCOMPARE(
+                tableModel->data(tableModel->index(row, static_cast<int>(SageMallSalesColumn::Previous))).toString(),
+                SageSalesFormatter::formatValue(SageSalesMetric::Visitors, entry.m_previousValue));
+            QCOMPARE(tableModel->data(tableModel->index(row, static_cast<int>(SageMallSalesColumn::Delta))).toString(),
+                     SageSalesFormatter::formatDelta(SageSalesMetric::Visitors, entry.m_change));
+        }
+        for (const SageMallSalesDto& sales : salesList) {
+            if (sales.m_mall == entry.m_mall) {
+                QCOMPARE(trendChart->seriesPoints(entry.m_mall).size(), sales.m_currentBins.size());
+            }
+        }
+    }
+
+    controller.setMetric(SageSalesMetric::Revenue);
+
+    QCOMPARE(periodBar->caption(), QStringLiteral("비교: 어제 00:00 ~ 14:32"));
+    QCOMPARE(kpiStrip->cells().at(0).m_sub, QStringLiteral("어제 같은 시간 대비"));
+    QCOMPARE(tableModel->headerData(static_cast<int>(SageMallSalesColumn::Previous), Qt::Horizontal).toString(),
+             QStringLiteral("어제 같은 시간"));
+    QVERIFY(m_mallRequestPool.waitForDone(5000));
+}
+
+void SageDashboardPanelTest::todayVisitorsInFirstHourShowDashDelta()
+{
+    SageTestMallSettingsRepository settings;
+    SageTestMallSalesSource source;
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
+    SageDashboardPanel panel(controller);
+    QTRY_VERIFY(!controller.isBusy());
+    SageSalesPeriodBar* periodBar = panel.findChild<SageSalesPeriodBar*>();
+    periodBar->setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(0, 30), kstTimeZone()));
+    emit periodBar->pillBar().pillClicked(0);
+    QTRY_VERIFY(!controller.isBusy());
+
+    controller.setMetric(SageSalesMetric::Visitors);
+
+    const SageSalesKpiStrip* kpiStrip = panel.findChild<SageSalesKpiStrip*>();
+    const SageMallSalesTableModel* tableModel = panel.findChild<SageMallSalesTableModel*>();
+    QCOMPARE(periodBar->caption(), QStringLiteral("비교: 어제 00:00 ~ 00:30"));
+    QCOMPARE(kpiStrip->cells().at(0).m_sub, QStringLiteral("01:00부터 비교"));
+    QCOMPARE(kpiStrip->cells().at(0).m_delta, QStringLiteral("—"));
+    QCOMPARE(kpiStrip->cells().at(0).m_deltaColor, QColor(122, 112, 100));
+    QCOMPARE(kpiStrip->cells().at(1).m_delta, QStringLiteral("—"));
+    QCOMPARE(kpiStrip->cells().at(1).m_deltaColor, QColor(122, 112, 100));
+    QCOMPARE(tableModel->headerData(static_cast<int>(SageMallSalesColumn::Previous), Qt::Horizontal).toString(),
+             QStringLiteral("어제 같은 시간"));
+    const QModelIndex deltaIndex = tableModel->index(0, static_cast<int>(SageMallSalesColumn::Delta));
+    QCOMPARE(tableModel->data(deltaIndex).toString(), QStringLiteral("—"));
+    QCOMPARE(tableModel->data(deltaIndex, static_cast<int>(SageMallSalesRole::DeltaDirection))
+                 .value<SageSalesDeltaDirection>(),
+             SageSalesDeltaDirection::NotCompared);
+    QString totalDelta;
+    SageResultTotalRole totalDeltaRole = SageResultTotalRole::Amount;
+    for (const SageResultTotalCell& cell : tableModel->totalCells()) {
+        if (cell.m_column == static_cast<int>(SageMallSalesColumn::Delta)) {
+            totalDelta = cell.m_text;
+            totalDeltaRole = cell.m_role;
+        }
+    }
+    QCOMPARE(totalDelta, QStringLiteral("—"));
+    QCOMPARE(totalDeltaRole, SageResultTotalRole::Muted);
     QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 

@@ -72,11 +72,19 @@ enum class SageMallServerResponseState
     NotApplicable
 };
 
+enum class SageSalesComparisonScope
+{
+    WholeRange,
+    CompletedHours,
+    NoCompletedHour
+};
+
 enum class SageSalesDeltaDirection
 {
     Up,
     Down,
-    Flat
+    Flat,
+    NotCompared
 };
 
 inline const QList<SageMall> SAGE_MALLS = {SageMall::Naver, SageMall::Coupang, SageMall::Cafe24, SageMall::Kurly};
@@ -221,6 +229,7 @@ inline const QString SAGE_UI_PERIOD_RANGE_FORMAT = QStringLiteral("%1 ~ %2");
 inline const QString SAGE_UI_PERIOD_OPEN_RANGE_FORMAT = QStringLiteral("%1 ~");
 inline const QString SAGE_UI_PERIOD_CURRENT_TIME_FORMAT = QStringLiteral("현재 %1");
 inline const QString SAGE_UI_PERIOD_CAPTION_TODAY_FORMAT = QStringLiteral("비교: 어제 %1 ~ %2");
+inline const QString SAGE_UI_PERIOD_CAPTION_VISITOR_HOURS_FORMAT = QStringLiteral("방문자는 %1까지 비교 · %2시간 단위");
 inline const QString SAGE_UI_PERIOD_EMPTY_RANGE = QStringLiteral("선택한 범위가 비어 있습니다");
 inline const QString SAGE_UI_PERIOD_CAPTION_RECENT_FORMAT = QStringLiteral("%1 ~ %2 (%3일) · 비교: %4 ~ %5");
 inline const QString SAGE_UI_PERIOD_CAPTION_CUSTOM_FORMAT = QStringLiteral("%1일 · 비교: %2 ~ %3");
@@ -255,11 +264,14 @@ inline const QString SAGE_UI_SALES_TOTAL_LABEL_FORMAT = QStringLiteral("%1 · %2
 inline const QString SAGE_UI_SALES_NAME_SEPARATOR = QStringLiteral(" · ");
 inline const QString SAGE_UI_SALES_PREVIOUS_DAYS_FORMAT = QStringLiteral("이전 %1일");
 inline const QString SAGE_UI_SALES_PREVIOUS_SAME_HOURS = QStringLiteral("어제 같은 시간");
+inline const QString SAGE_UI_SALES_PREVIOUS_UNTIL_HOUR_FORMAT = QStringLiteral("어제 ~%1");
 inline const QString SAGE_UI_SALES_EXCLUDED_LABEL_FORMAT = QStringLiteral("%1 (%2 제외)");
 inline const QString SAGE_UI_SALES_PARENTHESIZED_LABEL_FORMAT = QStringLiteral("%1 (%2)");
 inline const QString SAGE_UI_SALES_MALL_COUNT_FORMAT = QStringLiteral("%1곳");
 inline const QString SAGE_UI_SALES_STATE_MALL_COUNT_FORMAT = QStringLiteral("%1곳 %2");
 inline const QString SAGE_UI_SALES_COMPARED_FORMAT = QStringLiteral("%1 대비");
+inline const QString SAGE_UI_SALES_COMPARED_UNTIL_HOUR_FORMAT = QStringLiteral("%1까지 · 어제 대비");
+inline const QString SAGE_UI_SALES_COMPARED_FROM_HOUR_FORMAT = QStringLiteral("%1부터 비교");
 inline const QString SAGE_UI_SALES_REFRESHING = QStringLiteral("갱신 중");
 inline const QString SAGE_UI_SALES_LOADING_COUNT_FORMAT = QStringLiteral("%1곳 받는 중");
 inline const QString SAGE_UI_SALES_NO_NORMAL_MALL = QStringLiteral("정상 쇼핑몰 없음");

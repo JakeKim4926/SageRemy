@@ -7,6 +7,8 @@
 #include <QTest>
 #include <QTime>
 
+#include <optional>
+
 class SageSalesPeriodRangeTest : public QObject
 {
     Q_OBJECT
@@ -26,6 +28,8 @@ private slots:
     void customRangeRejectsFutureAndReversedDates();
     void customRangeAllowsUpToLimit();
     void customRangeRejectsStartBeforeEarliestDate();
+    void visitorComparisonScopeFollowsCurrentHour();
+    void visitorComparisonNamesCompletedHourTimes();
 };
 
 void SageSalesPeriodRangeTest::recentWeekEndsYesterday()
@@ -156,6 +160,43 @@ void SageSalesPeriodRangeTest::customRangeRejectsStartBeforeEarliestDate()
 
     QCOMPARE(SageSalesPeriodRange::isCustomRangeAllowed(QDate(2015, 12, 31), QDate(2016, 6, 30), referenceDate), false);
     QCOMPARE(SageSalesPeriodRange::isCustomRangeAllowed(QDate(2016, 1, 1), QDate(2016, 12, 31), referenceDate), true);
+}
+
+void SageSalesPeriodRangeTest::visitorComparisonScopeFollowsCurrentHour()
+{
+    const QDate today(2026, 10, 7);
+    QCOMPARE(SageSalesPeriodRange::fromToday(today, QTime(0, 0), QTime(14, 32)).visitorComparisonScope(),
+             SageSalesComparisonScope::CompletedHours);
+    QCOMPARE(SageSalesPeriodRange::fromToday(today, QTime(9, 0), QTime(14, 32)).visitorComparisonScope(),
+             SageSalesComparisonScope::CompletedHours);
+    QCOMPARE(SageSalesPeriodRange::fromToday(today, QTime(0, 0), QTime(14, 0)).visitorComparisonScope(),
+             SageSalesComparisonScope::WholeRange);
+    QCOMPARE(SageSalesPeriodRange::fromToday(today, QTime(0, 0), QTime(0, 30)).visitorComparisonScope(),
+             SageSalesComparisonScope::NoCompletedHour);
+    QCOMPARE(SageSalesPeriodRange::fromToday(today, QTime(9, 0), QTime(9, 30)).visitorComparisonScope(),
+             SageSalesComparisonScope::NoCompletedHour);
+    QCOMPARE(SageSalesPeriodRange::fromToday(today, QTime(23, 0), QTime(23, 30)).visitorComparisonScope(),
+             SageSalesComparisonScope::NoCompletedHour);
+    QCOMPARE(SageSalesPeriodRange::fromToday(today, QTime(14, 0), QTime(14, 0)).visitorComparisonScope(),
+             SageSalesComparisonScope::WholeRange);
+    QCOMPARE(SageSalesPeriodRange::fromTodayHours(today, QTime(9, 0), QTime(13, 0)).visitorComparisonScope(),
+             SageSalesComparisonScope::WholeRange);
+    QCOMPARE(SageSalesPeriodRange::fromRecentDays(SAGE_RECENT_WEEK_DAYS, today).visitorComparisonScope(),
+             SageSalesComparisonScope::WholeRange);
+}
+
+void SageSalesPeriodRangeTest::visitorComparisonNamesCompletedHourTimes()
+{
+    const SageSalesPeriodRange range = SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(9, 0), QTime(14, 32));
+
+    QCOMPARE(range.completedHourCount(), 5);
+    QCOMPARE(range.completedHoursEndTime(), QTime(14, 0));
+    const std::optional<QTime> firstHourEndTime = range.firstHourEndTime();
+    QVERIFY(firstHourEndTime.has_value());
+    QCOMPARE(*firstHourEndTime, QTime(10, 0));
+    QVERIFY(!SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(23, 0), QTime(23, 30))
+                 .firstHourEndTime()
+                 .has_value());
 }
 
 QTEST_GUILESS_MAIN(SageSalesPeriodRangeTest)

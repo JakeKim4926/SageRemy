@@ -277,6 +277,7 @@ public:
     {
         SageTestFetchBehavior behavior = SageTestFetchBehavior::Succeed;
         double shippingFeePerBin = 0.0;
+        QList<SageMallSalesDto> fetchedSales;
         QString failureCause;
         QString failureDetail;
         QString failureRequest;
@@ -288,6 +289,7 @@ public:
             m_requests.append(request);
             behavior = m_behaviors.value(request.m_mall, SageTestFetchBehavior::Succeed);
             shippingFeePerBin = m_shippingFeePerBin;
+            fetchedSales = m_salesList.value_or(SageTestDashboardSales::designMonthSales());
             failureCause = m_failureCauses.value(request.m_mall, QStringLiteral("인증 만료 (HTTP 401)"));
             failureDetail = m_failureDetails.value(request.m_mall);
             failureRequest = m_failureRequests.value(request.m_mall);
@@ -316,8 +318,7 @@ public:
             outError.m_serverResponseBytes = failureServerResponseBytes;
             return false;
         }
-        const QList<SageMallSalesDto> monthSales = SageTestDashboardSales::designMonthSales();
-        for (const SageMallSalesDto& sales : monthSales) {
+        for (const SageMallSalesDto& sales : fetchedSales) {
             if (sales.m_mall == request.m_mall) {
                 outSales = sales;
             }
@@ -395,6 +396,12 @@ public:
         m_shippingFeePerBin = shippingFee;
     }
 
+    void setSalesList(const QList<SageMallSalesDto>& salesList)
+    {
+        const QMutexLocker locker(&m_mutex);
+        m_salesList = salesList;
+    }
+
     QList<SageSalesRequest> requests() const
     {
         const QMutexLocker locker(&m_mutex);
@@ -413,6 +420,7 @@ private:
     QMap<SageMall, std::optional<qint64>> m_failureServerResponseBytes{};
     QList<SageMall> m_refundUndeductibleMalls{};
     double m_shippingFeePerBin = 0.0;
+    std::optional<QList<SageMallSalesDto>> m_salesList{};
     mutable QList<SageSalesRequest> m_requests{};
     const SageTestEventLog* m_eventLog = nullptr;
 };

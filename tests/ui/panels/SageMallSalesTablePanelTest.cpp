@@ -182,7 +182,8 @@ void SageMallSalesTablePanelTest::showUnlinkedCoupang(SageMallSalesTablePanel& p
 {
     panel.setSettingsFilePath(QStringLiteral("/home/sage/.local/share/Sage/SageRemy/sageremy.ini"));
     panel.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{},
-                                   designMonthSalesOf({SageMall::Naver, SageMall::Cafe24, SageMall::Kurly})),
+                                   designMonthSalesOf({SageMall::Naver, SageMall::Cafe24, SageMall::Kurly}),
+                                   SageSalesPeriodRange()),
                   statusesOf(SageMallSalesState::Normal, SageMallSalesState::Unlinked, SageMallSalesState::Normal,
                              SageMallSalesState::Normal));
     showPanel(panel);
@@ -197,8 +198,9 @@ void SageMallSalesTablePanelTest::designMonthShowsTitleNoteAndTotals()
 {
     SageMallSalesTablePanel panel;
     panel.setPeriodRange(SageSalesPeriodRange::fromRecentDays(30, QDate(2026, 10, 7)));
-    panel.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
-                  allStatuses(SageMallSalesState::Normal));
+    panel.setData(
+        SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales(), SageSalesPeriodRange()),
+        allStatuses(SageMallSalesState::Normal));
     showPanel(panel);
 
     QCOMPARE(panel.sizeHint().height(), 251);
@@ -217,9 +219,10 @@ void SageMallSalesTablePanelTest::designMonthShowsTitleNoteAndTotals()
 void SageMallSalesTablePanelTest::noNormalMallClearsNoteAndShowsZeroTotal()
 {
     SageMallSalesTablePanel panel;
-    panel.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
-                  allStatuses(SageMallSalesState::Normal));
-    panel.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}),
+    panel.setData(
+        SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales(), SageSalesPeriodRange()),
+        allStatuses(SageMallSalesState::Normal));
+    panel.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}, SageSalesPeriodRange()),
                   allStatuses(SageMallSalesState::Error, QStringLiteral("네트워크 연결 실패")));
     showPanel(panel);
 
@@ -312,7 +315,8 @@ void SageMallSalesTablePanelTest::errorRowDetailButtonRequestsThatMall()
     QSignalSpy folderSpy(&panel, &SageMallSalesTablePanel::openSettingsFolderRequested);
     QSignalSpy detailSpy(&panel, &SageMallSalesTablePanel::errorDetailRequested);
     panel.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{},
-                                   designMonthSalesOf({SageMall::Naver, SageMall::Coupang, SageMall::Kurly})),
+                                   designMonthSalesOf({SageMall::Naver, SageMall::Coupang, SageMall::Kurly}),
+                                   SageSalesPeriodRange()),
                   {makeStatus(SageMall::Naver, SageMallSalesState::Normal),
                    makeStatus(SageMall::Coupang, SageMallSalesState::Normal),
                    makeStatus(SageMall::Cafe24, SageMallSalesState::Error, QStringLiteral("인증 만료 (HTTP 401)")),
@@ -340,8 +344,9 @@ void SageMallSalesTablePanelTest::errorRowDetailButtonRequestsThatMall()
 void SageMallSalesTablePanelTest::rowsAreNotSelectable()
 {
     SageMallSalesTablePanel panel;
-    panel.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
-                  allStatuses(SageMallSalesState::Normal));
+    panel.setData(
+        SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales(), SageSalesPeriodRange()),
+        allStatuses(SageMallSalesState::Normal));
     const SageTableView* tableView = panel.findChild<SageTableView*>();
 
     QCOMPARE(tableView->selectionMode(), QAbstractItemView::NoSelection);
@@ -350,8 +355,9 @@ void SageMallSalesTablePanelTest::rowsAreNotSelectable()
 void SageMallSalesTablePanelTest::totalBarFollowsColumnPositions()
 {
     SageMallSalesTablePanel panel;
-    panel.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
-                  allStatuses(SageMallSalesState::Normal));
+    panel.setData(
+        SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales(), SageSalesPeriodRange()),
+        allStatuses(SageMallSalesState::Normal));
     showPanel(panel);
     SageTableView* tableView = panel.findChild<SageTableView*>();
     const SageTableTotalBar* totalBar = panel.findChild<SageTableTotalBar*>();
@@ -376,8 +382,9 @@ void SageMallSalesTablePanelTest::totalBarFollowsColumnPositions()
 void SageMallSalesTablePanelTest::drawsTitleRowAndStripedRows()
 {
     SageMallSalesTablePanel panel;
-    panel.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
-                  allStatuses(SageMallSalesState::Normal));
+    panel.setData(
+        SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales(), SageSalesPeriodRange()),
+        allStatuses(SageMallSalesState::Normal));
     showPanel(panel);
     const QImage image = panel.grab().toImage();
     const int firstRowTop = 1 + 37 + 1 + 36;
@@ -397,8 +404,9 @@ void SageMallSalesTablePanelTest::headerLabelsFollowColumnAlignmentInSemiBold()
 {
     SageMallSalesTablePanel panel;
     panel.setPeriodRange(SageSalesPeriodRange::fromRecentDays(30, QDate(2026, 10, 7)));
-    panel.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
-                  allStatuses(SageMallSalesState::Normal));
+    panel.setData(
+        SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales(), SageSalesPeriodRange()),
+        allStatuses(SageMallSalesState::Normal));
     showPanel(panel);
     QHeaderView* header = panel.findChild<SageTableView*>()->horizontalHeader();
     const QImage image = header->grab().toImage();
@@ -431,8 +439,9 @@ void SageMallSalesTablePanelTest::headerLabelsFollowColumnAlignmentInSemiBold()
 void SageMallSalesTablePanelTest::totalBarTextIsSemiBold()
 {
     SageMallSalesTablePanel panel;
-    panel.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales()),
-                  allStatuses(SageMallSalesState::Normal));
+    panel.setData(
+        SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designMonthSales(), SageSalesPeriodRange()),
+        allStatuses(SageMallSalesState::Normal));
     showPanel(panel);
     SageTableTotalBar* totalBar = panel.findChild<SageTableTotalBar*>();
     const QImage image = totalBar->grab().toImage();

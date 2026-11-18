@@ -45,6 +45,15 @@ SageSalesPeriodRange SageSalesPeriodBar::periodRange() const
     return m_range;
 }
 
+void SageSalesPeriodBar::setMetric(SageSalesMetric metric)
+{
+    if (metric == m_metric) {
+        return;
+    }
+    m_metric = metric;
+    syncCaption();
+}
+
 QString SageSalesPeriodBar::caption() const
 {
     return m_captionLabel->fullText();
@@ -276,5 +285,5 @@ void SageSalesPeriodBar::syncField()
 
 void SageSalesPeriodBar::syncCaption()
 {
-    m_captionLabel->setText(SageSalesFormatter::periodCaption(m_period, m_range));
+    m_captionLabel->setText(SageSalesFormatter::comparisonCaption(m_period, m_metric, m_range));
 }

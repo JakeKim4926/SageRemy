@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace {
 
@@ -96,6 +97,14 @@ QString SageSalesFormatter::formatDelta(SageSalesMetric metric, double change)
     return SAGE_UI_SALES_DELTA_PERCENT_FORMAT.arg(mark, formatFixed(shownChange, SAGE_SALES_DELTA_DECIMALS));
 }
 
+QString SageSalesFormatter::formatSummaryDelta(const SageSalesSummary& summary, double change)
+{
+    if (!summary.isChangeComparable()) {
+        return SAGE_UI_AMOUNT_EMPTY_MARK;
+    }
+    return formatDelta(summary.metric(), change);
+}
+
 SageSalesDeltaDirection SageSalesFormatter::deltaDirection(SageSalesMetric metric, double change)
 {
     const double flatLimit =
@@ -104,6 +113,14 @@ SageSalesDeltaDirection SageSalesFormatter::deltaDirection(SageSalesMetric metri
         return SageSalesDeltaDirection::Flat;
     }
     return change > SAGE_SALES_EMPTY_VALUE ? SageSalesDeltaDirection::Up : SageSalesDeltaDirection::Down;
+}
+
+SageSalesDeltaDirection SageSalesFormatter::summaryDeltaDirection(const SageSalesSummary& summary, double change)
+{
+    if (!summary.isChangeComparable()) {
+        return SageSalesDeltaDirection::NotCompared;
+    }
+    return deltaDirection(summary.metric(), change);
 }
 
 SageSalesAxisStep SageSalesFormatter::niceAxisStep(double rawStep)
@@ -377,12 +394,33 @@ QString SageSalesFormatter::periodLabel(SageSalesPeriod period)
     return QString();
 }
 
-QString SageSalesFormatter::previousPeriodLabel(const SageSalesPeriodRange& range)
+QString SageSalesFormatter::previousPeriodLabel(SageSalesMetric metric, const SageSalesPeriodRange& range)
 {
+    if (SageSalesSummary::metricComparisonScope(metric, range) == SageSalesComparisonScope::CompletedHours) {
+        return SAGE_UI_SALES_PREVIOUS_UNTIL_HOUR_FORMAT.arg(hourLabel(range.completedHoursEndTime()));
+    }
     if (range.binUnit() == SageSalesBinUnit::Hour) {
         return SAGE_UI_SALES_PREVIOUS_SAME_HOURS;
     }
     return SAGE_UI_SALES_PREVIOUS_DAYS_FORMAT.arg(range.dayCount());
+}
+
+QString SageSalesFormatter::comparisonLabel(SageSalesMetric metric, const SageSalesPeriodRange& range)
+{
+    switch (SageSalesSummary::metricComparisonScope(metric, range)) {
+    case SageSalesComparisonScope::CompletedHours:
+        return SAGE_UI_SALES_COMPARED_UNTIL_HOUR_FORMAT.arg(hourLabel(range.completedHoursEndTime()));
+    case SageSalesComparisonScope::NoCompletedHour: {
+        const std::optional<QTime> firstHourEndTime = range.firstHourEndTime();
+        if (firstHourEndTime.has_value()) {
+            return SAGE_UI_SALES_COMPARED_FROM_HOUR_FORMAT.arg(hourLabel(*firstHourEndTime));
+        }
+        break;
+    }
+    case SageSalesComparisonScope::WholeRange:
+        break;
+    }
+    return SAGE_UI_SALES_COMPARED_FORMAT.arg(previousPeriodLabel(metric, range));
 }
 
 QString SageSalesFormatter::totalLabel(SageSalesMetric metric, int mallCount)
@@ -484,6 +522,16 @@ QString SageSalesFormatter::periodCaption(SageSalesPeriod period, const SageSale
         .arg(range.dayCount())
         .arg(locale.toString(range.previousFirstDate(), SAGE_UI_PERIOD_SHORT_DATE_FORMAT),
              locale.toString(range.previousLastDate(), SAGE_UI_PERIOD_SHORT_DATE_FORMAT));
+}
+
+QString SageSalesFormatter::comparisonCaption(SageSalesPeriod period, SageSalesMetric metric,
+                                              const SageSalesPeriodRange& range)
+{
+    if (SageSalesSummary::metricComparisonScope(metric, range) == SageSalesComparisonScope::CompletedHours) {
+        return SAGE_UI_PERIOD_CAPTION_VISITOR_HOURS_FORMAT.arg(hourLabel(range.completedHoursEndTime()))
+            .arg(SAGE_SALES_ONE_HOUR);
+    }
+    return periodCaption(period, range);
 }
 
 QString SageSalesFormatter::emptyRangeChartBody(const SageSalesPeriodRange& range)

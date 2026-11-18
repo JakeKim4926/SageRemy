@@ -68,7 +68,8 @@ QStringList totalLabelFormsOf(SageSalesMetric metric, const QList<SageMall>& dat
     for (const SageMall mall : dataMalls) {
         salesList.append(makeSales(mall));
     }
-    const SageMallSalesBoard board(SageSalesSummary(metric, SageSalesBasis{}, salesList), statuses);
+    const SageMallSalesBoard board(SageSalesSummary(metric, SageSalesBasis{}, salesList, SageSalesPeriodRange()),
+                                   statuses);
     return SageSalesFormatter::totalLabelForms(metric, board);
 }
 
@@ -100,6 +101,10 @@ private slots:
     void mallStateLabelMatchesDesignBadges();
     void mallErrorLabelNamesErrorKind();
     void previousPeriodLabelFollowsBinUnit();
+    void visitorLabelsNameCompletedHourOnToday_data();
+    void visitorLabelsNameCompletedHourOnToday();
+    void visitorLabelsKeepSelectedHoursAndDays();
+    void summaryDeltaIsDashWithoutCompletedHour();
     void totalLabelNamesSumOrOverall();
     void joinedMallShortNamesKeepsOrder();
     void totalLabelFormsShortenInDesignOrder();
@@ -420,14 +425,124 @@ void SageSalesFormatterTest::mallErrorLabelNamesErrorKind()
 void SageSalesFormatterTest::previousPeriodLabelFollowsBinUnit()
 {
     const QDate referenceDate(2026, 10, 7);
-    QCOMPARE(SageSalesFormatter::previousPeriodLabel(SageSalesPeriodRange::fromRecentDays(30, referenceDate)),
+    QCOMPARE(SageSalesFormatter::previousPeriodLabel(SageSalesMetric::Revenue,
+                                                     SageSalesPeriodRange::fromRecentDays(30, referenceDate)),
              QStringLiteral("이전 30일"));
+    QCOMPARE(
+        SageSalesFormatter::previousPeriodLabel(
+            SageSalesMetric::Revenue, SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 23), QDate(2026, 10, 6))),
+        QStringLiteral("이전 14일"));
     QCOMPARE(SageSalesFormatter::previousPeriodLabel(
-                 SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 23), QDate(2026, 10, 6))),
-             QStringLiteral("이전 14일"));
-    QCOMPARE(SageSalesFormatter::previousPeriodLabel(
-                 SageSalesPeriodRange::fromToday(referenceDate, QTime(0, 0), QTime(14, 32))),
+                 SageSalesMetric::Revenue, SageSalesPeriodRange::fromToday(referenceDate, QTime(0, 0), QTime(14, 32))),
              QStringLiteral("어제 같은 시간"));
+}
+
+void SageSalesFormatterTest::visitorLabelsNameCompletedHourOnToday_data()
+{
+    QTest::addColumn<int>("metric");
+    QTest::addColumn<QTime>("startTime");
+    QTest::addColumn<QTime>("currentTime");
+    QTest::addColumn<QString>("expectedCaption");
+    QTest::addColumn<QString>("expectedSub");
+    QTest::addColumn<QString>("expectedPreviousLabel");
+
+    const int visitors = static_cast<int>(SageSalesMetric::Visitors);
+    const int conversionRate = static_cast<int>(SageSalesMetric::ConversionRate);
+    const int revenue = static_cast<int>(SageSalesMetric::Revenue);
+    const int averageOrderValue = static_cast<int>(SageSalesMetric::AverageOrderValue);
+    QTest::newRow("visitors-14:32") << visitors << QTime(0, 0) << QTime(14, 32)
+                                    << QStringLiteral("방문자는 14:00까지 비교 · 1시간 단위")
+                                    << QStringLiteral("14:00까지 · 어제 대비") << QStringLiteral("어제 ~14:00");
+    QTest::newRow("conversionRate-14:32")
+        << conversionRate << QTime(0, 0) << QTime(14, 32) << QStringLiteral("방문자는 14:00까지 비교 · 1시간 단위")
+        << QStringLiteral("14:00까지 · 어제 대비") << QStringLiteral("어제 ~14:00");
+    QTest::newRow("conversionRate-start-09-14:32")
+        << conversionRate << QTime(9, 0) << QTime(14, 32) << QStringLiteral("방문자는 14:00까지 비교 · 1시간 단위")
+        << QStringLiteral("14:00까지 · 어제 대비") << QStringLiteral("어제 ~14:00");
+    QTest::newRow("revenue-14:32") << revenue << QTime(0, 0) << QTime(14, 32)
+                                   << QStringLiteral("비교: 어제 00:00 ~ 14:32")
+                                   << QStringLiteral("어제 같은 시간 대비") << QStringLiteral("어제 같은 시간");
+    QTest::newRow("averageOrderValue-14:32")
+        << averageOrderValue << QTime(0, 0) << QTime(14, 32) << QStringLiteral("비교: 어제 00:00 ~ 14:32")
+        << QStringLiteral("어제 같은 시간 대비") << QStringLiteral("어제 같은 시간");
+    QTest::newRow("visitors-on-the-hour")
+        << visitors << QTime(0, 0) << QTime(14, 0) << QStringLiteral("비교: 어제 00:00 ~ 14:00")
+        << QStringLiteral("어제 같은 시간 대비") << QStringLiteral("어제 같은 시간");
+    QTest::newRow("visitors-00:30") << visitors << QTime(0, 0) << QTime(0, 30)
+                                    << QStringLiteral("비교: 어제 00:00 ~ 00:30") << QStringLiteral("01:00부터 비교")
+                                    << QStringLiteral("어제 같은 시간");
+    QTest::newRow("visitors-start-09-09:30")
+        << visitors << QTime(9, 0) << QTime(9, 30) << QStringLiteral("비교: 어제 09:00 ~ 09:30")
+        << QStringLiteral("10:00부터 비교") << QStringLiteral("어제 같은 시간");
+    QTest::newRow("visitors-start-23-23:30")
+        << visitors << QTime(23, 0) << QTime(23, 30) << QStringLiteral("비교: 어제 23:00 ~ 23:30")
+        << QStringLiteral("어제 같은 시간 대비") << QStringLiteral("어제 같은 시간");
+    QTest::newRow("conversionRate-start-23-23:59")
+        << conversionRate << QTime(23, 0) << QTime(23, 59) << QStringLiteral("비교: 어제 23:00 ~ 23:59")
+        << QStringLiteral("어제 같은 시간 대비") << QStringLiteral("어제 같은 시간");
+    QTest::newRow("revenue-00:30") << revenue << QTime(0, 0) << QTime(0, 30)
+                                   << QStringLiteral("비교: 어제 00:00 ~ 00:30")
+                                   << QStringLiteral("어제 같은 시간 대비") << QStringLiteral("어제 같은 시간");
+}
+
+void SageSalesFormatterTest::visitorLabelsNameCompletedHourOnToday()
+{
+    QFETCH(int, metric);
+    QFETCH(QTime, startTime);
+    QFETCH(QTime, currentTime);
+    QFETCH(QString, expectedCaption);
+    QFETCH(QString, expectedSub);
+    QFETCH(QString, expectedPreviousLabel);
+
+    const SageSalesMetric salesMetric = static_cast<SageSalesMetric>(metric);
+    const SageSalesPeriodRange range = SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), startTime, currentTime);
+    QCOMPARE(SageSalesFormatter::comparisonCaption(SageSalesPeriod::Today, salesMetric, range), expectedCaption);
+    QCOMPARE(SageSalesFormatter::comparisonLabel(salesMetric, range), expectedSub);
+    QCOMPARE(SageSalesFormatter::previousPeriodLabel(salesMetric, range), expectedPreviousLabel);
+}
+
+void SageSalesFormatterTest::visitorLabelsKeepSelectedHoursAndDays()
+{
+    const SageSalesPeriodRange selectedHours =
+        SageSalesPeriodRange::fromTodayHours(QDate(2026, 10, 7), QTime(9, 0), QTime(13, 0));
+    QCOMPARE(SageSalesFormatter::comparisonCaption(SageSalesPeriod::Today, SageSalesMetric::Visitors, selectedHours),
+             QStringLiteral("비교: 어제 09:00 ~ 13:00"));
+    QCOMPARE(SageSalesFormatter::comparisonLabel(SageSalesMetric::ConversionRate, selectedHours),
+             QStringLiteral("어제 같은 시간 대비"));
+    QCOMPARE(SageSalesFormatter::previousPeriodLabel(SageSalesMetric::Visitors, selectedHours),
+             QStringLiteral("어제 같은 시간"));
+
+    const SageSalesPeriodRange recentWeek = SageSalesPeriodRange::fromRecentDays(7, QDate(2026, 10, 7));
+    QCOMPARE(SageSalesFormatter::comparisonCaption(SageSalesPeriod::RecentWeek, SageSalesMetric::Visitors, recentWeek),
+             QStringLiteral("09.30 ~ 10.06 (7일) · 비교: 09.23 ~ 09.29"));
+    QCOMPARE(SageSalesFormatter::comparisonLabel(SageSalesMetric::Visitors, recentWeek),
+             QStringLiteral("이전 7일 대비"));
+}
+
+void SageSalesFormatterTest::summaryDeltaIsDashWithoutCompletedHour()
+{
+    const QList<SageMallSalesDto> salesList = {makeSales(SageMall::Cafe24)};
+    const SageSalesPeriodRange firstHour =
+        SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(0, 0), QTime(0, 30));
+    const SageSalesSummary visitorsSummary(SageSalesMetric::Visitors, SageSalesBasis{}, salesList, firstHour);
+    const SageSalesSummary revenueSummary(SageSalesMetric::Revenue, SageSalesBasis{}, salesList, firstHour);
+
+    QCOMPARE(SageSalesFormatter::formatSummaryDelta(visitorsSummary, visitorsSummary.totalChange()),
+             QStringLiteral("—"));
+    QCOMPARE(SageSalesFormatter::formatSummaryDelta(revenueSummary, revenueSummary.totalChange()),
+             QStringLiteral("– 0.0%"));
+    QCOMPARE(SageSalesFormatter::summaryDeltaDirection(visitorsSummary, visitorsSummary.totalChange()),
+             SageSalesDeltaDirection::NotCompared);
+    QCOMPARE(SageSalesFormatter::summaryDeltaDirection(revenueSummary, revenueSummary.totalChange()),
+             SageSalesDeltaDirection::Flat);
+
+    const SageSalesPeriodRange lastHour =
+        SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(23, 0), QTime(23, 30));
+    const SageSalesSummary lastHourSummary(SageSalesMetric::Visitors, SageSalesBasis{}, salesList, lastHour);
+    QCOMPARE(SageSalesFormatter::formatSummaryDelta(lastHourSummary, lastHourSummary.totalChange()),
+             QStringLiteral("—"));
+    QCOMPARE(SageSalesFormatter::summaryDeltaDirection(lastHourSummary, lastHourSummary.totalChange()),
+             SageSalesDeltaDirection::NotCompared);
 }
 
 void SageSalesFormatterTest::totalLabelNamesSumOrOverall()

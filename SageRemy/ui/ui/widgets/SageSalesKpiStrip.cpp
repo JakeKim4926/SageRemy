@@ -62,7 +62,6 @@ QString SageSalesKpiStrip::displayedLabel(int cellIndex) const
 void SageSalesKpiStrip::setPeriodRange(const SageSalesPeriodRange& range)
 {
     m_range = range;
-    m_previousLabel = SageSalesFormatter::previousPeriodLabel(range);
     rebuildCells();
 }
 
@@ -195,9 +194,9 @@ SageSalesKpiCell SageSalesKpiStrip::totalCell(const SageSalesSummary& summary, c
     cell.m_value = SageSalesFormatter::formatNumber(metric, summary.total());
     cell.m_valueColor = isRefreshing ? SAGE_COLOR_SECONDARY_TEXT : SAGE_COLOR_TEXT;
     cell.m_unit = SageSalesFormatter::unitLabel(SageSalesFormatter::metricUnit(metric));
-    cell.m_delta = SageSalesFormatter::formatDelta(metric, summary.totalChange());
-    cell.m_deltaColor = isRefreshing ? SAGE_COLOR_SECONDARY_TEXT : deltaColor(metric, summary.totalChange());
-    cell.m_sub = isRefreshing ? SAGE_UI_SALES_REFRESHING : SAGE_UI_SALES_COMPARED_FORMAT.arg(m_previousLabel);
+    cell.m_delta = SageSalesFormatter::formatSummaryDelta(summary, summary.totalChange());
+    cell.m_deltaColor = isRefreshing ? SAGE_COLOR_SECONDARY_TEXT : deltaColor(summary, summary.totalChange());
+    cell.m_sub = isRefreshing ? SAGE_UI_SALES_REFRESHING : SageSalesFormatter::comparisonLabel(metric, m_range);
     return cell;
 }
 
@@ -224,8 +223,8 @@ SageSalesKpiCell SageSalesKpiStrip::mallCell(const SageSalesSummary& summary, co
     cell.m_value = SageSalesFormatter::formatNumber(metric, row.m_entry.m_value);
     cell.m_valueColor = isRefreshing ? SAGE_COLOR_SECONDARY_TEXT : SAGE_COLOR_TEXT;
     cell.m_unit = SageSalesFormatter::unitLabel(SageSalesFormatter::metricUnit(metric));
-    cell.m_delta = SageSalesFormatter::formatDelta(metric, row.m_entry.m_change);
-    cell.m_deltaColor = isRefreshing ? SAGE_COLOR_SECONDARY_TEXT : deltaColor(metric, row.m_entry.m_change);
+    cell.m_delta = SageSalesFormatter::formatSummaryDelta(summary, row.m_entry.m_change);
+    cell.m_deltaColor = isRefreshing ? SAGE_COLOR_SECONDARY_TEXT : deltaColor(summary, row.m_entry.m_change);
     cell.m_sub =
         SageSalesSummary::isAdditiveMetric(metric)
             ? SAGE_UI_SALES_SHARE_FORMAT.arg(SageSalesFormatter::formatSharePercent(row.m_entry.m_sharePercent))
@@ -234,10 +233,13 @@ SageSalesKpiCell SageSalesKpiStrip::mallCell(const SageSalesSummary& summary, co
     return cell;
 }
 
-QColor SageSalesKpiStrip::deltaColor(SageSalesMetric metric, double change)
+QColor SageSalesKpiStrip::deltaColor(const SageSalesSummary& summary, double change)
 {
-    return SageSalesFormatter::deltaDirection(metric, change) == SageSalesDeltaDirection::Down ? SAGE_COLOR_ERROR
-                                                                                               : SAGE_COLOR_TEXT;
+    const SageSalesDeltaDirection direction = SageSalesFormatter::summaryDeltaDirection(summary, change);
+    if (direction == SageSalesDeltaDirection::NotCompared) {
+        return SAGE_COLOR_SECONDARY_TEXT;
+    }
+    return direction == SageSalesDeltaDirection::Down ? SAGE_COLOR_ERROR : SAGE_COLOR_TEXT;
 }
 
 int SageSalesKpiStrip::dividerWidth(int cellIndex)

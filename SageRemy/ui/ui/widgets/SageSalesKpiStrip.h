@@ -71,7 +71,7 @@ private:
     void syncBadges();
     SageSalesKpiCell totalCell(const SageSalesSummary& summary, const SageMallSalesBoard& board) const;
     SageSalesKpiCell mallCell(const SageSalesSummary& summary, const SageMallSalesBoardRow& row) const;
-    static QColor deltaColor(SageSalesMetric metric, double change);
+    static QColor deltaColor(const SageSalesSummary& summary, double change);
     static int dividerWidth(int cellIndex);
     bool hasDrawnCell(int cellIndex) const;
     QRect contentRect(int cellIndex) const;
@@ -93,6 +93,5 @@ private:
     std::optional<SageSalesSummary> m_summary{};
     QList<SageMallSalesStatusDto> m_statuses{};
     SageSalesPeriodRange m_range{};
-    QString m_previousLabel{};
     QList<SageSalesKpiCell> m_cells{};
 };

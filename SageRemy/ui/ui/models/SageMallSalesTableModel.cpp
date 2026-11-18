@@ -15,7 +15,7 @@ SageMallSalesTableModel::SageMallSalesTableModel(QObject* parent)
 
 void SageMallSalesTableModel::setPeriodRange(const SageSalesPeriodRange& range)
 {
-    m_previousLabel = SageSalesFormatter::previousPeriodLabel(range);
+    m_range = range;
     emit headerDataChanged(Qt::Horizontal, static_cast<int>(SageMallSalesColumn::Previous),
                            static_cast<int>(SageMallSalesColumn::Previous));
 }
@@ -91,7 +91,7 @@ QList<SageResultTotalCell> SageMallSalesTableModel::totalCells() const
                   SageSalesFormatter::formatValue(salesMetric, m_summary->previousTotal()),
                   SageResultTotalRole::Label});
     cells.append({static_cast<int>(SageMallSalesColumn::Delta),
-                  SageSalesFormatter::formatDelta(salesMetric, m_summary->totalChange()), totalDeltaRole()});
+                  SageSalesFormatter::formatSummaryDelta(*m_summary, m_summary->totalChange()), totalDeltaRole()});
     return cells;
 }
 
@@ -127,8 +127,9 @@ QVariant SageMallSalesTableModel::data(const QModelIndex& index, int role) const
     case static_cast<int>(SageMallSalesRole::HasData):
         return row.m_hasData;
     case static_cast<int>(SageMallSalesRole::DeltaDirection):
-        return QVariant::fromValue(row.m_hasData ? SageSalesFormatter::deltaDirection(metric(), row.m_entry.m_change)
-                                                 : SageSalesDeltaDirection::Flat);
+        return QVariant::fromValue(row.m_hasData
+                                       ? SageSalesFormatter::summaryDeltaDirection(*m_summary, row.m_entry.m_change)
+                                       : SageSalesDeltaDirection::Flat);
     case static_cast<int>(SageMallSalesRole::Detail):
         return isMessageCell ? messageDetailForms(row).constFirst() : QString();
     case static_cast<int>(SageMallSalesRole::DetailForms):
@@ -166,7 +167,7 @@ QVariant SageMallSalesTableModel::headerData(int section, Qt::Orientation orient
         return SageSalesSummary::isAdditiveMetric(salesMetric) ? SAGE_UI_SALES_COLUMN_SHARE
                                                                : SAGE_UI_SALES_COLUMN_DIFFERENCE;
     case SageMallSalesColumn::Previous:
-        return m_previousLabel;
+        return SageSalesFormatter::previousPeriodLabel(salesMetric, m_range);
     case SageMallSalesColumn::Delta:
         return SAGE_UI_SALES_COLUMN_DELTA;
     case SageMallSalesColumn::State:
@@ -202,7 +203,7 @@ QString SageMallSalesTableModel::displayText(const SageMallSalesBoardRow& row, S
     case SageMallSalesColumn::Previous:
         return SageSalesFormatter::formatValue(salesMetric, entry.m_previousValue);
     case SageMallSalesColumn::Delta:
-        return SageSalesFormatter::formatDelta(salesMetric, entry.m_change);
+        return SageSalesFormatter::formatSummaryDelta(*m_summary, entry.m_change);
     case SageMallSalesColumn::Mall:
     case SageMallSalesColumn::State:
     case SageMallSalesColumn::Count:
@@ -340,6 +341,10 @@ SageResultTotalRole SageMallSalesTableModel::totalDeltaRole() const
     if (m_board.isRefreshing()) {
         return SageResultTotalRole::Muted;
     }
-    const SageSalesDeltaDirection direction = SageSalesFormatter::deltaDirection(metric(), m_summary->totalChange());
+    const SageSalesDeltaDirection direction =
+        SageSalesFormatter::summaryDeltaDirection(*m_summary, m_summary->totalChange());
+    if (direction == SageSalesDeltaDirection::NotCompared) {
+        return SageResultTotalRole::Muted;
+    }
     return direction == SageSalesDeltaDirection::Down ? SageResultTotalRole::Decrease : SageResultTotalRole::Amount;
 }

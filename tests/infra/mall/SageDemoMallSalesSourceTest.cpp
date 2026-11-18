@@ -184,7 +184,7 @@ void SageDemoMallSalesSourceTest::designTotalsMatch()
     const SageDemoMallSalesSource source(settingsRepository, designNow);
     const SageSalesMetric salesMetric = static_cast<SageSalesMetric>(metric);
     const SageSalesSummary summary(salesMetric, SageSalesBasis{},
-                                   designSales(source, static_cast<SageSalesPeriod>(period)));
+                                   designSales(source, static_cast<SageSalesPeriod>(period)), SageSalesPeriodRange());
 
     QCOMPARE(SageSalesFormatter::formatValue(salesMetric, summary.total()), expectedTotal);
     QCOMPARE(SageSalesFormatter::formatValue(salesMetric, summary.previousTotal()), expectedPreviousTotal);
@@ -477,7 +477,7 @@ void SageDemoMallSalesSourceTest::designMallValuesMatch()
     const SageDemoMallSalesSource source(settingsRepository, designNow);
     const SageSalesMetric salesMetric = static_cast<SageSalesMetric>(metric);
     const SageSalesSummary summary(salesMetric, SageSalesBasis{},
-                                   designSales(source, static_cast<SageSalesPeriod>(period)));
+                                   designSales(source, static_cast<SageSalesPeriod>(period)), SageSalesPeriodRange());
     const SageSalesSummaryEntry& entry = summary.rankedEntries().at(rankIndex);
     const QString share = SageSalesSummary::isAdditiveMetric(salesMetric)
                               ? SageSalesFormatter::formatSharePercent(entry.m_sharePercent)
@@ -666,13 +666,13 @@ void SageDemoMallSalesSourceTest::demoValuesDoNotDependOnBasis()
             }
         }
         for (const SageSalesMetric metric : SAGE_SALES_METRICS) {
-            const SageSalesSummary initialSummary(metric, SageSalesBasis{}, salesList);
+            const SageSalesSummary initialSummary(metric, SageSalesBasis{}, salesList, SageSalesPeriodRange());
             for (const bool isRefundDeducted : {true, false}) {
                 for (const bool isShippingFeeIncluded : {true, false}) {
                     SageSalesBasis basis;
                     basis.m_isRefundDeducted = isRefundDeducted;
                     basis.m_isShippingFeeIncluded = isShippingFeeIncluded;
-                    const SageSalesSummary summary(metric, basis, salesList);
+                    const SageSalesSummary summary(metric, basis, salesList, SageSalesPeriodRange());
                     QCOMPARE(summary.total(), initialSummary.total());
                     QCOMPARE(summary.previousTotal(), initialSummary.previousTotal());
                 }

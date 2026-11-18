@@ -79,6 +79,6 @@ private:
     std::optional<SageSalesSummary> m_summary{};
     SageMallSalesBoard m_board{};
     QList<SageMallSalesBoardRow> m_rows{};
-    QString m_previousLabel{};
+    SageSalesPeriodRange m_range{};
     QString m_settingsFilePath{};
 };

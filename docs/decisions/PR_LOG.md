@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-18] fix/t23-today-visitor-comparison
+- **목적**: 「오늘」에서 CAFE24 방문자가 1시간 단위라 진행 중인 시간 칸이 덜 차 방문고객수 · 구매전환율 증감이 늘 낮게 나오던 것을 고친다 (기간 점검 결과, 사용자 지시 「둘 다 진행」, Claude Design 13차 규격 27)
+- **변경 내용**: core SageSalesPeriodRange::visitorComparisonScope(WholeRange · CompletedHours · NoCompletedHour) · firstHourEndTime(optional), SageSalesSummary가 범위를 늘 받고 CompletedHours면 받은 칸의 진행 중인 마지막 칸을 빼고 값 · 어제 · 비중 · 순위 계산(차트 시리즈는 그대로), 문구 「방문자는 14:00까지 비교 · 1시간 단위」 · 「14:00까지 · 어제 대비」 · 「어제 ~14:00」, 다 지난 시간이 없으면 증감 「—」(연한 회색, SageSalesDeltaDirection::NotCompared) · 「(시작 시+1):00부터 비교」, 23시 시작은 「어제 같은 시간 대비」. 캡처 `docs/screenshots/T23/12a` ~ `12d`
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회 — 1회차 통과 Minor 2: 새로고침 중 자르기 · optional / 2회차 통과 Minor 1: 화면 문서 표현 — 메인 세션이 고치고 rule-check 확인). 첫 테스트 실패 2건(옛 기대값 · 테스트 데이터가 월 1칸) 원인 확인 후 수정. 사용자 결정 4건(부터 비교 일반화 · 「—」 회색 · 00시대 문구 유지 · 23시 경계). DEBT 해결 1 · 새 1
+- **결과**: merged (develop, 2026-11-18, 로컬 — push 안 함)
+
 ## [2026-11-18] fix/t23-period-kst
 - **목적**: 기간 점검에서 PC 시간대가 KST가 아니면 「오늘」 · 기간 값이 틀리는 문제(예: PC UTC, KST 12:00에 「오늘」 → 0~3시 칸만)를 고친다 (사용자 지시 2026-11-18 「둘 다 진행」)
 - **변경 내용**: core `SAGE_KST_OFFSET_SECONDS` · `kstTimeZone()` · `currentKstDateTime()`(infra 정의 삭제), 기간 줄 · 컨트롤러 · 저장 소스 · 데모 · 연결 확인 3종 · main을 KST로, 날짜 · 시각 표기를 SageSalesFormatter(`dateTimeLabel` · `shortDateTimeLabel` · `kstDateTimeText`) 한 곳으로, ini 시각은 `+09:00`으로 쓰고 오프셋 없는 옛 값은 PC 지역 시각을 거치지 않고 KST로 읽음(일광 절약 시간 틈 대비). 테스트 `SageTestTimeZone.h`(UTC0 · PST8PDT)로 6개 테스트 고정, ctest를 세 시간대에서 66/66

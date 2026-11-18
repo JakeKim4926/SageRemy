@@ -5,17 +5,17 @@
 
 ## 열린 항목
 
+### [2026-11-18] 임시구현 — 「오늘」 방문자 비교가 새로고침 중 잠깐 맞지 않는다
+- 위치: SageRemy/core/core/dashboard/SageSalesSummary.cpp (`comparedBins` — 받은 칸 목록의 마지막 칸을 뺌)
+- 설명: 시작 시 안(00시대 또는 정한 시작 시)에서 받은 1칸 데이터가 남은 채 다음 시 이후 새로고침하면 새 값이 올 때까지 방문자가 0으로 보이고, 새로고침 중에는 캡션 · 열 이름이 새 시각(예: 15:00)을 말하지만 남은 값은 옛 데이터의 다 지난 시간(14:00까지)이다. 둘 다 「갱신 중」 회색으로 보이는 동안뿐이다 (리뷰 1 · 2회차)
+- 위험도: 낮음
+- 후속: 새로고침 중 문구를 남은 값의 시각으로 맞출지 디자인에 묻는다
+
 ### [2026-11-18] 검증누락 — 프로세스 시간대를 바꾸는 테스트를 macOS · Linux에서 돌리지 않았다
 - 위치: tests/SageTestTimeZone.h (`qputenv("TZ")`, UTC0 · PST8PDT), 이를 쓰는 테스트 6개
 - 설명: Windows에서는 기본 · UTC0 · PST8PDT 세 시간대로 ctest 66/66을 확인했다. 테스트는 행마다 1월 지역 오프셋을 먼저 비교해, TZ가 먹지 않으면 실패로 드러나게 했다
 - 위험도: 낮음
 - 후속: macOS CI를 돌릴 때 이 테스트들이 통과하는지 확인한다
-
-### [2026-11-18] 가정 — 「오늘」의 CAFE24 방문자 비교가 진행 중인 시간 칸에서 어제 쪽에 유리하다
-- 위치: SageRemy/infra/infra/mall/SageCafe24MallSalesSource.cpp (`addVisitors` — 방문자는 1시간 단위, 끝 시각으로 자르지 않음)
-- 설명: 14:05에 보면 어제 14시 칸은 60분, 오늘은 5분이 들어가 방문고객수 · 구매전환율 증감이 낮게 나온다. 매출 비교는 맞다
-- 위험도: 중
-- 후속: Claude Design에 비교 방식을 묻는 중 — 답대로 고친다
 
 ### [2026-11-18] 가정 — 쿠팡 발주서 createdAt 기준과 로켓그로스 출고일 조건을 실기로 확인하지 않았다
 - 위치: SageRemy/infra/infra/mall/SageCoupangMallSalesSource.cpp (발주서 조회를 결제일 하루 앞으로만 넓힘, 로켓그로스 paidDate 조회)
@@ -144,7 +144,7 @@
 - 후속: 같은 키 저장이 겹치는 경로가 늘면 설정 저장소에 파일 단위 잠금을 둔다
 
 ### [2026-11-17] 검증누락 — CI(macOS) 없이 반영한 브랜치 (2026-11-16 이후)
-- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` · `refactor/period-bar-renew` · `refactor/table-view-overlap` · `fix/settings-save-failure-cache` · `test/connection-check-cancel` · `feature/t23-cafe24-order-place-setting` · `fix/table-view-model-connections` · `test/mall-test-http-helpers` · `test/mall-test-shared-helpers` · `test/mall-test-more-helpers` · `feature/t23-coupang-rocket-growth` · `fix/t23-mall-response-guards` · `fix/t23-error-cause-split` · `feature/t23-error-detail-dialog` · `fix/t23-server-response-states` · `feature/t23-connection-check-saved-values` · `fix/t23-period-kst` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
+- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` · `refactor/period-bar-renew` · `refactor/table-view-overlap` · `fix/settings-save-failure-cache` · `test/connection-check-cancel` · `feature/t23-cafe24-order-place-setting` · `fix/table-view-model-connections` · `test/mall-test-http-helpers` · `test/mall-test-shared-helpers` · `test/mall-test-more-helpers` · `feature/t23-coupang-rocket-growth` · `fix/t23-mall-response-guards` · `fix/t23-error-cause-split` · `feature/t23-error-detail-dialog` · `fix/t23-server-response-states` · `feature/t23-connection-check-saved-values` · `fix/t23-period-kst` · `fix/t23-today-visitor-comparison` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
 - 설명: push와 CI는 사용자가 지시할 때만 한다(사용자 지시 2026-11-17 「push도 하지마」). 위 브랜치는 Windows 로컬 검증(전체 빌드 경고 0 · ctest 전체 · `check_rules.py` · clang-format · 바뀐 cpp clang-tidy)과 리뷰만으로 로컬 develop에 반영했다. clazy · macOS 빌드 · 정적 분석 job은 돌지 않았다
 - 위험도: 낮음 ~ 중 — macOS 컴파일러 경고 · clazy 위반이 다음 CI에서 드러날 수 있다
 - 후속: 다음 push · CI 지시 때 develop HEAD의 macOS CI가 모두 통과하면 해결로 옮긴다. 결과물 저장 공간(artifact quota)이 차 있으니 그 전에 정리가 필요하다
@@ -357,6 +357,13 @@
 - 후속: aqtinstall 3.4.0 이상이 릴리스되면 aqtsource를 지우고 aqtversion으로 되돌린다
 
 ## 해결됨
+
+### [2026-11-18] 가정 — 「오늘」의 CAFE24 방문자 비교가 진행 중인 시간 칸에서 어제 쪽에 유리하다
+- 위치: SageRemy/infra/infra/mall/SageCafe24MallSalesSource.cpp (`addVisitors` — 방문자는 1시간 단위, 끝 시각으로 자르지 않음)
+- 설명: 14:05에 보면 어제 14시 칸은 60분, 오늘은 5분이 들어가 방문고객수 · 구매전환율 증감이 낮게 나온다. 매출 비교는 맞다
+- 위험도: 중
+- 후속: Claude Design에 비교 방식을 묻는 중 — 답대로 고친다
+- 해결: [2026-11-18] `fix/t23-today-visitor-comparison` — Claude Design 13차 규격 27대로 「오늘 ~ 현재」의 방문고객수 · 구매전환율은 값 · 증감을 오늘 · 어제 모두 받은 칸의 진행 중인 마지막 칸을 빼고 비교한다. 문구 「방문자는 14:00까지 비교 · 1시간 단위」 · 「14:00까지 · 어제 대비」 · 「어제 ~14:00」, 다 지난 시간이 없으면 증감 회색 「—」 · 「01:00부터 비교」(사용자 결정 4건). 캡처 `docs/screenshots/T23/12a` ~ `12d`
 
 ### [2026-11-18] 구조불일치 — 응답 200의 값 형식 오류는 서버 응답이 빈 값이라 다음 창에서 「서버가 응답 내용을 보내지 않았습니다.」로 보인다
 - 위치: SageRemy/infra/infra/mall/Sage*MallSalesSource.cpp (값 형식 오류 — 세부만 담음), Claude Design 8차 규격 25 빈 응답 문구

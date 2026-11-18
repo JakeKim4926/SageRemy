@@ -5,6 +5,7 @@
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
 #include "core/dashboard/SageSalesBasis.h"
+#include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesSummary.h"
 #include "ui/models/SageMallSalesTableModel.h"
 #include "ui/style/SageFontCatalog.h"
@@ -73,6 +74,7 @@ private slots:
     void longCauseBesideDetailButtonLeavesRocketGrowthReasonOnly();
     void longCauseInkStaysWithinCauseMaxWidth();
     void causeToolTipShowsShortCauseOnlyWhenCauseIsCut();
+    void notComparedDeltaIsMutedGray();
 };
 
 void SageMallSalesTableDelegateTest::initTestCase()
@@ -87,7 +89,7 @@ void SageMallSalesTableDelegateTest::unlinkedDetailElidesPathInMiddle()
     const QString filePath = QStringLiteral("C:/Sage/%1/sageremy.ini").arg(folders);
     SageMallSalesTableModel model;
     model.setSettingsFilePath(filePath);
-    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}),
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}, SageSalesPeriodRange()),
                   allStatuses(SageMallSalesState::Unlinked));
     const QModelIndex index = messageIndex(model);
     const QString detail = detailOf(index);
@@ -107,7 +109,7 @@ void SageMallSalesTableDelegateTest::unlinkedDetailElidesPathInMiddle()
 void SageMallSalesTableDelegateTest::errorDetailElidesAtEnd()
 {
     SageMallSalesTableModel model;
-    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}),
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}, SageSalesPeriodRange()),
                   allStatuses(SageMallSalesState::Error, QStringLiteral("네트워크 연결 실패")));
     const QModelIndex index = messageIndex(model);
     const QString detail = detailOf(index);
@@ -127,7 +129,7 @@ void SageMallSalesTableDelegateTest::rocketGrowthDetailPicksFirstFormThatFits()
     statuses[1].m_errorKind = SageMallErrorKind::RocketGrowth;
     statuses[1].m_lastSuccess = QDateTime(QDate(2026, 11, 16), QTime(9, 5), kstTimeZone());
     SageMallSalesTableModel model;
-    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}), statuses);
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}, SageSalesPeriodRange()), statuses);
     const QModelIndex index = model.index(1, static_cast<int>(SageMallSalesColumn::Value));
     const QStringList forms = index.data(static_cast<int>(SageMallSalesRole::DetailForms)).toStringList();
     const QFont font;
@@ -154,7 +156,7 @@ void SageMallSalesTableDelegateTest::connectionErrorDetailDropsRetryHintWhenNarr
         allStatuses(SageMallSalesState::Error, QStringLiteral("인증 만료 (HTTP 401)"));
     statuses[0].m_lastSuccess = QDateTime(QDate(2026, 10, 6), QTime(23, 10), kstTimeZone());
     SageMallSalesTableModel model;
-    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}), statuses);
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}, SageSalesPeriodRange()), statuses);
     const QModelIndex index = messageIndex(model);
     const QStringList forms = index.data(static_cast<int>(SageMallSalesRole::DetailForms)).toStringList();
     const QFont font = SageFontCatalog::font(SageFontRole::Caption);
@@ -172,7 +174,7 @@ void SageMallSalesTableDelegateTest::causeElidesAtCauseMaxWidth()
     const QString longCause = QStringLiteral("키 또는 인증 정보가 올바르지 않습니다. · 요청: 로켓그로스 "
                                              "paidDateFrom=20261020 paidDateTo=20261021 · 1쪽");
     SageMallSalesTableModel model;
-    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}),
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}, SageSalesPeriodRange()),
                   allStatuses(SageMallSalesState::Error, longCause));
     const QModelIndex index = messageIndex(model);
     const QFont causeFont = SageFontCatalog::font(SageFontRole::CaptionStrong);
@@ -189,7 +191,7 @@ void SageMallSalesTableDelegateTest::causeElidesAtCauseMaxWidth()
 void SageMallSalesTableDelegateTest::shortCauseKeepsItsOwnWidth()
 {
     SageMallSalesTableModel model;
-    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}),
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}, SageSalesPeriodRange()),
                   allStatuses(SageMallSalesState::Error, QStringLiteral("인증 만료 (HTTP 401)")));
     const QModelIndex index = messageIndex(model);
     const QFont causeFont = SageFontCatalog::font(SageFontRole::CaptionStrong);
@@ -208,7 +210,7 @@ void SageMallSalesTableDelegateTest::longCauseBesideDetailButtonLeavesRocketGrow
     statuses[1].m_errorKind = SageMallErrorKind::RocketGrowth;
     statuses[1].m_lastSuccess = QDateTime(QDate(2026, 11, 16), QTime(9, 5), kstTimeZone());
     SageMallSalesTableModel model;
-    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}), statuses);
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}, SageSalesPeriodRange()), statuses);
     const QModelIndex index = model.index(1, static_cast<int>(SageMallSalesColumn::Value));
     const QStringList forms = index.data(static_cast<int>(SageMallSalesRole::DetailForms)).toStringList();
     QCOMPARE(forms.size(), 3);
@@ -233,7 +235,7 @@ void SageMallSalesTableDelegateTest::longCauseInkStaysWithinCauseMaxWidth()
     const QString longCause = QStringLiteral("키 또는 인증 정보가 올바르지 않습니다. · 요청: 로켓그로스 "
                                              "paidDateFrom=20261020 paidDateTo=20261021 · 1쪽");
     SageMallSalesTableModel model;
-    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}),
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}, SageSalesPeriodRange()),
                   allStatuses(SageMallSalesState::Error, longCause));
     QTableView tableView;
     SageMallSalesTableDelegate* delegate = new SageMallSalesTableDelegate(&tableView);
@@ -261,7 +263,8 @@ void SageMallSalesTableDelegateTest::causeToolTipShowsShortCauseOnlyWhenCauseIsC
         allStatuses(SageMallSalesState::Error, QStringLiteral("인증 만료 (HTTP 401)"));
     fittingStatuses[0].m_errorServerResponse = QStringLiteral("{\"code\": 401}");
     SageMallSalesTableModel fittingModel;
-    fittingModel.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}), fittingStatuses);
+    fittingModel.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}, SageSalesPeriodRange()),
+                         fittingStatuses);
 
     QVERIFY(SageMallSalesTableDelegate::causeToolTip(messageIndex(fittingModel), cellRect).isEmpty());
 
@@ -270,11 +273,24 @@ void SageMallSalesTableDelegateTest::causeToolTipShowsShortCauseOnlyWhenCauseIsC
     longStatuses[0].m_errorDetail = QStringLiteral("File=/settings/sageremy.ini");
     longStatuses[0].m_errorServerResponse = QStringLiteral("{\"code\": 401}");
     SageMallSalesTableModel longModel;
-    longModel.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}), longStatuses);
+    longModel.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}, SageSalesPeriodRange()),
+                      longStatuses);
     const QString toolTip = SageMallSalesTableDelegate::causeToolTip(messageIndex(longModel), cellRect);
 
     QVERIFY(QFontMetrics(SageFontCatalog::font(SageFontRole::CaptionStrong)).horizontalAdvance(longCause) > 160);
     QCOMPARE(SageTestToolTip::shownText(toolTip), longCause);
+}
+
+void SageMallSalesTableDelegateTest::notComparedDeltaIsMutedGray()
+{
+    SageMallSalesTableModel model;
+    model.setData(SageSalesSummary(SageSalesMetric::Visitors, SageSalesBasis{},
+                                   SageTestDashboardSales::designTodaySales(0, 30),
+                                   SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(0, 0), QTime(0, 30))),
+                  allStatuses(SageMallSalesState::Normal));
+
+    QCOMPARE(SageMallSalesTableDelegate::deltaColor(model.index(0, static_cast<int>(SageMallSalesColumn::Delta))),
+             QColor(122, 112, 100));
 }
 
 QTEST_MAIN(SageMallSalesTableDelegateTest)

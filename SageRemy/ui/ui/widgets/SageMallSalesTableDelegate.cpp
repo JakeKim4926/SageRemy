@@ -74,6 +74,16 @@ QString SageMallSalesTableDelegate::elidedDetail(const QModelIndex& index, const
     return metrics.elidedText(forms.isEmpty() ? QString() : forms.constLast(), elideMode, width);
 }
 
+QColor SageMallSalesTableDelegate::deltaColor(const QModelIndex& index)
+{
+    const SageSalesDeltaDirection direction =
+        index.data(static_cast<int>(SageMallSalesRole::DeltaDirection)).value<SageSalesDeltaDirection>();
+    if (stateOf(index) != SageMallSalesState::Normal || direction == SageSalesDeltaDirection::NotCompared) {
+        return SAGE_COLOR_SECONDARY_TEXT;
+    }
+    return direction == SageSalesDeltaDirection::Down ? SAGE_COLOR_ERROR : SAGE_COLOR_TEXT;
+}
+
 void SageMallSalesTableDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option,
                                        const QModelIndex& index) const
 {
@@ -187,16 +197,6 @@ QColor SageMallSalesTableDelegate::markerColor(const QModelIndex& index)
 QColor SageMallSalesTableDelegate::valueColor(const QModelIndex& index)
 {
     return stateOf(index) == SageMallSalesState::Normal ? SAGE_COLOR_TEXT : SAGE_COLOR_SECONDARY_TEXT;
-}
-
-QColor SageMallSalesTableDelegate::deltaColor(const QModelIndex& index)
-{
-    if (stateOf(index) != SageMallSalesState::Normal) {
-        return SAGE_COLOR_SECONDARY_TEXT;
-    }
-    const SageSalesDeltaDirection direction =
-        index.data(static_cast<int>(SageMallSalesRole::DeltaDirection)).value<SageSalesDeltaDirection>();
-    return direction == SageSalesDeltaDirection::Down ? SAGE_COLOR_ERROR : SAGE_COLOR_TEXT;
 }
 
 QRect SageMallSalesTableDelegate::textRect(const QRect& cellRect)

@@ -11,6 +11,7 @@
 
 class SageMallSalesBoard;
 class SageSalesPeriodRange;
+class SageSalesSummary;
 class QDate;
 class QDateTime;
 class QTime;
@@ -30,8 +31,10 @@ public:
     static QString formatSharePercent(double sharePercent);
     static QString formatDifference(SageSalesMetric metric, double differenceFromTotal);
     static QString formatDelta(SageSalesMetric metric, double change);
+    static QString formatSummaryDelta(const SageSalesSummary& summary, double change);
     static QString formatByteSize(qint64 byteCount);
     static SageSalesDeltaDirection deltaDirection(SageSalesMetric metric, double change);
+    static SageSalesDeltaDirection summaryDeltaDirection(const SageSalesSummary& summary, double change);
 
     static SageSalesAxisStep niceAxisStep(double rawStep);
     static QString formatAxisTick(SageSalesMetric metric, double tickValue, int stepDecimals);
@@ -52,7 +55,8 @@ public:
     static SageSalesUnit metricUnit(SageSalesMetric metric);
     static QString unitLabel(SageSalesUnit unit);
     static QString periodLabel(SageSalesPeriod period);
-    static QString previousPeriodLabel(const SageSalesPeriodRange& range);
+    static QString previousPeriodLabel(SageSalesMetric metric, const SageSalesPeriodRange& range);
+    static QString comparisonLabel(SageSalesMetric metric, const SageSalesPeriodRange& range);
     static QString totalLabel(SageSalesMetric metric, int mallCount);
     static QStringList totalLabelForms(SageSalesMetric metric, const SageMallSalesBoard& board);
     static QString joinedMallShortNames(const QList<SageMall>& malls);
@@ -68,6 +72,7 @@ public:
     static QString periodFieldText(const SageSalesPeriodRange& range);
     static QString customFieldText(const QDate& firstDate, const QDate& lastDate);
     static QString periodCaption(SageSalesPeriod period, const SageSalesPeriodRange& range);
+    static QString comparisonCaption(SageSalesPeriod period, SageSalesMetric metric, const SageSalesPeriodRange& range);
     static QString emptyRangeChartBody(const SageSalesPeriodRange& range);
     static QString customRangeHint(const QDate& firstDate, const QDate& lastDate, const QDate& referenceDate);
     static QString calendarMonthTitle(const QDate& month);

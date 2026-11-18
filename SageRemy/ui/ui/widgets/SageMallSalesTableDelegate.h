@@ -29,6 +29,7 @@ public:
     static QString elidedCause(const QModelIndex& index, const QFont& font, int width);
     static QString elidedDetail(const QModelIndex& index, const QFont& font, int width);
     static QString causeToolTip(const QModelIndex& index, const QRect& cellRect);
+    static QColor deltaColor(const QModelIndex& index);
 
     void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
     QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override;
@@ -48,7 +49,6 @@ protected:
 private:
     static QColor markerColor(const QModelIndex& index);
     static QColor valueColor(const QModelIndex& index);
-    static QColor deltaColor(const QModelIndex& index);
     static QRect textRect(const QRect& cellRect);
     static bool hasActionButton(const QModelIndex& index);
     static bool hasErrorDetailButton(const QModelIndex& index);
