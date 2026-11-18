@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageMallFetchErrorDto.h"
 
 #include <QString>
 
@@ -9,5 +10,5 @@ class ISageMallSalesStore
 public:
     virtual ~ISageMallSalesStore() = default;
 
-    virtual bool deleteStoredSales(SageMall mall, QString& outError) const = 0;
+    virtual bool deleteStoredSales(SageMall mall, SageMallFetchErrorDto& outError) const = 0;
 };

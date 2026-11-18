@@ -1,6 +1,7 @@
 #include "ui/window/SageMainWindow.h"
 
 #include "SageTestDashboardSources.h"
+#include "SageTestToolTip.h"
 #include "core/dashboard/ISageMallConnectionChecker.h"
 #include "core/dashboard/SageCafe24OrderPlaces.h"
 #include "core/dashboard/SageDashboardDefine.h"
@@ -117,6 +118,7 @@ private slots:
     void basisPopupShowsRefundUndeductedNoteWhenDashboardHasSuchMall();
     void statusBarShowsDashboardStatus();
     void statusBarElidesLongTextWithFullTextToolTip();
+    void statusBarShowsHtmlLikeCauseAsTextWithoutServerResponse();
     void drawsSidebarDividerAndAlignedLines();
 
 private:
@@ -391,11 +393,31 @@ void SageMainWindowTest::statusBarElidesLongTextWithFullTextToolTip()
     QVERIFY(statusLabel->text().endsWith(QChar(0x2026)));
     QVERIFY(fullText.startsWith(statusLabel->text().chopped(1)));
     QVERIFY(QFontMetrics(statusLabel->font()).horizontalAdvance(statusLabel->text()) <= textWidth);
-    QCOMPARE(statusLabel->toolTip(), fullText);
+    QCOMPARE(SageTestToolTip::shownText(statusLabel->toolTip()), fullText);
 
     window.resize(4000, 709);
     QTRY_COMPARE(statusLabel->text(), fullText);
     QVERIFY(statusLabel->toolTip().isEmpty());
+}
+
+void SageMainWindowTest::statusBarShowsHtmlLikeCauseAsTextWithoutServerResponse()
+{
+    SageTestMallSalesSource source;
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::Fail);
+    source.setFailureCause(SageMall::Cafe24, QStringLiteral("<b>연결</b> 실패 (HTTP 502)"));
+    source.setFailureServerResponse(SageMall::Cafe24, QStringLiteral("<html><body>502</body></html>"));
+    SageDashboardController controller(source, m_mallSettings, m_mallSalesStore, m_mallRequestPool);
+    SageMainWindow window(controller, m_mallRequestPool, {});
+    window.resize(4000, 709);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTRY_VERIFY(!controller.isBusy());
+    const SageLabel* statusLabel = window.statusBar()->findChild<SageLabel*>();
+
+    QVERIFY(controller.statusText().contains(QStringLiteral(" · CAFE24 연동 오류 — <b>연결</b> 실패 (HTTP 502)")));
+    QVERIFY(!controller.statusText().contains(QStringLiteral("<html>")));
+    QCOMPARE(statusLabel->textFormat(), Qt::PlainText);
+    QTRY_COMPARE(statusLabel->text(), controller.statusText());
 }
 
 void SageMainWindowTest::drawsSidebarDividerAndAlignedLines()

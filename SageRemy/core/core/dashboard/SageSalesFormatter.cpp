@@ -264,6 +264,25 @@ QString SageSalesFormatter::singleLineCause(const QString& cause)
     return lines.join(SAGE_UI_SALES_CAUSE_LINE_SEPARATOR);
 }
 
+QString SageSalesFormatter::mallErrorCause(const SageMallSalesStatusDto& status)
+{
+    if (status.m_state != SageMallSalesState::Error) {
+        return QString();
+    }
+    return status.m_errorCause;
+}
+
+QString SageSalesFormatter::joinedErrorText(const QString& text, const QString& addedText)
+{
+    if (addedText.isEmpty()) {
+        return text;
+    }
+    if (text.isEmpty()) {
+        return addedText;
+    }
+    return SAGE_ERROR_TEXT_JOIN_FORMAT.arg(text, addedText);
+}
+
 QString SageSalesFormatter::metricLabel(SageSalesMetric metric)
 {
     switch (metric) {

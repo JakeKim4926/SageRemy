@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/dashboard/SageMallFetchErrorDto.h"
 #include "infra/mall/ISageMallHourlySalesSource.h"
 #include "infra/mall/SageHourlySalesRequest.h"
 #include "infra/mall/SageSalesDayDto.h"
@@ -41,34 +42,35 @@ public:
     bool canProvideVisitors() const override;
     bool canDeductAllRefunds() const override;
     bool fetchHourlySales(const SageHourlySalesRequest& request, const std::function<bool()>& isCanceled,
-                          QList<SageSalesDayDto>& outDays, SageMallErrorKind& outErrorKind,
-                          QString& outError) const override;
+                          QList<SageSalesDayDto>& outDays, SageMallFetchErrorDto& outError) const override;
 
     static QString ordersQuery(const SageCoupangCreatedDateRange& createdDateRange, const QString& status,
                                const QString& nextToken);
     static QList<SageCoupangCreatedDateRange> createdDateRanges(const QDate& firstPaidDate, const QDate& lastPaidDate);
     static bool addOrderSheets(const QByteArray& body, const QDateTime& until, QSet<QString>& seenShipmentBoxIds,
-                               QList<SageSalesDayDto>& days, QString& outNextToken, QString& outError);
+                               QList<SageSalesDayDto>& days, QString& outNextToken, SageMallFetchErrorDto& outError);
     static QString rocketGrowthQuery(const SageCoupangPaidDateRange& paidDateRange, const QString& nextToken);
     static QList<SageCoupangPaidDateRange> paidDateRanges(const QDate& firstPaidDate, const QDate& lastPaidDate);
     static bool addRocketGrowthOrders(const QByteArray& body, const QDateTime& until, QSet<QString>& seenOrderItemKeys,
-                                      QList<SageSalesDayDto>& days, QString& outNextToken, QString& outError);
-    static bool readNextToken(const QJsonObject& response, QString& outNextToken, QString& outError);
+                                      QList<SageSalesDayDto>& days, QString& outNextToken,
+                                      SageMallFetchErrorDto& outError);
+    static bool readNextToken(const QJsonObject& response, QString& outNextToken, SageMallFetchErrorDto& outError);
 
 private:
-    bool readCredentials(SageCoupangCredentials& outCredentials, QString& outError) const;
+    bool readCredentials(SageCoupangCredentials& outCredentials, SageMallFetchErrorDto& outError) const;
     SageMallHttpReply requestOrdersPage(const SageCoupangCredentials& credentials, const QString& query,
                                         const std::function<bool()>& isCanceled) const;
     bool fetchStatusPages(const SageCoupangCredentials& credentials,
                           const SageCoupangCreatedDateRange& createdDateRange, const QString& status,
                           const QDateTime& until, const std::function<bool()>& isCanceled,
-                          QSet<QString>& seenShipmentBoxIds, QList<SageSalesDayDto>& days, QString& outError) const;
+                          QSet<QString>& seenShipmentBoxIds, QList<SageSalesDayDto>& days,
+                          SageMallFetchErrorDto& outError) const;
     SageMallHttpReply requestRocketGrowthPage(const SageCoupangCredentials& credentials, const QString& query,
                                               const std::function<bool()>& isCanceled) const;
     bool fetchRocketGrowthPages(const SageCoupangCredentials& credentials,
                                 const SageCoupangPaidDateRange& paidDateRange, const QDateTime& until,
                                 const std::function<bool()>& isCanceled, QSet<QString>& seenOrderItemKeys,
-                                QList<SageSalesDayDto>& days, SageMallErrorKind& outErrorKind, QString& outError) const;
+                                QList<SageSalesDayDto>& days, SageMallFetchErrorDto& outError) const;
 
 private:
     QString m_host{};

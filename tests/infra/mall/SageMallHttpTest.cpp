@@ -2,6 +2,7 @@
 
 #include "SageTestMallServer.h"
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageMallFetchErrorDto.h"
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallRequestLimiter.h"
 
@@ -95,10 +96,22 @@ private slots:
     void tokenFailureMessageKeepsBadKeyReasonForBadRequest_data();
     void tokenFailureMessageKeepsBadKeyReasonForBadRequest();
     void failureMessageShowsTimeoutSeconds();
+    void failureErrorSplitsCauseAndServerResponse_data();
+    void failureErrorSplitsCauseAndServerResponse();
+    void failureErrorKeepsServerResponseEmptyWithoutServerReply_data();
+    void failureErrorKeepsServerResponseEmptyWithoutServerReply();
+    void tokenFailureErrorKeepsBadKeyCauseForBadRequest();
+    void detailMessageJoinsDetailAndAddsServerResponseOnlyWhenPresent();
     void isTransientFailureCoversServerErrorAndNetworkError_data();
     void isTransientFailureCoversServerErrorAndNetworkError();
     void readAccessTokenReadsTokenField();
     void readAccessTokenFailsWithoutToken();
+    void readAccessTokenMasksSecretsInServerResponse();
+    void maskedSecretsHidesSecretValues_data();
+    void maskedSecretsHidesSecretValues();
+    void maskedSecretsKeepsTextWithoutSecrets();
+    void failureErrorMasksSecretsInServerResponse();
+    void serverResponsePreviewMasksBeforeCuttingToPreview();
     void formBodyPercentEncodesKeysAndValues();
     void rateLimitHeadersKeepOnlyLimitHeadersInDefinedOrder();
     void rateLimitHeadersKeepCafe24AnalyticsTokenBucketHeaders();
@@ -232,6 +245,125 @@ void SageMallHttpTest::failureMessageShowsTimeoutSeconds()
     QCOMPARE(SageMallHttp::tokenFailureMessage(reply), QStringLiteral("응답 시간 초과 (15초)"));
 }
 
+void SageMallHttpTest::failureErrorSplitsCauseAndServerResponse_data()
+{
+    QTest::addColumn<int>("status");
+    QTest::addColumn<QByteArray>("body");
+    QTest::addColumn<QString>("expectedCause");
+    QTest::addColumn<QString>("expectedServerResponse");
+    QTest::addColumn<QString>("expectedDetailMessage");
+
+    QTest::newRow("401") << 401 << QByteArray("{\"code\": 401, \"message\": \"Unauthorized\"}")
+                         << QStringLiteral("키 또는 인증 정보가 올바르지 않습니다.")
+                         << QStringLiteral("{\"code\": 401, \"message\": \"Unauthorized\"}")
+                         << QStringLiteral("키 또는 인증 정보가 올바르지 않습니다.\n\n"
+                                           "서버 응답: {\"code\": 401, \"message\": \"Unauthorized\"}");
+    QTest::newRow("400") << 400 << QByteArray("{\"message\":\"bad · range\"}")
+                         << QStringLiteral("요청을 서버가 거부했습니다 (HTTP 400)")
+                         << QStringLiteral("{\"message\":\"bad · range\"}")
+                         << QStringLiteral("요청을 서버가 거부했습니다 (HTTP 400)\n\n"
+                                           "서버 응답: {\"message\":\"bad · range\"}");
+    QTest::newRow("403 with IP")
+        << 403 << QByteArray("{\"code\":\"GW.IP_NOT_ALLOWED\"}")
+        << QStringLiteral("이 PC의 IP가 등록되지 않았습니다. 판매자 센터의 API 설정에 IP를 등록하세요.")
+        << QStringLiteral("{\"code\":\"GW.IP_NOT_ALLOWED\"}")
+        << QStringLiteral("이 PC의 IP가 등록되지 않았습니다. 판매자 센터의 API 설정에 IP를 등록하세요.\n\n"
+                          "서버 응답: {\"code\":\"GW.IP_NOT_ALLOWED\"}");
+    QTest::newRow("403 without IP") << 403 << QByteArray("{\"message\":\"SHIPPING scope denied\"}")
+                                    << QStringLiteral("권한이 없습니다. API 사용 권한을 확인하세요.")
+                                    << QStringLiteral("{\"message\":\"SHIPPING scope denied\"}")
+                                    << QStringLiteral("권한이 없습니다. API 사용 권한을 확인하세요.\n\n"
+                                                      "서버 응답: {\"message\":\"SHIPPING scope denied\"}");
+    QTest::newRow("500") << 500 << QByteArray("oops\nline 2") << QStringLiteral("연결 실패 (HTTP 500)")
+                         << QStringLiteral("oops\nline 2")
+                         << QStringLiteral("연결 실패 (HTTP 500)\n\n서버 응답: oops\nline 2");
+    QTest::newRow("500 empty body") << 500 << QByteArray() << QStringLiteral("연결 실패 (HTTP 500)") << QString()
+                                    << QStringLiteral("연결 실패 (HTTP 500)");
+    QTest::newRow("503 long body") << 503 << QByteArray(300, 'a') + QByteArray(10, 'b')
+                                   << QStringLiteral("연결 실패 (HTTP 503)") << QString(300, QLatin1Char('a'))
+                                   << QStringLiteral("연결 실패 (HTTP 503)\n\n서버 응답: ") +
+                                          QString(300, QLatin1Char('a'));
+}
+
+void SageMallHttpTest::failureErrorSplitsCauseAndServerResponse()
+{
+    QFETCH(int, status);
+    QFETCH(QByteArray, body);
+    QFETCH(QString, expectedCause);
+    QFETCH(QString, expectedServerResponse);
+    QFETCH(QString, expectedDetailMessage);
+    SageMallHttpReply reply;
+    reply.m_status = status;
+    reply.m_body = body;
+
+    const SageMallFetchErrorDto error = SageMallHttp::failureError(reply);
+
+    QCOMPARE(error.m_kind, SageMallErrorKind::Connection);
+    QCOMPARE(error.m_cause, expectedCause);
+    QCOMPARE(error.m_serverResponse, expectedServerResponse);
+    QCOMPARE(SageMallHttp::detailMessage(error), expectedDetailMessage);
+    QCOMPARE(SageMallHttp::failureMessage(reply), expectedDetailMessage);
+}
+
+void SageMallHttpTest::failureErrorKeepsServerResponseEmptyWithoutServerReply_data()
+{
+    QTest::addColumn<bool>("isTimedOut");
+    QTest::addColumn<bool>("isHeld");
+    QTest::addColumn<QString>("expectedCause");
+
+    QTest::newRow("network") << false << false << QStringLiteral("네트워크 오류: host not found");
+    QTest::newRow("timeout") << true << false << QStringLiteral("응답 시간 초과 (15초)");
+    QTest::newRow("held") << false << true << QStringLiteral("요청 제한으로 16초 뒤에 다시 요청할 수 있습니다.");
+}
+
+void SageMallHttpTest::failureErrorKeepsServerResponseEmptyWithoutServerReply()
+{
+    QFETCH(bool, isTimedOut);
+    QFETCH(bool, isHeld);
+    QFETCH(QString, expectedCause);
+    SageMallHttpReply reply;
+    reply.m_isTimedOut = isTimedOut;
+    reply.m_body = QByteArray("{\"message\":\"too many\"}");
+    reply.m_networkError = QStringLiteral("host not found");
+    if (isHeld) {
+        reply.m_rateLimitHoldRemainingMs = 15001;
+    }
+
+    const SageMallFetchErrorDto error = SageMallHttp::failureError(reply);
+
+    QCOMPARE(error.m_cause, expectedCause);
+    QVERIFY(error.m_serverResponse.isEmpty());
+    QCOMPARE(SageMallHttp::failureMessage(reply), expectedCause);
+}
+
+void SageMallHttpTest::tokenFailureErrorKeepsBadKeyCauseForBadRequest()
+{
+    SageMallHttpReply reply;
+    reply.m_status = 400;
+    reply.m_body = QByteArray("{\"error\":\"invalid_client\"}");
+
+    const SageMallFetchErrorDto error = SageMallHttp::tokenFailureError(reply);
+
+    QCOMPARE(error.m_cause, QStringLiteral("키 또는 인증 정보가 올바르지 않습니다."));
+    QCOMPARE(error.m_serverResponse, QStringLiteral("{\"error\":\"invalid_client\"}"));
+}
+
+void SageMallHttpTest::detailMessageJoinsDetailAndAddsServerResponseOnlyWhenPresent()
+{
+    SageMallFetchErrorDto error;
+    error.m_cause = QStringLiteral("쿠팡 발주서의 수량을 읽을 수 없습니다.");
+    error.m_detail = QStringLiteral("Key=shippingCount Value=1.5 (number)");
+
+    QCOMPARE(SageMallHttp::detailMessage(error),
+             QStringLiteral("쿠팡 발주서의 수량을 읽을 수 없습니다. Key=shippingCount Value=1.5 (number)"));
+
+    error.m_serverResponse = QStringLiteral("{}");
+
+    QCOMPARE(
+        SageMallHttp::detailMessage(error),
+        QStringLiteral("쿠팡 발주서의 수량을 읽을 수 없습니다. Key=shippingCount Value=1.5 (number)\n\n서버 응답: {}"));
+}
+
 void SageMallHttpTest::isTransientFailureCoversServerErrorAndNetworkError_data()
 {
     QTest::addColumn<int>("status");
@@ -274,11 +406,12 @@ void SageMallHttpTest::readAccessTokenReadsTokenField()
     reply.m_status = 200;
     reply.m_body = QByteArray("{\"access_token\":\"token-1\",\"expires_in\":10800}");
     QString accessToken;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY(SageMallHttp::readAccessToken(reply, accessToken, error));
     QCOMPARE(accessToken, QStringLiteral("token-1"));
-    QVERIFY(error.isEmpty());
+    QVERIFY(error.m_cause.isEmpty());
+    QVERIFY(error.m_serverResponse.isEmpty());
 }
 
 void SageMallHttpTest::readAccessTokenFailsWithoutToken()
@@ -287,10 +420,100 @@ void SageMallHttpTest::readAccessTokenFailsWithoutToken()
     reply.m_status = 200;
     reply.m_body = QByteArray("{\"error\":\"invalid\"}");
     QString accessToken;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY(!SageMallHttp::readAccessToken(reply, accessToken, error));
-    QCOMPARE(error, QStringLiteral("토큰 응답에 access_token 값이 없습니다.\n\n서버 응답: {\"error\":\"invalid\"}"));
+    QCOMPARE(error.m_cause, QStringLiteral("토큰 응답에 access_token 값이 없습니다."));
+    QCOMPARE(error.m_serverResponse, QStringLiteral("{\"error\":\"invalid\"}"));
+}
+
+void SageMallHttpTest::readAccessTokenMasksSecretsInServerResponse()
+{
+    SageMallHttpReply reply;
+    reply.m_status = 200;
+    reply.m_body = QByteArray("{\"token_type\":\"bearer\",\"refresh_token\":\"refresh-1\"}");
+    QString accessToken;
+    SageMallFetchErrorDto error;
+
+    QVERIFY(!SageMallHttp::readAccessToken(reply, accessToken, error));
+    QCOMPARE(error.m_serverResponse, QStringLiteral("{\"token_type\":\"bearer\",\"refresh_token\":\"****\"}"));
+}
+
+void SageMallHttpTest::maskedSecretsHidesSecretValues_data()
+{
+    QTest::addColumn<QString>("text");
+    QTest::addColumn<QString>("expected");
+
+    QTest::newRow("json") << QStringLiteral("{\"access_token\":\"token-1\",\"expires_in\":10800}")
+                          << QStringLiteral("{\"access_token\":\"****\",\"expires_in\":10800}");
+    QTest::newRow("json with spaces") << QStringLiteral("{ \"client_secret\" : \"secret-1\" }")
+                                      << QStringLiteral("{ \"client_secret\" : \"****\" }");
+    QTest::newRow("json escaped quote") << QStringLiteral(R"({"refresh_token":"a\"b","code":1})")
+                                        << QStringLiteral(R"({"refresh_token":"****","code":1})");
+    QTest::newRow("json several keys")
+        << QStringLiteral("{\"access_token\":\"a-1\",\"refresh_token\":\"r-1\",\"client_secret_sign\":\"s-1\","
+                          "\"refresh_token_expires_at\":\"2026-11-30T00:00:00\"}")
+        << QStringLiteral("{\"access_token\":\"****\",\"refresh_token\":\"****\",\"client_secret_sign\":\"****\","
+                          "\"refresh_token_expires_at\":\"2026-11-30T00:00:00\"}");
+    QTest::newRow("json cut value") << QStringLiteral("{\"code\":401,\"access_token\":\"abc")
+                                    << QStringLiteral("{\"code\":401,\"access_token\":\"****");
+    QTest::newRow("json cut value after other secret")
+        << QStringLiteral("{\"refresh_token\":\"r-1\",\"message\":\"m-1\",\"access_token\":\"abc")
+        << QStringLiteral("{\"refresh_token\":\"****\",\"message\":\"m-1\",\"access_token\":\"****");
+    QTest::newRow("json cut value ending in backslash")
+        << QStringLiteral(R"({"access_token":"ab\)") << QStringLiteral(R"({"access_token":"****)");
+    QTest::newRow("form") << QStringLiteral("grant_type=refresh_token&refresh_token=r-1&client_secret=s-1")
+                          << QStringLiteral("grant_type=refresh_token&refresh_token=****&client_secret=****");
+    QTest::newRow("query in message")
+        << QStringLiteral("Invalid request: /oauth2/token?client_id=c-1&client_secret_sign=JDJhJDA0&timestamp=1")
+        << QStringLiteral("Invalid request: /oauth2/token?client_id=c-1&client_secret_sign=****&timestamp=1");
+    QTest::newRow("signed header")
+        << QStringLiteral("CEA algorithm=HmacSHA256, access-key=ak-1, signed-date=261020T010000Z, signature=abc123")
+        << QStringLiteral("CEA algorithm=HmacSHA256, access-key=ak-1, signed-date=261020T010000Z, signature=****");
+    QTest::newRow("authorization header line") << QStringLiteral("Authorization: Bearer token-1\nHost: example")
+                                               << QStringLiteral("Authorization: ****\nHost: example");
+    QTest::newRow("authorization json") << QStringLiteral("{\"headers\":{\"authorization\":\"Basic YTpi\"}}")
+                                        << QStringLiteral("{\"headers\":{\"authorization\":\"****\"}}");
+}
+
+void SageMallHttpTest::maskedSecretsHidesSecretValues()
+{
+    QFETCH(QString, text);
+    QFETCH(QString, expected);
+
+    QCOMPARE(SageMallHttp::maskedSecrets(text), expected);
+}
+
+void SageMallHttpTest::maskedSecretsKeepsTextWithoutSecrets()
+{
+    const QString text = QStringLiteral(
+        "{\"code\":400,\"message\":\"startTime/endTime not valid\",\"token_type\":\"bearer\",\"expires_in\":10800}");
+
+    QCOMPARE(SageMallHttp::maskedSecrets(text), text);
+    QCOMPARE(SageMallHttp::maskedSecrets(QStringLiteral("<html><body>502 Bad Gateway</body></html>")),
+             QStringLiteral("<html><body>502 Bad Gateway</body></html>"));
+}
+
+void SageMallHttpTest::failureErrorMasksSecretsInServerResponse()
+{
+    SageMallHttpReply reply;
+    reply.m_status = 400;
+    reply.m_body = QByteArray("{\"error\":\"invalid_grant\",\"refresh_token\":\"r-1\"}");
+
+    const SageMallFetchErrorDto error = SageMallHttp::tokenFailureError(reply);
+
+    QCOMPARE(error.m_serverResponse, QStringLiteral("{\"error\":\"invalid_grant\",\"refresh_token\":\"****\"}"));
+}
+
+void SageMallHttpTest::serverResponsePreviewMasksBeforeCuttingToPreview()
+{
+    const QByteArray body = QByteArray(280, 'x') + QByteArray("\"access_token\":\"abcdefghijklmnopqrstuvwxyz\"}");
+
+    const QString preview = SageMallHttp::serverResponsePreview(body);
+
+    QCOMPARE(preview.size(), 300);
+    QVERIFY(preview.endsWith(QStringLiteral("\"access_token\":\"****")));
+    QVERIFY(!preview.contains(QStringLiteral("abcd")));
 }
 
 void SageMallHttpTest::formBodyPercentEncodesKeysAndValues()

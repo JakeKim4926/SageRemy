@@ -2,6 +2,7 @@
 
 #include "core/dashboard/ISageMallSettingsRepository.h"
 #include "core/dashboard/SageCafe24OrderPlaces.h"
+#include "core/dashboard/SageMallFetchErrorDto.h"
 #include "core/dashboard/SageSalesBasis.h"
 #include "infra/mall/SageMallDefine.h"
 
@@ -28,20 +29,23 @@ public:
     SageSalesBasis salesBasis() const override;
     bool saveSalesBasis(const SageSalesBasis& basis, QString& outError) const override;
     SageCafe24OrderPlaces cafe24OrderPlaces() const override;
-    bool saveCafe24OrderPlaces(const SageCafe24OrderPlaces& places, QString& outError) const override;
+    bool saveCafe24OrderPlaces(const SageCafe24OrderPlaces& places, SageMallFetchErrorDto& outError) const override;
 
     SageMallDemoState demoState(SageMall mall) const;
     bool hasRequiredCredentials(SageMall mall) const;
     std::optional<QString> credential(SageMall mall, const QString& key) const;
-    bool saveCredentials(SageMall mall, const QMap<QString, QString>& credentials, QString& outError) const;
-    bool readCafe24OrderPlaces(SageCafe24OrderPlaces& outPlaces, QString& outError) const;
+    bool saveCredentials(SageMall mall, const QMap<QString, QString>& credentials,
+                         SageMallFetchErrorDto& outError) const;
+    bool readCafe24OrderPlaces(SageCafe24OrderPlaces& outPlaces, SageMallFetchErrorDto& outError) const;
 
     static bool readFlag(const QVariant& value, bool defaultFlag, bool& outFlag);
 
 private:
     QString readValue(SageMall mall, const QString& key) const;
     bool readSectionFlag(const QString& section, const QString& key, bool defaultFlag, bool& outFlag,
-                         QString& outError) const;
+                         SageMallFetchErrorDto& outError) const;
+    bool writeValues(const QString& section, const QMap<QString, QVariant>& values,
+                     SageMallFetchErrorDto& outError) const;
     bool writeValues(const QString& section, const QMap<QString, QVariant>& values, QString& outError) const;
 
 private:

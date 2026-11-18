@@ -1,6 +1,7 @@
 #include "infra/mall/SageCoupangApiProbe.h"
 
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageSalesFormatter.h"
 #include "infra/mall/SageCoupangConnectionChecker.h"
 #include "infra/mall/SageCoupangMallSalesSource.h"
 #include "infra/mall/SageMallDefine.h"
@@ -192,7 +193,9 @@ bool probeRocketGrowthOrders(const QString& host, const SageCoupangCredentials& 
         const QString pageNextToken = SageCoupangApiProbe::nextToken(reply.m_body);
         if (!pageNextToken.isEmpty() && sentNextTokens.contains(pageNextToken)) {
             report.addLine(pageLabel(label, pageNumber),
-                           SAGE_COUPANG_ERROR_NEXT_TOKEN_REPEATED.arg(SAGE_COUPANG_KEY_NEXT_TOKEN, pageNextToken));
+                           SageSalesFormatter::joinedErrorText(SAGE_COUPANG_ERROR_NEXT_TOKEN_REPEATED,
+                                                               SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(
+                                                                   SAGE_COUPANG_KEY_NEXT_TOKEN, pageNextToken)));
             outOrderIds.m_isComplete = false;
             return true;
         }
@@ -235,7 +238,9 @@ bool collectOrderSheetOrderIds(const QString& host, const SageCoupangCredentials
                 report.addLine(SAGE_COUPANG_PROBE_LABEL_ORDER_IDS.arg(SAGE_COUPANG_QUERY_STATUS, status,
                                                                       createdDateRange.m_from.toString(Qt::ISODate),
                                                                       createdDateRange.m_to.toString(Qt::ISODate)),
-                               SAGE_COUPANG_ERROR_NEXT_TOKEN_REPEATED.arg(SAGE_COUPANG_KEY_NEXT_TOKEN, pageNextToken));
+                               SageSalesFormatter::joinedErrorText(SAGE_COUPANG_ERROR_NEXT_TOKEN_REPEATED,
+                                                                   SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(
+                                                                       SAGE_COUPANG_KEY_NEXT_TOKEN, pageNextToken)));
                 outOrderIds.m_isComplete = false;
                 return true;
             }

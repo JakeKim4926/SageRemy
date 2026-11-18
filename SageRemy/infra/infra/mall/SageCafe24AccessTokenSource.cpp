@@ -2,9 +2,11 @@
 
 #include "SageDefine.h"
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageMallFetchErrorDto.h"
 #include "infra/SageInfraLog.h"
 #include "infra/mall/SageCafe24ConnectionChecker.h"
 #include "infra/mall/SageMallDefine.h"
+#include "infra/mall/SageMallErrorDetail.h"
 #include "infra/mall/SageMallHttp.h"
 #include "infra/mall/SageMallRequestLimiter.h"
 #include "infra/mall/SageMallSettingsRepository.h"
@@ -54,7 +56,8 @@ SageCafe24AccessTokenSource::SageCafe24AccessTokenSource(
 }
 
 bool SageCafe24AccessTokenSource::accessToken(const std::function<bool()>& isCanceled,
-                                              SageCafe24AccessToken& outAccessToken, QString& outError) const
+                                              SageCafe24AccessToken& outAccessToken,
+                                              SageMallFetchErrorDto& outError) const
 {
     SageCafe24TokenFailure failure = SageCafe24TokenFailure::None;
     return provideAccessToken(std::nullopt, isCanceled, outAccessToken, failure, outError);
@@ -63,7 +66,8 @@ bool SageCafe24AccessTokenSource::accessToken(const std::function<bool()>& isCan
 bool SageCafe24AccessTokenSource::renewAccessToken(const QString& rejectedAccessToken,
                                                    const std::function<bool()>& isCanceled,
                                                    SageCafe24AccessToken& outAccessToken,
-                                                   SageCafe24TokenFailure& outFailure, QString& outError) const
+                                                   SageCafe24TokenFailure& outFailure,
+                                                   SageMallFetchErrorDto& outError) const
 {
     return provideAccessToken(rejectedAccessToken, isCanceled, outAccessToken, outFailure, outError);
 }
@@ -96,14 +100,14 @@ bool SageCafe24AccessTokenSource::isInvalidGrant(const SageMallHttpReply& reply)
     return error.value(SAGE_OAUTH_KEY_ERROR).toString() == SAGE_OAUTH_ERROR_INVALID_GRANT;
 }
 
-bool SageCafe24AccessTokenSource::readKeys(SageCafe24Keys& outKeys, QString& outError) const
+bool SageCafe24AccessTokenSource::readKeys(SageCafe24Keys& outKeys, SageMallFetchErrorDto& outError) const
 {
     const std::optional<QString> mallId = m_settingsRepository.credential(SageMall::Cafe24, SAGE_MALL_KEY_MALL_ID);
     const std::optional<QString> clientId = m_settingsRepository.credential(SageMall::Cafe24, SAGE_MALL_KEY_CLIENT_ID);
     const std::optional<QString> clientSecret =
         m_settingsRepository.credential(SageMall::Cafe24, SAGE_MALL_KEY_CLIENT_SECRET);
     if (!mallId.has_value() || !clientId.has_value() || !clientSecret.has_value()) {
-        outError = SAGE_MALL_ERROR_UNLINKED.arg(mallSectionName(SageMall::Cafe24));
+        outError = mallFetchError(SAGE_MALL_ERROR_UNLINKED, SageMall::Cafe24);
         return false;
     }
     outKeys.m_mallId = mallId.value();
@@ -115,9 +119,11 @@ bool SageCafe24AccessTokenSource::readKeys(SageCafe24Keys& outKeys, QString& out
 bool SageCafe24AccessTokenSource::provideAccessToken(const std::optional<QString>& rejectedAccessToken,
                                                      const std::function<bool()>& isCanceled,
                                                      SageCafe24AccessToken& outAccessToken,
-                                                     SageCafe24TokenFailure& outFailure, QString& outError) const
+                                                     SageCafe24TokenFailure& outFailure,
+                                                     SageMallFetchErrorDto& outError) const
 {
     outFailure = SageCafe24TokenFailure::Other;
+    outError = SageMallFetchErrorDto{};
     SageCafe24Keys keys;
     if (!readKeys(keys, outError)) {
         return false;
@@ -141,7 +147,8 @@ bool SageCafe24AccessTokenSource::provideAccessToken(const std::optional<QString
     return requestAccessToken(keys, isCanceled, outAccessToken, outFailure, outError);
 }
 
-bool SageCafe24AccessTokenSource::saveUnsavedRefreshToken(const SageCafe24Keys& keys, QString& outError) const
+bool SageCafe24AccessTokenSource::saveUnsavedRefreshToken(const SageCafe24Keys& keys,
+                                                          SageMallFetchErrorDto& outError) const
 {
     if (!m_unsavedRefreshToken.has_value()) {
         return true;
@@ -155,9 +162,10 @@ bool SageCafe24AccessTokenSource::saveUnsavedRefreshToken(const SageCafe24Keys& 
         m_unsavedRefreshToken.reset();
         return true;
     }
-    QString saveError;
+    SageMallFetchErrorDto saveError;
     if (!m_settingsRepository.saveCredentials(SageMall::Cafe24, unsaved.m_credentials, saveError)) {
-        outError = SAGE_UI_MALL_CONNECT_CREDENTIALS_SAVE_FAILED.arg(saveError);
+        outError =
+            mallFetchError(SAGE_UI_MALL_CONNECT_CREDENTIALS_SAVE_FAILED.arg(saveError.m_cause), saveError.m_detail);
         return false;
     }
     m_unsavedRefreshToken.reset();
@@ -180,39 +188,43 @@ std::optional<QString> SageCafe24AccessTokenSource::rememberedAccessToken(const 
 bool SageCafe24AccessTokenSource::requestAccessToken(const SageCafe24Keys& keys,
                                                      const std::function<bool()>& isCanceled,
                                                      SageCafe24AccessToken& outAccessToken,
-                                                     SageCafe24TokenFailure& outFailure, QString& outError) const
+                                                     SageCafe24TokenFailure& outFailure,
+                                                     SageMallFetchErrorDto& outError) const
 {
     const std::optional<QString> refreshToken =
         m_settingsRepository.credential(SageMall::Cafe24, SAGE_MALL_KEY_REFRESH_TOKEN);
     if (!refreshToken.has_value()) {
-        outError = SAGE_MALL_ERROR_UNLINKED.arg(mallSectionName(SageMall::Cafe24));
+        outError = mallFetchError(SAGE_MALL_ERROR_UNLINKED, SageMall::Cafe24);
         return false;
     }
     QUrl tokenUrl;
-    if (!m_buildApiUrl(keys.m_mallId, SAGE_CAFE24_TOKEN_PATH, tokenUrl, outError)) {
+    if (!m_buildApiUrl(keys.m_mallId, SAGE_CAFE24_TOKEN_PATH, tokenUrl, outError.m_cause)) {
         return false;
     }
     const SageMallHttpReply reply = requestTokenRenewal(tokenUrl, keys, refreshToken.value(), isCanceled);
     if (reply.m_isCanceled) {
-        outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(SageMall::Cafe24));
+        outError = mallFetchError(SAGE_MALL_ERROR_CANCELED, SageMall::Cafe24);
         return false;
     }
     if (isInvalidGrant(reply)) {
         outFailure = SageCafe24TokenFailure::AuthExpired;
-        outError = SAGE_UI_MALL_CONNECT_CAFE24_AUTH_EXPIRED;
+        outError.m_cause = SAGE_UI_MALL_CONNECT_CAFE24_AUTH_EXPIRED;
+        outError.m_serverResponse = SageMallHttp::serverResponsePreview(reply.m_body);
         return false;
     }
     if (reply.m_status != SAGE_HTTP_OK) {
-        outError = SageMallHttp::tokenFailureMessage(reply);
+        outError = SageMallHttp::tokenFailureError(reply);
         return false;
     }
 
     QMap<QString, QString> refreshTokenCredentials;
-    if (!SageCafe24ConnectionChecker::refreshTokenCredentials(reply.m_body, refreshTokenCredentials, outError)) {
+    if (!SageCafe24ConnectionChecker::refreshTokenCredentials(reply.m_body, refreshTokenCredentials,
+                                                              outError.m_cause)) {
         outFailure = SageCafe24TokenFailure::CredentialsSaveFailed;
+        outError.m_serverResponse = SageMallHttp::serverResponsePreview(reply.m_body);
         return false;
     }
-    QString saveError;
+    SageMallFetchErrorDto saveError;
     bool isSaveFailed = false;
     if (storedRefreshToken() == refreshToken.value()) {
         isSaveFailed = !m_settingsRepository.saveCredentials(SageMall::Cafe24, refreshTokenCredentials, saveError);
@@ -227,7 +239,8 @@ bool SageCafe24AccessTokenSource::requestAccessToken(const SageCafe24Keys& keys,
     }
     if (isSaveFailed) {
         outFailure = SageCafe24TokenFailure::CredentialsSaveFailed;
-        outError = SAGE_UI_MALL_CONNECT_CREDENTIALS_SAVE_FAILED.arg(saveError);
+        outError =
+            mallFetchError(SAGE_UI_MALL_CONNECT_CREDENTIALS_SAVE_FAILED.arg(saveError.m_cause), saveError.m_detail);
         return false;
     }
     if (!hasAccessToken) {

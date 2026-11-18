@@ -6,6 +6,7 @@
 #include "core/dashboard/ISageMallSettingsRepository.h"
 #include "core/dashboard/SageCafe24OrderPlaces.h"
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageMallFetchErrorDto.h"
 #include "core/dashboard/SageMallSalesDto.h"
 #include "core/dashboard/SageSalesBasis.h"
 #include "core/dashboard/SageSalesBinDto.h"
@@ -104,7 +105,7 @@ public:
         return m_cafe24OrderPlaces;
     }
 
-    bool saveCafe24OrderPlaces(const SageCafe24OrderPlaces& places, QString& outError) const override
+    bool saveCafe24OrderPlaces(const SageCafe24OrderPlaces& places, SageMallFetchErrorDto& outError) const override
     {
         const QMutexLocker locker(&m_mutex);
         if (m_eventLog != nullptr) {
@@ -112,7 +113,8 @@ public:
         }
         ++m_cafe24OrderPlacesSaveCount;
         if (m_isCafe24OrderPlacesSaveFailing) {
-            outError = QStringLiteral("설정 파일 저장 실패. File=/settings/sageremy.ini");
+            outError.m_cause = QStringLiteral("설정 파일 저장 실패.");
+            outError.m_detail = QStringLiteral("File=/settings/sageremy.ini");
             return false;
         }
         m_cafe24OrderPlaces = places;
@@ -191,7 +193,7 @@ private:
 class SageTestMallSalesStore final : public ISageMallSalesStore
 {
 public:
-    bool deleteStoredSales(SageMall mall, QString& outError) const override
+    bool deleteStoredSales(SageMall mall, SageMallFetchErrorDto& outError) const override
     {
         const QMutexLocker locker(&m_mutex);
         if (m_eventLog != nullptr) {
@@ -199,7 +201,8 @@ public:
         }
         m_deletedMalls.append(mall);
         if (m_isFailing) {
-            outError = QStringLiteral("매출 기록 파일을 열 수 없습니다.");
+            outError.m_cause = QStringLiteral("매출 기록 파일을 열 수 없습니다.");
+            outError.m_detail = QStringLiteral("DBPath=/data/sageremy.db, Error=disk I/O error");
             return false;
         }
         return true;
@@ -240,11 +243,12 @@ public:
     }
 
     bool fetchMallSales(const SageSalesRequest& request, const std::function<bool()>& isCanceled,
-                        SageMallSalesDto& outSales, SageMallErrorKind& outErrorKind, QString& outError) const override
+                        SageMallSalesDto& outSales, SageMallFetchErrorDto& outError) const override
     {
+        outError = SageMallFetchErrorDto{};
         {
             const QMutexLocker locker(&m_mutex);
-            outErrorKind = m_errorKinds.value(request.m_mall, SageMallErrorKind::Connection);
+            outError.m_kind = m_errorKinds.value(request.m_mall, SageMallErrorKind::Connection);
         }
         const SageTestEventLog* eventLog = nullptr;
         {
@@ -268,17 +272,23 @@ public:
     }
 
     bool fetchTestSales(const SageSalesRequest& request, const std::function<bool()>& isCanceled,
-                        SageMallSalesDto& outSales, QString& outError) const
+                        SageMallSalesDto& outSales, SageMallFetchErrorDto& outError) const
     {
         SageTestFetchBehavior behavior = SageTestFetchBehavior::Succeed;
         double shippingFeePerBin = 0.0;
         QString failureCause;
+        QString failureDetail;
+        QString failureRequest;
+        QString failureServerResponse;
         {
             const QMutexLocker locker(&m_mutex);
             m_requests.append(request);
             behavior = m_behaviors.value(request.m_mall, SageTestFetchBehavior::Succeed);
             shippingFeePerBin = m_shippingFeePerBin;
             failureCause = m_failureCauses.value(request.m_mall, QStringLiteral("인증 만료 (HTTP 401)"));
+            failureDetail = m_failureDetails.value(request.m_mall);
+            failureRequest = m_failureRequests.value(request.m_mall);
+            failureServerResponse = m_failureServerResponses.value(request.m_mall);
         }
         if (behavior == SageTestFetchBehavior::WaitForCancel ||
             behavior == SageTestFetchBehavior::FinishLateAfterCancel) {
@@ -288,11 +298,14 @@ public:
             if (behavior == SageTestFetchBehavior::FinishLateAfterCancel) {
                 QThread::msleep(300);
             }
-            outError = QStringLiteral("canceled");
+            outError.m_cause = QStringLiteral("canceled");
             return false;
         }
         if (behavior == SageTestFetchBehavior::Fail) {
-            outError = failureCause;
+            outError.m_cause = failureCause;
+            outError.m_detail = failureDetail;
+            outError.m_request = failureRequest;
+            outError.m_serverResponse = failureServerResponse;
             return false;
         }
         const QList<SageMallSalesDto> monthSales = SageTestDashboardSales::designMonthSales();
@@ -329,6 +342,24 @@ public:
         m_failureCauses.insert(mall, failureCause);
     }
 
+    void setFailureDetail(SageMall mall, const QString& detail)
+    {
+        const QMutexLocker locker(&m_mutex);
+        m_failureDetails.insert(mall, detail);
+    }
+
+    void setFailureRequest(SageMall mall, const QString& request)
+    {
+        const QMutexLocker locker(&m_mutex);
+        m_failureRequests.insert(mall, request);
+    }
+
+    void setFailureServerResponse(SageMall mall, const QString& serverResponse)
+    {
+        const QMutexLocker locker(&m_mutex);
+        m_failureServerResponses.insert(mall, serverResponse);
+    }
+
     void setErrorKind(SageMall mall, SageMallErrorKind errorKind)
     {
         const QMutexLocker locker(&m_mutex);
@@ -358,6 +389,9 @@ private:
     QMap<SageMall, SageTestFetchBehavior> m_behaviors{};
     QMap<SageMall, SageMallErrorKind> m_errorKinds{};
     QMap<SageMall, QString> m_failureCauses{};
+    QMap<SageMall, QString> m_failureDetails{};
+    QMap<SageMall, QString> m_failureRequests{};
+    QMap<SageMall, QString> m_failureServerResponses{};
     QList<SageMall> m_refundUndeductibleMalls{};
     double m_shippingFeePerBin = 0.0;
     mutable QList<SageSalesRequest> m_requests{};

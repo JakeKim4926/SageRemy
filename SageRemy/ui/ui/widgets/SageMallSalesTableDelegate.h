@@ -10,7 +10,9 @@
 #include <QStyledItemDelegate>
 
 class QAbstractItemModel;
+class QAbstractItemView;
 class QEvent;
+class QHelpEvent;
 class QModelIndex;
 class QPainter;
 class QStyleOptionViewItem;
@@ -22,13 +24,19 @@ class SageMallSalesTableDelegate : public QStyledItemDelegate
 public:
     explicit SageMallSalesTableDelegate(QObject* parent = nullptr);
 
+    static QString elidedCause(const QModelIndex& index, const QFont& font, int width);
     static QString elidedDetail(const QModelIndex& index, const QFont& font, int width);
+    static QString causeToolTip(const QModelIndex& index, const QRect& cellRect);
 
     void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
     QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override;
 
 signals:
     void openFolderRequested();
+
+public slots:
+    bool helpEvent(QHelpEvent* event, QAbstractItemView* view, const QStyleOptionViewItem& option,
+                   const QModelIndex& index) override;
 
 protected:
     bool editorEvent(QEvent* event, QAbstractItemModel* model, const QStyleOptionViewItem& option,
@@ -43,6 +51,7 @@ private:
     static QStyleOptionButton folderButtonOption();
     static int folderButtonWidth();
     static QRect folderButtonRect(const QRect& cellRect);
+    static QRect messageTextRect(const QModelIndex& index, const QRect& cellRect);
     static void drawText(QPainter* painter, const QModelIndex& index, const QRect& cellRect, const QFont& font,
                          const QColor& color);
     static void drawMallCell(QPainter* painter, const QModelIndex& index, const QRect& cellRect);

@@ -5,6 +5,36 @@
 
 ## 열린 항목
 
+### [2026-11-18] 검증누락 — 측정 파일의 서버 응답 미리보기는 키 · 토큰 값을 가리지 않는다
+- 위치: SageRemy/infra/infra/mall/SageMallProbeReport.cpp (`addReply` — 2xx가 아닌 응답 본문 앞 300자), SageCafe24ApiProbe.cpp (`addVisitorsReply` — 403 본문)
+- 설명: 대시보드 오류의 서버 응답은 이제 `SageMallHttp::maskedSecrets`로 가리지만, 고객이 보내 주는 측정 파일은 범위 밖이라 그대로다. 토큰 응답 본문은 측정 파일에 넘기지 않으므로, 실리는 경우는 주문 · 방문자 API 오류 본문이 키나 토큰을 되돌려 보낼 때뿐이다(서버가 그러는지는 확인하지 않음)
+- 위험도: 중
+- 후속: 측정 파일의 본문 미리보기도 `serverResponsePreview`(가린 뒤 자르기)를 거치게 한다
+
+### [2026-11-18] 가정 — 서버 응답 가리기가 비정상 본문 두 모양을 놓친다
+- 위치: SageRemy/infra/infra/mall/SageMallDefine.h (가리기 JSON 패턴), SageMallHttp.cpp (`maskedSecrets`)
+- 설명: 값 안에 백슬래시 뒤 줄바꿈이 그대로 든 본문, 문자열 안에 한 번 더 인코딩된 JSON(`"msg":"{\"access_token\":…}"`)은 가려지지 않는다. JSON 숫자 값 · 접두어 붙은 키 · XML도 대상 밖이다. 서버가 이런 본문을 보내는지는 확인하지 않았다 (리뷰 4회차 제안)
+- 위험도: 낮음
+- 후속: 실기 오류 본문에서 이런 모양이 보이면 패턴을 넓힌다
+
+### [2026-11-18] 구조불일치 — 응답 200의 값 형식 오류는 서버 응답이 빈 값이라 다음 창에서 「서버가 응답 내용을 보내지 않았습니다.」로 보인다
+- 위치: SageRemy/infra/infra/mall/Sage*MallSalesSource.cpp (값 형식 오류 — 세부만 담음), Claude Design 8차 규격 25 빈 응답 문구
+- 설명: 서버는 응답을 보냈지만 값 하나가 틀린 경우(예: 「CAFE24 품주 상태를 알 수 없습니다.」)에도 서버 응답 칸이 비어, 디자인의 빈 응답 문구가 사실과 다르게 읽힌다 (리뷰 3회차 S5)
+- 위험도: 중
+- 후속: 다음 브랜치 `feature/t23-error-detail-dialog`에서 빈 값 문구의 뜻(보내지 않음 / 담지 않음)을 디자인에 확인하고 정한다
+
+### [2026-11-18] 가정 — 「네트워크 오류: %1」의 Qt 오류 글에 `key=value` 꼬리표가 섞이지 않는다고 본다
+- 위치: SageRemy/infra/infra/mall/SageMallHttp.cpp (`failureError` — 상태 없는 실패의 `reply.m_networkError`)
+- 설명: 대시보드로 가는 원인에 `[A-Za-z]+=` 꼬리표가 없어야 한다는 규칙을 테스트로 고정했지만, 연결 거부 · 호스트 없음 · SSL 같은 Qt 오류 글은 Qt가 만들어 이 경로를 덮지 않는다
+- 위험도: 낮음
+- 후속: 실기 네트워크 오류 글에 `=`가 보이면 세부로 옮긴다
+
+### [2026-11-18] 중복로직 — 툴팁 평문 감싸기 식이 세 곳에 있다
+- 위치: SageRemy/ui/ui/models/SageMallSalesTableModel.cpp · ui/widgets/SageSalesKpiStrip.cpp · ui/widgets/SageElidedLabel.cpp (`SAGE_TOOL_TIP_PLAIN_TEXT_FORMAT.arg(x.toHtmlEscaped())`)
+- 설명: 툴팁 형식이 바뀌면 세 곳을 함께 고쳐야 한다 (리뷰 2 · 3회차 제안 S1)
+- 위험도: 낮음
+- 후속: ui에 함수 하나로 모은다
+
 ### [2026-11-18] 가정 — CAFE24 주문 수 조회(orders/count)와 주문 목록이 같은 주문을 센다는 것을 실기에서 확인하지 않았다
 - 위치: SageRemy/infra/infra/mall/SageCafe24MallSalesSource.cpp (결제일 덩어리마다 count 대조)
 - 설명: 받은 주문 수(중복 제거)가 count보다 적으면 그 실행을 오류로 멈춘다. 삭제 주문 · 다른 쇼핑몰 · 상태 때문에 한쪽에만 세어지는 주문이 있으면 CAFE24 받기가 매번 「Expected · Received」 오류로 멈춘다. 공식 문서로는 date_type=pay_date 지원까지만 확인했다
@@ -22,12 +52,6 @@
 - 설명: ini를 손으로 고쳐 `refund_deducted=no`처럼 쓰면 Qt가 참으로 읽는다(빈 값 · "0" · "false"만 거짓). 주문 경로 설정은 이번에 엄격하게 바꿨지만 계산 기준은 범위 밖이라 두었다
 - 위험도: 낮음
 - 후속: 계산 기준도 true/false/1/0만 받게 한다
-
-### [2026-11-18] 검증누락 — 실제 오류 원인(서버 응답 포함)이 길어 상세 표의 로켓그로스 오류 설명이 잘린다
-- 위치: SageRemy/ui/ui/widgets/SageMallSalesTableDelegate.cpp (원인 · 설명 한 칸), Claude Design 6차 규격 23
-- 설명: 원인 문구를 한 줄로 잇게 고친 뒤 실제 HTTP 실패 문구로 캡처하니, 원인 「인증 만료 (HTTP 401) · 서버 응답: …」이 칸 폭을 거의 다 써서 디자인이 「사유를 맨 앞에」로 정한 설명이 「로켓그로스 주문을 …」으로 잘렸다. 디자인 답의 폭 계산은 짧은 원인을 전제로 했다
-- 위험도: 중
-- 후속: Claude Design에 표시 규칙(원인 첫 부분만 · 원인 최대 폭 · 그대로)을 묻는 중 — 답대로 고친다
 
 ### [2026-11-18] 가정 — GET 일시 오류 재시도가 쿠팡 오류 폭주 집계를 빨리 채운다
 - 위치: SageRemy/infra/infra/mall/SageMallHttp.cpp (재시도도 오류 1건으로 셈)
@@ -84,7 +108,7 @@
 - 후속: 같은 키 저장이 겹치는 경로가 늘면 설정 저장소에 파일 단위 잠금을 둔다
 
 ### [2026-11-17] 검증누락 — CI(macOS) 없이 반영한 브랜치 (2026-11-16 이후)
-- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` · `refactor/period-bar-renew` · `refactor/table-view-overlap` · `fix/settings-save-failure-cache` · `test/connection-check-cancel` · `feature/t23-cafe24-order-place-setting` · `fix/table-view-model-connections` · `test/mall-test-http-helpers` · `test/mall-test-shared-helpers` · `test/mall-test-more-helpers` · `feature/t23-coupang-rocket-growth` · `fix/t23-mall-response-guards` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
+- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` · `refactor/period-bar-renew` · `refactor/table-view-overlap` · `fix/settings-save-failure-cache` · `test/connection-check-cancel` · `feature/t23-cafe24-order-place-setting` · `fix/table-view-model-connections` · `test/mall-test-http-helpers` · `test/mall-test-shared-helpers` · `test/mall-test-more-helpers` · `feature/t23-coupang-rocket-growth` · `fix/t23-mall-response-guards` · `fix/t23-error-cause-split` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
 - 설명: push와 CI는 사용자가 지시할 때만 한다(사용자 지시 2026-11-17 「push도 하지마」). 위 브랜치는 Windows 로컬 검증(전체 빌드 경고 0 · ctest 전체 · `check_rules.py` · clang-format · 바뀐 cpp clang-tidy)과 리뷰만으로 로컬 develop에 반영했다. clazy · macOS 빌드 · 정적 분석 job은 돌지 않았다
 - 위험도: 낮음 ~ 중 — macOS 컴파일러 경고 · clazy 위반이 다음 CI에서 드러날 수 있다
 - 후속: 다음 push · CI 지시 때 develop HEAD의 macOS CI가 모두 통과하면 해결로 옮긴다. 결과물 저장 공간(artifact quota)이 차 있으니 그 전에 정리가 필요하다
@@ -297,6 +321,13 @@
 - 후속: aqtinstall 3.4.0 이상이 릴리스되면 aqtsource를 지우고 aqtversion으로 되돌린다
 
 ## 해결됨
+
+### [2026-11-18] 검증누락 — 실제 오류 원인(서버 응답 포함)이 길어 상세 표의 로켓그로스 오류 설명이 잘린다
+- 위치: SageRemy/ui/ui/widgets/SageMallSalesTableDelegate.cpp (원인 · 설명 한 칸), Claude Design 6차 규격 23
+- 설명: 원인 문구를 한 줄로 잇게 고친 뒤 실제 HTTP 실패 문구로 캡처하니, 원인 「인증 만료 (HTTP 401) · 서버 응답: …」이 칸 폭을 거의 다 써서 디자인이 「사유를 맨 앞에」로 정한 설명이 「로켓그로스 주문을 …」으로 잘렸다. 디자인 답의 폭 계산은 짧은 원인을 전제로 했다
+- 위험도: 중
+- 후속: Claude Design에 표시 규칙(원인 첫 부분만 · 원인 최대 폭 · 그대로)을 묻는 중 — 답대로 고친다
+- 해결: [2026-11-18] `fix/t23-error-cause-split` — Claude Design 7 · 8 · 9차대로 오류를 원인 · 세부 · 요청 · 서버 응답으로 나눠 담고, 상세 표 원인 칸은 짧은 원인만 최대 160에서 말줄임(잘렸을 때만 짧은 원인 툴팁)으로 바꿨다. 캡처 `docs/screenshots/T23/8a` · `8b` — 로켓그로스 설명 「로켓그로스 주문을 받지 못해 쿠팡 전체를 뺐습니다 · 마지막 성공 …」이 다 보인다
 
 ### [2026-11-06] 검증누락 — 연결 확인 창(SageMallConnectionDlg)을 화면 없이(offscreen) 시험하지 않았다
 - 위치: SageRemy/ui/ui/dialogs/SageMallConnectionDlg.cpp (`onAuthorizeButtonClicked` · `onCheckButtonClicked` · `onCheckWatcherFinished` — T23 PR1에서 더한 측정 파일 저장 · 저장 실패 문구 조합 포함), tests/ui/dialogs/ (테스트 없음)

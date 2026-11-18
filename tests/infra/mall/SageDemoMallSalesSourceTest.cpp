@@ -2,6 +2,7 @@
 
 #include "SageTestMallFile.h"
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageMallFetchErrorDto.h"
 #include "core/dashboard/SageMallSalesDto.h"
 #include "core/dashboard/SageSalesBasis.h"
 #include "core/dashboard/SageSalesBinDto.h"
@@ -710,20 +711,18 @@ void SageDemoMallSalesSourceTest::normalStateRespondsAfterDelay()
     const SageMallSettingsRepository settingsRepository(iniPath());
     const SageDemoMallSalesSource source(settingsRepository, designNow);
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
     QElapsedTimer timer;
     timer.start();
 
     const bool isFetched = source.fetchMallSales(
-        makeRequest(SageMall::Naver, designRange(SageSalesPeriod::RecentWeek)), []() { return false; }, sales,
-        errorKind, error);
+        makeRequest(SageMall::Naver, designRange(SageSalesPeriod::RecentWeek)), []() { return false; }, sales, error);
 
     QCOMPARE(isFetched, true);
     QVERIFY(timer.elapsed() >= 600);
     QCOMPARE(sales.m_mall, SageMall::Naver);
     QCOMPARE(sales.m_currentBins.size(), 7);
-    QVERIFY(error.isEmpty());
+    QVERIFY(error.m_cause.isEmpty());
 }
 
 void SageDemoMallSalesSourceTest::errorStateFailsWithCause()
@@ -732,15 +731,14 @@ void SageDemoMallSalesSourceTest::errorStateFailsWithCause()
     const SageMallSettingsRepository settingsRepository(iniPath());
     const SageDemoMallSalesSource source(settingsRepository, designNow);
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
     const bool isFetched = source.fetchMallSales(
-        makeRequest(SageMall::Naver, designRange(SageSalesPeriod::RecentWeek)), []() { return false; }, sales,
-        errorKind, error);
+        makeRequest(SageMall::Naver, designRange(SageSalesPeriod::RecentWeek)), []() { return false; }, sales, error);
 
     QCOMPARE(isFetched, false);
-    QCOMPARE(error, QStringLiteral("인증 만료 (HTTP 401)"));
+    QCOMPARE(error.m_cause, QStringLiteral("인증 만료 (HTTP 401)"));
+    QVERIFY(error.m_serverResponse.isEmpty());
 }
 
 void SageDemoMallSalesSourceTest::loadingStateWaitsUntilCanceled()
@@ -749,18 +747,17 @@ void SageDemoMallSalesSourceTest::loadingStateWaitsUntilCanceled()
     const SageMallSettingsRepository settingsRepository(iniPath());
     const SageDemoMallSalesSource source(settingsRepository, designNow);
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
     QElapsedTimer timer;
     timer.start();
 
     const bool isFetched = source.fetchMallSales(
         makeRequest(SageMall::Naver, designRange(SageSalesPeriod::RecentWeek)),
-        [&timer]() { return timer.elapsed() >= 2000; }, sales, errorKind, error);
+        [&timer]() { return timer.elapsed() >= 2000; }, sales, error);
 
     QCOMPARE(isFetched, false);
     QVERIFY(timer.elapsed() >= 2000);
-    QVERIFY(!error.isEmpty());
+    QVERIFY(!error.m_cause.isEmpty());
 }
 
 void SageDemoMallSalesSourceTest::unlinkedStateFailsWithoutWaiting()
@@ -769,18 +766,17 @@ void SageDemoMallSalesSourceTest::unlinkedStateFailsWithoutWaiting()
     const SageMallSettingsRepository settingsRepository(iniPath());
     const SageDemoMallSalesSource source(settingsRepository, designNow);
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
     QElapsedTimer timer;
     timer.start();
 
     const bool isFetched = source.fetchMallSales(
-        makeRequest(SageMall::Naver, designRange(SageSalesPeriod::RecentWeek)), []() { return false; }, sales,
-        errorKind, error);
+        makeRequest(SageMall::Naver, designRange(SageSalesPeriod::RecentWeek)), []() { return false; }, sales, error);
 
     QCOMPARE(isFetched, false);
     QVERIFY(timer.elapsed() < 600);
-    QVERIFY(!error.isEmpty());
+    QCOMPARE(error.m_cause, QStringLiteral("연동 정보가 없는 쇼핑몰입니다."));
+    QCOMPARE(error.m_detail, QStringLiteral("Mall=naver"));
 }
 
 void SageDemoMallSalesSourceTest::cancelStopsWaiting()
@@ -789,18 +785,17 @@ void SageDemoMallSalesSourceTest::cancelStopsWaiting()
     const SageMallSettingsRepository settingsRepository(iniPath());
     const SageDemoMallSalesSource source(settingsRepository, designNow);
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
     QElapsedTimer timer;
     timer.start();
 
     const bool isFetched = source.fetchMallSales(
         makeRequest(SageMall::Kurly, designRange(SageSalesPeriod::RecentWeek)),
-        [&timer]() { return timer.elapsed() >= 100; }, sales, errorKind, error);
+        [&timer]() { return timer.elapsed() >= 100; }, sales, error);
 
     QCOMPARE(isFetched, false);
     QVERIFY(timer.elapsed() < 1650);
-    QVERIFY(!error.isEmpty());
+    QVERIFY(!error.m_cause.isEmpty());
 }
 
 void SageDemoMallSalesSourceTest::fetchUsesDateAtRequestTime()
@@ -812,19 +807,18 @@ void SageDemoMallSalesSourceTest::fetchUsesDateAtRequestTime()
     const SageSalesPeriodRange nextDayRange =
         SageSalesPeriodRange::fromToday(QDate(2026, 10, 8), QTime(0, 0), QTime(0, 30));
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
-    const bool isFetchedBeforeMidnight = source.fetchMallSales(
-        makeRequest(SageMall::Naver, nextDayRange), []() { return false; }, sales, errorKind, error);
+    const bool isFetchedBeforeMidnight =
+        source.fetchMallSales(makeRequest(SageMall::Naver, nextDayRange), []() { return false; }, sales, error);
     now = QDateTime(QDate(2026, 10, 8), QTime(0, 30));
-    error.clear();
-    const bool isFetchedAfterMidnight = source.fetchMallSales(
-        makeRequest(SageMall::Naver, nextDayRange), []() { return false; }, sales, errorKind, error);
+    error.m_cause.clear();
+    const bool isFetchedAfterMidnight =
+        source.fetchMallSales(makeRequest(SageMall::Naver, nextDayRange), []() { return false; }, sales, error);
 
     QCOMPARE(isFetchedBeforeMidnight, false);
     QCOMPARE(isFetchedAfterMidnight, true);
-    QVERIFY(error.isEmpty());
+    QVERIFY(error.m_cause.isEmpty());
     QCOMPARE(sales.m_currentBins.size(), 1);
 }
 

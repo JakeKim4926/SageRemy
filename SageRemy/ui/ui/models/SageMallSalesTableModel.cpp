@@ -116,6 +116,8 @@ QVariant SageMallSalesTableModel::data(const QModelIndex& index, int role) const
     switch (role) {
     case Qt::DisplayRole:
         return isMessageCell ? messageCause(row) : displayText(row, column);
+    case Qt::ToolTipRole:
+        return isMessageCell ? messageToolTip(row) : QString();
     case Qt::TextAlignmentRole:
         return QVariant::fromValue((isMessageCell ? Qt::AlignLeft : columnAlignment(column)) | Qt::AlignVCenter);
     case static_cast<int>(SageMallSalesRole::Mall):
@@ -205,6 +207,15 @@ QString SageMallSalesTableModel::displayText(const SageMallSalesBoardRow& row, S
         break;
     }
     return QString();
+}
+
+QString SageMallSalesTableModel::messageToolTip(const SageMallSalesBoardRow& row)
+{
+    const QString cause = SageSalesFormatter::mallErrorCause(row.m_status);
+    if (cause.isEmpty()) {
+        return QString();
+    }
+    return SAGE_TOOL_TIP_PLAIN_TEXT_FORMAT.arg(cause.toHtmlEscaped());
 }
 
 QString SageMallSalesTableModel::messageCause(const SageMallSalesBoardRow& row)

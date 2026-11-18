@@ -237,6 +237,7 @@ inline constexpr int SAGE_DASH_VALUE_WIDTH = 160;
 inline constexpr int SAGE_DASH_SHARE_WIDTH = 120;
 inline constexpr int SAGE_DASH_DELTA_WIDTH = 110;
 inline constexpr int SAGE_DASH_MESSAGE_GAP = 8;
+inline constexpr int SAGE_DASH_MESSAGE_CAUSE_MAX_WIDTH = 160;
 inline constexpr int SAGE_DASH_TABLE_HEADER_GAP = 12;
 inline constexpr int SAGE_CHART_MIN_HEIGHT = 160;
 inline constexpr int SAGE_CHART_AXIS_WIDTH = 64;

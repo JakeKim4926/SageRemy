@@ -1,6 +1,7 @@
 #include "ui/widgets/SageSalesKpiStrip.h"
 
 #include "SageTestDashboardSales.h"
+#include "SageTestToolTip.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
 #include "core/dashboard/SageSalesBasis.h"
@@ -19,10 +20,12 @@
 #include <QImage>
 #include <QList>
 #include <QObject>
+#include <QPoint>
 #include <QSet>
 #include <QString>
 #include <QStringList>
 #include <QTest>
+#include <QTextDocument>
 #include <QTime>
 
 using SageTestDashboardSales::allStatuses;
@@ -30,6 +33,7 @@ using SageTestDashboardSales::designMonthSales;
 using SageTestDashboardSales::designMonthSalesOf;
 using SageTestDashboardSales::makeStatus;
 using SageTestDashboardSales::statusesOf;
+using SageTestToolTip::shownText;
 
 class SageSalesKpiStripTest : public QObject
 {
@@ -43,6 +47,9 @@ private slots:
     void firstLoadShowsBadgesOnly();
     void noNormalMallShowsDashAndMessage();
     void rocketGrowthErrorBadgeNamesErrorKind();
+    void errorCauseLineShowsNoToolTipWhenCauseFits();
+    void errorCauseLineShowsShortCauseToolTipWhenCauseIsCut();
+    void errorCauseToolTipShowsHtmlLikeCauseAsText();
     void emptyRangeShowsRangeBadges();
     void emptyRangeCauseFollowsRangeTime();
     void excludedMallsAreNamedInTotalLabel();
@@ -246,6 +253,82 @@ void SageSalesKpiStripTest::rocketGrowthErrorBadgeNamesErrorKind()
     QCOMPARE(badges.at(0)->text(), QStringLiteral("연동 오류"));
     QCOMPARE(badges.at(1)->text(), QStringLiteral("로켓그로스 오류"));
     QCOMPARE(badges.at(1)->variant(), badges.at(0)->variant());
+}
+
+void SageSalesKpiStripTest::errorCauseLineShowsNoToolTipWhenCauseFits()
+{
+    QList<SageMallSalesStatusDto> statuses = statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal,
+                                                        SageMallSalesState::Error, SageMallSalesState::Unlinked);
+    statuses[2].m_errorCause = QStringLiteral("인증 만료 (HTTP 401)");
+    statuses[2].m_errorServerResponse = QStringLiteral("{\"code\": 401, \"message\": \"Unauthorized\"}");
+    SageSalesKpiStrip strip;
+    strip.setPeriodRange(SageSalesPeriodRange::fromRecentDays(30, QDate(2026, 10, 7)));
+    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{},
+                                   designMonthSalesOf({SageMall::Naver, SageMall::Coupang})),
+                  statuses);
+    showStrip(strip, 1171);
+    const QList<SageSalesKpiCell>& cells = strip.cells();
+    QCOMPARE(cells.at(3).m_sub, QStringLiteral("인증 만료 (HTTP 401)"));
+    QCOMPARE(cells.at(3).m_subToolTip, QStringLiteral("인증 만료 (HTTP 401)"));
+    QVERIFY(cells.at(4).m_subToolTip.isEmpty());
+    QVERIFY(cells.at(1).m_subToolTip.isEmpty());
+
+    const int cellWidth = strip.width() / 5;
+    for (int y = 0; y < strip.height(); ++y) {
+        QVERIFY(strip.toolTipAt(QPoint(cellWidth * 3 + cellWidth / 2, y)).isEmpty());
+    }
+}
+
+void SageSalesKpiStripTest::errorCauseLineShowsShortCauseToolTipWhenCauseIsCut()
+{
+    const QString longCause =
+        QStringLiteral("연동 정보를 저장하지 못했습니다. · 사유: 설정 파일 저장 실패. 설정 폴더 권한을 확인하세요");
+    QList<SageMallSalesStatusDto> statuses = statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal,
+                                                        SageMallSalesState::Error, SageMallSalesState::Unlinked);
+    statuses[2].m_errorCause = longCause;
+    statuses[2].m_errorDetail = QStringLiteral("File=/settings/sageremy.ini");
+    statuses[2].m_errorServerResponse = QStringLiteral("{\"code\": 401}");
+    SageSalesKpiStrip strip;
+    strip.setPeriodRange(SageSalesPeriodRange::fromRecentDays(30, QDate(2026, 10, 7)));
+    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{},
+                                   designMonthSalesOf({SageMall::Naver, SageMall::Coupang})),
+                  statuses);
+    showStrip(strip, 1171);
+
+    const int cellWidth = strip.width() / 5;
+    QStringList errorCellToolTips;
+    for (int y = 0; y < strip.height(); ++y) {
+        errorCellToolTips.append(shownText(strip.toolTipAt(QPoint(cellWidth * 3 + cellWidth / 2, y))));
+        QVERIFY(strip.toolTipAt(QPoint(cellWidth * 4 + cellWidth / 2, y)).isEmpty());
+    }
+
+    QVERIFY(errorCellToolTips.contains(longCause));
+    QVERIFY(errorCellToolTips.constFirst().isEmpty());
+    QVERIFY(errorCellToolTips.constLast().isEmpty());
+}
+
+void SageSalesKpiStripTest::errorCauseToolTipShowsHtmlLikeCauseAsText()
+{
+    const QString longCause =
+        QStringLiteral("<b>연결</b> 실패 (HTTP 502) · 게이트웨이가 응답하지 않아 잠시 뒤 다시 요청해야 합니다");
+    QList<SageMallSalesStatusDto> statuses = statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal,
+                                                        SageMallSalesState::Error, SageMallSalesState::Unlinked);
+    statuses[2].m_errorCause = longCause;
+    statuses[2].m_errorServerResponse = QStringLiteral("<html><body>502</body></html>");
+    SageSalesKpiStrip strip;
+    strip.setPeriodRange(SageSalesPeriodRange::fromRecentDays(30, QDate(2026, 10, 7)));
+    strip.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{},
+                                   designMonthSalesOf({SageMall::Naver, SageMall::Coupang})),
+                  statuses);
+    showStrip(strip, 1171);
+    const int cellWidth = strip.width() / 5;
+    QString toolTip;
+    for (int y = 0; y < strip.height() && toolTip.isEmpty(); ++y) {
+        toolTip = strip.toolTipAt(QPoint(cellWidth * 3 + cellWidth / 2, y));
+    }
+
+    QVERIFY(Qt::mightBeRichText(toolTip));
+    QCOMPARE(shownText(toolTip), longCause);
 }
 
 void SageSalesKpiStripTest::emptyRangeShowsRangeBadges()

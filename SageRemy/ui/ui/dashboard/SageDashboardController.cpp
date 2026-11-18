@@ -11,6 +11,8 @@
 #include <QFileInfo>
 #include <QFuture>
 #include <QLoggingCategory>
+#include <QString>
+#include <QStringList>
 #include <QThreadPool>
 #include <QtConcurrentRun>
 
@@ -85,8 +87,11 @@ QList<SageMallSalesStatusDto> SageDashboardController::statuses() const
         SageMallSalesStatusDto status;
         status.m_mall = state.m_mall;
         status.m_state = displayState(state);
-        status.m_errorKind = state.m_errorKind;
-        status.m_errorCause = SageSalesFormatter::singleLineCause(state.m_errorCause);
+        status.m_errorKind = state.m_error.m_kind;
+        status.m_errorCause = SageSalesFormatter::singleLineCause(state.m_error.m_cause);
+        status.m_errorDetail = state.m_error.m_detail;
+        status.m_errorRequest = state.m_error.m_request;
+        status.m_errorServerResponse = state.m_error.m_serverResponse;
         status.m_lastSuccess = state.m_lastSuccess;
         status.m_canDeductAllRefunds = state.m_canDeductAllRefunds;
         statuses.append(status);
@@ -147,13 +152,7 @@ QString SageDashboardController::statusText() const
     QString text = SAGE_UI_SALES_SYNC_DONE_FORMAT.arg(countRequestState(SageMallRequestState::Succeeded))
                        .arg(linkedCount)
                        .arg(syncTimeText());
-    for (const SageMallFetchState& state : m_mallStates) {
-        if (state.m_requestState == SageMallRequestState::Failed) {
-            text += SAGE_UI_SALES_SYNC_ERROR_FORMAT.arg(SageSalesFormatter::mallShortName(state.m_mall),
-                                                        SageSalesFormatter::mallErrorLabel(state.m_errorKind),
-                                                        SageSalesFormatter::singleLineCause(state.m_errorCause));
-        }
-    }
+    text += errorStatusText();
     for (const SageMallFetchState& state : m_mallStates) {
         if (state.m_requestState == SageMallRequestState::Unlinked) {
             text += SAGE_UI_SALES_SYNC_UNLINKED_FORMAT.arg(SageSalesFormatter::mallShortName(state.m_mall),
@@ -161,6 +160,30 @@ QString SageDashboardController::statusText() const
         }
     }
     return text;
+}
+
+QString SageDashboardController::errorStatusText() const
+{
+    QStringList errorMallLabels;
+    QString singleErrorText;
+    for (const SageMallFetchState& state : m_mallStates) {
+        if (state.m_requestState != SageMallRequestState::Failed) {
+            continue;
+        }
+        const QString mallName = SageSalesFormatter::mallShortName(state.m_mall);
+        const QString errorLabel = SageSalesFormatter::mallErrorLabel(state.m_error.m_kind);
+        errorMallLabels.append(SAGE_UI_SALES_SYNC_ERROR_MALL_FORMAT.arg(mallName, errorLabel));
+        singleErrorText = SAGE_UI_SALES_SYNC_ERROR_FORMAT.arg(
+            mallName, errorLabel, SageSalesFormatter::singleLineCause(state.m_error.m_cause));
+    }
+    if (errorMallLabels.size() == SAGE_SALES_MALL_COUNT_ONE) {
+        return singleErrorText;
+    }
+    if (errorMallLabels.isEmpty()) {
+        return QString();
+    }
+    return SAGE_UI_SALES_SYNC_ERRORS_FORMAT.arg(errorMallLabels.size())
+        .arg(errorMallLabels.join(SAGE_UI_SALES_NAME_SEPARATOR));
 }
 
 std::optional<SageCafe24OrderPlaceSettingDto> SageDashboardController::orderPlaceSetting(SageMall mall) const
@@ -220,8 +243,7 @@ void SageDashboardController::changeOrderPlaces(const SageCafe24OrderPlaces& pla
             m_syncMode = SageSyncMode::Refresh;
         }
         state.m_requestState = SageMallRequestState::Pending;
-        state.m_errorKind = SageMallErrorKind::Connection;
-        state.m_errorCause.clear();
+        state.m_error = SageMallFetchErrorDto{};
         state.m_sales.reset();
     }
     startOrderPlaceChange(places);
@@ -253,9 +275,9 @@ void SageDashboardController::fetchMall(QPromise<SageMallFetchResult>& promise, 
 {
     SageMallFetchResult result;
     result.m_mall = request.m_mall;
-    QString error;
-    result.m_isFetched = salesSource.fetchMallSales(
-        request, [&promise]() { return promise.isCanceled(); }, result.m_sales, result.m_errorKind, error);
+    SageMallFetchErrorDto error;
+    result.m_isFetched =
+        salesSource.fetchMallSales(request, [&promise]() { return promise.isCanceled(); }, result.m_sales, error);
     if (promise.isCanceled()) {
         return;
     }
@@ -267,7 +289,7 @@ void SageDashboardController::fetchMall(QPromise<SageMallFetchResult>& promise, 
         }
         result.m_lastSuccess = successTime;
     } else {
-        result.m_errorCause = error;
+        result.m_error = error;
         result.m_lastSuccess = settingsRepository.lastSuccess(request.m_mall);
     }
     promise.addResult(result);
@@ -314,8 +336,7 @@ void SageDashboardController::requestAll(SageSyncMode mode, bool isKeepingValues
     m_syncMode = mode;
     const bool hadRefundUndeductibleMall = hasRefundUndeductibleMall();
     for (SageMallFetchState& state : m_mallStates) {
-        state.m_errorKind = SageMallErrorKind::Connection;
-        state.m_errorCause.clear();
+        state.m_error = SageMallFetchErrorDto{};
         state.m_canDeductAllRefunds = m_salesSource.canDeductAllRefunds(state.m_mall);
         if (!isKeepingValues) {
             state.m_sales.reset();
@@ -409,13 +430,13 @@ void SageDashboardController::onOrderPlaceChangeWatcherFinished()
     if (!isLinked || m_range.isEmpty()) {
         state.m_requestState = isLinked ? SageMallRequestState::Skipped : SageMallRequestState::Unlinked;
         if (!result.m_isChanged) {
-            qCWarning(sageUiLog).noquote() << result.m_error;
+            qCWarning(sageUiLog).noquote()
+                << SageSalesFormatter::joinedErrorText(result.m_error.m_cause, result.m_error.m_detail);
         }
     } else if (!result.m_isChanged) {
         state.m_requestState = SageMallRequestState::Failed;
         state.m_sales.reset();
-        state.m_errorKind = SageMallErrorKind::Connection;
-        state.m_errorCause = result.m_error;
+        state.m_error = result.m_error;
         finishBatchIfDone();
     } else {
         requestMall(state);
@@ -442,8 +463,7 @@ void SageDashboardController::applyFetchResult(QFutureWatcher<SageMallFetchResul
     } else {
         state.m_requestState = SageMallRequestState::Failed;
         state.m_sales.reset();
-        state.m_errorKind = result.m_errorKind;
-        state.m_errorCause = result.m_errorCause;
+        state.m_error = result.m_error;
     }
     finishBatchIfDone();
     emitStateChanged();

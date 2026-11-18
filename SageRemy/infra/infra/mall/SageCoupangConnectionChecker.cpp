@@ -1,8 +1,10 @@
 #include "infra/mall/SageCoupangConnectionChecker.h"
 
 #include "SageDefine.h"
+#include "core/dashboard/SageSalesFormatter.h"
 #include "infra/mall/SageCoupangApiProbe.h"
 #include "infra/mall/SageMallDefine.h"
+#include "infra/mall/SageMallErrorDetail.h"
 #include "infra/mall/SageMallHttp.h"
 #include "infra/mall/SageMallJsonValue.h"
 #include "infra/mall/SageMallProbeReport.h"
@@ -83,7 +85,7 @@ bool SageCoupangConnectionChecker::check(const QStringList& values, const std::f
         [this, &credentials, &path, &query]() { return signedRequest(m_host, credentials, path, query); }, mall(),
         m_requestLimiter, isCanceled);
     if (reply.m_isCanceled) {
-        outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(mall()));
+        outError = mallErrorLine(mallFetchError(SAGE_MALL_ERROR_CANCELED, mall()));
         return false;
     }
     if (reply.m_status != SAGE_HTTP_OK) {
@@ -99,7 +101,7 @@ bool SageCoupangConnectionChecker::check(const QStringList& values, const std::f
     SageMallProbeReport report(mall(), QDateTime::currentDateTime(), QCoreApplication::applicationVersion());
     if (!SageCoupangApiProbe::run(m_host, credentials, QDate::currentDate(), m_requestLimiter,
                                   m_rocketGrowthRequestLimiter, isCanceled, report)) {
-        outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(mall()));
+        outError = mallErrorLine(mallFetchError(SAGE_MALL_ERROR_CANCELED, mall()));
         return false;
     }
     outProbeFile.m_isSaved = report.save(m_probeDirectory, outProbeFile.m_fileName, outProbeFile.m_error);
@@ -108,12 +110,17 @@ bool SageCoupangConnectionChecker::check(const QStringList& values, const std::f
 
 bool SageCoupangConnectionChecker::saveCredentials(const QStringList& values, QString& outError) const
 {
-    return m_settingsRepository.saveCredentials(
-        mall(),
-        {{SAGE_MALL_KEY_VENDOR_ID, values.at(static_cast<int>(SageCoupangField::VendorId))},
-         {SAGE_MALL_KEY_ACCESS_KEY, values.at(static_cast<int>(SageCoupangField::AccessKey))},
-         {SAGE_MALL_KEY_SECRET_KEY, values.at(static_cast<int>(SageCoupangField::SecretKey))}},
-        outError);
+    SageMallFetchErrorDto saveError;
+    if (!m_settingsRepository.saveCredentials(
+            mall(),
+            {{SAGE_MALL_KEY_VENDOR_ID, values.at(static_cast<int>(SageCoupangField::VendorId))},
+             {SAGE_MALL_KEY_ACCESS_KEY, values.at(static_cast<int>(SageCoupangField::AccessKey))},
+             {SAGE_MALL_KEY_SECRET_KEY, values.at(static_cast<int>(SageCoupangField::SecretKey))}},
+            saveError)) {
+        outError = mallErrorLine(saveError);
+        return false;
+    }
+    return true;
 }
 
 QString SageCoupangConnectionChecker::ordersPath(const QString& vendorId)
@@ -198,15 +205,19 @@ bool SageCoupangConnectionChecker::isSuccessResponseCode(const QJsonValue& code)
 
 bool SageCoupangConnectionChecker::readOrdersResponse(const QByteArray& body, QString& outError)
 {
-    const QString bodyPreview = QString::fromUtf8(body).left(SAGE_MALL_CONNECTION_BODY_PREVIEW);
+    const QString bodyDetail = SAGE_MALL_ERROR_BODY_DETAIL_FORMAT.arg(SageMallHttp::serverResponsePreview(body));
     const QJsonDocument document = QJsonDocument::fromJson(body);
     const QJsonValue code = document.object().value(SAGE_COUPANG_KEY_CODE);
     if (document.isObject() && !isSuccessResponseCode(code)) {
-        outError = SAGE_COUPANG_ERROR_RESPONSE_CODE.arg(SAGE_COUPANG_KEY_CODE, mallJsonValueText(code), bodyPreview);
+        outError = SageSalesFormatter::joinedErrorText(
+            SAGE_COUPANG_ERROR_RESPONSE_CODE,
+            SageSalesFormatter::joinedErrorText(
+                SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(SAGE_COUPANG_KEY_CODE, mallJsonValueText(code)),
+                bodyDetail));
         return false;
     }
     if (!document.isObject() || !document.object().value(SAGE_COUPANG_KEY_DATA).isArray()) {
-        outError = SAGE_COUPANG_ERROR_ORDERS_RESPONSE.arg(bodyPreview);
+        outError = SageSalesFormatter::joinedErrorText(SAGE_COUPANG_ERROR_ORDERS_RESPONSE, bodyDetail);
         return false;
     }
     return true;

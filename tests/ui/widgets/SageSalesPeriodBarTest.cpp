@@ -1,5 +1,6 @@
 #include "ui/widgets/SageSalesPeriodBar.h"
 
+#include "SageTestToolTip.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "ui/style/SageFontCatalog.h"
@@ -884,7 +885,7 @@ void SageSalesPeriodBarTest::captionElidesWithFullTextToolTipOnlyWhenNarrow()
     QVERIFY(captionLabel->text().endsWith(QChar(0x2026)));
     QVERIFY(monthCaption.startsWith(captionLabel->text().chopped(1)));
     QVERIFY(QFontMetrics(captionLabel->font()).horizontalAdvance(captionLabel->text()) <= captionLabel->width());
-    QCOMPARE(captionLabel->toolTip(), monthCaption);
+    QCOMPARE(SageTestToolTip::shownText(captionLabel->toolTip()), monthCaption);
     QCOMPARE(bar.caption(), monthCaption);
 
     QTest::mouseClick(&bar.pillBar(), Qt::LeftButton, Qt::NoModifier, pillCenter(bar, SageSalesPeriod::Today));
@@ -893,7 +894,7 @@ void SageSalesPeriodBarTest::captionElidesWithFullTextToolTipOnlyWhenNarrow()
     const QString todayCaption = QStringLiteral("비교: 어제 00:00 ~ 14:32");
     QCOMPARE(captionLabel->width(), 80);
     QVERIFY(captionLabel->text().endsWith(QChar(0x2026)));
-    QCOMPARE(captionLabel->toolTip(), todayCaption);
+    QCOMPARE(SageTestToolTip::shownText(captionLabel->toolTip()), todayCaption);
     QCOMPARE(bar.caption(), todayCaption);
 
     bar.resize(1440 - 48, 32);

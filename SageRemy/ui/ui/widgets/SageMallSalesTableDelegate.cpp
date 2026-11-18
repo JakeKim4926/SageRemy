@@ -12,9 +12,11 @@
 #include "ui/widgets/SageBadge.h"
 
 #include <QAbstractItemModel>
+#include <QAbstractItemView>
 #include <QApplication>
 #include <QEvent>
 #include <QFontMetrics>
+#include <QHelpEvent>
 #include <QModelIndex>
 #include <QMouseEvent>
 #include <QPainter>
@@ -24,6 +26,7 @@
 #include <QStringList>
 #include <QStyle>
 #include <QStyleOptionViewItem>
+#include <QToolTip>
 
 #include <algorithm>
 
@@ -39,6 +42,22 @@ SageMallSalesState stateOf(const QModelIndex& index)
 SageMallSalesTableDelegate::SageMallSalesTableDelegate(QObject* parent)
     : QStyledItemDelegate(parent)
 {
+}
+
+QString SageMallSalesTableDelegate::elidedCause(const QModelIndex& index, const QFont& font, int width)
+{
+    return QFontMetrics(font).elidedText(index.data().toString(), Qt::ElideRight,
+                                         std::min(width, SAGE_DASH_MESSAGE_CAUSE_MAX_WIDTH));
+}
+
+QString SageMallSalesTableDelegate::causeToolTip(const QModelIndex& index, const QRect& cellRect)
+{
+    const QString cause = index.data().toString();
+    const QFont causeFont = SageFontCatalog::font(SageFontRole::CaptionStrong);
+    if (elidedCause(index, causeFont, messageTextRect(index, cellRect).width()) == cause) {
+        return QString();
+    }
+    return index.data(Qt::ToolTipRole).toString();
 }
 
 QString SageMallSalesTableDelegate::elidedDetail(const QModelIndex& index, const QFont& font, int width)
@@ -130,6 +149,22 @@ bool SageMallSalesTableDelegate::editorEvent(QEvent* event, QAbstractItemModel* 
     if (isOnButton) {
         emit openFolderRequested();
     }
+    return true;
+}
+
+bool SageMallSalesTableDelegate::helpEvent(QHelpEvent* event, QAbstractItemView* view,
+                                           const QStyleOptionViewItem& option, const QModelIndex& index)
+{
+    if (event->type() != QEvent::ToolTip) {
+        return QStyledItemDelegate::helpEvent(event, view, option, index);
+    }
+    const QString toolTip = causeToolTip(index, option.rect);
+    if (toolTip.isEmpty()) {
+        QToolTip::hideText();
+        event->ignore();
+        return true;
+    }
+    QToolTip::showText(event->globalPos(), toolTip, view->viewport(), option.rect);
     return true;
 }
 
@@ -240,14 +275,20 @@ void SageMallSalesTableDelegate::drawStateCell(QPainter* painter, const QModelIn
                             SageBadge::variantColors(SageMallStateStyle::badgeVariant(state)), SAGE_LIST_BADGE_RADIUS);
 }
 
-void SageMallSalesTableDelegate::drawMessageCell(QPainter* painter, const QModelIndex& index, const QRect& cellRect)
+QRect SageMallSalesTableDelegate::messageTextRect(const QModelIndex& index, const QRect& cellRect)
 {
     QRect area = textRect(cellRect);
     if (hasFolderButton(index)) {
         area.setRight(folderButtonRect(cellRect).left() - SAGE_DASH_MESSAGE_GAP - SAGE_RECT_EDGE_OFFSET);
     }
+    return area;
+}
+
+void SageMallSalesTableDelegate::drawMessageCell(QPainter* painter, const QModelIndex& index, const QRect& cellRect)
+{
+    const QRect area = messageTextRect(index, cellRect);
     const QFont causeFont = SageFontCatalog::font(SageFontRole::CaptionStrong);
-    const QString cause = QFontMetrics(causeFont).elidedText(index.data().toString(), Qt::ElideRight, area.width());
+    const QString cause = elidedCause(index, causeFont, area.width());
     const int causeWidth = QFontMetrics(causeFont).horizontalAdvance(cause);
     painter->setFont(causeFont);
     painter->setPen(stateOf(index) == SageMallSalesState::Error ? SAGE_COLOR_ERROR : SAGE_COLOR_TEXT);

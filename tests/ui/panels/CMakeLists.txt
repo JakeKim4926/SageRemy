@@ -31,7 +31,7 @@ add_test(NAME SageMallSalesTablePanelTest COMMAND SageMallSalesTablePanelTest)
 set_tests_properties(SageMallSalesTablePanelTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 qt_add_executable(SageDashboardPanelTest SageDashboardPanelTest.cpp ../SageTestDashboardSources.h
-    ../SageTestDashboardSales.h)
+    ../SageTestDashboardSales.h ../SageTestToolTip.h)
 qt_add_resources(SageDashboardPanelTest "sage_test_fonts"
     PREFIX "/fonts"
     BASE ${SAGE_FONT_RESOURCE_DIR}

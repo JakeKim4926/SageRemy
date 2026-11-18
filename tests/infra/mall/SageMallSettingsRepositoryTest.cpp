@@ -3,6 +3,7 @@
 #include "SageTestMallFile.h"
 #include "core/dashboard/SageCafe24OrderPlaces.h"
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageMallFetchErrorDto.h"
 #include "core/dashboard/SageSalesBasis.h"
 #include "infra/mall/SageMallDefine.h"
 
@@ -392,9 +393,9 @@ void SageMallSettingsRepositoryTest::readsCafe24OrderPlaceFlagsCaseInsensitively
                                 "other_market_included=False\n"));
     const SageMallSettingsRepository repository(iniPath());
     SageCafe24OrderPlaces places;
-    QString error;
+    SageMallFetchErrorDto error;
 
-    QVERIFY2(repository.readCafe24OrderPlaces(places, error), qPrintable(error));
+    QVERIFY2(repository.readCafe24OrderPlaces(places, error), qPrintable(error.m_cause));
 
     QCOMPARE(places.m_isSmartstoreIncluded, true);
     QCOMPARE(places.m_isCoupangIncluded, true);
@@ -404,34 +405,31 @@ void SageMallSettingsRepositoryTest::readsCafe24OrderPlaceFlagsCaseInsensitively
 void SageMallSettingsRepositoryTest::readCafe24OrderPlacesFailsForUnknownFlag_data()
 {
     QTest::addColumn<QByteArray>("iniText");
-    QTest::addColumn<QString>("expectedError");
+    QTest::addColumn<QString>("expectedDetail");
 
     QTest::newRow("no") << QByteArray("[cafe24_order_places]\nsmartstore_included=no\n")
-                        << QStringLiteral("설정 파일의 값을 읽을 수 없습니다 (true · 1 · false · 0만 받음). "
-                                          "Section=cafe24_order_places Key=smartstore_included Value=no");
+                        << QStringLiteral("Section=cafe24_order_places Key=smartstore_included Value=no");
     QTest::newRow("yes") << QByteArray("[cafe24_order_places]\ncoupang_included=yes\n")
-                         << QStringLiteral("설정 파일의 값을 읽을 수 없습니다 (true · 1 · false · 0만 받음). "
-                                           "Section=cafe24_order_places Key=coupang_included Value=yes");
+                         << QStringLiteral("Section=cafe24_order_places Key=coupang_included Value=yes");
     QTest::newRow("empty") << QByteArray("[cafe24_order_places]\nother_market_included=\n")
-                           << QStringLiteral("설정 파일의 값을 읽을 수 없습니다 (true · 1 · false · 0만 받음). "
-                                             "Section=cafe24_order_places Key=other_market_included Value=");
+                           << QStringLiteral("Section=cafe24_order_places Key=other_market_included Value=");
     QTest::newRow("two") << QByteArray("[cafe24_order_places]\nsmartstore_included=2\n")
-                         << QStringLiteral("설정 파일의 값을 읽을 수 없습니다 (true · 1 · false · 0만 받음). "
-                                           "Section=cafe24_order_places Key=smartstore_included Value=2");
+                         << QStringLiteral("Section=cafe24_order_places Key=smartstore_included Value=2");
 }
 
 void SageMallSettingsRepositoryTest::readCafe24OrderPlacesFailsForUnknownFlag()
 {
     QFETCH(QByteArray, iniText);
-    QFETCH(QString, expectedError);
+    QFETCH(QString, expectedDetail);
     QVERIFY(writeIni(iniPath(), iniText));
     const SageMallSettingsRepository repository(iniPath());
     SageCafe24OrderPlaces places;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY(!repository.readCafe24OrderPlaces(places, error));
 
-    QCOMPARE(error, expectedError);
+    QCOMPARE(error.m_cause, QStringLiteral("설정 파일의 값을 읽을 수 없습니다 (true · 1 · false · 0만 받음)."));
+    QCOMPARE(error.m_detail, expectedDetail);
     QVERIFY(repository.cafe24OrderPlaces() == SageCafe24OrderPlaces{});
 }
 
@@ -475,11 +473,11 @@ void SageMallSettingsRepositoryTest::saveCafe24OrderPlacesWritesOrderPlacesSecti
     SageCafe24OrderPlaces places;
     places.m_isSmartstoreIncluded = true;
     places.m_isOtherMarketIncluded = false;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QCOMPARE(repository.saveCafe24OrderPlaces(places, error), true);
 
-    QVERIFY(error.isEmpty());
+    QVERIFY(error.m_cause.isEmpty());
     const SageMallSettingsRepository reopenedRepository(iniPath());
     QVERIFY(reopenedRepository.cafe24OrderPlaces() == places);
     const QByteArray content = readIni(iniPath());
@@ -505,7 +503,7 @@ void SageMallSettingsRepositoryTest::failedCafe24OrderPlacesSaveKeepsSavedPlaces
     SageCafe24OrderPlaces places;
     places.m_isCoupangIncluded = true;
     places.m_isOtherMarketIncluded = false;
-    QString error;
+    SageMallFetchErrorDto error;
 
     const bool isSaved = repository.saveCafe24OrderPlaces(places, error);
     const QList<SageCafe24OrderPlaces> readPlaces = {repository.cafe24OrderPlaces(),
@@ -514,7 +512,8 @@ void SageMallSettingsRepositoryTest::failedCafe24OrderPlacesSaveKeepsSavedPlaces
     QVERIFY(QFile::setPermissions(iniPath(), writablePermissions));
 
     QVERIFY(!isSaved);
-    QCOMPARE(error, QStringLiteral("설정 파일 저장 실패. File=%1").arg(iniPath()));
+    QCOMPARE(error.m_cause, QStringLiteral("설정 파일 저장 실패."));
+    QCOMPARE(error.m_detail, QStringLiteral("File=%1").arg(iniPath()));
     for (const SageCafe24OrderPlaces& read : readPlaces) {
         QCOMPARE(read.m_isSmartstoreIncluded, true);
         QCOMPARE(read.m_isCoupangIncluded, false);
@@ -538,11 +537,11 @@ void SageMallSettingsRepositoryTest::saveCredentialsWritesMallSection()
     const QMap<QString, QString> credentials = {{QStringLiteral("vendor_id"), QStringLiteral("A00012345")},
                                                 {QStringLiteral("access_key"), QStringLiteral("access-1")},
                                                 {QStringLiteral("secret_key"), QStringLiteral("secret,1=$2a$")}};
-    QString error;
+    SageMallFetchErrorDto error;
 
     QCOMPARE(repository.saveCredentials(SageMall::Coupang, credentials, error), true);
 
-    QVERIFY(error.isEmpty());
+    QVERIFY(error.m_cause.isEmpty());
     const SageMallSettingsRepository reopenedRepository(iniPath());
     QCOMPARE(reopenedRepository.credential(SageMall::Coupang, QStringLiteral("vendor_id")).value(),
              QStringLiteral("A00012345"));
@@ -560,7 +559,7 @@ void SageMallSettingsRepositoryTest::saveCredentialsKeepsOtherValues()
                                 "[kurly]\ndemo_state=loading\n\n"
                                 "[sales_basis]\nrefund_deducted=false\nshipping_fee_included=true\n"));
     const SageMallSettingsRepository repository(iniPath());
-    QString error;
+    SageMallFetchErrorDto error;
 
     QCOMPARE(repository.saveCredentials(SageMall::Naver,
                                         {{QStringLiteral("client_id"), QStringLiteral("client-1")},
@@ -580,7 +579,7 @@ void SageMallSettingsRepositoryTest::saveCredentialsKeepsOtherValues()
 void SageMallSettingsRepositoryTest::saveCredentialsOverwritesSavedValue()
 {
     const SageMallSettingsRepository repository(iniPath());
-    QString error;
+    SageMallFetchErrorDto error;
 
     QCOMPARE(repository.saveCredentials(SageMall::Cafe24,
                                         {{QStringLiteral("mall_id"), QStringLiteral("myshop")},
@@ -601,13 +600,14 @@ void SageMallSettingsRepositoryTest::saveCredentialsReportsUnwritableFile()
     QVERIFY(writeIni(iniPath(), "blocker"));
     const QString filePath = QDir(iniPath()).filePath(QStringLiteral("sageremy.ini"));
     const SageMallSettingsRepository repository(filePath);
-    QString error;
+    SageMallFetchErrorDto error;
 
     QCOMPARE(
         repository.saveCredentials(SageMall::Naver, {{QStringLiteral("client_id"), QStringLiteral("client-1")}}, error),
         false);
 
-    QCOMPARE(error, QStringLiteral("설정 파일 저장 실패. File=%1").arg(filePath));
+    QCOMPARE(error.m_cause, QStringLiteral("설정 파일 저장 실패."));
+    QCOMPARE(error.m_detail, QStringLiteral("File=%1").arg(filePath));
     QCOMPARE(QFile::exists(filePath), false);
 }
 
@@ -620,7 +620,7 @@ void SageMallSettingsRepositoryTest::failedSaveKeepsReadsEqualToFile()
     SageSalesBasis basis;
     basis.m_isRefundDeducted = true;
     basis.m_isShippingFeeIncluded = true;
-    QString credentialsError;
+    SageMallFetchErrorDto credentialsError;
     QString basisError;
     QString lastSuccessError;
 

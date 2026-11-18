@@ -2,7 +2,9 @@
 
 #include "core/dashboard/SageCafe24OrderPlaces.h"
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageMallFetchErrorDto.h"
 #include "core/dashboard/SageSalesBasis.h"
+#include "infra/mall/SageMallErrorDetail.h"
 
 #include <QByteArray>
 #include <QDir>
@@ -104,14 +106,15 @@ bool SageMallSettingsRepository::saveSalesBasis(const SageSalesBasis& basis, QSt
 SageCafe24OrderPlaces SageMallSettingsRepository::cafe24OrderPlaces() const
 {
     SageCafe24OrderPlaces places;
-    QString error;
+    SageMallFetchErrorDto error;
     if (!readCafe24OrderPlaces(places, error)) {
         return SageCafe24OrderPlaces{};
     }
     return places;
 }
 
-bool SageMallSettingsRepository::readCafe24OrderPlaces(SageCafe24OrderPlaces& outPlaces, QString& outError) const
+bool SageMallSettingsRepository::readCafe24OrderPlaces(SageCafe24OrderPlaces& outPlaces,
+                                                       SageMallFetchErrorDto& outError) const
 {
     const SageCafe24OrderPlaces defaultPlaces{};
     SageCafe24OrderPlaces places;
@@ -128,15 +131,16 @@ bool SageMallSettingsRepository::readCafe24OrderPlaces(SageCafe24OrderPlaces& ou
 }
 
 bool SageMallSettingsRepository::readSectionFlag(const QString& section, const QString& key, bool defaultFlag,
-                                                 bool& outFlag, QString& outError) const
+                                                 bool& outFlag, SageMallFetchErrorDto& outError) const
 {
     QSettings settings(m_filePath, QSettings::IniFormat);
     settings.beginGroup(section);
     const QVariant value = settings.value(key);
     if (!readFlag(value, defaultFlag, outFlag)) {
-        outError = SAGE_MALL_ERROR_FLAG_VALUE.arg(
-            (SAGE_MALL_FLAG_TRUE_TEXTS + SAGE_MALL_FLAG_FALSE_TEXTS).join(SAGE_MALL_FLAG_TEXT_SEPARATOR), section, key,
-            value.toString());
+        outError = mallFetchError(
+            SAGE_MALL_ERROR_FLAG_VALUE.arg(
+                (SAGE_MALL_FLAG_TRUE_TEXTS + SAGE_MALL_FLAG_FALSE_TEXTS).join(SAGE_MALL_FLAG_TEXT_SEPARATOR)),
+            SAGE_MALL_ERROR_SECTION_KEY_VALUE_DETAIL_FORMAT.arg(section, key, value.toString()));
         return false;
     }
     return true;
@@ -160,7 +164,8 @@ bool SageMallSettingsRepository::readFlag(const QVariant& value, bool defaultFla
     return false;
 }
 
-bool SageMallSettingsRepository::saveCafe24OrderPlaces(const SageCafe24OrderPlaces& places, QString& outError) const
+bool SageMallSettingsRepository::saveCafe24OrderPlaces(const SageCafe24OrderPlaces& places,
+                                                       SageMallFetchErrorDto& outError) const
 {
     return writeValues(SAGE_CAFE24_ORDER_PLACES_SECTION,
                        {{SAGE_CAFE24_ORDER_PLACES_KEY_SMARTSTORE_INCLUDED, places.m_isSmartstoreIncluded},
@@ -208,7 +213,7 @@ std::optional<QString> SageMallSettingsRepository::credential(SageMall mall, con
 }
 
 bool SageMallSettingsRepository::saveCredentials(SageMall mall, const QMap<QString, QString>& credentials,
-                                                 QString& outError) const
+                                                 SageMallFetchErrorDto& outError) const
 {
     QMap<QString, QVariant> values;
     for (QMap<QString, QString>::const_iterator entry = credentials.cbegin(); entry != credentials.cend(); ++entry) {
@@ -219,6 +224,17 @@ bool SageMallSettingsRepository::saveCredentials(SageMall mall, const QMap<QStri
 
 bool SageMallSettingsRepository::writeValues(const QString& section, const QMap<QString, QVariant>& values,
                                              QString& outError) const
+{
+    SageMallFetchErrorDto error;
+    if (!writeValues(section, values, error)) {
+        outError = mallErrorLine(error);
+        return false;
+    }
+    return true;
+}
+
+bool SageMallSettingsRepository::writeValues(const QString& section, const QMap<QString, QVariant>& values,
+                                             SageMallFetchErrorDto& outError) const
 {
     QSettings settings(m_filePath, QSettings::IniFormat);
     settings.beginGroup(section);
@@ -244,7 +260,7 @@ bool SageMallSettingsRepository::writeValues(const QString& section, const QMap<
     }
     settings.endGroup();
     settings.sync();
-    outError = SAGE_MALL_ERROR_SAVE.arg(m_filePath);
+    outError = mallFetchError(SAGE_MALL_ERROR_SAVE, SAGE_MALL_ERROR_FILE_DETAIL_FORMAT.arg(m_filePath));
     return false;
 }
 

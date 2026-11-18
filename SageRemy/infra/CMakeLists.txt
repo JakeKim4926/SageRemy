@@ -9,6 +9,7 @@ qt_add_library(sage_infra STATIC
     infra/db/SageDbConnection.cpp
     infra/db/SageDbConnection.h
     infra/db/SageDbDefine.h
+    infra/db/SageDbErrorDto.h
     infra/db/SageDbQuery.cpp
     infra/db/SageDbQuery.h
     infra/db/SageMallSalesRepository.cpp
@@ -40,6 +41,7 @@ qt_add_library(sage_infra STATIC
     infra/mall/SageDemoMallSalesSource.h
     infra/mall/SageHourlySalesRequest.h
     infra/mall/SageMallDefine.h
+    infra/mall/SageMallErrorDetail.h
     infra/mall/SageMallHttp.cpp
     infra/mall/SageMallHttp.h
     infra/mall/SageMallJsonValue.h

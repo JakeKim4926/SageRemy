@@ -1,6 +1,7 @@
 #include "ui/panels/SageDashboardPanel.h"
 
 #include "SageTestDashboardSources.h"
+#include "SageTestToolTip.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
 #include "core/dashboard/SageSalesBasis.h"
@@ -72,7 +73,7 @@ private slots:
     void refreshKeepsWholeHourRange();
     void openFolderRequestOpensSettingsFolder();
     void salesBasisChangeRecalculatesWithoutRequest();
-    void failureCauseShowsOnOneLineInKpiCompareCardAndTable();
+    void failureShowsOnlyShortCauseInKpiCompareCardAndTable();
 
 private:
     static SageLabel* syncLabel(SageDashboardPanel& panel);
@@ -435,18 +436,20 @@ void SageDashboardPanelTest::salesBasisChangeRecalculatesWithoutRequest()
     QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 
-void SageDashboardPanelTest::failureCauseShowsOnOneLineInKpiCompareCardAndTable()
+void SageDashboardPanelTest::failureShowsOnlyShortCauseInKpiCompareCardAndTable()
 {
     SageTestMallSettingsRepository settings;
     SageTestMallSalesSource source;
     source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::Fail);
-    source.setFailureCause(SageMall::Cafe24, QStringLiteral("연결 실패 (HTTP 500)\n\n서버 응답: oops"));
+    source.setFailureCause(SageMall::Cafe24, QStringLiteral("연결 실패 (HTTP 500)"));
+    source.setFailureServerResponse(SageMall::Cafe24, QStringLiteral("oops"));
     SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     SageDashboardPanel panel(controller);
     QTRY_VERIFY(!controller.isBusy());
-    const QString oneLineCause = QStringLiteral("연결 실패 (HTTP 500) · 서버 응답: oops");
+    const QString oneLineCause = QStringLiteral("연결 실패 (HTTP 500)");
 
     QCOMPARE(panel.findChild<SageSalesKpiStrip*>()->cells().at(3).m_sub, oneLineCause);
+    QCOMPARE(panel.findChild<SageSalesKpiStrip*>()->cells().at(3).m_subToolTip, oneLineCause);
     QString compareStatus;
     for (const SageMallCompareRow& row : panel.findChild<SageMallCompareCard*>()->rows()) {
         if (row.m_mall == SageMall::Cafe24) {
@@ -456,14 +459,17 @@ void SageDashboardPanelTest::failureCauseShowsOnOneLineInKpiCompareCardAndTable(
     QCOMPARE(compareStatus, QStringLiteral("연동 오류 · ") + oneLineCause);
     const QAbstractItemModel* tableModel = panel.findChild<SageTableView*>()->model();
     QString tableCause;
+    QString tableToolTip;
     for (int row = 0; row < tableModel->rowCount(); ++row) {
         const QModelIndex valueIndex = tableModel->index(row, static_cast<int>(SageMallSalesColumn::Value));
         if (tableModel->data(valueIndex, static_cast<int>(SageMallSalesRole::Mall)).value<SageMall>() ==
             SageMall::Cafe24) {
             tableCause = tableModel->data(valueIndex).toString();
+            tableToolTip = tableModel->data(valueIndex, Qt::ToolTipRole).toString();
         }
     }
     QCOMPARE(tableCause, oneLineCause);
+    QCOMPARE(SageTestToolTip::shownText(tableToolTip), oneLineCause);
     QVERIFY(m_mallRequestPool.waitForDone(5000));
 }
 

@@ -1,6 +1,7 @@
 #include "ui/models/SageMallSalesTableModel.h"
 
 #include "SageTestDashboardSales.h"
+#include "SageTestToolTip.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
 #include "core/dashboard/SageSalesBasis.h"
@@ -18,6 +19,7 @@
 #include <QString>
 #include <QStringList>
 #include <QTest>
+#include <QTextDocument>
 #include <QTime>
 
 using SageTestDashboardSales::allStatuses;
@@ -25,6 +27,7 @@ using SageTestDashboardSales::designMonthSales;
 using SageTestDashboardSales::designMonthSalesOf;
 using SageTestDashboardSales::makeStatus;
 using SageTestDashboardSales::statusesOf;
+using SageTestToolTip::shownText;
 
 namespace {
 
@@ -91,6 +94,8 @@ private slots:
     void conversionWritesDifferenceFromTotal();
     void errorRowMergesCauseAndLastSuccess();
     void errorRowWithoutLastSuccessShowsRetryHint();
+    void errorRowToolTipShowsShortCauseOnly();
+    void errorRowToolTipShowsHtmlLikeCauseAsText();
     void unlinkedRowShowsSettingsPathAndFolderAction();
     void notProvidedRowExplainsMetric();
     void loadingRowShowsDashes();
@@ -261,6 +266,45 @@ void SageMallSalesTableModelTest::errorRowWithoutLastSuccessShowsRetryHint()
 
     QCOMPARE(cellRole(model, 0, SageMallSalesColumn::Value, SageMallSalesRole::Detail).toString(),
              QStringLiteral("새로고침하면 다시 요청합니다"));
+}
+
+void SageMallSalesTableModelTest::errorRowToolTipShowsShortCauseOnly()
+{
+    SageMallSalesStatusDto cafe24 =
+        makeStatus(SageMall::Cafe24, SageMallSalesState::Error, QStringLiteral("인증 만료 (HTTP 401)"));
+    cafe24.m_errorDetail = QStringLiteral("Key=code Value=401 (number)");
+    cafe24.m_errorRequest = QStringLiteral("orders/count start_date=2026-10-01");
+    cafe24.m_errorServerResponse = QStringLiteral("{\"code\": 401, \"message\": \"Unauthorized\"}");
+    SageMallSalesTableModel model;
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{},
+                                   designMonthSalesOf({SageMall::Naver, SageMall::Coupang})),
+                  {makeStatus(SageMall::Naver, SageMallSalesState::Normal),
+                   makeStatus(SageMall::Coupang, SageMallSalesState::Normal), cafe24,
+                   makeStatus(SageMall::Kurly, SageMallSalesState::Unlinked)});
+
+    QCOMPARE(cellText(model, 2, SageMallSalesColumn::Value), QStringLiteral("인증 만료 (HTTP 401)"));
+    QCOMPARE(shownText(model.index(2, static_cast<int>(SageMallSalesColumn::Value)).data(Qt::ToolTipRole).toString()),
+             QStringLiteral("인증 만료 (HTTP 401)"));
+    QVERIFY(model.index(3, static_cast<int>(SageMallSalesColumn::Value)).data(Qt::ToolTipRole).toString().isEmpty());
+    QVERIFY(model.index(0, static_cast<int>(SageMallSalesColumn::Value)).data(Qt::ToolTipRole).toString().isEmpty());
+}
+
+void SageMallSalesTableModelTest::errorRowToolTipShowsHtmlLikeCauseAsText()
+{
+    SageMallSalesStatusDto cafe24 =
+        makeStatus(SageMall::Cafe24, SageMallSalesState::Error, QStringLiteral("<b>연결</b> 실패 (HTTP 502)"));
+    cafe24.m_errorServerResponse = QStringLiteral("<html><body>502</body></html>");
+    SageMallSalesTableModel model;
+    model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{},
+                                   designMonthSalesOf({SageMall::Naver, SageMall::Coupang})),
+                  {makeStatus(SageMall::Naver, SageMallSalesState::Normal),
+                   makeStatus(SageMall::Coupang, SageMallSalesState::Normal), cafe24,
+                   makeStatus(SageMall::Kurly, SageMallSalesState::Unlinked)});
+    const QString toolTip =
+        model.index(2, static_cast<int>(SageMallSalesColumn::Value)).data(Qt::ToolTipRole).toString();
+
+    QVERIFY(Qt::mightBeRichText(toolTip));
+    QCOMPARE(shownText(toolTip), QStringLiteral("<b>연결</b> 실패 (HTTP 502)"));
 }
 
 void SageMallSalesTableModelTest::unlinkedRowShowsSettingsPathAndFolderAction()

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageMallFetchErrorDto.h"
 #include "infra/mall/SageMallDefine.h"
 
 #include <QByteArray>
@@ -46,13 +47,19 @@ public:
     static bool isSuccessStatus(int status);
     static bool isTransientFailure(const SageMallHttpReply& reply);
     static SageMallRetryDecision retryDecision(const SageMallHttpReply& reply);
+    static SageMallFetchErrorDto failureError(const SageMallHttpReply& reply);
+    static SageMallFetchErrorDto tokenFailureError(const SageMallHttpReply& reply);
     static QString failureMessage(const SageMallHttpReply& reply);
     static QString tokenFailureMessage(const SageMallHttpReply& reply);
-    static bool readAccessToken(const SageMallHttpReply& reply, QString& outAccessToken, QString& outError);
+    static QString detailMessage(const SageMallFetchErrorDto& error);
+    static QString serverResponsePreview(const QByteArray& body);
+    static QString maskedSecrets(const QString& text);
+    static bool readAccessToken(const SageMallHttpReply& reply, QString& outAccessToken,
+                                SageMallFetchErrorDto& outError);
     static QByteArray formBody(const QList<std::pair<QString, QString>>& fields);
     static QList<std::pair<QByteArray, QByteArray>>
     rateLimitHeaders(const QList<std::pair<QByteArray, QByteArray>>& rawHeaders);
 
 private:
-    static QString failureMessage(const SageMallHttpReply& reply, const QString& badRequestReason);
+    static SageMallFetchErrorDto failureError(const SageMallHttpReply& reply, const QString& badRequestReason);
 };

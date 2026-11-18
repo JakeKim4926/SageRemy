@@ -1,8 +1,10 @@
 #include "infra/mall/SageCafe24ConnectionChecker.h"
 
 #include "SageDefine.h"
+#include "core/dashboard/SageMallFetchErrorDto.h"
 #include "infra/mall/SageCafe24ApiProbe.h"
 #include "infra/mall/SageMallDefine.h"
+#include "infra/mall/SageMallErrorDetail.h"
 #include "infra/mall/SageMallHttp.h"
 #include "infra/mall/SageMallProbeReport.h"
 #include "infra/mall/SageMallRequestLimiter.h"
@@ -97,7 +99,7 @@ bool SageCafe24ConnectionChecker::check(const QStringList& values, const std::fu
     const SageMallHttpReply tokenReply = SageMallHttp::postForm(
         [&tokenRequest]() { return tokenRequest; }, [&body]() { return body; }, mall(), m_requestLimiter, isCanceled);
     if (tokenReply.m_isCanceled) {
-        outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(mall()));
+        outError = mallErrorLine(mallFetchError(SAGE_MALL_ERROR_CANCELED, mall()));
         return false;
     }
     if (tokenReply.m_status != SAGE_HTTP_OK) {
@@ -105,7 +107,9 @@ bool SageCafe24ConnectionChecker::check(const QStringList& values, const std::fu
         return false;
     }
     QString accessToken;
-    if (!SageMallHttp::readAccessToken(tokenReply, accessToken, outError)) {
+    SageMallFetchErrorDto accessTokenError;
+    if (!SageMallHttp::readAccessToken(tokenReply, accessToken, accessTokenError)) {
+        outError = SageMallHttp::detailMessage(accessTokenError);
         return false;
     }
 
@@ -123,7 +127,7 @@ bool SageCafe24ConnectionChecker::check(const QStringList& values, const std::fu
     const SageMallHttpReply countReply =
         SageMallHttp::get([&countRequest]() { return countRequest; }, mall(), m_requestLimiter, isCanceled);
     if (countReply.m_isCanceled) {
-        outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(mall()));
+        outError = mallErrorLine(mallFetchError(SAGE_MALL_ERROR_CANCELED, mall()));
         return false;
     }
     if (countReply.m_status != SAGE_HTTP_OK) {
@@ -136,7 +140,7 @@ bool SageCafe24ConnectionChecker::check(const QStringList& values, const std::fu
     SageMallProbeReport report(mall(), QDateTime::currentDateTime(), QCoreApplication::applicationVersion());
     if (!SageCafe24ApiProbe::run(m_buildApiUrl, m_buildAnalyticsApiUrl, mallId, accessToken, tokenReply.m_body,
                                  QDate::currentDate(), m_requestLimiter, isCanceled, report)) {
-        outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(mall()));
+        outError = mallErrorLine(mallFetchError(SAGE_MALL_ERROR_CANCELED, mall()));
         return false;
     }
     outProbeFile.m_isSaved = report.save(m_probeDirectory, outProbeFile.m_fileName, outProbeFile.m_error);
@@ -153,7 +157,12 @@ bool SageCafe24ConnectionChecker::saveCredentials(const QStringList& values, con
     credentials.insert(SAGE_MALL_KEY_MALL_ID, values.at(static_cast<int>(SageCafe24Field::MallId)));
     credentials.insert(SAGE_MALL_KEY_CLIENT_ID, values.at(static_cast<int>(SageCafe24Field::ClientId)));
     credentials.insert(SAGE_MALL_KEY_CLIENT_SECRET, values.at(static_cast<int>(SageCafe24Field::ClientSecret)));
-    return m_settingsRepository.saveCredentials(mall(), credentials, outError);
+    SageMallFetchErrorDto saveError;
+    if (!m_settingsRepository.saveCredentials(mall(), credentials, saveError)) {
+        outError = mallErrorLine(saveError);
+        return false;
+    }
+    return true;
 }
 
 bool SageCafe24ConnectionChecker::refreshTokenCredentials(const QByteArray& tokenBody,

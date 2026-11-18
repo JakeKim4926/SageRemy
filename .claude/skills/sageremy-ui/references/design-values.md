@@ -378,7 +378,7 @@ T21(매출 대시보드)에서 Claude Design 디자인을 옮긴 값이다. 위 
 | `SAGE_COMPARE_VALUE_WIDTH` | `64` | 최소값 | 한 줄 배치 값 칸 — 네 줄 공통 폭 = 가장 넓은 값(`QFontMetrics`), 오른쪽 정렬, 자르지 않음. 규격표 3, 답 규격 17 4 (104에서 변경) |
 | `SAGE_COMPARE_BAR_MIN_WIDTH` | `40` | 최소값 | 한 줄 배치 막대 칸 — 이보다 좁으면 네 줄 모두 막대와 기준선 안내 줄을 숨김. 규격표 3, 답 규격 17 4 · 추가 2 |
 
-### 몰별 상세 표 (7개)
+### 몰별 상세 표 (8개)
 
 | 이름 | 값 | 쓰는 방식 | 근거 |
 |---|---|---|---|
@@ -389,6 +389,7 @@ T21(매출 대시보드)에서 Claude Design 디자인을 옮긴 값이다. 위 
 | `SAGE_DASH_DELTA_WIDTH` | `110` | 표 열 최소 폭 | 증감 · 상태 열 — 규격표 3 |
 | `SAGE_DASH_TABLE_HEADER_GAP` | `12` | 고정 | 표 제목과 안내 사이 — PR2 :295 `gap:12px` |
 | `SAGE_DASH_MESSAGE_GAP` | `8` | 고정 | 오류 · 미연동 안내 칸 안의 항목 사이 — PR2 :316 `gap:8px` |
+| `SAGE_DASH_MESSAGE_CAUSE_MAX_WIDTH` | `160` | 최대값 | 오류 · 미연동 안내 칸의 원인 — 넘치면 오른쪽 말줄임, 설명 줄이는 판정도 원인 폭을 「실제 폭과 160 중 작은 값」으로 잡는다(설명 자리 550 − 칸 여백 12(`SAGE_LIST_CELL_LEFT_PAD` + `SAGE_LIST_CELL_RIGHT_PAD`) − 160 − `SAGE_DASH_MESSAGE_GAP` 8 = 370 이상) — T23 Claude Design 7차 답 2026-11-18 — 규격 23 |
 
 ### 추이 차트 · 범례 · 툴팁 (42개)
 

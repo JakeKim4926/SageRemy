@@ -100,6 +100,10 @@ private:
 static bool buildDefaultFilePath(QString& outFilePath, QString& outError);
 ```
 
+예외: 실패 이유가 문구 하나로 끝나지 않고 늘 함께 다니는 값 묶음이면 그 묶음 DTO를 `outError`로 받는다 — 몰 받기 경계의 `SageMallFetchErrorDto& outError`(오류 종류 · 짧은 원인 · 세부 · 요청 · 서버 응답, `coding-design/references/threads-and-db.md` *실패 출력*). 그 오류의 원인과 세부를 만드는 infra 함수(몰 소스의 형식 검사 · 키 읽기, 설정 저장소의 CAFE24 주문 경로 읽기 · 설정 저장)도 같은 DTO를 받는다 — 원인과 세부를 만드는 자리에서 따로 담기 위해서다(T23 Claude Design 9차). 반환은 그대로 `bool`이다. 출처: T23 Claude Design 7차 답 2026-11-18 · 9차 · `fix/t23-error-cause-split` 구현 때 정함.
+
+같은 예외로 DB 기본 함수(`SageDbConnection::open` · `execute`, `SageDbQuery::prepare` · `execute`)는 DB 원인 · 세부 DTO `SageDbErrorDto& outError`(원인 문장 · 세부)를 받는다. 이 DB 함수들과 `SageMallSettingsRepository::writeValues`처럼 출력 타입만 다른 `QString&` 판 / DTO 판 오버로드 쌍을 둘 수 있다 — 대시보드 밖 경로용 `QString&` 판은 DTO 판을 감싸 `dbErrorLine` · `mallErrorLine`(원인 + 공백 + 세부)으로 잇는다 (`fix/t23-error-cause-split` 리뷰 3회차 R2).
+
 ### 단순 상태 변경 / UI 갱신 함수
 `void`를 사용한다.
 

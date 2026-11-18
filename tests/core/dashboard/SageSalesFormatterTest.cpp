@@ -102,6 +102,9 @@ private slots:
     void mallStateCauseMatchesDesign();
     void singleLineCauseJoinsLinesWithMiddleDot_data();
     void singleLineCauseJoinsLinesWithMiddleDot();
+    void mallErrorCauseIsShortCauseOfErrorStateOnly();
+    void joinedErrorTextJoinsWithOneSpaceAndSkipsEmptyText_data();
+    void joinedErrorTextJoinsWithOneSpaceAndSkipsEmptyText();
     void emptyRangeCauseWritesRangeTime();
     void dayBinLabelsMatchDesign();
     void hourBinLabelsMatchDesign();
@@ -527,6 +530,46 @@ void SageSalesFormatterTest::singleLineCauseJoinsLinesWithMiddleDot()
     QFETCH(QString, expected);
 
     QCOMPARE(SageSalesFormatter::singleLineCause(cause), expected);
+}
+
+void SageSalesFormatterTest::mallErrorCauseIsShortCauseOfErrorStateOnly()
+{
+    SageMallSalesStatusDto status;
+    status.m_state = SageMallSalesState::Error;
+    status.m_errorCause = QStringLiteral("인증 만료 (HTTP 401)");
+    status.m_errorDetail = QStringLiteral("Key=code Value=401 (number)");
+    status.m_errorRequest = QStringLiteral("로켓그로스 paidDateFrom=20261020 paidDateTo=20261021 · 1쪽");
+    status.m_errorServerResponse = QStringLiteral("{\"code\": 401}");
+    QCOMPARE(SageSalesFormatter::mallErrorCause(status), QStringLiteral("인증 만료 (HTTP 401)"));
+    status.m_state = SageMallSalesState::Unlinked;
+    QCOMPARE(SageSalesFormatter::mallErrorCause(status), QString());
+}
+
+void SageSalesFormatterTest::joinedErrorTextJoinsWithOneSpaceAndSkipsEmptyText_data()
+{
+    QTest::addColumn<QString>("text");
+    QTest::addColumn<QString>("addedText");
+    QTest::addColumn<QString>("expected");
+
+    QTest::newRow("both") << QStringLiteral("설정 파일 저장 실패.") << QStringLiteral("File=/settings/sageremy.ini")
+                          << QStringLiteral("설정 파일 저장 실패. File=/settings/sageremy.ini");
+    QTest::newRow("detail then id") << QStringLiteral("Key=items Value=3 (number)")
+                                    << QStringLiteral("OrderId=20261020-0000001")
+                                    << QStringLiteral("Key=items Value=3 (number) OrderId=20261020-0000001");
+    QTest::newRow("no added text") << QStringLiteral("인증 만료 (HTTP 401)") << QString()
+                                   << QStringLiteral("인증 만료 (HTTP 401)");
+    QTest::newRow("no text") << QString() << QStringLiteral("OrderId=1") << QStringLiteral("OrderId=1");
+    QTest::newRow("percent kept") << QStringLiteral("100% %1") << QStringLiteral("Value=%2")
+                                  << QStringLiteral("100% %1 Value=%2");
+}
+
+void SageSalesFormatterTest::joinedErrorTextJoinsWithOneSpaceAndSkipsEmptyText()
+{
+    QFETCH(QString, text);
+    QFETCH(QString, addedText);
+    QFETCH(QString, expected);
+
+    QCOMPARE(SageSalesFormatter::joinedErrorText(text, addedText), expected);
 }
 
 void SageSalesFormatterTest::emptyRangeCauseWritesRangeTime()

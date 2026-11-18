@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/dashboard/SageMallFetchErrorDto.h"
 #include "core/dashboard/SageSalesBinDto.h"
 #include "infra/mall/ISageMallHourlySalesSource.h"
 #include "infra/mall/SageHourlySalesRequest.h"
@@ -36,24 +37,23 @@ public:
     bool canProvideVisitors() const override;
     bool canDeductAllRefunds() const override;
     bool fetchHourlySales(const SageHourlySalesRequest& request, const std::function<bool()>& isCanceled,
-                          QList<SageSalesDayDto>& outDays, SageMallErrorKind& outErrorKind,
-                          QString& outError) const override;
+                          QList<SageSalesDayDto>& outDays, SageMallFetchErrorDto& outError) const override;
 
     static QString ordersQuery(const QDateTime& from, const QDateTime& to, int page);
     static bool addProductOrders(const QByteArray& body, const QDateTime& windowStart, const QDateTime& windowEnd,
                                  QSet<QString>& seenPackageNumbers, QList<SageSalesBinDto>& hourBins, bool& outHasNext,
-                                 QString& outError);
+                                 SageMallFetchErrorDto& outError);
     static std::optional<qint64> accessTokenReuseMs(const QByteArray& tokenBody);
 
 private:
-    bool readCredentials(QString& outClientId, QString& outClientSecret, QString& outError) const;
+    bool readCredentials(QString& outClientId, QString& outClientSecret, SageMallFetchErrorDto& outError) const;
     bool acquireAccessToken(const std::function<bool()>& isCanceled, SageNaverAccessToken& outAccessToken,
-                            QString& outError) const;
+                            SageMallFetchErrorDto& outError) const;
     bool renewAccessToken(const std::function<bool()>& isCanceled, SageNaverAccessToken& accessToken,
-                          QString& outError) const;
+                          SageMallFetchErrorDto& outError) const;
     bool requestAccessToken(const QString& clientId, const QString& clientSecret,
                             const std::function<bool()>& isCanceled, SageNaverAccessToken& outAccessToken,
-                            QString& outError) const;
+                            SageMallFetchErrorDto& outError) const;
     std::optional<QString> rememberedAccessToken(const QString& clientId, const QString& clientSecret) const;
     void rememberAccessToken(const QString& accessToken, const QString& clientId, const QString& clientSecret,
                              qint64 reuseMs) const;
@@ -62,7 +62,7 @@ private:
                                         const std::function<bool()>& isCanceled) const;
     bool fetchDay(SageNaverAccessToken& accessToken, const QDate& date, const QDateTime& windowEnd,
                   const std::function<bool()>& isCanceled, QSet<QString>& seenPackageNumbers, SageSalesDayDto& outDay,
-                  QString& outError) const;
+                  SageMallFetchErrorDto& outError) const;
 
 private:
     QString m_host{};

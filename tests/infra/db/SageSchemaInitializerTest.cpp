@@ -399,7 +399,8 @@ void SageSchemaInitializerTest::prepareFailsWhenFolderPathIsAFile()
 
     QCOMPARE(SageSchemaInitializer(config).prepare(error), false);
 
-    QVERIFY(error.contains(QStringLiteral("동일한 이름의 파일이 존재하여 폴더를 만들 수 없습니다.")));
+    QCOMPARE(error, QStringLiteral("동일한 이름의 파일이 존재하여 폴더를 만들 수 없습니다. Path=%1")
+                        .arg(QFileInfo(config.m_databasePath).absolutePath()));
 }
 
 QTEST_GUILESS_MAIN(SageSchemaInitializerTest)

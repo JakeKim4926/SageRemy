@@ -3,6 +3,7 @@
 #include "SageTestMallFile.h"
 #include "SageTestMallSales.h"
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageMallFetchErrorDto.h"
 #include "core/dashboard/SageMallSalesDto.h"
 #include "core/dashboard/SageSalesBinDto.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
@@ -29,6 +30,7 @@
 
 using SageTestMallFile::SAGE_TEST_READ_ONLY_PERMISSIONS;
 using SageTestMallFile::SAGE_TEST_WRITE_PERMISSIONS;
+using SageTestMallSales::causeThenDetail;
 using SageTestMallSales::notCanceled;
 
 namespace {
@@ -69,18 +71,18 @@ public:
     }
 
     bool fetchHourlySales(const SageHourlySalesRequest& request, const std::function<bool()>& isCanceled,
-                          QList<SageSalesDayDto>& outDays, SageMallErrorKind& outErrorKind,
-                          QString& outError) const override
+                          QList<SageSalesDayDto>& outDays, SageMallFetchErrorDto& outError) const override
     {
-        outErrorKind = SageMallErrorKind::Connection;
+        outError = SageMallFetchErrorDto{};
         if (isCanceled()) {
-            outError = SAGE_TEST_CANCEL_ERROR;
+            outError.m_cause = SAGE_TEST_CANCEL_ERROR;
             return false;
         }
         m_requests.append(request);
         if (m_requests.size() == m_failingRequestNumber) {
-            outErrorKind = m_failingErrorKind;
-            outError = SAGE_TEST_FETCH_ERROR;
+            outError.m_kind = m_failingErrorKind;
+            outError.m_cause = SAGE_TEST_FETCH_ERROR;
+            outError.m_serverResponse = m_failingServerResponse;
             return false;
         }
         outDays.clear();
@@ -120,6 +122,11 @@ public:
     void setFailingErrorKind(SageMallErrorKind errorKind)
     {
         m_failingErrorKind = errorKind;
+    }
+
+    void setFailingServerResponse(const QString& serverResponse)
+    {
+        m_failingServerResponse = serverResponse;
     }
 
     void setCanDeductAllRefunds(bool canDeductAllRefunds)
@@ -174,6 +181,7 @@ private:
     bool m_canProvideVisitors = true;
     bool m_canDeductAllRefunds = true;
     SageMallErrorKind m_failingErrorKind = SageMallErrorKind::Connection;
+    QString m_failingServerResponse{};
 };
 
 SageSalesRequest makeRequest(const SageSalesPeriodRange& range)
@@ -209,6 +217,7 @@ private slots:
     void saveErrorWinsWhenFetchAndSaveBothFail();
     void failedRunKeepsMallErrorKind();
     void todayRangeKeepsMallErrorKind();
+    void failedRunKeepsMallServerResponse();
     void refundDeductionFollowsMallSource();
     void dayRunFailsWhenMallSourceDoesNotReturnEachRequestedDay_data();
     void dayRunFailsWhenMallSourceDoesNotReturnEachRequestedDay();
@@ -259,15 +268,14 @@ void SageStoredMallSalesSourceTest::storedRangeIsDrawnWithoutMallRequests()
         makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 4)));
     SageMallSalesDto firstSales;
     SageMallSalesDto secondSales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
-    QVERIFY2(source.fetchMallSales(request, notCanceled(), firstSales, errorKind, error), qPrintable(error));
+    QVERIFY2(source.fetchMallSales(request, notCanceled(), firstSales, error), qPrintable(error.m_cause));
     QCOMPARE(mallSource.requests().size(), 1);
     QCOMPARE(mallSource.requests().at(0).m_firstDate, QDate(2026, 9, 1));
     QCOMPARE(mallSource.requests().at(0).m_lastDate, QDate(2026, 9, 4));
 
-    QVERIFY2(source.fetchMallSales(request, notCanceled(), secondSales, errorKind, error), qPrintable(error));
+    QVERIFY2(source.fetchMallSales(request, notCanceled(), secondSales, error), qPrintable(error.m_cause));
 
     QCOMPARE(mallSource.requests().size(), 1);
     QCOMPARE(secondSales.m_mall, SageMall::Cafe24);
@@ -289,12 +297,11 @@ void SageStoredMallSalesSourceTest::dayBinsAreSumsOfHourBins()
                                            []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
     const SageSalesRequest request =
         makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 4)));
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
     for (int pass = 0; pass < 2; ++pass) {
         SageMallSalesDto sales;
-        QVERIFY2(source.fetchMallSales(request, notCanceled(), sales, errorKind, error), qPrintable(error));
+        QVERIFY2(source.fetchMallSales(request, notCanceled(), sales, error), qPrintable(error.m_cause));
 
         const SageSalesBinDto& day = sales.m_currentBins.at(0);
         QCOMPARE(day.m_paidProductAmount, 747600.0);
@@ -318,11 +325,10 @@ void SageStoredMallSalesSourceTest::recentSevenDaysAndTodayAreRequestedAgain()
     const SageSalesRequest request =
         makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 10, 10), SAGE_TEST_TODAY));
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
-    QVERIFY2(source.fetchMallSales(request, notCanceled(), sales, errorKind, error), qPrintable(error));
-    QVERIFY2(source.fetchMallSales(request, notCanceled(), sales, errorKind, error), qPrintable(error));
+    QVERIFY2(source.fetchMallSales(request, notCanceled(), sales, error), qPrintable(error.m_cause));
+    QVERIFY2(source.fetchMallSales(request, notCanceled(), sales, error), qPrintable(error.m_cause));
 
     QCOMPARE(mallSource.requests().size(), 2);
     QCOMPARE(mallSource.requests().at(0).m_firstDate, QDate(2026, 9, 29));
@@ -338,16 +344,15 @@ void SageStoredMallSalesSourceTest::todayIsNotStored()
     const SageStoredMallSalesSource source(mallSource, repository,
                                            []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
     QVERIFY2(
         source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 10, 19), SAGE_TEST_TODAY)),
-                              notCanceled(), sales, errorKind, error),
-        qPrintable(error));
+                              notCanceled(), sales, error),
+        qPrintable(error.m_cause));
 
     QList<SageSalesDayDto> storedDays;
     QVERIFY2(repository.selectDays(SageMall::Cafe24, QDate(2026, 10, 17), SAGE_TEST_TODAY, storedDays, error),
-             qPrintable(error));
+             qPrintable(error.m_cause));
 
     QCOMPARE(storedDays.size(), 3);
     QCOMPARE(storedDays.at(0).m_date, QDate(2026, 10, 17));
@@ -363,21 +368,20 @@ void SageStoredMallSalesSourceTest::eachUnstoredGapIsOneRequest()
     const SageStoredMallSalesSource source(mallSource, repository,
                                            []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
     QVERIFY2(
         source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 4))),
-                              notCanceled(), sales, errorKind, error),
-        qPrintable(error));
+                              notCanceled(), sales, error),
+        qPrintable(error.m_cause));
     QVERIFY2(
         source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 9), QDate(2026, 9, 10))),
-                              notCanceled(), sales, errorKind, error),
-        qPrintable(error));
+                              notCanceled(), sales, error),
+        qPrintable(error.m_cause));
 
     QVERIFY2(
         source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 7), QDate(2026, 9, 12))),
-                              notCanceled(), sales, errorKind, error),
-        qPrintable(error));
+                              notCanceled(), sales, error),
+        qPrintable(error.m_cause));
 
     QCOMPARE(mallSource.requests().size(), 4);
     QCOMPARE(mallSource.requests().at(2).m_firstDate, QDate(2026, 9, 5));
@@ -395,20 +399,19 @@ void SageStoredMallSalesSourceTest::failedRunIsDroppedAndFinishedRunsAreStored()
     const SageStoredMallSalesSource source(mallSource, repository,
                                            []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
     QVERIFY2(
         source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 4))),
-                              notCanceled(), sales, errorKind, error),
-        qPrintable(error));
+                              notCanceled(), sales, error),
+        qPrintable(error.m_cause));
     mallSource.setFailingRequestNumber(3);
 
     const bool isFetched =
         source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 4), QDate(2026, 9, 7))),
-                              notCanceled(), sales, errorKind, error);
+                              notCanceled(), sales, error);
 
     QCOMPARE(isFetched, false);
-    QCOMPARE(error, SAGE_TEST_FETCH_ERROR);
+    QCOMPARE(error.m_cause, SAGE_TEST_FETCH_ERROR);
     QCOMPARE(mallSource.requests().size(), 3);
     QCOMPARE(mallSource.requests().at(1).m_firstDate, QDate(2026, 8, 31));
     QCOMPARE(mallSource.requests().at(1).m_lastDate, QDate(2026, 8, 31));
@@ -416,7 +419,7 @@ void SageStoredMallSalesSourceTest::failedRunIsDroppedAndFinishedRunsAreStored()
     QCOMPARE(mallSource.requests().at(2).m_lastDate, QDate(2026, 9, 7));
     QList<SageSalesDayDto> storedDays;
     QVERIFY2(repository.selectDays(SageMall::Cafe24, QDate(2026, 8, 1), QDate(2026, 9, 30), storedDays, error),
-             qPrintable(error));
+             qPrintable(error.m_cause));
     QCOMPARE(storedDays.size(), 5);
     QCOMPARE(storedDays.at(0).m_date, QDate(2026, 8, 31));
     QCOMPARE(storedDays.at(4).m_date, QDate(2026, 9, 4));
@@ -429,23 +432,22 @@ void SageStoredMallSalesSourceTest::canceledRunIsDroppedAndFinishedRunsAreStored
     const SageStoredMallSalesSource source(mallSource, repository,
                                            []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
     QVERIFY2(
         source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 4))),
-                              notCanceled(), sales, errorKind, error),
-        qPrintable(error));
+                              notCanceled(), sales, error),
+        qPrintable(error.m_cause));
 
     const bool isFetched = source.fetchMallSales(
         makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 4), QDate(2026, 9, 7))),
-        [&mallSource]() { return mallSource.requests().size() >= 2; }, sales, errorKind, error);
+        [&mallSource]() { return mallSource.requests().size() >= 2; }, sales, error);
 
     QCOMPARE(isFetched, false);
-    QCOMPARE(error, SAGE_TEST_CANCEL_ERROR);
+    QCOMPARE(error.m_cause, SAGE_TEST_CANCEL_ERROR);
     QCOMPARE(mallSource.requests().size(), 2);
     QList<SageSalesDayDto> storedDays;
     QVERIFY2(repository.selectDays(SageMall::Cafe24, QDate(2026, 8, 1), QDate(2026, 9, 30), storedDays, error),
-             qPrintable(error));
+             qPrintable(error.m_cause));
     QCOMPARE(storedDays.size(), 5);
     QCOMPARE(storedDays.at(0).m_date, QDate(2026, 8, 31));
     QCOMPARE(storedDays.at(4).m_date, QDate(2026, 9, 4));
@@ -458,19 +460,19 @@ void SageStoredMallSalesSourceTest::canceledAfterLastRunStoresFetchedDays()
     const SageStoredMallSalesSource source(mallSource, repository,
                                            []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
     const bool isFetched = source.fetchMallSales(
         makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 4))),
-        [&mallSource]() { return !mallSource.requests().isEmpty(); }, sales, errorKind, error);
+        [&mallSource]() { return !mallSource.requests().isEmpty(); }, sales, error);
 
     QCOMPARE(isFetched, false);
-    QCOMPARE(error, QStringLiteral("요청이 취소되었습니다. Mall=cafe24"));
+    QCOMPARE(error.m_cause, QStringLiteral("요청이 취소되었습니다."));
+    QCOMPARE(error.m_detail, QStringLiteral("Mall=cafe24"));
     QCOMPARE(mallSource.requests().size(), 1);
     QList<SageSalesDayDto> storedDays;
     QVERIFY2(repository.selectDays(SageMall::Cafe24, QDate(2026, 8, 1), QDate(2026, 9, 30), storedDays, error),
-             qPrintable(error));
+             qPrintable(error.m_cause));
     QCOMPARE(storedDays.size(), 4);
     QCOMPARE(storedDays.at(0).m_date, QDate(2026, 9, 1));
 }
@@ -482,28 +484,27 @@ void SageStoredMallSalesSourceTest::saveErrorWinsWhenFetchAndSaveBothFail()
     const SageStoredMallSalesSource source(mallSource, repository,
                                            []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
     QVERIFY2(
         source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 4))),
-                              notCanceled(), sales, errorKind, error),
-        qPrintable(error));
+                              notCanceled(), sales, error),
+        qPrintable(error.m_cause));
     QVERIFY(QFile::setPermissions(m_config.m_databasePath, SAGE_TEST_READ_ONLY_PERMISSIONS));
     mallSource.setFailingRequestNumber(3);
     mallSource.setFailingErrorKind(SageMallErrorKind::RocketGrowth);
 
     const bool isFetched =
         source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 4), QDate(2026, 9, 7))),
-                              notCanceled(), sales, errorKind, error);
+                              notCanceled(), sales, error);
 
     QCOMPARE(isFetched, false);
-    QCOMPARE(error,
-             QStringLiteral("SQLite SQL 실행 실패. Error=attempt to write a readonly database Unable to fetch row"));
-    QCOMPARE(errorKind, SageMallErrorKind::Connection);
+    QCOMPARE(error.m_cause, QStringLiteral("SQLite SQL 실행 실패."));
+    QCOMPARE(error.m_detail, QStringLiteral("Error=attempt to write a readonly database Unable to fetch row"));
+    QCOMPARE(error.m_kind, SageMallErrorKind::Connection);
     QCOMPARE(mallSource.requests().size(), 3);
     QList<SageSalesDayDto> storedDays;
     QVERIFY2(repository.selectDays(SageMall::Cafe24, QDate(2026, 8, 1), QDate(2026, 9, 30), storedDays, error),
-             qPrintable(error));
+             qPrintable(error.m_cause));
     QCOMPARE(storedDays.size(), 4);
     QCOMPARE(storedDays.at(0).m_date, QDate(2026, 9, 1));
 }
@@ -517,15 +518,14 @@ void SageStoredMallSalesSourceTest::failedRunKeepsMallErrorKind()
     const SageStoredMallSalesSource source(mallSource, repository,
                                            []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY(
         !source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 4))),
-                               notCanceled(), sales, errorKind, error));
+                               notCanceled(), sales, error));
 
-    QCOMPARE(error, SAGE_TEST_FETCH_ERROR);
-    QCOMPARE(errorKind, SageMallErrorKind::RocketGrowth);
+    QCOMPARE(error.m_cause, SAGE_TEST_FETCH_ERROR);
+    QCOMPARE(error.m_kind, SageMallErrorKind::RocketGrowth);
 }
 
 void SageStoredMallSalesSourceTest::todayRangeKeepsMallErrorKind()
@@ -537,15 +537,33 @@ void SageStoredMallSalesSourceTest::todayRangeKeepsMallErrorKind()
     const SageStoredMallSalesSource source(mallSource, repository,
                                            []() { return QDateTime(SAGE_TEST_TODAY, QTime(14, 32)); });
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY(!source.fetchMallSales(
         makeRequest(SageSalesPeriodRange::fromToday(SAGE_TEST_TODAY, QTime(0, 0), QTime(14, 32))), notCanceled(), sales,
-        errorKind, error));
+        error));
 
-    QCOMPARE(error, SAGE_TEST_FETCH_ERROR);
-    QCOMPARE(errorKind, SageMallErrorKind::RocketGrowth);
+    QCOMPARE(error.m_cause, SAGE_TEST_FETCH_ERROR);
+    QCOMPARE(error.m_kind, SageMallErrorKind::RocketGrowth);
+}
+
+void SageStoredMallSalesSourceTest::failedRunKeepsMallServerResponse()
+{
+    SageTestHourlySalesSource mallSource;
+    mallSource.setFailingRequestNumber(1);
+    mallSource.setFailingServerResponse(QStringLiteral("{\"code\": 401, \"message\": \"Unauthorized\"}"));
+    const SageMallSalesRepository repository(m_config);
+    const SageStoredMallSalesSource source(mallSource, repository,
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+    SageMallSalesDto sales;
+    SageMallFetchErrorDto error;
+
+    QVERIFY(
+        !source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 4))),
+                               notCanceled(), sales, error));
+
+    QCOMPARE(error.m_cause, SAGE_TEST_FETCH_ERROR);
+    QCOMPARE(error.m_serverResponse, QStringLiteral("{\"code\": 401, \"message\": \"Unauthorized\"}"));
 }
 
 void SageStoredMallSalesSourceTest::refundDeductionFollowsMallSource()
@@ -594,12 +612,11 @@ void SageStoredMallSalesSourceTest::dayRunFailsWhenMallSourceDoesNotReturnEachRe
     const SageStoredMallSalesSource source(mallSource, repository,
                                            []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
     QVERIFY2(
         source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 4))),
-                              notCanceled(), sales, errorKind, error),
-        qPrintable(error));
+                              notCanceled(), sales, error),
+        qPrintable(error.m_cause));
     mallSource.setMissingLastDayRequestNumber(missingLastDayRequestNumber);
     mallSource.setExtraDayRequestNumber(extraDayRequestNumber);
     mallSource.setWrongLastDateRequestNumber(wrongLastDateRequestNumber);
@@ -607,16 +624,16 @@ void SageStoredMallSalesSourceTest::dayRunFailsWhenMallSourceDoesNotReturnEachRe
 
     const bool isFetched =
         source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 4), QDate(2026, 9, 7))),
-                              notCanceled(), sales, errorKind, error);
+                              notCanceled(), sales, error);
 
     QCOMPARE(isFetched, false);
-    QCOMPARE(error, expectedError);
+    QCOMPARE(causeThenDetail(error), expectedError);
     QCOMPARE(mallSource.requests().size(), 3);
     QCOMPARE(mallSource.requests().at(2).m_firstDate, QDate(2026, 9, 5));
     QCOMPARE(mallSource.requests().at(2).m_lastDate, QDate(2026, 9, 7));
     QList<SageSalesDayDto> storedDays;
     QVERIFY2(repository.selectDays(SageMall::Cafe24, QDate(2026, 8, 1), QDate(2026, 9, 30), storedDays, error),
-             qPrintable(error));
+             qPrintable(error.m_cause));
     QCOMPARE(storedDays.size(), 5);
     QCOMPARE(storedDays.at(0).m_date, QDate(2026, 8, 31));
     QCOMPARE(storedDays.at(4).m_date, QDate(2026, 9, 4));
@@ -632,12 +649,11 @@ void SageStoredMallSalesSourceTest::visitorsNotProvidedIsRestoredFromStoreWhenMa
                                            []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
     const SageSalesRequest request =
         makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 4)));
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
     for (int pass = 0; pass < 2; ++pass) {
         SageMallSalesDto sales;
-        QVERIFY2(source.fetchMallSales(request, notCanceled(), sales, errorKind, error), qPrintable(error));
+        QVERIFY2(source.fetchMallSales(request, notCanceled(), sales, error), qPrintable(error.m_cause));
 
         QCOMPARE(sales.m_isVisitorsProvided, false);
         QCOMPARE(sales.m_currentBins.at(0).m_visitors, 0.0);
@@ -654,18 +670,17 @@ void SageStoredMallSalesSourceTest::visitorsMissingStoredDaysAreRequestedAfterDu
     const SageStoredMallSalesSource source(mallSource, repository,
                                            []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
     QVERIFY2(
         source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 4))),
-                              notCanceled(), sales, errorKind, error),
-        qPrintable(error));
+                              notCanceled(), sales, error),
+        qPrintable(error.m_cause));
     mallSource.setVisitorsProvided(true);
 
     QVERIFY2(
         source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 6))),
-                              notCanceled(), sales, errorKind, error),
-        qPrintable(error));
+                              notCanceled(), sales, error),
+        qPrintable(error.m_cause));
 
     QCOMPARE(mallSource.requests().size(), 4);
     QCOMPARE(mallSource.requests().at(1).m_firstDate, QDate(2026, 8, 30));
@@ -678,7 +693,7 @@ void SageStoredMallSalesSourceTest::visitorsMissingStoredDaysAreRequestedAfterDu
     QCOMPARE(sales.m_currentBins.at(0).m_visitors, 1476.0);
     QList<SageSalesDayDto> storedDays;
     QVERIFY2(repository.selectDays(SageMall::Cafe24, QDate(2026, 8, 30), QDate(2026, 9, 6), storedDays, error),
-             qPrintable(error));
+             qPrintable(error.m_cause));
     QCOMPARE(storedDays.size(), 8);
     for (const SageSalesDayDto& day : std::as_const(storedDays)) {
         QVERIFY2(day.m_isVisitorsProvided, qPrintable(day.m_date.toString(Qt::ISODate)));
@@ -695,12 +710,11 @@ void SageStoredMallSalesSourceTest::visitorsMissingStoredDaysAreRequestedWithout
     const SageSalesRequest request =
         makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 4)));
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
-    QVERIFY2(source.fetchMallSales(request, notCanceled(), sales, errorKind, error), qPrintable(error));
+    SageMallFetchErrorDto error;
+    QVERIFY2(source.fetchMallSales(request, notCanceled(), sales, error), qPrintable(error.m_cause));
     mallSource.setVisitorsProvided(true);
 
-    QVERIFY2(source.fetchMallSales(request, notCanceled(), sales, errorKind, error), qPrintable(error));
+    QVERIFY2(source.fetchMallSales(request, notCanceled(), sales, error), qPrintable(error.m_cause));
 
     QCOMPARE(mallSource.requests().size(), 2);
     QCOMPARE(mallSource.requests().at(1).m_firstDate, QDate(2026, 9, 1));
@@ -709,7 +723,7 @@ void SageStoredMallSalesSourceTest::visitorsMissingStoredDaysAreRequestedWithout
     QCOMPARE(sales.m_currentBins.at(0).m_visitors, 1476.0);
     QList<SageSalesDayDto> storedDays;
     QVERIFY2(repository.selectDays(SageMall::Cafe24, QDate(2026, 9, 1), QDate(2026, 9, 4), storedDays, error),
-             qPrintable(error));
+             qPrintable(error.m_cause));
     QCOMPARE(storedDays.size(), 4);
     for (const SageSalesDayDto& day : std::as_const(storedDays)) {
         QVERIFY2(day.m_isVisitorsProvided, qPrintable(day.m_date.toString(Qt::ISODate)));
@@ -725,12 +739,11 @@ void SageStoredMallSalesSourceTest::visitorsMissingStoredDaysAreRequestedEveryTi
                                            []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
     const SageSalesRequest request =
         makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 4)));
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
     for (int pass = 0; pass < 3; ++pass) {
         SageMallSalesDto sales;
-        QVERIFY2(source.fetchMallSales(request, notCanceled(), sales, errorKind, error), qPrintable(error));
+        QVERIFY2(source.fetchMallSales(request, notCanceled(), sales, error), qPrintable(error.m_cause));
 
         QCOMPARE(sales.m_isVisitorsProvided, false);
         QCOMPARE(sales.m_currentBins.at(0).m_visitors, 0.0);
@@ -753,17 +766,16 @@ void SageStoredMallSalesSourceTest::visitorsMissingStoredDaysAreNotRequestedWhen
     const SageStoredMallSalesSource source(mallSource, repository,
                                            []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
     QVERIFY2(
         source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 4))),
-                              notCanceled(), sales, errorKind, error),
-        qPrintable(error));
+                              notCanceled(), sales, error),
+        qPrintable(error.m_cause));
 
     QVERIFY2(
         source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 6))),
-                              notCanceled(), sales, errorKind, error),
-        qPrintable(error));
+                              notCanceled(), sales, error),
+        qPrintable(error.m_cause));
 
     QCOMPARE(mallSource.requests().size(), 3);
     QCOMPARE(mallSource.requests().at(2).m_firstDate, QDate(2026, 9, 5));
@@ -781,12 +793,11 @@ void SageStoredMallSalesSourceTest::visitorsMissingDaysFetchedInThisRunAreNotReq
     const SageSalesRequest request =
         makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 10, 15), QDate(2026, 10, 16)));
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
-    QVERIFY2(source.fetchMallSales(request, notCanceled(), sales, errorKind, error), qPrintable(error));
+    SageMallFetchErrorDto error;
+    QVERIFY2(source.fetchMallSales(request, notCanceled(), sales, error), qPrintable(error.m_cause));
     mallSource.setVisitorsProvided(true);
 
-    QVERIFY2(source.fetchMallSales(request, notCanceled(), sales, errorKind, error), qPrintable(error));
+    QVERIFY2(source.fetchMallSales(request, notCanceled(), sales, error), qPrintable(error.m_cause));
 
     QCOMPARE(mallSource.requests().size(), 3);
     QCOMPARE(mallSource.requests().at(0).m_firstDate, QDate(2026, 10, 13));
@@ -805,13 +816,12 @@ void SageStoredMallSalesSourceTest::dayRangeRequestsUntilFiveSecondsBeforeNow()
     const SageStoredMallSalesSource source(mallSource, repository,
                                            clockAt(QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 10))));
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY2(source.fetchMallSales(
                  makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 10, 19), QDate(2026, 10, 19))),
-                 notCanceled(), sales, errorKind, error),
-             qPrintable(error));
+                 notCanceled(), sales, error),
+             qPrintable(error.m_cause));
 
     QCOMPARE(mallSource.requests().size(), 1);
     QCOMPARE(mallSource.requests().at(0).m_firstDate, QDate(2026, 10, 18));
@@ -830,13 +840,12 @@ void SageStoredMallSalesSourceTest::todayRangeRequestsPreviousDayUntilSameTimeOn
     const SageStoredMallSalesSource source(mallSource, repository,
                                            clockAt(QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 10))));
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY2(
         source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromToday(SAGE_TEST_TODAY, QTime(0, 0), QTime(14, 32))),
-                              notCanceled(), sales, errorKind, error),
-        qPrintable(error));
+                              notCanceled(), sales, error),
+        qPrintable(error.m_cause));
 
     QCOMPARE(mallSource.requests().size(), 2);
     QCOMPARE(mallSource.requests().at(0).m_firstDate, QDate(2026, 10, 19));
@@ -858,13 +867,12 @@ void SageStoredMallSalesSourceTest::todayRangeKeepsHoursUpToCurrentHour()
     const SageStoredMallSalesSource source(mallSource, repository,
                                            clockAt(QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 10))));
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY2(
         source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromToday(SAGE_TEST_TODAY, QTime(0, 0), QTime(14, 32))),
-                              notCanceled(), sales, errorKind, error),
-        qPrintable(error));
+                              notCanceled(), sales, error),
+        qPrintable(error.m_cause));
 
     QCOMPARE(sales.m_currentBins.size(), 15);
     QCOMPARE(sales.m_currentBins.first().m_paidProductAmount, 200000.0);
@@ -881,13 +889,12 @@ void SageStoredMallSalesSourceTest::todayHoursRangeKeepsWholeHoursBeforeEndHour(
     const SageStoredMallSalesSource source(mallSource, repository,
                                            clockAt(QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 10))));
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY2(source.fetchMallSales(
                  makeRequest(SageSalesPeriodRange::fromTodayHours(SAGE_TEST_TODAY, QTime(9, 0), QTime(13, 0))),
-                 notCanceled(), sales, errorKind, error),
-             qPrintable(error));
+                 notCanceled(), sales, error),
+             qPrintable(error.m_cause));
 
     QCOMPARE(sales.m_currentBins.size(), 4);
     QCOMPARE(sales.m_currentBins.first().m_paidProductAmount, 200900.0);
@@ -902,13 +909,12 @@ void SageStoredMallSalesSourceTest::todayHoursRangeRequestsPreviousDayWithSameUn
     const SageStoredMallSalesSource source(mallSource, repository,
                                            clockAt(QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 10))));
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY2(source.fetchMallSales(
                  makeRequest(SageSalesPeriodRange::fromTodayHours(SAGE_TEST_TODAY, QTime(9, 0), QTime(13, 0))),
-                 notCanceled(), sales, errorKind, error),
-             qPrintable(error));
+                 notCanceled(), sales, error),
+             qPrintable(error.m_cause));
 
     QCOMPARE(mallSource.requests().size(), 2);
     QCOMPARE(mallSource.requests().at(0).m_firstDate, QDate(2026, 10, 19));
@@ -923,13 +929,12 @@ void SageStoredMallSalesSourceTest::todayRangeRightAfterMidnightRequestsUntilBef
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository, clockAt(QDateTime(SAGE_TEST_TODAY, QTime(0, 0, 3))));
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY2(
         source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromToday(SAGE_TEST_TODAY, QTime(0, 0), QTime(0, 0))),
-                              notCanceled(), sales, errorKind, error),
-        qPrintable(error));
+                              notCanceled(), sales, error),
+        qPrintable(error.m_cause));
 
     QCOMPARE(mallSource.requests().size(), 2);
     QCOMPARE(mallSource.requests().at(0).m_firstDate, QDate(2026, 10, 19));
@@ -947,18 +952,17 @@ void SageStoredMallSalesSourceTest::todayRangeIsNotStored()
     const SageStoredMallSalesSource source(mallSource, repository,
                                            []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY2(
         source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromToday(SAGE_TEST_TODAY, QTime(0, 0), QTime(12, 0))),
-                              notCanceled(), sales, errorKind, error),
-        qPrintable(error));
+                              notCanceled(), sales, error),
+        qPrintable(error.m_cause));
 
     QCOMPARE(mallSource.requests().size(), 2);
     QList<SageSalesDayDto> storedDays;
     QVERIFY2(repository.selectDays(SageMall::Cafe24, QDate(2026, 10, 19), SAGE_TEST_TODAY, storedDays, error),
-             qPrintable(error));
+             qPrintable(error.m_cause));
     QVERIFY(storedDays.isEmpty());
 }
 
@@ -996,15 +1000,14 @@ void SageStoredMallSalesSourceTest::todayRangeFailsWhenMallSourceDoesNotReturnOn
     const SageStoredMallSalesSource source(mallSource, repository,
                                            clockAt(QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 10))));
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
     const bool isFetched =
         source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromToday(SAGE_TEST_TODAY, QTime(0, 0), QTime(14, 32))),
-                              notCanceled(), sales, errorKind, error);
+                              notCanceled(), sales, error);
 
     QCOMPARE(isFetched, false);
-    QCOMPARE(error, expectedError);
+    QCOMPARE(causeThenDetail(error), expectedError);
     QCOMPARE(mallSource.requests().size(), expectedRequestCount);
 }
 

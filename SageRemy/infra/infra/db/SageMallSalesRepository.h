@@ -2,6 +2,7 @@
 
 #include "core/dashboard/ISageMallSalesStore.h"
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageMallFetchErrorDto.h"
 #include "infra/db/SageDbConfig.h"
 #include "infra/mall/SageSalesDayDto.h"
 
@@ -15,9 +16,9 @@ public:
     explicit SageMallSalesRepository(const SageDbConfig& config);
 
     bool selectDays(SageMall mall, const QDate& firstDate, const QDate& lastDate, QList<SageSalesDayDto>& outDays,
-                    QString& outError) const;
-    bool saveDays(SageMall mall, const QList<SageSalesDayDto>& days, QString& outError) const;
-    bool deleteStoredSales(SageMall mall, QString& outError) const override;
+                    SageMallFetchErrorDto& outError) const;
+    bool saveDays(SageMall mall, const QList<SageSalesDayDto>& days, SageMallFetchErrorDto& outError) const;
+    bool deleteStoredSales(SageMall mall, SageMallFetchErrorDto& outError) const override;
 
 private:
     SageDbConfig m_config{};

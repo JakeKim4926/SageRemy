@@ -61,6 +61,7 @@ public:
 
 private:
     QString displayText(const SageMallSalesBoardRow& row, SageMallSalesColumn column) const;
+    static QString messageToolTip(const SageMallSalesBoardRow& row);
     static QString messageCause(const SageMallSalesBoardRow& row);
     QString messageDetail(const SageMallSalesBoardRow& row) const;
     QStringList messageDetailForms(const SageMallSalesBoardRow& row) const;

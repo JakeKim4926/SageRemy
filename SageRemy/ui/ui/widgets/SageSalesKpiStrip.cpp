@@ -9,10 +9,13 @@
 #include "ui/widgets/SageBadge.h"
 
 #include <QBrush>
+#include <QEvent>
 #include <QFontMetrics>
 #include <QHBoxLayout>
+#include <QHelpEvent>
 #include <QPainter>
 #include <QPointF>
+#include <QToolTip>
 #include <QVBoxLayout>
 #include <qdrawutil.h>
 
@@ -68,6 +71,38 @@ void SageSalesKpiStrip::setData(const SageSalesSummary& summary, const QList<Sag
     m_summary = summary;
     m_statuses = statuses;
     rebuildCells();
+}
+
+QString SageSalesKpiStrip::toolTipAt(const QPoint& position) const
+{
+    const int cellIndex = subRowCellIndexAt(position);
+    if (cellIndex == SAGE_INDEX_NONE || m_cells.at(cellIndex).m_subToolTip.isEmpty()) {
+        return QString();
+    }
+    const SageSalesKpiCell& cell = m_cells.at(cellIndex);
+    const int subWidth = deltaRowRect(contentRect(cellIndex)).width();
+    const QFontMetrics subMetrics(SageFontCatalog::font(SageFontRole::Caption));
+    if (subMetrics.elidedText(cell.m_sub, Qt::ElideRight, subWidth) == cell.m_sub) {
+        return QString();
+    }
+    return SAGE_TOOL_TIP_PLAIN_TEXT_FORMAT.arg(cell.m_subToolTip.toHtmlEscaped());
+}
+
+bool SageSalesKpiStrip::event(QEvent* event)
+{
+    if (event->type() != QEvent::ToolTip) {
+        return QWidget::event(event);
+    }
+    const QHelpEvent* helpEvent = static_cast<const QHelpEvent*>(event);
+    const QString toolTip = toolTipAt(helpEvent->pos());
+    if (toolTip.isEmpty()) {
+        QToolTip::hideText();
+        event->ignore();
+        return true;
+    }
+    const int cellIndex = subRowCellIndexAt(helpEvent->pos());
+    QToolTip::showText(helpEvent->globalPos(), toolTip, this, deltaRowRect(contentRect(cellIndex)));
+    return true;
 }
 
 void SageSalesKpiStrip::paintEvent(QPaintEvent* event)
@@ -181,6 +216,7 @@ SageSalesKpiCell SageSalesKpiStrip::mallCell(const SageSalesSummary& summary, co
         cell.m_badgeState = row.m_status.m_state;
         cell.m_badgeLabel = SageSalesFormatter::mallStateLabel(row.m_status);
         cell.m_sub = SageSalesFormatter::mallStateCause(row.m_status, m_range);
+        cell.m_subToolTip = SageSalesFormatter::mallErrorCause(row.m_status);
         return cell;
     }
     cell.m_markerColor = isRefreshing ? SAGE_COLOR_SERIES_REFRESHING : SageSeriesMarker::seriesColor(mall);
@@ -221,6 +257,30 @@ QRect SageSalesKpiStrip::contentRect(int cellIndex) const
                              -SAGE_KPI_CELL_PAD_Y);
 }
 
+QRect SageSalesKpiStrip::valueRowRect(const QRect& content)
+{
+    return {content.left(),
+            content.top() + SAGE_KPI_CAPTION_LINE_HEIGHT + SAGE_KPI_LINE_GAP + SAGE_KPI_VALUE_TOP_OFFSET,
+            content.width(), SAGE_KPI_LINE_HEIGHT};
+}
+
+QRect SageSalesKpiStrip::deltaRowRect(const QRect& content)
+{
+    const QRect valueRow = valueRowRect(content);
+    return {content.left(), valueRow.top() + SAGE_KPI_LINE_HEIGHT + SAGE_KPI_LINE_GAP, content.width(),
+            SAGE_KPI_CAPTION_LINE_HEIGHT};
+}
+
+int SageSalesKpiStrip::subRowCellIndexAt(const QPoint& position) const
+{
+    for (int cellIndex = SAGE_FIRST_INDEX; cellIndex < m_cells.size(); ++cellIndex) {
+        if (hasDrawnCell(cellIndex) && deltaRowRect(contentRect(cellIndex)).contains(position)) {
+            return cellIndex;
+        }
+    }
+    return SAGE_INDEX_NONE;
+}
+
 QFont SageSalesKpiStrip::valueFont(int cellIndex) const
 {
     const QFont kpiFont = SageFontCatalog::font(SageFontRole::Kpi);
@@ -254,11 +314,8 @@ void SageSalesKpiStrip::drawCell(QPainter& painter, int cellIndex) const
     const SageSalesKpiCell& cell = m_cells.at(cellIndex);
     const QRect content = contentRect(cellIndex);
     const QRect labelRow(content.left(), content.top(), content.width(), SAGE_KPI_CAPTION_LINE_HEIGHT);
-    const QRect valueRow(content.left(),
-                         labelRow.top() + SAGE_KPI_CAPTION_LINE_HEIGHT + SAGE_KPI_LINE_GAP + SAGE_KPI_VALUE_TOP_OFFSET,
-                         content.width(), SAGE_KPI_LINE_HEIGHT);
-    const QRect deltaRow(content.left(), valueRow.top() + SAGE_KPI_LINE_HEIGHT + SAGE_KPI_LINE_GAP, content.width(),
-                         SAGE_KPI_CAPTION_LINE_HEIGHT);
+    const QRect valueRow = valueRowRect(content);
+    const QRect deltaRow = deltaRowRect(content);
     drawLabelRow(painter, labelRow, cell);
     if (!cell.m_hasBadge) {
         drawValueRow(painter, valueRow, cellIndex);

@@ -120,6 +120,7 @@ inline const QString SAGE_UI_CHANGE_PW_CURRENT_INVALID = QStringLiteral("현재 
 inline const QString SAGE_UI_CHANGE_PW_COMPLETED = QStringLiteral("비밀번호가 변경되었습니다.");
 
 inline const QString SAGE_UI_TIP_CLOSE = QStringLiteral("닫기");
+inline const QString SAGE_TOOL_TIP_PLAIN_TEXT_FORMAT = QStringLiteral("<p style='white-space:pre'>%1</p>");
 inline const QString SAGE_UI_MSGBOX_TITLE_INFO = QStringLiteral("알림");
 inline const QString SAGE_UI_MSGBOX_TITLE_WARNING = QStringLiteral("경고");
 inline const QString SAGE_UI_MSGBOX_TITLE_ERROR = QStringLiteral("오류");

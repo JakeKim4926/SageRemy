@@ -4,6 +4,7 @@
 #include "SageTestMallSales.h"
 #include "core/dashboard/ISageMallSalesSource.h"
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageMallFetchErrorDto.h"
 #include "core/dashboard/SageMallSalesDto.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesRequest.h"
@@ -39,12 +40,14 @@ public:
     }
 
     bool fetchMallSales(const SageSalesRequest& request, const std::function<bool()>& isCanceled,
-                        SageMallSalesDto& outSales, SageMallErrorKind& outErrorKind, QString& outError) const override
+                        SageMallSalesDto& outSales, SageMallFetchErrorDto& outError) const override
     {
         Q_UNUSED(isCanceled)
-        outErrorKind = m_errorKind;
+        outError = SageMallFetchErrorDto{};
+        outError.m_kind = m_errorKind;
         if (m_errorKind != SageMallErrorKind::Connection) {
-            outError = QStringLiteral("인증 만료 (HTTP 401)");
+            outError.m_cause = QStringLiteral("인증 만료 (HTTP 401)");
+            outError.m_serverResponse = QStringLiteral("{\"code\": 401, \"message\": \"Unauthorized\"}");
             return false;
         }
         m_requestedMalls.append(request.m_mall);
@@ -114,11 +117,10 @@ void SageMallSalesSourceRouterTest::demoStateWinsOverSavedKeys()
     const SageTestMallSalesSource naverSource;
     const SageMallSalesSourceRouter router(demoSource, {{SageMall::Naver, &naverSource}}, settingsRepository);
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
-    QVERIFY2(router.fetchMallSales(makeRequest(SageMall::Naver), notCanceled(), sales, errorKind, error),
-             qPrintable(error));
+    QVERIFY2(router.fetchMallSales(makeRequest(SageMall::Naver), notCanceled(), sales, error),
+             qPrintable(error.m_cause));
 
     QCOMPARE(demoSource.requestedMalls(), QList<SageMall>({SageMall::Naver}));
     QVERIFY(naverSource.requestedMalls().isEmpty());
@@ -133,11 +135,10 @@ void SageMallSalesSourceRouterTest::demoStateGoesToDemoSourceWithoutMallSource()
     const SageTestMallSalesSource naverSource;
     const SageMallSalesSourceRouter router(demoSource, {{SageMall::Naver, &naverSource}}, settingsRepository);
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
-    QVERIFY2(router.fetchMallSales(makeRequest(SageMall::Kurly), notCanceled(), sales, errorKind, error),
-             qPrintable(error));
+    QVERIFY2(router.fetchMallSales(makeRequest(SageMall::Kurly), notCanceled(), sales, error),
+             qPrintable(error.m_cause));
 
     QCOMPARE(demoSource.requestedMalls(), QList<SageMall>({SageMall::Kurly}));
     QVERIFY(naverSource.requestedMalls().isEmpty());
@@ -151,11 +152,10 @@ void SageMallSalesSourceRouterTest::savedKeysGoToMallSource()
     const SageTestMallSalesSource naverSource;
     const SageMallSalesSourceRouter router(demoSource, {{SageMall::Naver, &naverSource}}, settingsRepository);
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
-    QVERIFY2(router.fetchMallSales(makeRequest(SageMall::Naver), notCanceled(), sales, errorKind, error),
-             qPrintable(error));
+    QVERIFY2(router.fetchMallSales(makeRequest(SageMall::Naver), notCanceled(), sales, error),
+             qPrintable(error.m_cause));
 
     QCOMPARE(naverSource.requestedMalls(), QList<SageMall>({SageMall::Naver}));
     QVERIFY(demoSource.requestedMalls().isEmpty());
@@ -170,12 +170,12 @@ void SageMallSalesSourceRouterTest::missingDemoStateAndKeysIsUnlinked()
     const SageTestMallSalesSource naverSource;
     const SageMallSalesSourceRouter router(demoSource, {{SageMall::Naver, &naverSource}}, settingsRepository);
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
-    QCOMPARE(router.fetchMallSales(makeRequest(SageMall::Naver), notCanceled(), sales, errorKind, error), false);
+    QCOMPARE(router.fetchMallSales(makeRequest(SageMall::Naver), notCanceled(), sales, error), false);
 
-    QCOMPARE(error, QStringLiteral("연동 정보가 없는 쇼핑몰입니다. Mall=naver"));
+    QCOMPARE(error.m_cause, QStringLiteral("연동 정보가 없는 쇼핑몰입니다."));
+    QCOMPARE(error.m_detail, QStringLiteral("Mall=naver"));
     QVERIFY(demoSource.requestedMalls().isEmpty());
     QVERIFY(naverSource.requestedMalls().isEmpty());
 }
@@ -188,12 +188,12 @@ void SageMallSalesSourceRouterTest::oneSavedKeyIsUnlinked()
     const SageTestMallSalesSource naverSource;
     const SageMallSalesSourceRouter router(demoSource, {{SageMall::Naver, &naverSource}}, settingsRepository);
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
-    QCOMPARE(router.fetchMallSales(makeRequest(SageMall::Naver), notCanceled(), sales, errorKind, error), false);
+    QCOMPARE(router.fetchMallSales(makeRequest(SageMall::Naver), notCanceled(), sales, error), false);
 
-    QCOMPARE(error, QStringLiteral("연동 정보가 없는 쇼핑몰입니다. Mall=naver"));
+    QCOMPARE(error.m_cause, QStringLiteral("연동 정보가 없는 쇼핑몰입니다."));
+    QCOMPARE(error.m_detail, QStringLiteral("Mall=naver"));
     QVERIFY(demoSource.requestedMalls().isEmpty());
     QVERIFY(naverSource.requestedMalls().isEmpty());
 }
@@ -207,12 +207,12 @@ void SageMallSalesSourceRouterTest::savedKeysOfMallWithoutSourceAreUnlinked()
     const SageTestMallSalesSource naverSource;
     const SageMallSalesSourceRouter router(demoSource, {{SageMall::Naver, &naverSource}}, settingsRepository);
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
-    QCOMPARE(router.fetchMallSales(makeRequest(SageMall::Cafe24), notCanceled(), sales, errorKind, error), false);
+    QCOMPARE(router.fetchMallSales(makeRequest(SageMall::Cafe24), notCanceled(), sales, error), false);
 
-    QCOMPARE(error, QStringLiteral("연동 정보가 없는 쇼핑몰입니다. Mall=cafe24"));
+    QCOMPARE(error.m_cause, QStringLiteral("연동 정보가 없는 쇼핑몰입니다."));
+    QCOMPARE(error.m_detail, QStringLiteral("Mall=cafe24"));
     QVERIFY(demoSource.requestedMalls().isEmpty());
     QVERIFY(naverSource.requestedMalls().isEmpty());
 }
@@ -224,12 +224,12 @@ void SageMallSalesSourceRouterTest::savedKeysWithoutAssembledSourceAreUnlinked()
     const SageTestMallSalesSource demoSource;
     const SageMallSalesSourceRouter router(demoSource, {}, settingsRepository);
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
-    QCOMPARE(router.fetchMallSales(makeRequest(SageMall::Naver), notCanceled(), sales, errorKind, error), false);
+    QCOMPARE(router.fetchMallSales(makeRequest(SageMall::Naver), notCanceled(), sales, error), false);
 
-    QCOMPARE(error, QStringLiteral("연동 정보가 없는 쇼핑몰입니다. Mall=naver"));
+    QCOMPARE(error.m_cause, QStringLiteral("연동 정보가 없는 쇼핑몰입니다."));
+    QCOMPARE(error.m_detail, QStringLiteral("Mall=naver"));
     QVERIFY(demoSource.requestedMalls().isEmpty());
 }
 
@@ -242,13 +242,13 @@ void SageMallSalesSourceRouterTest::mallSourceErrorKindIsKept()
     naverSource.m_errorKind = SageMallErrorKind::RocketGrowth;
     const SageMallSalesSourceRouter router(demoSource, {{SageMall::Naver, &naverSource}}, settingsRepository);
     SageMallSalesDto sales;
-    SageMallErrorKind errorKind = SageMallErrorKind::Connection;
-    QString error;
+    SageMallFetchErrorDto error;
 
-    QVERIFY(!router.fetchMallSales(makeRequest(SageMall::Naver), notCanceled(), sales, errorKind, error));
+    QVERIFY(!router.fetchMallSales(makeRequest(SageMall::Naver), notCanceled(), sales, error));
 
-    QCOMPARE(errorKind, SageMallErrorKind::RocketGrowth);
-    QCOMPARE(error, QStringLiteral("인증 만료 (HTTP 401)"));
+    QCOMPARE(error.m_kind, SageMallErrorKind::RocketGrowth);
+    QCOMPARE(error.m_cause, QStringLiteral("인증 만료 (HTTP 401)"));
+    QCOMPARE(error.m_serverResponse, QStringLiteral("{\"code\": 401, \"message\": \"Unauthorized\"}"));
 }
 
 void SageMallSalesSourceRouterTest::refundDeductionOfLinkedMallComesFromMallSource()

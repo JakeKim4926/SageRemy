@@ -103,7 +103,9 @@ private slots:
     void firstLoadRequestsLinkedMallsOnly();
     void firstLoadCompletesWithDenominatorOfLinkedMalls();
     void failedMallShowsCauseAndLastSuccess();
-    void multiLineFailureCauseIsJoinedIntoOneLine();
+    void failureCauseAndServerResponseStaySeparate();
+    void multiLineFailureCauseIsJoinedButOtherErrorPartsKeepOriginalText();
+    void statusTextListsErrorMallsWithoutCausesWhenTwoOrMoreFail();
     void rocketGrowthFailureKeepsErrorKindInStatusAndStatusText();
     void nextRequestClearsRocketGrowthErrorKind();
     void refundDeductionComesFromSalesSourceAtRequest();
@@ -138,6 +140,7 @@ private slots:
     void orderPlacesChangeDuringFirstLoadKeepsFirstLoadCaption();
     void orderPlacesChangeFailureKeepsStateWithoutCafe24Fetch_data();
     void orderPlacesChangeFailureKeepsStateWithoutCafe24Fetch();
+    void orderPlacesSaveFailureLogsCauseWithDetailWhenCafe24IsUnlinked();
     void orderPlacesChangeWaitsForCafe24FetchCanceledByPeriodChange();
     void cancelRequestsDuringOrderPlacesChangeFinishesDeleteAndSaveWithoutNewFetch();
     void refreshDuringOrderPlacesChangeIsIgnoredAndCafe24FetchesAfterChange();
@@ -237,24 +240,79 @@ void SageDashboardControllerTest::failedMallShowsCauseAndLastSuccess()
                                                      "연동 정보 필요"));
 }
 
-void SageDashboardControllerTest::multiLineFailureCauseIsJoinedIntoOneLine()
+void SageDashboardControllerTest::failureCauseAndServerResponseStaySeparate()
 {
     SageTestMallSettingsRepository settings;
     settings.setUnlinkedMalls({SageMall::Coupang});
     SageTestMallSalesSource source;
     source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::Fail);
-    source.setFailureCause(SageMall::Cafe24, QStringLiteral("연결 실패 (HTTP 500)\n\n서버 응답: oops"));
+    source.setFailureCause(SageMall::Cafe24, QStringLiteral("인증 만료 (HTTP 401)"));
+    source.setFailureDetail(SageMall::Cafe24, QStringLiteral("Key=count Value=many (string)"));
+    source.setFailureRequest(SageMall::Cafe24, QStringLiteral("orders/count start_date=2026-10-01"));
+    source.setFailureServerResponse(SageMall::Cafe24, QStringLiteral("{\"code\": 401, \"message\": \"a · b\"}"));
     SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
     controller.setFixedNow(SAGE_TEST_NOW);
 
     controller.start(monthRange());
     waitUntilIdle(controller);
 
-    QCOMPARE(controller.statuses().at(2).m_errorCause, QStringLiteral("연결 실패 (HTTP 500) · 서버 응답: oops"));
+    const SageMallSalesStatusDto cafe24 = controller.statuses().at(2);
+    QCOMPARE(cafe24.m_errorCause, QStringLiteral("인증 만료 (HTTP 401)"));
+    QCOMPARE(cafe24.m_errorDetail, QStringLiteral("Key=count Value=many (string)"));
+    QCOMPARE(cafe24.m_errorRequest, QStringLiteral("orders/count start_date=2026-10-01"));
+    QCOMPARE(cafe24.m_errorServerResponse, QStringLiteral("{\"code\": 401, \"message\": \"a · b\"}"));
     QCOMPARE(controller.statusText(), QStringLiteral("동기화 완료 2 / 3곳 · 2026.10.07 14:32 · CAFE24 연동 오류 — "
-                                                     "연결 실패 (HTTP 500) · 서버 응답: oops · 쿠팡 윙 미연동 — "
-                                                     "sageremy.ini에 연동 정보 필요"));
+                                                     "인증 만료 (HTTP 401) · 쿠팡 윙 미연동 — sageremy.ini에 "
+                                                     "연동 정보 필요"));
+}
+
+void SageDashboardControllerTest::multiLineFailureCauseIsJoinedButOtherErrorPartsKeepOriginalText()
+{
+    SageTestMallSettingsRepository settings;
+    settings.setUnlinkedMalls({SageMall::Coupang});
+    SageTestMallSalesSource source;
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::Fail);
+    source.setFailureCause(SageMall::Cafe24, QStringLiteral("연동 정보를 저장하지 못했습니다.\n\n사유: 읽기 전용"));
+    source.setFailureDetail(SageMall::Cafe24, QStringLiteral("File=/settings/sageremy.ini\n  Error=read only"));
+    source.setFailureRequest(SageMall::Cafe24, QStringLiteral("orders start_date=2026-10-01\n  offset=1000"));
+    source.setFailureServerResponse(SageMall::Cafe24, QStringLiteral("oops\n  line 2"));
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+
+    controller.start(monthRange());
+    waitUntilIdle(controller);
+
+    QCOMPARE(controller.statuses().at(2).m_errorCause,
+             QStringLiteral("연동 정보를 저장하지 못했습니다. · 사유: 읽기 전용"));
+    QCOMPARE(controller.statuses().at(2).m_errorDetail,
+             QStringLiteral("File=/settings/sageremy.ini\n  Error=read only"));
+    QCOMPARE(controller.statuses().at(2).m_errorRequest, QStringLiteral("orders start_date=2026-10-01\n  offset=1000"));
+    QCOMPARE(controller.statuses().at(2).m_errorServerResponse, QStringLiteral("oops\n  line 2"));
+    QCOMPARE(controller.statusText(), QStringLiteral("동기화 완료 2 / 3곳 · 2026.10.07 14:32 · CAFE24 연동 오류 — "
+                                                     "연동 정보를 저장하지 못했습니다. · 사유: 읽기 전용 · 쿠팡 윙 "
+                                                     "미연동 — sageremy.ini에 연동 정보 필요"));
     QVERIFY(!controller.statusText().contains(QChar(u'\n')));
+}
+
+void SageDashboardControllerTest::statusTextListsErrorMallsWithoutCausesWhenTwoOrMoreFail()
+{
+    SageTestMallSettingsRepository settings;
+    settings.setUnlinkedMalls({SageMall::Kurly});
+    SageTestMallSalesSource source;
+    source.setBehavior(SageMall::Naver, SageTestFetchBehavior::Fail);
+    source.setBehavior(SageMall::Coupang, SageTestFetchBehavior::Fail);
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::Fail);
+    source.setErrorKind(SageMall::Coupang, SageMallErrorKind::RocketGrowth);
+    source.setFailureServerResponse(SageMall::Cafe24, QStringLiteral("{\"code\": 401}"));
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+
+    controller.start(monthRange());
+    waitUntilIdle(controller);
+
+    QCOMPARE(controller.statusText(),
+             QStringLiteral("동기화 완료 0 / 3곳 · 2026.10.07 14:32 · 3곳 오류 (스마트스토어 연동 오류 · 쿠팡 윙 "
+                            "로켓그로스 오류 · CAFE24 연동 오류) · 마켓컬리 미연동 — sageremy.ini에 연동 정보 필요"));
 }
 
 void SageDashboardControllerTest::rocketGrowthFailureKeepsErrorKindInStatusAndStatusText()
@@ -277,9 +335,8 @@ void SageDashboardControllerTest::rocketGrowthFailureKeepsErrorKindInStatusAndSt
     QCOMPARE(statuses.at(2).m_errorKind, SageMallErrorKind::Connection);
     QCOMPARE(mallsOf(controller.salesList()), QList<SageMall>({SageMall::Naver, SageMall::Kurly}));
     QCOMPARE(controller.statusText(),
-             QStringLiteral("동기화 완료 2 / 4곳 · 2026.10.07 14:32 · 쿠팡 윙 로켓그로스 오류 — "
-                            "인증 만료 (HTTP 401) · CAFE24 연동 오류 — "
-                            "인증 만료 (HTTP 401)"));
+             QStringLiteral("동기화 완료 2 / 4곳 · 2026.10.07 14:32 · 2곳 오류 (쿠팡 윙 로켓그로스 오류 · CAFE24 "
+                            "연동 오류)"));
 }
 
 void SageDashboardControllerTest::nextRequestClearsRocketGrowthErrorKind()
@@ -820,6 +877,7 @@ void SageDashboardControllerTest::orderPlacesChangeKeepsSettingsWhenDeleteFails(
     const SageMallSalesStatusDto cafe24 = controller.statuses().at(2);
     QCOMPARE(cafe24.m_state, SageMallSalesState::Error);
     QCOMPARE(cafe24.m_errorCause, QStringLiteral("매출 기록 파일을 열 수 없습니다."));
+    QCOMPARE(cafe24.m_errorDetail, QStringLiteral("DBPath=/data/sageremy.db, Error=disk I/O error"));
     QVERIFY(!mallsOf(controller.salesList()).contains(SageMall::Cafe24));
     QCOMPARE(cafe24RequestCount(source), 1);
 }
@@ -864,7 +922,8 @@ void SageDashboardControllerTest::orderPlacesChangeShowsErrorWhenSaveFails()
     QVERIFY(settings.cafe24OrderPlaces() == SageCafe24OrderPlaces{});
     const SageMallSalesStatusDto cafe24 = controller.statuses().at(2);
     QCOMPARE(cafe24.m_state, SageMallSalesState::Error);
-    QCOMPARE(cafe24.m_errorCause, QStringLiteral("설정 파일 저장 실패. File=/settings/sageremy.ini"));
+    QCOMPARE(cafe24.m_errorCause, QStringLiteral("설정 파일 저장 실패."));
+    QCOMPARE(cafe24.m_errorDetail, QStringLiteral("File=/settings/sageremy.ini"));
     QCOMPARE(cafe24RequestCount(source), 1);
 }
 
@@ -1022,7 +1081,9 @@ void SageDashboardControllerTest::orderPlacesChangeFailureKeepsStateWithoutCafe2
     }
     controller.setFixedNow(SAGE_TEST_NOW.addSecs(3600));
     QSignalSpy stateSpy(&controller, &SageDashboardController::stateChanged);
-    QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("^매출 기록 파일을 열 수 없습니다[.]$")));
+    QTest::ignoreMessage(QtWarningMsg,
+                         QRegularExpression(QStringLiteral("^매출 기록 파일을 열 수 없습니다[.] "
+                                                           "DBPath=/data/sageremy[.]db, Error=disk I/O error$")));
 
     controller.changeOrderPlaces(smartstoreIncludedPlaces());
 
@@ -1035,6 +1096,28 @@ void SageDashboardControllerTest::orderPlacesChangeFailureKeepsStateWithoutCafe2
     QVERIFY(cafe24.m_errorCause.isEmpty());
     QCOMPARE(controller.syncText(), QStringLiteral("마지막 동기화 2026.10.07 14:32"));
     QCOMPARE(cafe24RequestCount(source), isCafe24Linked ? 1 : 0);
+}
+
+void SageDashboardControllerTest::orderPlacesSaveFailureLogsCauseWithDetailWhenCafe24IsUnlinked()
+{
+    SageTestMallSettingsRepository settings;
+    settings.setUnlinkedMalls({SageMall::Cafe24});
+    settings.setCafe24OrderPlacesSaveFailing(true);
+    SageTestMallSalesSource source;
+    SageTestMallSalesStore store;
+    SageDashboardController controller(source, settings, store, m_mallRequestPool);
+    controller.setFixedNow(SAGE_TEST_NOW);
+    controller.start(monthRange());
+    waitUntilIdle(controller);
+    QSignalSpy stateSpy(&controller, &SageDashboardController::stateChanged);
+    QTest::ignoreMessage(QtWarningMsg,
+                         QRegularExpression(QStringLiteral("^설정 파일 저장 실패[.] File=/settings/sageremy[.]ini$")));
+
+    controller.changeOrderPlaces(smartstoreIncludedPlaces());
+
+    QTRY_COMPARE(stateSpy.count(), 2);
+    QCOMPARE(settings.cafe24OrderPlacesSaveCount(), 1);
+    QCOMPARE(controller.statuses().at(2).m_state, SageMallSalesState::Unlinked);
 }
 
 void SageDashboardControllerTest::orderPlacesChangeWaitsForCafe24FetchCanceledByPeriodChange()

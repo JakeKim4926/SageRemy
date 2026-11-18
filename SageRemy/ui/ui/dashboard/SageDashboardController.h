@@ -3,6 +3,7 @@
 #include "core/dashboard/SageCafe24OrderPlaceSettingDto.h"
 #include "core/dashboard/SageCafe24OrderPlaces.h"
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageMallFetchErrorDto.h"
 #include "core/dashboard/SageMallSalesDto.h"
 #include "core/dashboard/SageMallSalesStatusDto.h"
 #include "core/dashboard/SageSalesBasis.h"
@@ -29,15 +30,14 @@ struct SageMallFetchResult
     SageMall m_mall = SageMall::Naver;
     bool m_isFetched = false;
     SageMallSalesDto m_sales{};
-    SageMallErrorKind m_errorKind = SageMallErrorKind::Connection;
-    QString m_errorCause{};
+    SageMallFetchErrorDto m_error{};
     std::optional<QDateTime> m_lastSuccess{};
 };
 
 struct SageOrderPlaceChangeResult
 {
     bool m_isChanged = false;
-    QString m_error{};
+    SageMallFetchErrorDto m_error{};
 };
 
 class SageDashboardController : public QObject
@@ -104,8 +104,7 @@ private:
         std::optional<SageMallSalesDto> m_sales{};
         bool m_isVisitorsProvided = true;
         bool m_canDeductAllRefunds = true;
-        SageMallErrorKind m_errorKind = SageMallErrorKind::Connection;
-        QString m_errorCause{};
+        SageMallFetchErrorDto m_error{};
         std::optional<QDateTime> m_lastSuccess{};
     };
 
@@ -140,6 +139,7 @@ private:
     int linkedMallCount() const;
     QString syncTimeText() const;
     QString settingsFileName() const;
+    QString errorStatusText() const;
 
 private:
     const ISageMallSalesSource& m_salesSource;

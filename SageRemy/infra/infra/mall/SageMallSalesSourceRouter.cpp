@@ -2,6 +2,7 @@
 
 #include "core/dashboard/SageDashboardDefine.h"
 #include "infra/mall/SageMallDefine.h"
+#include "infra/mall/SageMallErrorDetail.h"
 #include "infra/mall/SageMallSettingsRepository.h"
 
 SageMallSalesSourceRouter::SageMallSalesSourceRouter(const ISageMallSalesSource& demoSource,
@@ -23,21 +24,20 @@ bool SageMallSalesSourceRouter::canDeductAllRefunds(SageMall mall) const
 }
 
 bool SageMallSalesSourceRouter::fetchMallSales(const SageSalesRequest& request, const std::function<bool()>& isCanceled,
-                                               SageMallSalesDto& outSales, SageMallErrorKind& outErrorKind,
-                                               QString& outError) const
+                                               SageMallSalesDto& outSales, SageMallFetchErrorDto& outError) const
 {
-    outErrorKind = SageMallErrorKind::Connection;
+    outError = SageMallFetchErrorDto{};
     const SageMall mall = request.m_mall;
     if (m_settingsRepository.demoState(mall) != SageMallDemoState::Unlinked) {
-        return m_demoSource.fetchMallSales(request, isCanceled, outSales, outErrorKind, outError);
+        return m_demoSource.fetchMallSales(request, isCanceled, outSales, outError);
     }
 
     const ISageMallSalesSource* mallSource = findLinkedMallSource(mall);
     if (mallSource != nullptr) {
-        return mallSource->fetchMallSales(request, isCanceled, outSales, outErrorKind, outError);
+        return mallSource->fetchMallSales(request, isCanceled, outSales, outError);
     }
 
-    outError = SAGE_MALL_ERROR_UNLINKED.arg(mallSectionName(mall));
+    outError = mallFetchError(SAGE_MALL_ERROR_UNLINKED, mall);
     return false;
 }
 

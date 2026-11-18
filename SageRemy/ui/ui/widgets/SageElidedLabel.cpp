@@ -1,5 +1,6 @@
 #include "ui/widgets/SageElidedLabel.h"
 
+#include "SageDefine.h"
 #include "ui/style/SageDesignDefine.h"
 
 #include <QFontMetrics>
@@ -13,6 +14,7 @@
 SageElidedLabel::SageElidedLabel(SageLabelVariant variant, const QString& text, QWidget* parent)
     : SageLabel(variant, QString(), parent)
 {
+    setTextFormat(Qt::PlainText);
     setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     setText(text);
 }
@@ -40,5 +42,5 @@ void SageElidedLabel::elideText()
     const int textWidth = contentsRect().width() - std::max(indent(), SAGE_NO_MARGIN);
     const QString elidedText = QFontMetrics(font()).elidedText(m_fullText, Qt::ElideRight, textWidth);
     QLabel::setText(elidedText);
-    setToolTip(elidedText == m_fullText ? QString() : m_fullText);
+    setToolTip(elidedText == m_fullText ? QString() : SAGE_TOOL_TIP_PLAIN_TEXT_FORMAT.arg(m_fullText.toHtmlEscaped()));
 }

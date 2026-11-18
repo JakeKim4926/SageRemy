@@ -13,6 +13,7 @@
 
 class SageMallRequestLimiter;
 class SageMallSettingsRepository;
+struct SageMallFetchErrorDto;
 
 enum class SageNaverField
 {
@@ -42,7 +43,7 @@ public:
                                       QString& outError);
     static bool requestAccessToken(const QString& host, const QString& clientId, const QString& clientSecret,
                                    SageMallRequestLimiter& requestLimiter, const std::function<bool()>& isCanceled,
-                                   QByteArray& outTokenBody, QString& outAccessToken, QString& outError);
+                                   QByteArray& outTokenBody, QString& outAccessToken, SageMallFetchErrorDto& outError);
     static bool clientSecretSign(const QString& clientId, const QString& clientSecret, const QString& timestamp,
                                  QByteArray& outSign, QString& outError);
 

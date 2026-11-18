@@ -9,6 +9,7 @@
 #include <QColor>
 #include <QFont>
 #include <QList>
+#include <QPoint>
 #include <QRect>
 #include <QString>
 #include <QStringList>
@@ -16,6 +17,7 @@
 
 #include <optional>
 
+class QEvent;
 class QFontMetrics;
 class QHBoxLayout;
 class QPaintEvent;
@@ -37,6 +39,7 @@ struct SageSalesKpiCell
     QString m_delta{};
     QColor m_deltaColor{};
     QString m_sub{};
+    QString m_subToolTip{};
     bool m_hasBadge = false;
     SageMallSalesState m_badgeState = SageMallSalesState::Normal;
     QString m_badgeLabel{};
@@ -53,10 +56,12 @@ public:
     int valuePixelSize(int cellIndex) const;
     int labelWidth(int cellIndex) const;
     QString displayedLabel(int cellIndex) const;
+    QString toolTipAt(const QPoint& position) const;
     void setPeriodRange(const SageSalesPeriodRange& range);
     void setData(const SageSalesSummary& summary, const QList<SageMallSalesStatusDto>& statuses);
 
 protected:
+    bool event(QEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
 
 private:
@@ -70,6 +75,9 @@ private:
     static int dividerWidth(int cellIndex);
     bool hasDrawnCell(int cellIndex) const;
     QRect contentRect(int cellIndex) const;
+    static QRect valueRowRect(const QRect& content);
+    static QRect deltaRowRect(const QRect& content);
+    int subRowCellIndexAt(const QPoint& position) const;
     QFont valueFont(int cellIndex) const;
     void drawCell(QPainter& painter, int cellIndex) const;
     static int labelTextWidth(const SageSalesKpiCell& cell, const QFontMetrics& metrics, int rowWidth);

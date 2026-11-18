@@ -1,7 +1,9 @@
 #pragma once
 
+#include "core/dashboard/SageMallFetchErrorDto.h"
 #include "core/dashboard/SageSalesBinDto.h"
 #include "infra/mall/SageMallDefine.h"
+#include "infra/mall/SageMallErrorDetail.h"
 #include "infra/mall/SageSalesDayDto.h"
 
 #include <QDate>
@@ -9,12 +11,22 @@
 #include <QJsonObject>
 #include <QJsonValue>
 #include <QList>
+#include <QRegularExpression>
 #include <QString>
 #include <QTime>
 
 #include <functional>
 
 namespace SageTestMallSales {
+
+inline QString causeThenDetail(const SageMallFetchErrorDto& error)
+{
+    static thread_local const QRegularExpression detailTagPattern(QStringLiteral("[A-Za-z]+="));
+    if (error.m_cause.contains(detailTagPattern)) {
+        return QStringLiteral("detail tag in cause: ") + error.m_cause;
+    }
+    return mallErrorLine(error);
+}
 
 inline std::function<bool()> notCanceled()
 {

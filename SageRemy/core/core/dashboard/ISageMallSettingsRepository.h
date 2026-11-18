@@ -2,6 +2,7 @@
 
 #include "core/dashboard/SageCafe24OrderPlaces.h"
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageMallFetchErrorDto.h"
 #include "core/dashboard/SageSalesBasis.h"
 
 #include <QDateTime>
@@ -21,5 +22,5 @@ public:
     virtual SageSalesBasis salesBasis() const = 0;
     virtual bool saveSalesBasis(const SageSalesBasis& basis, QString& outError) const = 0;
     virtual SageCafe24OrderPlaces cafe24OrderPlaces() const = 0;
-    virtual bool saveCafe24OrderPlaces(const SageCafe24OrderPlaces& places, QString& outError) const = 0;
+    virtual bool saveCafe24OrderPlaces(const SageCafe24OrderPlaces& places, SageMallFetchErrorDto& outError) const = 0;
 };
