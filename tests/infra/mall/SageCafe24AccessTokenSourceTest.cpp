@@ -3,6 +3,7 @@
 #include "SageTestMallFile.h"
 #include "SageTestMallSales.h"
 #include "SageTestMallServer.h"
+#include "core/dashboard/ISageMallConnectionChecker.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallFetchErrorDto.h"
 #include "infra/mall/SageCafe24ConnectionChecker.h"
@@ -130,6 +131,8 @@ private slots:
     void accessTokenSavesRenewedRefreshTokenRightAway();
     void accessTokenRenewsWithRenewedRefreshTokenAfterLifetime();
     void accessTokenReportsExpiredAuthorizationOnInvalidGrant();
+    void accessTokenSkipsRequestForRejectedRefreshToken();
+    void invalidGrantDoesNotMarkRefreshTokenSavedDuringRenewal();
     void accessTokenReportsSaveFailureAndSavesKeptRefreshTokenOnNextCall();
     void accessTokenFailsWhenResponseHasNoRefreshTokenAndKeepsStoredValue();
     void accessTokenLogsAndRenewsAgainWhenIssuedAtIsMissing();
@@ -534,6 +537,72 @@ void SageCafe24AccessTokenSourceTest::accessTokenReportsExpiredAuthorizationOnIn
     QCOMPARE(served.m_connectionCount, 1);
     QVERIFY(accessToken.m_value.isEmpty());
     QCOMPARE(storedValue(settingsRepository, QStringLiteral("refresh_token")), QStringLiteral("refresh-1"));
+    QCOMPARE(storedValue(settingsRepository, QStringLiteral("rejected_refresh_token_sha256")),
+             QStringLiteral("bd473e5dcdce2510c2df4f0c5a54a605fa3647fe74afae20a8cdb8b91b1a1f63"));
+    QVERIFY(!settingsFileText(m_settingsPath).contains("rejected_refresh_token=refresh-1"));
+}
+
+void SageCafe24AccessTokenSourceTest::accessTokenSkipsRequestForRejectedRefreshToken()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    serveResponses(server, {renewedTokenResponse(QStringLiteral("access-1"), QStringLiteral("refresh-2"))}, served);
+    const SageMallSettingsRepository settingsRepository(m_settingsPath);
+    saveKeys(settingsRepository, linkedCredentials());
+    saveKeys(settingsRepository,
+             {{QStringLiteral("rejected_refresh_token_sha256"),
+               QStringLiteral("bd473e5dcdce2510c2df4f0c5a54a605fa3647fe74afae20a8cdb8b91b1a1f63")}});
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageCafe24AccessTokenSource source(localApiUrl(server), limiter, settingsRepository);
+    SageCafe24AccessToken accessToken;
+    SageCafe24TokenFailure failure = SageCafe24TokenFailure::None;
+    SageMallFetchErrorDto error;
+
+    QVERIFY(!source.renewAccessToken(QString(), notCanceled(), accessToken, failure, error));
+
+    QVERIFY(failure == SageCafe24TokenFailure::AuthExpired);
+    QCOMPARE(error.m_cause, QStringLiteral("CAFE24 인증이 만료되었습니다. 연결 확인 창에서 다시 인증하세요."));
+    QCOMPARE(served.m_connectionCount, 0);
+    QCOMPARE(storedValue(settingsRepository, QStringLiteral("refresh_token")), QStringLiteral("refresh-1"));
+}
+
+void SageCafe24AccessTokenSourceTest::invalidGrantDoesNotMarkRefreshTokenSavedDuringRenewal()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    serveResponses(server, {httpResponse(QByteArray("400 Bad Request"), QByteArray("{\"error\":\"invalid_grant\"}"))},
+                   served);
+    const SageMallSettingsRepository settingsRepository(m_settingsPath);
+    saveKeys(settingsRepository, linkedCredentials());
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageCafe24AccessTokenSource source(localApiUrl(server), limiter, settingsRepository);
+    SageCafe24AccessToken accessToken;
+    SageMallFetchErrorDto error;
+    bool isProvided = true;
+    QAtomicInt finishedCallCount;
+    QThreadPool pool;
+    pool.setMaxThreadCount(SAGE_TEST_SINGLE_CALL_COUNT);
+
+    pool.start([&source, &accessToken, &error, &isProvided, &finishedCallCount]() {
+        isProvided = source.accessToken(notCanceled(), accessToken, error);
+        finishedCallCount.fetchAndAddRelease(1);
+    });
+    QVERIFY(server.waitForNewConnection(SAGE_TEST_CALLS_DONE_LIMIT_MS));
+    saveKeys(settingsRepository,
+             {{QStringLiteral("refresh_token"), QStringLiteral("refresh-from-check")},
+              {QStringLiteral("refresh_token_expires_at"), QStringLiteral("2099-12-01T12:00:00.000")}});
+    QVERIFY(QTest::qWaitFor(
+        [&finishedCallCount]() { return finishedCallCount.loadAcquire() == SAGE_TEST_SINGLE_CALL_COUNT; },
+        SAGE_TEST_CALLS_DONE_LIMIT_MS));
+    pool.waitForDone();
+
+    QVERIFY(!isProvided);
+    QCOMPARE(storedValue(settingsRepository, QStringLiteral("refresh_token")), QStringLiteral("refresh-from-check"));
+    QVERIFY(storedValue(settingsRepository, QStringLiteral("rejected_refresh_token_sha256")).isEmpty());
+    QVERIFY(settingsRepository.savedConnection(SageMall::Cafe24, {}).m_authorizationState ==
+            SageMallAuthorizationState::Valid);
 }
 
 void SageCafe24AccessTokenSourceTest::accessTokenReportsSaveFailureAndSavesKeptRefreshTokenOnNextCall()

@@ -30,11 +30,20 @@ inline const QString SAGE_MALL_KEY_SECRET_KEY = QStringLiteral("secret_key");
 inline const QString SAGE_MALL_KEY_MALL_ID = QStringLiteral("mall_id");
 inline const QString SAGE_MALL_KEY_REFRESH_TOKEN = QStringLiteral("refresh_token");
 inline const QString SAGE_MALL_KEY_REFRESH_TOKEN_EXPIRES_AT = QStringLiteral("refresh_token_expires_at");
+inline const QString SAGE_MALL_KEY_REDIRECT_URI = QStringLiteral("redirect_uri");
+inline const QString SAGE_MALL_KEY_CONNECTION_CHECKED_AT = QStringLiteral("connection_checked_at");
+inline const QString SAGE_MALL_KEY_REJECTED_REFRESH_TOKEN_SHA256 = QStringLiteral("rejected_refresh_token_sha256");
+inline const QStringList SAGE_MALL_SECRET_CREDENTIAL_KEYS = {SAGE_MALL_KEY_CLIENT_SECRET, SAGE_MALL_KEY_SECRET_KEY};
 inline const QMap<SageMall, QStringList> SAGE_MALL_REQUIRED_CREDENTIAL_KEYS = {
     {SageMall::Naver, {SAGE_MALL_KEY_CLIENT_ID, SAGE_MALL_KEY_CLIENT_SECRET}},
     {SageMall::Coupang, {SAGE_MALL_KEY_VENDOR_ID, SAGE_MALL_KEY_ACCESS_KEY, SAGE_MALL_KEY_SECRET_KEY}},
     {SageMall::Cafe24,
      {SAGE_MALL_KEY_MALL_ID, SAGE_MALL_KEY_CLIENT_ID, SAGE_MALL_KEY_CLIENT_SECRET, SAGE_MALL_KEY_REFRESH_TOKEN}}};
+inline const QMap<SageMall, QStringList> SAGE_MALL_CONNECTION_FIELD_KEYS = {
+    {SageMall::Naver, {SAGE_MALL_KEY_CLIENT_ID, SAGE_MALL_KEY_CLIENT_SECRET}},
+    {SageMall::Coupang, {SAGE_MALL_KEY_VENDOR_ID, SAGE_MALL_KEY_ACCESS_KEY, SAGE_MALL_KEY_SECRET_KEY}},
+    {SageMall::Cafe24,
+     {SAGE_MALL_KEY_MALL_ID, SAGE_MALL_KEY_CLIENT_ID, SAGE_MALL_KEY_CLIENT_SECRET, SAGE_MALL_KEY_REDIRECT_URI}}};
 inline const QString SAGE_SALES_BASIS_SECTION = QStringLiteral("sales_basis");
 inline const QString SAGE_SALES_BASIS_KEY_REFUND_DEDUCTED = QStringLiteral("refund_deducted");
 inline const QString SAGE_SALES_BASIS_KEY_SHIPPING_FEE_INCLUDED = QStringLiteral("shipping_fee_included");
@@ -614,6 +623,8 @@ inline const QString SAGE_CAFE24_ERROR_ORDERS_COUNT_DETAIL_FORMAT =
     QStringLiteral("Key=%1 Expected=%2 Received=%3 Range=%4 ~ %5");
 inline const QString SAGE_CAFE24_LOG_VISITORS_UNAVAILABLE =
     QStringLiteral("CAFE24 방문자를 받지 못해 이번 받기의 방문자를 미제공으로 둡니다. Date=%1 Cause=%2");
+inline const QString SAGE_CAFE24_LOG_REJECTED_REFRESH_TOKEN_NOT_SAVED =
+    QStringLiteral("만료된 CAFE24 인증을 설정 파일에 표시하지 못했습니다. %1");
 inline const QString SAGE_CAFE24_LOG_ACCESS_TOKEN_NOT_REMEMBERED =
     QStringLiteral("CAFE24 access token의 %1 · %2를 읽지 못했거나 유효시간이 여유보다 짧아 기억하지 않습니다. "
                    "이번 받기에만 씁니다.");

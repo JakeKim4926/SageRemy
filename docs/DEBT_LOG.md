@@ -5,6 +5,18 @@
 
 ## 열린 항목
 
+### [2026-11-18] 구조불일치 — 연결 확인 창(SageMallConnectionDlg)이 인증 줄 상태까지 맡아 커졌다
+- 위치: SageRemy/ui/ui/dialogs/SageMallConnectionDlg.cpp (약 520줄 — 미리 채움 · 가림 칸 · 인증 줄 유효 / 만료 / 키 변경 / 거절 뒤 다시 읽기 · 성공 뒤 다시 그리기 · 안내 줄 문구 고르기)
+- 설명: 기존 「인증 단계」 책임의 연장이라 이번에는 나누지 않았다(리뷰 1회차 S4). 상태가 더 늘면 SageOrderPlacePanel처럼 인증 줄 패널로 나눌 후보
+- 위험도: 낮음
+- 후속: T23을 끝낼 때 sageremy-plan 「책임 재측정」에서 인증 줄 패널 분리를 검토한다
+
+### [2026-11-18] 검증누락 — 연결 확인 창 안내 줄 줄 수를 macOS 글꼴로 재지 않았다
+- 위치: SageRemy/ui/ui/dialogs/SageMallConnectionDlg.cpp (안내 줄 최대 3줄, 창 폭 480)
+- 설명: Windows offscreen 실측: 만료 문구 2줄, 키 변경 문구 3줄(디자인 계산은 2줄, 상한 3줄에 걸림). macOS Pretendard 폭이 넓으면 키 변경 문구가 4줄이 될 수 있고, 말줄임이 없어 창 높이만 늘어난다
+- 위험도: 낮음
+- 후속: macOS 빌드에서 `docs/screenshots/T23/11e`와 같은 상태를 캡처해 3줄 이하인지 확인하고, 넘으면 디자인에 문구 줄이기를 묻는다
+
 ### [2026-11-18] 기존부채 — Windows GDI 글꼴 엔진에서 앱 글꼴 등록이 「패밀리가 다릅니다」로 실패할 수 있다
 - 위치: SageRemy/ui/ui/style/SageFontRegistry.cpp (`applicationFontFamilies` 대조), SageRemy/main.cpp (`SAGE_QPA_PLATFORM_ARGUMENTS` = `windows:fontengine=gdi`)
 - 설명: 오류 상세 창 고정폭 글꼴을 재려고 만든 측정 프로그램을 `-platform windows:fontengine=gdi`로 띄우니 `registerApplicationFonts`가 「Path=:/fonts/PretendardSemiBold.ttf, Expected=Pretendard, Actual=Pretendard SemiBold」로 실패했다(GDI는 굵기별 옛 패밀리 이름을 돌려줌). 앱도 같은 등록 코드와 같은 엔진 인자를 쓰므로 Windows에서 시작 때 글꼴 오류로 멈출 수 있다. 실제 앱 실행으로는 확인하지 않았다. macOS(고객) · offscreen 테스트는 해당 없음
@@ -114,7 +126,7 @@
 - 후속: 같은 키 저장이 겹치는 경로가 늘면 설정 저장소에 파일 단위 잠금을 둔다
 
 ### [2026-11-17] 검증누락 — CI(macOS) 없이 반영한 브랜치 (2026-11-16 이후)
-- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` · `refactor/period-bar-renew` · `refactor/table-view-overlap` · `fix/settings-save-failure-cache` · `test/connection-check-cancel` · `feature/t23-cafe24-order-place-setting` · `fix/table-view-model-connections` · `test/mall-test-http-helpers` · `test/mall-test-shared-helpers` · `test/mall-test-more-helpers` · `feature/t23-coupang-rocket-growth` · `fix/t23-mall-response-guards` · `fix/t23-error-cause-split` · `feature/t23-error-detail-dialog` · `fix/t23-server-response-states` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
+- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` · `refactor/period-bar-renew` · `refactor/table-view-overlap` · `fix/settings-save-failure-cache` · `test/connection-check-cancel` · `feature/t23-cafe24-order-place-setting` · `fix/table-view-model-connections` · `test/mall-test-http-helpers` · `test/mall-test-shared-helpers` · `test/mall-test-more-helpers` · `feature/t23-coupang-rocket-growth` · `fix/t23-mall-response-guards` · `fix/t23-error-cause-split` · `feature/t23-error-detail-dialog` · `fix/t23-server-response-states` · `feature/t23-connection-check-saved-values` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
 - 설명: push와 CI는 사용자가 지시할 때만 한다(사용자 지시 2026-11-17 「push도 하지마」). 위 브랜치는 Windows 로컬 검증(전체 빌드 경고 0 · ctest 전체 · `check_rules.py` · clang-format · 바뀐 cpp clang-tidy)과 리뷰만으로 로컬 develop에 반영했다. clazy · macOS 빌드 · 정적 분석 job은 돌지 않았다
 - 위험도: 낮음 ~ 중 — macOS 컴파일러 경고 · clazy 위반이 다음 CI에서 드러날 수 있다
 - 후속: 다음 push · CI 지시 때 develop HEAD의 macOS CI가 모두 통과하면 해결로 옮긴다. 결과물 저장 공간(artifact quota)이 차 있으니 그 전에 정리가 필요하다

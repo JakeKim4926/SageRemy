@@ -25,7 +25,7 @@ if (metric == SageSalesMetric::Visitors) {
 종류별 동작은 창 밖의 한 곳이 답하고, 화면은 그 답을 받아 보여 주기만 한다.
 
 - 지표: `core/dashboard/`의 `SageSalesFormatter` — 이름(`metricLabel`) · 단위(`metricUnit`) · 값 표기(`formatValue` 등)
-- 몰 연결 확인: 몰마다 `ISageMallConnectionChecker` 구현(`infra/mall/`) — 창 제목(`title`) · 입력 칸(`fields`) · 인증 단계(`hasAuthorizationStep`) · 확인(`check`). 창은 몰로 checker를 찾아(`SageMainWindow::findMallConnectionChecker`) `main.cpp`가 넘긴 몰 요청 풀과 함께 `SageMallConnectionDlg`에 넘기기만 한다 (`threads-and-db.md` *몰 요청 풀*)
+- 몰 연결 확인: 몰마다 `ISageMallConnectionChecker` 구현(`infra/mall/`) — 창 제목(`title`) · 입력 칸(`fields` — 비밀 칸 · 인증 코드 칸 · 인증 키 칸 표시) · 인증 단계(`hasAuthorizationStep`) · 창을 열 때 채울 저장 값(`savedConnection` — 칸 값, 비밀 칸은 저장 여부만 · 확인 시각 · 인증 유효 / 만료, T23) · 확인(`check` — 빈 비밀 칸은 저장 값). 창은 몰로 checker를 찾아(`SageMainWindow::findMallConnectionChecker`) `main.cpp`가 넘긴 몰 요청 풀과 함께 `SageMallConnectionDlg`에 넘기기만 한다 (`threads-and-db.md` *몰 요청 풀*)
 
 **사이드바 트리는 `SageSidebarModel`이 core의 목록으로 만든다** — 지표는 `SAGE_SALES_METRICS`, 연결 확인 몰은 `SAGE_MALL_CONNECTION_CHECK_MALLS`(`core/dashboard/SageDashboardDefine.h`). 지표나 연결 확인 몰을 추가할 때 사이드바 패널 · 창 코드를 고치지 않는다.
 
@@ -170,6 +170,7 @@ void SageSamplePanel::onRunButtonClicked()
   2. `SAGE_MALL_CONNECTION_CHECK_MALLS`(`core/dashboard/SageDashboardDefine.h`)에 그 몰
   3. 사이드바 문구 `SAGE_UI_MALL_CONNECT_<몰>_MENU`(`SageDefine.h`)와 그것을 고르는 `SageSidebarModel::mallConnectionLabel`의 분기 1개
   4. `main.cpp` 조립 목록에 checker 1개
+  5. 창을 열 때 미리 채울 칸의 ini 키 `SAGE_MALL_CONNECTION_FIELD_KEYS`(`infra/mall/SageMallDefine.h`)에 그 몰 한 줄(미리 채움용). 비밀 키면 `SAGE_MALL_SECRET_CREDENTIAL_KEYS`에도 — 저장 값 읽기는 이 집합의 키 값을 칸 순서와 상관없이 돌려주지 않는다
 - 이미 있는 몰(`SageMall`)에 실제 몰 소스 1곳 추가 = 아래뿐 (창 · 컨트롤러 · 몰 소스 라우터 `SageMallSalesSourceRouter` · 저장 소스 · 설정 저장소는 수정 없음, T23 PR6)
   1. `infra/mall/`에 `ISageMallHourlySalesSource` 구현 파일 1쌍(`fetchHourlySales` — 요청의 끝 시각 `m_until`까지 날마다 24칸. 「오늘」 · 비교 · 일별 칸은 저장 소스가 맡는다, T23 PR7 · 방문자를 줄 수 있는지 `canProvideVisitors`(T23 PR9) · 취소 · 반품을 다 뺄 수 있는지 `canDeductAllRefunds` — 거짓이면 계산 기준 펼친 창 · 표 제목에 미차감 안내가 보인다, `feature/t23-coupang-rocket-growth`)과 `SageRemy/infra/CMakeLists.txt` 소스 목록
   2. 몰별 필수 키 표 `SAGE_MALL_REQUIRED_CREDENTIAL_KEYS`(`infra/mall/SageMallDefine.h`)에 그 몰 한 줄 — 연동 여부 `isLinked`와 라우터가 함께 쓴다

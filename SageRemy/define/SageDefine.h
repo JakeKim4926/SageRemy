@@ -36,6 +36,25 @@ inline const QString SAGE_UI_MALL_CONNECT_EMPTY = QStringLiteral("모든 칸을 
 inline const QString SAGE_UI_MALL_CONNECT_AUTH_HINT =
     QStringLiteral("인증 후 이동된 주소를 인증 코드 칸에 붙여 넣고 1분 안에 연결 확인을 누르세요.");
 inline const QString SAGE_UI_MALL_CONNECT_AUTH_EMPTY = QStringLiteral("인증 코드 외의 칸을 먼저 입력하세요.");
+inline const QString SAGE_UI_MALL_CONNECT_SAVED_NOTE = QStringLiteral("저장된 연동 정보로 채웠습니다");
+inline const QString SAGE_UI_MALL_CONNECT_SAVED_NOTE_CHECKED_FORMAT = QStringLiteral("%1 · 마지막 확인 %2");
+inline const QString SAGE_UI_MALL_CONNECT_SAVED_TIME_FORMAT = QStringLiteral("MM.dd HH:mm");
+inline const QString SAGE_UI_MALL_CONNECT_AUTH_DATE_FORMAT = QStringLiteral("MM.dd");
+inline const QString SAGE_UI_MALL_CONNECT_FIELD_AUTH = QStringLiteral("인증");
+inline const QString SAGE_UI_MALL_CONNECT_AUTH_VALID = QStringLiteral("인증됨");
+inline const QString SAGE_UI_MALL_CONNECT_AUTH_VALID_UNTIL_FORMAT = QStringLiteral("%1 · %2까지 유효");
+inline const QString SAGE_UI_MALL_CONNECT_REAUTHORIZE = QStringLiteral("다시 인증");
+inline const QString SAGE_UI_MALL_CONNECT_AUTH_STEPS_FORMAT =
+    QStringLiteral("「%1」을 눌러 받은 주소를 %2 칸에 붙여 넣고 1분 안에 「%3」을 누르세요.");
+inline const QString SAGE_UI_MALL_CONNECT_AUTH_EXPIRED_HINT_FORMAT =
+    QStringLiteral("저장된 인증이 만료되었습니다(%1). %2");
+inline const QString SAGE_UI_MALL_CONNECT_AUTH_EXPIRED_NO_DATE_HINT_FORMAT =
+    QStringLiteral("저장된 인증이 만료되었습니다. %1");
+inline const QString SAGE_UI_MALL_CONNECT_AUTH_KEYS_CHANGED_HINT_FORMAT =
+    QStringLiteral("%1이 바뀌어 다시 인증해야 합니다. %2");
+inline const QString SAGE_UI_MALL_CONNECT_FIELD_LABEL_SEPARATOR = QStringLiteral(" · ");
+inline constexpr QChar SAGE_MALL_CONNECT_SAVED_SECRET_MASK_CHAR = u'\u2022';
+inline constexpr int SAGE_MALL_CONNECT_SAVED_SECRET_MASK_LENGTH = 8;
 inline const QString SAGE_UI_MALL_CONNECT_NAVER_TITLE = QStringLiteral("네이버 스마트스토어 연결 확인");
 inline const QString SAGE_UI_MALL_CONNECT_COUPANG_TITLE = QStringLiteral("쿠팡 윙 연결 확인");
 inline const QString SAGE_UI_MALL_CONNECT_CAFE24_TITLE = QStringLiteral("CAFE24 연결 확인");

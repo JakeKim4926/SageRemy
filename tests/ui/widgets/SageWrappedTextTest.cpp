@@ -24,6 +24,7 @@ private slots:
     void codeKeepsLineBreaksAndHasNoLineLimit();
     void causeKeepsAtMostTwoLinesWithEllipsis();
     void heightIsLineCountTimesLineHeight();
+    void hintWrapsOnlyAtSpacesWithPaddedLineHeight();
 };
 
 void SageWrappedTextTest::initTestCase()
@@ -112,6 +113,26 @@ void SageWrappedTextTest::heightIsLineCountTimesLineHeight()
 
     QCOMPARE(code.heightForWidth(400), 54);
     QCOMPARE(cause.heightForWidth(400), 20);
+}
+
+void SageWrappedTextTest::hintWrapsOnlyAtSpacesWithPaddedLineHeight()
+{
+    SageWrappedText hint(SageWrappedText::SageWrappedTextVariant::Hint);
+    const QFontMetrics metrics(SageFontCatalog::font(SageFontRole::Caption));
+    const QString firstLine = QStringLiteral("인증 후 이동된 주소를");
+    const int width = metrics.horizontalAdvance(firstLine) + 2;
+
+    hint.setText(firstLine);
+    QCOMPARE(hint.lineHeight(), 18);
+    QCOMPARE(hint.heightForWidth(width), 24);
+    hint.setText(firstLine + QStringLiteral(" 인증 코드 칸에"));
+    QCOMPARE(hint.heightForWidth(width), 42);
+    QCOMPARE(hint.lines(width).constFirst(), firstLine);
+    hint.setText(firstLine + QStringLiteral(" 인증 코드 칸에 붙여 넣고"));
+    QCOMPARE(hint.lines(width).size(), 3);
+    QCOMPARE(hint.heightForWidth(width), 60);
+    hint.setText(QStringLiteral("가나다라마바사아자차카타파하가나다라마바사아자차카타파하"));
+    QCOMPARE(hint.lines(metrics.horizontalAdvance(QStringLiteral("가나다라"))).size(), 1);
 }
 
 QTEST_MAIN(SageWrappedTextTest)

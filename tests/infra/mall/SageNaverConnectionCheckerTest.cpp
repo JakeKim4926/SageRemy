@@ -179,6 +179,7 @@ void SageNaverConnectionCheckerTest::checkSavesCredentialsAndProbeFileWhenConnec
              QStringLiteral("client-1"));
     QCOMPARE(settingsRepository.credential(SageMall::Naver, QStringLiteral("client_secret")).value(),
              SAGE_TEST_CLIENT_SECRET);
+    QVERIFY(settingsRepository.credential(SageMall::Naver, QStringLiteral("connection_checked_at")).has_value());
     QVERIFY2(probeFile.m_isSaved, qPrintable(probeFile.m_error));
     QCOMPARE(QDir(probeDir.path()).entryList(QDir::Files), QStringList{probeFile.m_fileName});
 }

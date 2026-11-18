@@ -49,9 +49,11 @@ public:
     QString title() const override;
     QList<SageMallConnectionField> fields() const override;
     bool hasAuthorizationStep() const override;
+    SageMallSavedConnectionDto savedConnection() const override;
     bool authorizationUrl(const QStringList& values, QUrl& outUrl, QString& outError) const override;
-    bool check(const QStringList& values, const std::function<bool()>& isCanceled, SageMallProbeFileDto& outProbeFile,
-               SageMallCredentialsSaveDto& outCredentialsSave, QString& outError) const override;
+    bool check(const QStringList& enteredValues, const std::function<bool()>& isCanceled,
+               SageMallProbeFileDto& outProbeFile, SageMallCredentialsSaveDto& outCredentialsSave,
+               QString& outError) const override;
 
     bool saveCredentials(const QStringList& values, QString& outError) const;
 

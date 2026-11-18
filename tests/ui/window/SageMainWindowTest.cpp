@@ -81,6 +81,11 @@ public:
         return false;
     }
 
+    SageMallSavedConnectionDto savedConnection() const override
+    {
+        return {};
+    }
+
     bool authorizationUrl(const QStringList& values, QUrl& outUrl, QString& outError) const override
     {
         Q_UNUSED(values)

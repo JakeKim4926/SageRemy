@@ -45,8 +45,15 @@ void SageWrappedText::setText(const QString& text)
 
 int SageWrappedText::lineHeight() const
 {
-    return m_variant == SageWrappedTextVariant::Cause ? SAGE_ERROR_DETAIL_CAUSE_LINE_HEIGHT
-                                                      : SAGE_ERROR_DETAIL_LINE_HEIGHT;
+    switch (m_variant) {
+    case SageWrappedTextVariant::Cause:
+        return SAGE_ERROR_DETAIL_CAUSE_LINE_HEIGHT;
+    case SageWrappedTextVariant::Code:
+        return SAGE_ERROR_DETAIL_LINE_HEIGHT;
+    case SageWrappedTextVariant::Hint:
+        return SAGE_MALL_CONNECT_HINT_LINE_HEIGHT;
+    }
+    return SAGE_ERROR_DETAIL_LINE_HEIGHT;
 }
 
 QStringList SageWrappedText::lines(int width) const
@@ -60,7 +67,8 @@ QStringList SageWrappedText::lines(int width) const
     const QFont font = textFont();
     QTextLayout textLayout(layoutText, font);
     QTextOption textOption;
-    textOption.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+    textOption.setWrapMode(m_variant == SageWrappedTextVariant::Hint ? QTextOption::WordWrap
+                                                                     : QTextOption::WrapAtWordBoundaryOrAnywhere);
     textLayout.setTextOption(textOption);
     QList<int> lineStarts;
     textLayout.beginLayout();
@@ -90,7 +98,7 @@ bool SageWrappedText::hasHeightForWidth() const
 
 int SageWrappedText::heightForWidth(int width) const
 {
-    return static_cast<int>(lines(width).size()) * lineHeight();
+    return static_cast<int>(lines(width).size()) * lineHeight() + verticalPadding() * SAGE_CENTER_DIVISOR;
 }
 
 QSize SageWrappedText::sizeHint() const
@@ -100,7 +108,7 @@ QSize SageWrappedText::sizeHint() const
 
 QSize SageWrappedText::minimumSizeHint() const
 {
-    return {SAGE_NO_MINIMUM_SIZE, lineHeight()};
+    return {SAGE_NO_MINIMUM_SIZE, lineHeight() + verticalPadding() * SAGE_CENTER_DIVISOR};
 }
 
 void SageWrappedText::paintEvent(QPaintEvent* event)
@@ -110,7 +118,7 @@ void SageWrappedText::paintEvent(QPaintEvent* event)
     painter.setFont(textFont());
     painter.setPen(textColor());
     const QStringList wrappedLines = lines(width());
-    int lineTop = SAGE_NO_MARGIN;
+    int lineTop = verticalPadding();
     for (const QString& line : wrappedLines) {
         painter.drawText(QRect(SAGE_NO_MARGIN, lineTop, width(), lineHeight()),
                          Qt::AlignLeft | Qt::AlignVCenter | Qt::TextSingleLine, line);
@@ -120,12 +128,28 @@ void SageWrappedText::paintEvent(QPaintEvent* event)
 
 QFont SageWrappedText::textFont() const
 {
-    return SageFontCatalog::font(m_variant == SageWrappedTextVariant::Cause ? SageFontRole::Body : SageFontRole::Mono);
+    switch (m_variant) {
+    case SageWrappedTextVariant::Cause:
+        return SageFontCatalog::font(SageFontRole::Body);
+    case SageWrappedTextVariant::Code:
+        return SageFontCatalog::font(SageFontRole::Mono);
+    case SageWrappedTextVariant::Hint:
+        return SageFontCatalog::font(SageFontRole::Caption);
+    }
+    return SageFontCatalog::font(SageFontRole::Body);
 }
 
 QColor SageWrappedText::textColor() const
 {
-    return m_variant == SageWrappedTextVariant::Cause ? SAGE_COLOR_TEXT : SAGE_COLOR_TEXT_MUTED;
+    switch (m_variant) {
+    case SageWrappedTextVariant::Cause:
+        return SAGE_COLOR_TEXT;
+    case SageWrappedTextVariant::Code:
+        return SAGE_COLOR_TEXT_MUTED;
+    case SageWrappedTextVariant::Hint:
+        return SAGE_COLOR_SECONDARY_TEXT;
+    }
+    return SAGE_COLOR_TEXT;
 }
 
 std::optional<int> SageWrappedText::maxLineCount() const
@@ -134,6 +158,11 @@ std::optional<int> SageWrappedText::maxLineCount() const
         return SAGE_ERROR_DETAIL_CAUSE_MAX_LINES;
     }
     return std::nullopt;
+}
+
+int SageWrappedText::verticalPadding() const
+{
+    return m_variant == SageWrappedTextVariant::Hint ? SAGE_MALL_CONNECT_HINT_PAD_Y : SAGE_NO_MARGIN;
 }
 
 QString SageWrappedText::withoutTrailingSpaces(const QString& lineText)

@@ -197,6 +197,11 @@ bool SageCafe24AccessTokenSource::requestAccessToken(const SageCafe24Keys& keys,
         outError = mallAppError(SAGE_MALL_ERROR_UNLINKED, SageMall::Cafe24);
         return false;
     }
+    if (m_settingsRepository.isRefreshTokenRejected(SageMall::Cafe24, refreshToken.value())) {
+        outFailure = SageCafe24TokenFailure::AuthExpired;
+        outError = mallAppError(SAGE_UI_MALL_CONNECT_CAFE24_AUTH_EXPIRED, SageMall::Cafe24);
+        return false;
+    }
     QUrl tokenUrl;
     if (!m_buildApiUrl(keys.m_mallId, SAGE_CAFE24_TOKEN_PATH, tokenUrl, outError.m_cause)) {
         outError.m_serverResponseState = SageMallServerResponseState::NotApplicable;
@@ -208,6 +213,7 @@ bool SageCafe24AccessTokenSource::requestAccessToken(const SageCafe24Keys& keys,
         return false;
     }
     if (isInvalidGrant(reply)) {
+        markRefreshTokenRejected(refreshToken.value());
         outFailure = SageCafe24TokenFailure::AuthExpired;
         outError.m_cause = SAGE_UI_MALL_CONNECT_CAFE24_AUTH_EXPIRED;
         SageMallHttp::setServerResponse(outError, reply.m_body);
@@ -252,6 +258,18 @@ bool SageCafe24AccessTokenSource::requestAccessToken(const SageCafe24Keys& keys,
     outAccessToken.m_isReused = false;
     outFailure = SageCafe24TokenFailure::None;
     return true;
+}
+
+void SageCafe24AccessTokenSource::markRefreshTokenRejected(const QString& rejectedRefreshToken) const
+{
+    if (storedRefreshToken() != rejectedRefreshToken) {
+        return;
+    }
+    SageMallFetchErrorDto saveError;
+    if (!m_settingsRepository.saveRejectedRefreshToken(SageMall::Cafe24, rejectedRefreshToken, saveError)) {
+        qCWarning(sageInfraLog).noquote()
+            << SAGE_CAFE24_LOG_REJECTED_REFRESH_TOKEN_NOT_SAVED.arg(mallErrorLine(saveError));
+    }
 }
 
 void SageCafe24AccessTokenSource::rememberAccessToken(const SageCafe24Keys& keys, const QString& accessToken,

@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-18] feature/t23-connection-check-saved-values
+- **목적**: 고객이 새 버전마다 연결 확인에서 키를 다시 넣고 CAFE24 인증 코드를 다시 받아야 하던 것(연결 확인 창이 늘 빈 칸)을 없앤다 (사용자 지시 2026-11-18 「둘 다 진행」, Claude Design 글 답 2회)
+- **변경 내용**: core 경계 savedConnection()(SageMallSavedConnectionDto — 비밀 칸은 저장 여부만), 확인 성공 때 Redirect URI · 확인 시각 저장, 안 건드린 비밀 칸은 빈 값 → checker가 ini 값으로 채움(비밀 키 집합으로 값 비움), CAFE24 저장 refresh token 확인(401이면 한 번 재발급), 서버 거절 토큰은 rejected_refresh_token_sha256로 표시하고 다시 요청하지 않음(새 토큰 저장 시 저절로 풀림), 창: 안내 줄 · 가림 8자 · 인증 줄(인증됨 · 날짜 / 만료 / 키 변경 / 거절 뒤 펼침 · 포커스) · 안내 줄 띄어쓰기 줄바꿈 최대 3줄 · 창 폭 480 · 성공하고 저장됐을 때만 다시 그리기, 고객 안내문(앱을 바꾼 뒤 연결 확인 불필요, 미리 채움, Redirect URI 처음 한 번). 캡처 `docs/screenshots/T23/11a` ~ `11f`
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 3회 — 1회차 통과 Minor 5: 칸 · 키 순서 짝 · 성공 뒤 상태 · 문서 · 안내문 · 경쟁 테스트 / 2회차 통과 Minor 3: 저장 실패 뒤 다시 그리기 · 문서 지칭 · 커밋 02bf8be에 비밀 값 비우기 · 해시 저장 · 거절 시 요청 없음 세 목적 / 3회차 통과 Minor 1: 화면 문서 한 줄 — 메인 세션이 고치고 rule-check 확인). 사용자 결정: 키체인 저장 안 함, 디자인 그림 대신 캡처. 새 DEBT [2026-11-18] 2건
+- **결과**: merged (develop, 2026-11-18, 로컬 — push 안 함)
+
 ## [2026-11-18] fix/t23-server-response-states
 - **목적**: 오류 상세 창의 서버 응답 상자가 비었을 때 사실과 다른 문구(「서버가 응답 내용을 보내지 않았습니다.」)가 나오고, 세부가 5줄 이상이면 잘리던 것을 고친다 (Claude Design 10 · 11 · 12차, 사용자 승인 2026-11-18)
 - **변경 내용**: 서버 응답 상태 다섯 가지 SageMallServerResponseState { Raw, Missing, TooLong, Combined, NotApplicable } + 받은 바이트 수를 오류 DTO · 상태 DTO에, 오류를 만드는 자리마다 상태를 고르지 않으면 컴파일되지 않게(mallAppError · mallResponseValueError · mallCombinedResponsesError · responseError), 값 오류 응답이 300자 이하면 원문(가린 뒤 길이로 판단), 넘으면 300자 넘음 + 크기, CAFE24 주문 수 대조는 여러 응답 비교, 앱 안 오류는 해당 없음. 상자 문구 · 복사 글 12차대로, 크기 B · KB(쉼표 묶음) · MB 소수 1자리, 오른쪽 상세 제목 줄 고정 + 한 덩어리 스크롤(서버 응답 상자는 내용 높이 · 최소 72), 몰을 바꾸면 맨 위, 상자 테두리 1px(Plain). 캡처 `docs/screenshots/T23/10a` ~ `10d`

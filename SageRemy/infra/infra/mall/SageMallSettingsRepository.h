@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/dashboard/ISageMallConnectionChecker.h"
 #include "core/dashboard/ISageMallSettingsRepository.h"
 #include "core/dashboard/SageCafe24OrderPlaces.h"
 #include "core/dashboard/SageMallFetchErrorDto.h"
@@ -7,8 +8,10 @@
 #include "infra/mall/SageMallDefine.h"
 
 #include <QDateTime>
+#include <QList>
 #include <QMap>
 #include <QString>
+#include <QStringList>
 #include <QVariant>
 
 #include <optional>
@@ -36,12 +39,21 @@ public:
     std::optional<QString> credential(SageMall mall, const QString& key) const;
     bool saveCredentials(SageMall mall, const QMap<QString, QString>& credentials,
                          SageMallFetchErrorDto& outError) const;
+    bool saveCheckedConnection(SageMall mall, const QMap<QString, QString>& credentials,
+                               SageMallFetchErrorDto& outError) const;
+    SageMallSavedConnectionDto savedConnection(SageMall mall, const QList<SageMallConnectionField>& fields) const;
+    QStringList connectionValues(SageMall mall, const QList<SageMallConnectionField>& fields,
+                                 const QStringList& enteredValues) const;
+    bool saveRejectedRefreshToken(SageMall mall, const QString& refreshToken, SageMallFetchErrorDto& outError) const;
+    bool isRefreshTokenRejected(SageMall mall, const QString& refreshToken) const;
     bool readCafe24OrderPlaces(SageCafe24OrderPlaces& outPlaces, SageMallFetchErrorDto& outError) const;
 
     static bool readFlag(const QVariant& value, bool defaultFlag, bool& outFlag);
 
 private:
     QString readValue(SageMall mall, const QString& key) const;
+    static QStringList connectionFieldKeys(SageMall mall, const QList<SageMallConnectionField>& fields);
+    static QString refreshTokenHash(const QString& refreshToken);
     bool readSectionFlag(const QString& section, const QString& key, bool defaultFlag, bool& outFlag,
                          SageMallFetchErrorDto& outError) const;
     bool writeValues(const QString& section, const QMap<QString, QVariant>& values,

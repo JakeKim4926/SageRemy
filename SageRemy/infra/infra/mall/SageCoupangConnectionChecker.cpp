@@ -63,6 +63,11 @@ bool SageCoupangConnectionChecker::hasAuthorizationStep() const
     return false;
 }
 
+SageMallSavedConnectionDto SageCoupangConnectionChecker::savedConnection() const
+{
+    return m_settingsRepository.savedConnection(mall(), fields());
+}
+
 bool SageCoupangConnectionChecker::authorizationUrl(const QStringList& values, QUrl& outUrl, QString& outError) const
 {
     Q_UNUSED(values)
@@ -71,10 +76,11 @@ bool SageCoupangConnectionChecker::authorizationUrl(const QStringList& values, Q
     return false;
 }
 
-bool SageCoupangConnectionChecker::check(const QStringList& values, const std::function<bool()>& isCanceled,
+bool SageCoupangConnectionChecker::check(const QStringList& enteredValues, const std::function<bool()>& isCanceled,
                                          SageMallProbeFileDto& outProbeFile,
                                          SageMallCredentialsSaveDto& outCredentialsSave, QString& outError) const
 {
+    const QStringList values = m_settingsRepository.connectionValues(mall(), fields(), enteredValues);
     const SageCoupangCredentials credentials{values.at(static_cast<int>(SageCoupangField::VendorId)),
                                              values.at(static_cast<int>(SageCoupangField::AccessKey)),
                                              values.at(static_cast<int>(SageCoupangField::SecretKey))};
@@ -111,7 +117,7 @@ bool SageCoupangConnectionChecker::check(const QStringList& values, const std::f
 bool SageCoupangConnectionChecker::saveCredentials(const QStringList& values, QString& outError) const
 {
     SageMallFetchErrorDto saveError;
-    if (!m_settingsRepository.saveCredentials(
+    if (!m_settingsRepository.saveCheckedConnection(
             mall(),
             {{SAGE_MALL_KEY_VENDOR_ID, values.at(static_cast<int>(SageCoupangField::VendorId))},
              {SAGE_MALL_KEY_ACCESS_KEY, values.at(static_cast<int>(SageCoupangField::AccessKey))},

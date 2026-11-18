@@ -1,5 +1,7 @@
 #include "infra/mall/SageMallSettingsRepository.h"
 
+#include "SageDefine.h"
+#include "core/dashboard/ISageMallConnectionChecker.h"
 #include "core/dashboard/SageCafe24OrderPlaces.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallFetchErrorDto.h"
@@ -7,15 +9,21 @@
 #include "infra/mall/SageMallErrorDetail.h"
 
 #include <QByteArray>
+#include <QCryptographicHash>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QList>
 #include <QMap>
 #include <QSaveFile>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QStringList>
+#include <QTimeZone>
 #include <QVariant>
+
+#include <optional>
 
 SageMallSettingsRepository::SageMallSettingsRepository(const QString& filePath)
     : m_filePath(filePath)
@@ -220,6 +228,109 @@ bool SageMallSettingsRepository::saveCredentials(SageMall mall, const QMap<QStri
         values.insert(entry.key(), entry.value());
     }
     return writeValues(mallSectionName(mall), values, outError);
+}
+
+bool SageMallSettingsRepository::saveCheckedConnection(SageMall mall, const QMap<QString, QString>& credentials,
+                                                       SageMallFetchErrorDto& outError) const
+{
+    QMap<QString, QString> checkedCredentials = credentials;
+    checkedCredentials.insert(SAGE_MALL_KEY_CONNECTION_CHECKED_AT, QDateTime::currentDateTime().toString(Qt::ISODate));
+    return saveCredentials(mall, checkedCredentials, outError);
+}
+
+SageMallSavedConnectionDto
+SageMallSettingsRepository::savedConnection(SageMall mall, const QList<SageMallConnectionField>& fields) const
+{
+    SageMallSavedConnectionDto saved;
+    const QStringList fieldKeys = connectionFieldKeys(mall, fields);
+    for (int index = SAGE_FIRST_INDEX; index < fields.size(); ++index) {
+        SageMallSavedFieldDto savedField;
+        const std::optional<QString> value =
+            fieldKeys.at(index).isEmpty() ? std::nullopt : credential(mall, fieldKeys.at(index));
+        savedField.m_isSaved = value.has_value();
+        const bool isSecret =
+            fields.at(index).m_isSecret || SAGE_MALL_SECRET_CREDENTIAL_KEYS.contains(fieldKeys.at(index));
+        if (value.has_value() && !isSecret) {
+            savedField.m_value = value.value();
+        }
+        saved.m_fields.append(savedField);
+    }
+
+    const QDateTime checkedAt =
+        QDateTime::fromString(readValue(mall, SAGE_MALL_KEY_CONNECTION_CHECKED_AT), Qt::ISODate);
+    if (checkedAt.isValid()) {
+        saved.m_checkedAt = checkedAt;
+    }
+
+    const std::optional<QString> refreshToken = credential(mall, SAGE_MALL_KEY_REFRESH_TOKEN);
+    if (!refreshToken.has_value()) {
+        return saved;
+    }
+    const bool isRefreshTokenRejected = this->isRefreshTokenRejected(mall, refreshToken.value());
+    saved.m_authorizationState =
+        isRefreshTokenRejected ? SageMallAuthorizationState::Expired : SageMallAuthorizationState::Valid;
+    QDateTime expiresAt =
+        QDateTime::fromString(readValue(mall, SAGE_MALL_KEY_REFRESH_TOKEN_EXPIRES_AT), Qt::ISODateWithMs);
+    if (!expiresAt.isValid()) {
+        return saved;
+    }
+    if (expiresAt.timeSpec() == Qt::LocalTime) {
+        expiresAt.setTimeZone(kstTimeZone());
+    }
+    const bool hasExpiryPassed = expiresAt <= QDateTime::currentDateTime();
+    if (isRefreshTokenRejected && !hasExpiryPassed) {
+        return saved;
+    }
+    saved.m_authorizationExpiresAt = expiresAt;
+    if (hasExpiryPassed) {
+        saved.m_authorizationState = SageMallAuthorizationState::Expired;
+    }
+    return saved;
+}
+
+QStringList SageMallSettingsRepository::connectionValues(SageMall mall, const QList<SageMallConnectionField>& fields,
+                                                         const QStringList& enteredValues) const
+{
+    QStringList values = enteredValues;
+    const QStringList fieldKeys = connectionFieldKeys(mall, fields);
+    for (int index = SAGE_FIRST_INDEX; index < fields.size() && index < values.size(); ++index) {
+        if (fields.at(index).m_isSecret && values.at(index).isEmpty() && !fieldKeys.at(index).isEmpty()) {
+            values[index] = credential(mall, fieldKeys.at(index)).value_or(QString());
+        }
+    }
+    return values;
+}
+
+bool SageMallSettingsRepository::saveRejectedRefreshToken(SageMall mall, const QString& refreshToken,
+                                                          SageMallFetchErrorDto& outError) const
+{
+    return writeValues(mallSectionName(mall),
+                       {{SAGE_MALL_KEY_REJECTED_REFRESH_TOKEN_SHA256, refreshTokenHash(refreshToken)}}, outError);
+}
+
+bool SageMallSettingsRepository::isRefreshTokenRejected(SageMall mall, const QString& refreshToken) const
+{
+    return readValue(mall, SAGE_MALL_KEY_REJECTED_REFRESH_TOKEN_SHA256) == refreshTokenHash(refreshToken);
+}
+
+QString SageMallSettingsRepository::refreshTokenHash(const QString& refreshToken)
+{
+    return QString::fromLatin1(QCryptographicHash::hash(refreshToken.toUtf8(), QCryptographicHash::Sha256).toHex());
+}
+
+QStringList SageMallSettingsRepository::connectionFieldKeys(SageMall mall, const QList<SageMallConnectionField>& fields)
+{
+    const QStringList savedKeys = SAGE_MALL_CONNECTION_FIELD_KEYS.value(mall);
+    QStringList fieldKeys;
+    int savedKeyIndex = SAGE_FIRST_INDEX;
+    for (const SageMallConnectionField& field : fields) {
+        if (field.m_isAuthorizationCode || savedKeyIndex >= savedKeys.size()) {
+            fieldKeys.append(QString());
+            continue;
+        }
+        fieldKeys.append(savedKeys.at(savedKeyIndex++));
+    }
+    return fieldKeys;
 }
 
 bool SageMallSettingsRepository::writeValues(const QString& section, const QMap<QString, QVariant>& values,

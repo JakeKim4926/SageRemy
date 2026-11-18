@@ -20,7 +20,8 @@ public:
     enum class SageWrappedTextVariant
     {
         Cause,
-        Code
+        Code,
+        Hint
     };
     Q_ENUM(SageWrappedTextVariant)
 
@@ -44,6 +45,7 @@ private:
     QFont textFont() const;
     QColor textColor() const;
     std::optional<int> maxLineCount() const;
+    int verticalPadding() const;
     static QString withoutTrailingSpaces(const QString& lineText);
 
 private:

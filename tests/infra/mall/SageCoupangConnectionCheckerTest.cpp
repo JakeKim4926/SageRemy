@@ -196,6 +196,7 @@ void SageCoupangConnectionCheckerTest::checkSavesCredentialsAndProbeFileWhenConn
              QStringLiteral("A00012345"));
     QCOMPARE(settingsRepository.credential(SageMall::Coupang, QStringLiteral("secret_key")).value(),
              QStringLiteral("secret-1"));
+    QVERIFY(settingsRepository.credential(SageMall::Coupang, QStringLiteral("connection_checked_at")).has_value());
     QVERIFY2(probeFile.m_isSaved, qPrintable(probeFile.m_error));
     QCOMPARE(QDir(probeDir.path()).entryList(QDir::Files), QStringList{probeFile.m_fileName});
 }

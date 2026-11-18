@@ -1,6 +1,7 @@
 #include "infra/mall/SageMallSettingsRepository.h"
 
 #include "SageTestMallFile.h"
+#include "core/dashboard/ISageMallConnectionChecker.h"
 #include "core/dashboard/SageCafe24OrderPlaces.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallFetchErrorDto.h"
@@ -18,6 +19,7 @@
 #include <QObject>
 #include <QStandardPaths>
 #include <QString>
+#include <QStringList>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTime>
@@ -82,8 +84,17 @@ private slots:
     void saveCredentialsOverwritesSavedValue();
     void saveCredentialsReportsUnwritableFile();
     void failedSaveKeepsReadsEqualToFile();
+    void saveCheckedConnectionWritesCredentialsAndCheckedTime();
+    void savedConnectionReadsFieldsWithoutSecretValues();
+    void savedConnectionIsEmptyWithoutSavedValues();
+    void savedConnectionReadsAuthorizationState_data();
+    void savedConnectionReadsAuthorizationState();
+    void connectionValuesFillOnlyEmptySecretsWithSavedValues();
+    void savedConnectionNeverReturnsSecretKeyValues();
+    void saveRejectedRefreshTokenKeepsOnlyHash();
 
 private:
+    static QList<SageMallConnectionField> cafe24Fields();
     QString iniPath() const;
 
 private:
@@ -658,6 +669,174 @@ void SageMallSettingsRepositoryTest::failedSaveKeepsReadsEqualToFile()
 QString SageMallSettingsRepositoryTest::iniPath() const
 {
     return QDir(m_tempDir.path()).filePath(QString::fromLatin1(QTest::currentTestFunction()));
+}
+
+QList<SageMallConnectionField> SageMallSettingsRepositoryTest::cafe24Fields()
+{
+    return {{QStringLiteral("쇼핑몰 ID"), false, false, true},
+            {QStringLiteral("Client ID"), false, false, true},
+            {QStringLiteral("Client Secret"), true, false, true},
+            {QStringLiteral("Redirect URI"), false},
+            {QStringLiteral("인증 코드"), false, true}};
+}
+
+void SageMallSettingsRepositoryTest::saveCheckedConnectionWritesCredentialsAndCheckedTime()
+{
+    const SageMallSettingsRepository repository(iniPath());
+    const QDateTime beforeSave = QDateTime::currentDateTime().addSecs(-1);
+    SageMallFetchErrorDto error;
+
+    QVERIFY(repository.saveCheckedConnection(SageMall::Naver, {{QStringLiteral("client_id"), QStringLiteral("id-1")}},
+                                             error));
+
+    QVERIFY(error.m_cause.isEmpty());
+    const SageMallSettingsRepository reopenedRepository(iniPath());
+    QCOMPARE(reopenedRepository.credential(SageMall::Naver, QStringLiteral("client_id")).value(),
+             QStringLiteral("id-1"));
+    const QDateTime checkedAt = QDateTime::fromString(
+        reopenedRepository.credential(SageMall::Naver, QStringLiteral("connection_checked_at")).value(), Qt::ISODate);
+    QVERIFY(checkedAt.isValid());
+    QVERIFY(checkedAt >= beforeSave);
+    QVERIFY(checkedAt <= QDateTime::currentDateTime().addSecs(1));
+}
+
+void SageMallSettingsRepositoryTest::savedConnectionReadsFieldsWithoutSecretValues()
+{
+    QVERIFY(writeIni(iniPath(), "[cafe24]\nmall_id=myshop\nclient_id=client-1\nclient_secret=secret-1\n"
+                                "redirect_uri=https://example.com/cb\nconnection_checked_at=2026-11-16T17:03:00\n"));
+    const SageMallSettingsRepository repository(iniPath());
+
+    const SageMallSavedConnectionDto saved = repository.savedConnection(SageMall::Cafe24, cafe24Fields());
+
+    QCOMPARE(saved.m_fields.size(), 5);
+    QCOMPARE(saved.m_fields.at(0).m_value, QStringLiteral("myshop"));
+    QVERIFY(saved.m_fields.at(0).m_isSaved);
+    QCOMPARE(saved.m_fields.at(1).m_value, QStringLiteral("client-1"));
+    QVERIFY(saved.m_fields.at(2).m_isSaved);
+    QVERIFY(saved.m_fields.at(2).m_value.isEmpty());
+    QCOMPARE(saved.m_fields.at(3).m_value, QStringLiteral("https://example.com/cb"));
+    QVERIFY(!saved.m_fields.at(4).m_isSaved);
+    QVERIFY(saved.m_fields.at(4).m_value.isEmpty());
+    QVERIFY(saved.m_checkedAt.has_value());
+    QCOMPARE(saved.m_checkedAt.value(), QDateTime(QDate(2026, 11, 16), QTime(17, 3)));
+    QVERIFY(saved.m_authorizationState == SageMallAuthorizationState::None);
+    QVERIFY(!saved.m_authorizationExpiresAt.has_value());
+}
+
+void SageMallSettingsRepositoryTest::savedConnectionIsEmptyWithoutSavedValues()
+{
+    const SageMallSettingsRepository repository(iniPath());
+
+    const SageMallSavedConnectionDto saved = repository.savedConnection(SageMall::Cafe24, cafe24Fields());
+
+    QCOMPARE(saved.m_fields.size(), 5);
+    for (const SageMallSavedFieldDto& field : saved.m_fields) {
+        QVERIFY(!field.m_isSaved);
+        QVERIFY(field.m_value.isEmpty());
+    }
+    QVERIFY(!saved.m_checkedAt.has_value());
+    QVERIFY(saved.m_authorizationState == SageMallAuthorizationState::None);
+}
+
+void SageMallSettingsRepositoryTest::savedConnectionReadsAuthorizationState_data()
+{
+    QTest::addColumn<QByteArray>("authorizationLines");
+    QTest::addColumn<int>("expectedState");
+    QTest::addColumn<QDateTime>("expectedExpiresAt");
+
+    const QTimeZone kst = QTimeZone::fromSecondsAheadOfUtc(9 * 60 * 60);
+    QTest::newRow("no refresh token") << QByteArray("refresh_token_expires_at=2099-11-30T12:00:00.000\n")
+                                      << static_cast<int>(SageMallAuthorizationState::None) << QDateTime();
+    QTest::newRow("valid until date")
+        << QByteArray("refresh_token=refresh-1\nrefresh_token_expires_at=2099-11-30T12:00:00.000\n")
+        << static_cast<int>(SageMallAuthorizationState::Valid) << QDateTime(QDate(2099, 11, 30), QTime(12, 0), kst);
+    QTest::newRow("expired") << QByteArray(
+                                    "refresh_token=refresh-1\nrefresh_token_expires_at=2020-11-30T12:00:00.000\n")
+                             << static_cast<int>(SageMallAuthorizationState::Expired)
+                             << QDateTime(QDate(2020, 11, 30), QTime(12, 0), kst);
+    QTest::newRow("valid without date") << QByteArray("refresh_token=refresh-1\n")
+                                        << static_cast<int>(SageMallAuthorizationState::Valid) << QDateTime();
+    QTest::newRow("unreadable date") << QByteArray("refresh_token=refresh-1\nrefresh_token_expires_at=soon\n")
+                                     << static_cast<int>(SageMallAuthorizationState::Valid) << QDateTime();
+    QTest::newRow("rejected before date")
+        << QByteArray(
+               "refresh_token=refresh-1\nrefresh_token_expires_at=2099-11-30T12:00:00.000\n"
+               "rejected_refresh_token_sha256=bd473e5dcdce2510c2df4f0c5a54a605fa3647fe74afae20a8cdb8b91b1a1f63\n")
+        << static_cast<int>(SageMallAuthorizationState::Expired) << QDateTime();
+    QTest::newRow("rejected after date")
+        << QByteArray(
+               "refresh_token=refresh-1\nrefresh_token_expires_at=2020-11-30T12:00:00.000\n"
+               "rejected_refresh_token_sha256=bd473e5dcdce2510c2df4f0c5a54a605fa3647fe74afae20a8cdb8b91b1a1f63\n")
+        << static_cast<int>(SageMallAuthorizationState::Expired) << QDateTime(QDate(2020, 11, 30), QTime(12, 0), kst);
+    QTest::newRow("older token rejected")
+        << QByteArray("refresh_token=refresh-2\nrejected_refresh_token_sha256="
+                      "bd473e5dcdce2510c2df4f0c5a54a605fa3647fe74afae20a8cdb8b91b1a1f63\n")
+        << static_cast<int>(SageMallAuthorizationState::Valid) << QDateTime();
+}
+
+void SageMallSettingsRepositoryTest::savedConnectionReadsAuthorizationState()
+{
+    QFETCH(QByteArray, authorizationLines);
+    QFETCH(int, expectedState);
+    QFETCH(QDateTime, expectedExpiresAt);
+    const QString settingsPath = iniPath() + QString::fromLatin1(QTest::currentDataTag());
+    QVERIFY(writeIni(settingsPath, QByteArray("[cafe24]\nmall_id=myshop\n") + authorizationLines));
+    const SageMallSettingsRepository repository(settingsPath);
+
+    const SageMallSavedConnectionDto saved = repository.savedConnection(SageMall::Cafe24, cafe24Fields());
+
+    QCOMPARE(static_cast<int>(saved.m_authorizationState), expectedState);
+    QCOMPARE(saved.m_authorizationExpiresAt.has_value(), expectedExpiresAt.isValid());
+    if (expectedExpiresAt.isValid()) {
+        QCOMPARE(saved.m_authorizationExpiresAt.value(), expectedExpiresAt);
+    }
+}
+
+void SageMallSettingsRepositoryTest::connectionValuesFillOnlyEmptySecretsWithSavedValues()
+{
+    QVERIFY(writeIni(iniPath(), "[cafe24]\nmall_id=saved-shop\nclient_id=saved-client\nclient_secret=saved-secret\n"
+                                "redirect_uri=https://saved.example.com/cb\n"));
+    const SageMallSettingsRepository repository(iniPath());
+
+    QCOMPARE(repository.connectionValues(SageMall::Cafe24, cafe24Fields(),
+                                         {QStringLiteral("myshop"), QString(), QString(), QString(), QString()}),
+             QStringList({QStringLiteral("myshop"), QString(), QStringLiteral("saved-secret"), QString(), QString()}));
+    QCOMPARE(
+        repository.connectionValues(SageMall::Cafe24, cafe24Fields(),
+                                    {QStringLiteral("myshop"), QStringLiteral("client-1"), QStringLiteral("new-secret"),
+                                     QStringLiteral("https://example.com/cb"), QStringLiteral("code-1")}),
+        QStringList({QStringLiteral("myshop"), QStringLiteral("client-1"), QStringLiteral("new-secret"),
+                     QStringLiteral("https://example.com/cb"), QStringLiteral("code-1")}));
+}
+
+void SageMallSettingsRepositoryTest::savedConnectionNeverReturnsSecretKeyValues()
+{
+    QVERIFY(writeIni(iniPath(), "[coupang]\nvendor_id=A00012345\naccess_key=access-1\nsecret_key=secret-1\n"));
+    const SageMallSettingsRepository repository(iniPath());
+    const QList<SageMallConnectionField> fieldsWithoutSecretFlag = {{QStringLiteral("업체코드"), false},
+                                                                    {QStringLiteral("Access Key"), false},
+                                                                    {QStringLiteral("Secret Key"), false}};
+
+    const SageMallSavedConnectionDto saved = repository.savedConnection(SageMall::Coupang, fieldsWithoutSecretFlag);
+
+    QCOMPARE(saved.m_fields.at(1).m_value, QStringLiteral("access-1"));
+    QVERIFY(saved.m_fields.at(2).m_isSaved);
+    QVERIFY(saved.m_fields.at(2).m_value.isEmpty());
+}
+
+void SageMallSettingsRepositoryTest::saveRejectedRefreshTokenKeepsOnlyHash()
+{
+    QVERIFY(writeIni(iniPath(), "[cafe24]\nmall_id=myshop\nrefresh_token=refresh-1\n"));
+    const SageMallSettingsRepository repository(iniPath());
+    SageMallFetchErrorDto error;
+
+    QVERIFY(repository.saveRejectedRefreshToken(SageMall::Cafe24, QStringLiteral("refresh-1"), error));
+
+    QCOMPARE(repository.credential(SageMall::Cafe24, QStringLiteral("rejected_refresh_token_sha256")).value(),
+             QStringLiteral("bd473e5dcdce2510c2df4f0c5a54a605fa3647fe74afae20a8cdb8b91b1a1f63"));
+    QCOMPARE(readIni(iniPath()).count("refresh-1"), 1);
+    QVERIFY(repository.isRefreshTokenRejected(SageMall::Cafe24, QStringLiteral("refresh-1")));
+    QVERIFY(!repository.isRefreshTokenRejected(SageMall::Cafe24, QStringLiteral("refresh-2")));
 }
 
 QTEST_GUILESS_MAIN(SageMallSettingsRepositoryTest)

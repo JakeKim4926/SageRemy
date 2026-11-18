@@ -54,6 +54,11 @@ bool SageNaverConnectionChecker::hasAuthorizationStep() const
     return false;
 }
 
+SageMallSavedConnectionDto SageNaverConnectionChecker::savedConnection() const
+{
+    return m_settingsRepository.savedConnection(mall(), fields());
+}
+
 bool SageNaverConnectionChecker::authorizationUrl(const QStringList& values, QUrl& outUrl, QString& outError) const
 {
     Q_UNUSED(values)
@@ -62,10 +67,11 @@ bool SageNaverConnectionChecker::authorizationUrl(const QStringList& values, QUr
     return false;
 }
 
-bool SageNaverConnectionChecker::check(const QStringList& values, const std::function<bool()>& isCanceled,
+bool SageNaverConnectionChecker::check(const QStringList& enteredValues, const std::function<bool()>& isCanceled,
                                        SageMallProbeFileDto& outProbeFile,
                                        SageMallCredentialsSaveDto& outCredentialsSave, QString& outError) const
 {
+    const QStringList values = m_settingsRepository.connectionValues(mall(), fields(), enteredValues);
     const QString& clientId = values.at(static_cast<int>(SageNaverField::ClientId));
     const QString& clientSecret = values.at(static_cast<int>(SageNaverField::ClientSecret));
     QByteArray tokenBody;
@@ -110,7 +116,7 @@ bool SageNaverConnectionChecker::check(const QStringList& values, const std::fun
 bool SageNaverConnectionChecker::saveCredentials(const QStringList& values, QString& outError) const
 {
     SageMallFetchErrorDto saveError;
-    if (!m_settingsRepository.saveCredentials(
+    if (!m_settingsRepository.saveCheckedConnection(
             mall(),
             {{SAGE_MALL_KEY_CLIENT_ID, values.at(static_cast<int>(SageNaverField::ClientId))},
              {SAGE_MALL_KEY_CLIENT_SECRET, values.at(static_cast<int>(SageNaverField::ClientSecret))}},

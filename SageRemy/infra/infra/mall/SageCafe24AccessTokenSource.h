@@ -74,6 +74,7 @@ private:
     bool requestAccessToken(const SageCafe24Keys& keys, const std::function<bool()>& isCanceled,
                             SageCafe24AccessToken& outAccessToken, SageCafe24TokenFailure& outFailure,
                             SageMallFetchErrorDto& outError) const;
+    void markRefreshTokenRejected(const QString& rejectedRefreshToken) const;
     void rememberAccessToken(const SageCafe24Keys& keys, const QString& accessToken, const QByteArray& tokenBody) const;
     SageMallHttpReply requestTokenRenewal(const QUrl& tokenUrl, const SageCafe24Keys& keys, const QString& refreshToken,
                                           const std::function<bool()>& isCanceled) const;

@@ -503,6 +503,21 @@ CAFE24 연결 확인 창(`SageMallConnectionDlg`)의 주문 경로 구역 값이
 | `SAGE_ORDER_PLACE_OPTION_GAP` | `8` | 고정 | 항목 사이 |
 | `SAGE_ORDER_PLACE_HINT_GAP` | `8` | 고정 | 마지막 항목 → 안내 줄 — 디자인 답의 높이 식 「(+8+16)」의 8 (안내 줄이 숨으면 함께 빠짐) |
 
+## T23 연결 확인 창 저장 값 미리 채우기 값
+
+연결 확인 창(`SageMallConnectionDlg`)이 저장된 연동 정보로 칸을 채울 때 더하는 안내 줄 · CAFE24 인증 줄의 값이다. 근거는 모두 「T23 Claude Design 답 2026-11-18 — 연결 확인 저장 값」(사용자 전달, 그림 없음 — 글이 규격, `feature/t23-connection-check-saved-values`)이다.
+
+- 이미 있는 값을 그대로 쓰는 곳: 안내 줄 글 12px #7A7064 = `SageLabel` `SecondaryCaption`(`SAGE_COLOR_SECONDARY_TEXT`) · 채운 값 글자색 #2F2A24 = 입력칸 그대로(`SAGE_COLOR_TEXT`) · 인증 상태 글 12 #6E655B = `SageLabel` `MutedCaption`(`SAGE_COLOR_TEXT_MUTED`) · 「다시 인증」 = `SageButton` `Ghost` · 라벨 「인증」 = 입력칸 라벨과 같은 `FormLabel` · 최소 폭 `SAGE_PASSWORD_DLG_LABEL_WIDTH`
+- 인증 줄(상태 글 + 「다시 인증」)의 높이는 그 자리 입력칸과 같은 `SAGE_EDIT_HEIGHT`(32) — 디자인 「칸 위치가 바뀌지 않도록」. 상태 글과 버튼 사이 간격은 버튼 줄과 같은 `SAGE_ROW_GAP`(10)이고 그 사이는 늘어나는 빈칸이라 글이 버튼에 닿을 때만 쓰인다(디자인 답에 값 없음 — 구현 때 기존 값). 「다시 인증」 폭은 `SageStyle`이 `Ghost`에 정하는 기본 크기(디자인 답에 값 없음)
+- 가림 칸 「••••••••」 8자는 화면 값이 아니라 `SageDefine.h`의 `SAGE_MALL_CONNECT_SAVED_SECRET_MASK_CHAR`(U+2022) · `SAGE_MALL_CONNECT_SAVED_SECRET_MASK_LENGTH`(8)에 둔다 — 칸은 비밀번호 표시라 글자 모양은 `SageStyle`의 비밀번호 문자다
+
+| 이름 | 값 | 쓰는 방식 | 근거 |
+|---|---|---|---|
+| `SAGE_MALL_CONNECT_SAVED_NOTE_HEIGHT` | `20` | 고정 | 입력칸 격자 위 안내 줄 「저장된 연동 정보로 채웠습니다 · 마지막 확인 MM.dd HH:mm」 — 「줄 높이 20」 |
+| `SAGE_MALL_CONNECT_SAVED_NOTE_GAP` | `12` | 고정 | 안내 줄 아래 → 첫 입력칸 — 「아래 간격 12」 |
+| `SAGE_MALL_CONNECT_HINT_LINE_HEIGHT` | `18` | 고정 | 인증 안내 줄(`SageWrappedText` `Hint`, 12px · `SAGE_COLOR_SECONDARY_TEXT`) 한 줄 — Claude Design 답 2026-11-18 2차 「줄 높이 18」 |
+| `SAGE_MALL_CONNECT_HINT_PAD_Y` | `3` | 고정 | 인증 안내 줄 위아래 여백 — 같은 답 「위아래 여백 3 → 한 줄 24 · 두 줄 42 · 세 줄 60」 |
+
 ## T23 오류 상세 창 · 들어가는 곳 값
 
 대시보드 「오류 상세」 창(`SageMallErrorDetailDlg`)과 그 창을 여는 곳(상세 표 오류 행 「자세히」 · 상태 표시줄 「오류 자세히」)의 값이다. 근거는 모두 T23 Claude Design 8차 규격 25 · 26과 9차 「세부 (9차, 8e)」(저장소 밖 사본 `D:\ClaudeWork\SageRemy\scratch\design9\project\` — 「v3」 = `SageRemy Dashboard B v3.dc.html`, 「마크업」 = `DashboardScreenB3.dc.html`의 오류 상세 창 · 표 행 · 상태 표시줄 마크업)이다. 위 합계에 들지 않는다. 화면 규격은 `screens.md` *오류 상세 창*.

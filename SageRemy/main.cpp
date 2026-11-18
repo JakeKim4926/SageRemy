@@ -122,7 +122,7 @@ int main(int argc, char* argv[])
                                                                 mallSettingsRepository);
     const SageCafe24ConnectionChecker cafe24ConnectionChecker(
         SageCafe24ConnectionChecker::apiUrl, SageCafe24MallSalesSource::analyticsApiUrl, mallProbeDirectory,
-        mallRequestLimiter, mallSettingsRepository);
+        mallRequestLimiter, cafe24AccessTokenSource, mallSettingsRepository);
     SageMainWindow mainWindow(dashboardController, mallRequestPool,
                               {&naverConnectionChecker, &coupangConnectionChecker, &cafe24ConnectionChecker});
     mainWindow.show();
