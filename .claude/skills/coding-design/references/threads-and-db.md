@@ -160,6 +160,16 @@ T23 PR5. 사용자 결정은 날짜를 적고, 구현 때 정한 것은 「구�
   - 「필수 키가 모두 있음」은 `SageMallSettingsRepository::hasRequiredCredentials` 한 곳이 판정한다 — 몰별 필수 키 표 `SAGE_MALL_REQUIRED_CREDENTIAL_KEYS`(`infra/mall/SageMallDefine.h`, 지금은 네이버 `client_id` · `client_secret`, 쿠팡 `vendor_id` · `access_key` · `secret_key` — T23 PR7, CAFE24 `mall_id` · `client_id` · `client_secret` · `refresh_token` — T23 PR8)의 키가 ini에 모두 있고 비어 있지 않음. 연동 여부 `isLinked`(= `demo_state` 또는 필수 키)와 라우터가 같은 함수를 쓴다. 표에 없는 몰(마켓컬리)은 키가 저장돼 있어도 미연동이다
   - 몰 4곳 받기가 같은 `sageremy.db`에 동시에 쓰는 경우는 `SageMallSalesRepositoryTest::saveDaysFromFourMallsAtOnceSavesEveryDay`(스레드 4개가 시작을 맞춰 31일씩 `saveDays`)가 확인한다 — 연결마다 busy timeout(`SAGE_DB_BUSY_TIMEOUT_MS`) 안에 기다린다
 
+### 시간대 (KST 고정)
+
+`fix/t23-period-kst` (사용자 승인 2026-11-18). 매출 대시보드의 날짜 · 시각은 **PC 시간대와 상관없이 KST(UTC+9 고정)** 로 정하고 보인다 — 몰 조회 창 · 시간 칸이 KST이기 때문이다.
+
+- **한 곳** — KST 시간대 `kstTimeZone()`(`SAGE_KST_OFFSET_SECONDS` 32400 — 일광 절약 시간 없는 고정 오프셋)과 지금 시각 `currentKstDateTime()`은 core `core/dashboard/SageDashboardDefine.h`에 있고, infra(몰 소스 · 저장 소스 · 연결 확인 · 설정 저장소) · ui(기간 줄 · 컨트롤러 · 연결 확인 창)가 함께 쓴다. infra `SageMallDefine.h`에 따로 두지 않는다
+- **「지금」** — `QDateTime::currentDateTime()` · `QDate::currentDate()`(PC 지역 시각)를 쓰지 않는다. `main.cpp`가 저장 · 데모 소스에 `currentKstDateTime`을 넘기고, 기간 줄 `SageSalesPeriodBar` · 컨트롤러 `SageDashboardController`는 고정 시각(`setFixedNow`, 테스트)이 없으면 `currentKstDateTime()`을 쓴다. 넘겨받은 지금 시각(고정 시각 포함)은 쓰기 전에 `toTimeZone(kstTimeZone())`로 바꾼다 — 그래서 「오늘」 · 최근 7일 · 30일 · 「오늘」의 끝 시각 · 저장 소스의 오늘(오늘보다 앞선 날만 저장) · 데모 소스의 기준일 · 연결 확인의 어제와 측정 기준일 · 측정 시각이 모두 KST 날짜 · 시각이다
+- **표기** — 화면에 쓰는 날짜 · 시각(마지막 동기화 · 상태 표시줄 · 마지막 성공 · 오류 상세 발생 시각 · 오류 내용 복사 글 시각 · 연결 확인 창의 마지막 확인 시각 · CAFE24 인증 만료일)은 KST로 바꿔 쓴다 — `SageSalesFormatter::dateTimeLabel` · `shortDateTimeLabel` · `kstDateTimeText`(형식을 받는 것 — 연결 확인 창)가 바꾸고, 컨트롤러의 동기화 시각도 `dateTimeLabel`을 쓴다(리뷰 1회차 제안). `toLocalTime()`을 쓰지 않는다
+- **저장된 시각** — ini `last_success` · `connection_checked_at`은 KST 오프셋을 붙여 쓴다(`2026-10-07T14:32:00+09:00`). 읽을 때 날짜 · 시각이 다 있고 오프셋 · `Z`가 없는 값(이 수정 전에 쓴 값 · CAFE24 `refresh_token_expires_at`)은 KST로 읽는다(날짜만 있는 값은 앱이 쓰지 않아 다루지 않는다 — 리뷰 2회차 제안)(`SageMallSettingsRepository`의 `kstDateTimeFromText`) — PC 지역 시각으로 먼저 읽지 않는다. 글 끝에 `Z`(`SAGE_MALL_ISO_UTC_DESIGNATOR`)를 붙여 읽히면 그 날짜 · 시각을 KST로 두고, 안 읽히면(이미 오프셋이 있는 값) 그대로 읽는다 — PC의 일광 절약 시간 틈(예: PST8PDT 2026-03-08 02:00 ~ 03:00)에 걸려도 어긋나지 않는다(리뷰 1회차 R1) — 예전 값은 KST PC에서 쓴 지역 시각이라 그대로 맞고, 마이그레이션은 하지 않는다. DB `sales_date`는 몰 소스가 정한 KST 날짜 자체라 시간대 해석이 없다
+- **테스트** — 프로세스 시간대를 바꾸는 테스트는 `tests/SageTestTimeZone.h`의 `SageTestTimeZoneScope`(환경 변수 `TZ`를 바꾸고 소멸 때 되돌림)와 `addNonKstTimeZoneRows`(UTC `UTC0` · 태평양 `PST8PDT` — Windows CRT와 POSIX가 함께 읽는 형식)를 쓰고, 행마다 지역 1월 오프셋을 먼저 비교해 시간대가 실제로 바뀌었는지 확인한다. Qt가 지역 시각 변환 때 `tzset`을 다시 불러 `qputenv("TZ")`만으로 바뀐다(Windows 로컬에서 UTC · PST8PDT로 ctest 전체 통과, macOS · Linux는 CI에서 확인 전). 테스트의 고정 시각은 KST로 만든다(`QDateTime(날짜, 시각, kstTimeZone())`) — CI(UTC)에서도 같은 값이 되게
+
 ### 전역 상태
 
 **전역 인스턴스와 싱글턴을 두지 않는다** (함수 안 `static` 인스턴스 포함).

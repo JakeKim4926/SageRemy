@@ -14,6 +14,7 @@
 #include <QString>
 #include <QStringList>
 #include <QThreadPool>
+#include <QTimeZone>
 #include <QtConcurrentRun>
 
 #include <algorithm>
@@ -24,7 +25,7 @@ namespace {
 
 QDateTime currentDateTimeOf(const QDateTime& fixedNow)
 {
-    return fixedNow.isValid() ? fixedNow : QDateTime::currentDateTime();
+    return fixedNow.isValid() ? fixedNow.toTimeZone(kstTimeZone()) : currentKstDateTime();
 }
 
 }
@@ -571,8 +572,7 @@ QString SageDashboardController::syncTimeText() const
     if (!m_lastSyncTime.has_value()) {
         return QString();
     }
-    return SAGE_UI_SALES_SYNC_TIME_FORMAT.arg(m_lastSyncTime->date().toString(SAGE_UI_PERIOD_DATE_FORMAT),
-                                              SageSalesFormatter::hourLabel(m_lastSyncTime->time()));
+    return SageSalesFormatter::dateTimeLabel(*m_lastSyncTime);
 }
 
 QString SageDashboardController::settingsFileName() const

@@ -1,6 +1,7 @@
 #include "ui/dashboard/SageDashboardController.h"
 
 #include "SageTestDashboardSources.h"
+#include "SageTestTimeZone.h"
 #include "core/dashboard/SageCafe24OrderPlaceSettingDto.h"
 #include "core/dashboard/SageCafe24OrderPlaces.h"
 #include "core/dashboard/SageDashboardDefine.h"
@@ -10,6 +11,7 @@
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesRequest.h"
 
+#include <QByteArray>
 #include <QCoreApplication>
 #include <QDate>
 #include <QDateTime>
@@ -23,6 +25,7 @@
 #include <QTest>
 #include <QThreadPool>
 #include <QTime>
+#include <QTimeZone>
 #include <QtTypes>
 
 #include <algorithm>
@@ -30,7 +33,7 @@
 
 namespace {
 
-const QDateTime SAGE_TEST_NOW(QDate(2026, 10, 7), QTime(14, 32));
+const QDateTime SAGE_TEST_NOW(QDate(2026, 10, 7), QTime(14, 32), kstTimeZone());
 
 SageSalesPeriodRange monthRange()
 {
@@ -113,6 +116,8 @@ private slots:
     void failedMallRecordsErrorTimeAndErrorStatusesListOnlyFailedMalls();
     void nextRequestClearsErrorTime();
     void errorReportTimeIsLastSyncOrControllerNowBeforeFirstSync();
+    void syncAndErrorTimesAreKstInAnyProcessTimeZone_data();
+    void syncAndErrorTimesAreKstInAnyProcessTimeZone();
     void refundDeductionComesFromSalesSourceAtRequest();
     void refundUndeductibleMallSignalFiresOnlyWhenValueChanges();
     void successSavesLastSuccessTime();
@@ -226,7 +231,7 @@ void SageDashboardControllerTest::failedMallShowsCauseAndLastSuccess()
 {
     SageTestMallSettingsRepository settings;
     settings.setUnlinkedMalls({SageMall::Coupang});
-    settings.setLastSuccess(SageMall::Cafe24, QDateTime(QDate(2026, 10, 6), QTime(23, 10)));
+    settings.setLastSuccess(SageMall::Cafe24, QDateTime(QDate(2026, 10, 6), QTime(23, 10), kstTimeZone()));
     SageTestMallSalesSource source;
     source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::Fail);
     SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
@@ -238,7 +243,8 @@ void SageDashboardControllerTest::failedMallShowsCauseAndLastSuccess()
     const SageMallSalesStatusDto cafe24 = controller.statuses().at(2);
     QCOMPARE(cafe24.m_state, SageMallSalesState::Error);
     QCOMPARE(cafe24.m_errorCause, QStringLiteral("인증 만료 (HTTP 401)"));
-    QCOMPARE(cafe24.m_lastSuccess, std::optional<QDateTime>(QDateTime(QDate(2026, 10, 6), QTime(23, 10))));
+    QCOMPARE(cafe24.m_lastSuccess,
+             std::optional<QDateTime>(QDateTime(QDate(2026, 10, 6), QTime(23, 10), kstTimeZone())));
     QCOMPARE(mallsOf(controller.salesList()), QList<SageMall>({SageMall::Naver, SageMall::Kurly}));
     QCOMPARE(controller.statusText(), QStringLiteral("동기화 완료 2 / 3곳 · 2026.10.07 14:32 · CAFE24 연동 오류 — "
                                                      "인증 만료 (HTTP 401) · 쿠팡 윙 미연동 — sageremy.ini에 "
@@ -431,10 +437,42 @@ void SageDashboardControllerTest::errorReportTimeIsLastSyncOrControllerNowBefore
     source.setAllBehaviors(SageTestFetchBehavior::Fail);
     controller.start(monthRange());
     waitUntilIdle(controller);
-    const QDateTime laterNow(QDate(2026, 10, 7), QTime(15, 0));
+    const QDateTime laterNow(QDate(2026, 10, 7), QTime(15, 0), kstTimeZone());
     controller.setFixedNow(laterNow);
 
     QCOMPARE(controller.errorReportTime(), SAGE_TEST_NOW);
+}
+
+void SageDashboardControllerTest::syncAndErrorTimesAreKstInAnyProcessTimeZone_data()
+{
+    SageTestTimeZone::addNonKstTimeZoneRows();
+}
+
+void SageDashboardControllerTest::syncAndErrorTimesAreKstInAnyProcessTimeZone()
+{
+    QFETCH(QByteArray, timeZone);
+    QFETCH(int, januaryOffsetSeconds);
+    const SageTestTimeZone::SageTestTimeZoneScope timeZoneScope(timeZone);
+    QCOMPARE(SageTestTimeZone::localJanuaryOffsetSeconds(), januaryOffsetSeconds);
+    const QDateTime utcEvening(QDate(2026, 10, 7), QTime(20, 0), QTimeZone::UTC);
+    SageTestMallSettingsRepository settings;
+    settings.setUnlinkedMalls({SageMall::Coupang});
+    SageTestMallSalesSource source;
+    source.setBehavior(SageMall::Cafe24, SageTestFetchBehavior::Fail);
+    SageDashboardController controller(source, settings, m_mallSalesStore, m_mallRequestPool);
+    controller.setFixedNow(utcEvening);
+
+    controller.start(monthRange());
+    waitUntilIdle(controller);
+
+    QCOMPARE(controller.syncText(), QStringLiteral("마지막 동기화 2026.10.08 05:00"));
+    QVERIFY(controller.statusText().startsWith(QStringLiteral("동기화 완료 2 / 3곳 · 2026.10.08 05:00")));
+    const QList<SageMallSalesStatusDto> errorStatuses = controller.errorStatuses();
+    QCOMPARE(errorStatuses.size(), 1);
+    QVERIFY(errorStatuses.at(0).m_errorTime.has_value());
+    QCOMPARE(errorStatuses.at(0).m_errorTime.value(), utcEvening);
+    QCOMPARE(errorStatuses.at(0).m_errorTime->offsetFromUtc(), 32400);
+    QCOMPARE(controller.errorReportTime().offsetFromUtc(), 32400);
 }
 
 void SageDashboardControllerTest::nextRequestClearsErrorTime()
@@ -862,7 +900,7 @@ void SageDashboardControllerTest::orderPlaceSettingIsOnlyForCafe24()
 {
     SageTestMallSettingsRepository settings;
     settings.setUnlinkedMalls({SageMall::Coupang});
-    settings.setLastSuccess(SageMall::Cafe24, QDateTime(QDate(2026, 10, 6), QTime(23, 10)));
+    settings.setLastSuccess(SageMall::Cafe24, QDateTime(QDate(2026, 10, 6), QTime(23, 10), kstTimeZone()));
     SageCafe24OrderPlaces places;
     places.m_isCoupangIncluded = true;
     places.m_isOtherMarketIncluded = false;

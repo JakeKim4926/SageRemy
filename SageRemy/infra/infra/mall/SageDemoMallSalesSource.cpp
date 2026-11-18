@@ -14,6 +14,7 @@
 #include <QString>
 #include <QThread>
 #include <QTime>
+#include <QTimeZone>
 
 #include <algorithm>
 
@@ -212,7 +213,7 @@ bool SageDemoMallSalesSource::fetchMallSales(const SageSalesRequest& request, co
         outError.m_serverResponseState = SageMallServerResponseState::Missing;
         return false;
     }
-    const QDate referenceDate = m_currentDateTime().date();
+    const QDate referenceDate = kstToday();
     if (request.m_range.lastDate() > referenceDate) {
         outError =
             mallAppError(SAGE_MALL_ERROR_FUTURE_DATE,
@@ -226,7 +227,7 @@ bool SageDemoMallSalesSource::fetchMallSales(const SageSalesRequest& request, co
 
 SageMallSalesDto SageDemoMallSalesSource::demoSales(const SageSalesRequest& request) const
 {
-    return demoSalesAt(request, m_currentDateTime().date());
+    return demoSalesAt(request, kstToday());
 }
 
 int SageDemoMallSalesSource::responseDelayMs(SageMall mall) const
@@ -241,6 +242,11 @@ int SageDemoMallSalesSource::responseDelayMs(SageMall mall) const
         }
     }
     return SAGE_DEMO_RESPONSE_DELAY_MS + responseOrder * SAGE_DEMO_RESPONSE_STEP_MS;
+}
+
+QDate SageDemoMallSalesSource::kstToday() const
+{
+    return m_currentDateTime().toTimeZone(kstTimeZone()).date();
 }
 
 SageMallSalesDto SageDemoMallSalesSource::demoSalesAt(const SageSalesRequest& request, const QDate& referenceDate) const

@@ -25,6 +25,19 @@
 
 #include <optional>
 
+namespace {
+
+QDateTime kstDateTimeFromText(const QString& text, Qt::DateFormat format)
+{
+    const QDateTime utcWallClock = QDateTime::fromString(text + SAGE_MALL_ISO_UTC_DESIGNATOR, format);
+    if (utcWallClock.isValid()) {
+        return QDateTime(utcWallClock.date(), utcWallClock.time(), kstTimeZone());
+    }
+    return QDateTime::fromString(text, format);
+}
+
+}
+
 SageMallSettingsRepository::SageMallSettingsRepository(const QString& filePath)
     : m_filePath(filePath)
 {
@@ -77,7 +90,7 @@ bool SageMallSettingsRepository::isLinked(SageMall mall) const
 
 std::optional<QDateTime> SageMallSettingsRepository::lastSuccess(SageMall mall) const
 {
-    const QDateTime successTime = QDateTime::fromString(readValue(mall, SAGE_MALL_KEY_LAST_SUCCESS), Qt::ISODate);
+    const QDateTime successTime = kstDateTimeFromText(readValue(mall, SAGE_MALL_KEY_LAST_SUCCESS), Qt::ISODate);
     if (!successTime.isValid()) {
         return std::nullopt;
     }
@@ -86,7 +99,8 @@ std::optional<QDateTime> SageMallSettingsRepository::lastSuccess(SageMall mall) 
 
 bool SageMallSettingsRepository::saveLastSuccess(SageMall mall, const QDateTime& successTime, QString& outError) const
 {
-    return writeValues(mallSectionName(mall), {{SAGE_MALL_KEY_LAST_SUCCESS, successTime.toString(Qt::ISODate)}},
+    return writeValues(mallSectionName(mall),
+                       {{SAGE_MALL_KEY_LAST_SUCCESS, successTime.toTimeZone(kstTimeZone()).toString(Qt::ISODate)}},
                        outError);
 }
 
@@ -234,7 +248,7 @@ bool SageMallSettingsRepository::saveCheckedConnection(SageMall mall, const QMap
                                                        SageMallFetchErrorDto& outError) const
 {
     QMap<QString, QString> checkedCredentials = credentials;
-    checkedCredentials.insert(SAGE_MALL_KEY_CONNECTION_CHECKED_AT, QDateTime::currentDateTime().toString(Qt::ISODate));
+    checkedCredentials.insert(SAGE_MALL_KEY_CONNECTION_CHECKED_AT, currentKstDateTime().toString(Qt::ISODate));
     return saveCredentials(mall, checkedCredentials, outError);
 }
 
@@ -256,8 +270,7 @@ SageMallSettingsRepository::savedConnection(SageMall mall, const QList<SageMallC
         saved.m_fields.append(savedField);
     }
 
-    const QDateTime checkedAt =
-        QDateTime::fromString(readValue(mall, SAGE_MALL_KEY_CONNECTION_CHECKED_AT), Qt::ISODate);
+    const QDateTime checkedAt = kstDateTimeFromText(readValue(mall, SAGE_MALL_KEY_CONNECTION_CHECKED_AT), Qt::ISODate);
     if (checkedAt.isValid()) {
         saved.m_checkedAt = checkedAt;
     }
@@ -269,15 +282,12 @@ SageMallSettingsRepository::savedConnection(SageMall mall, const QList<SageMallC
     const bool isRefreshTokenRejected = this->isRefreshTokenRejected(mall, refreshToken.value());
     saved.m_authorizationState =
         isRefreshTokenRejected ? SageMallAuthorizationState::Expired : SageMallAuthorizationState::Valid;
-    QDateTime expiresAt =
-        QDateTime::fromString(readValue(mall, SAGE_MALL_KEY_REFRESH_TOKEN_EXPIRES_AT), Qt::ISODateWithMs);
+    const QDateTime expiresAt =
+        kstDateTimeFromText(readValue(mall, SAGE_MALL_KEY_REFRESH_TOKEN_EXPIRES_AT), Qt::ISODateWithMs);
     if (!expiresAt.isValid()) {
         return saved;
     }
-    if (expiresAt.timeSpec() == Qt::LocalTime) {
-        expiresAt.setTimeZone(kstTimeZone());
-    }
-    const bool hasExpiryPassed = expiresAt <= QDateTime::currentDateTime();
+    const bool hasExpiryPassed = expiresAt <= currentKstDateTime();
     if (isRefreshTokenRejected && !hasExpiryPassed) {
         return saved;
     }

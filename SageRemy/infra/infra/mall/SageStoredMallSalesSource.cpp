@@ -1,5 +1,6 @@
 #include "infra/mall/SageStoredMallSalesSource.h"
 
+#include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageSalesBinDto.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "infra/db/SageMallSalesRepository.h"
@@ -206,7 +207,7 @@ bool SageStoredMallSalesSource::fetchMallSales(const SageSalesRequest& request, 
 {
     outError = SageMallFetchErrorDto{};
     const SageSalesPeriodRange& range = request.m_range;
-    const QDateTime now = m_currentDateTime();
+    const QDateTime now = m_currentDateTime().toTimeZone(kstTimeZone());
     const QDateTime until = now.addSecs(-SAGE_MALL_SALES_END_MARGIN_SECONDS);
     if (range.binUnit() == SageSalesBinUnit::Hour) {
         return fetchToday(request, until, isCanceled, outSales, outError);

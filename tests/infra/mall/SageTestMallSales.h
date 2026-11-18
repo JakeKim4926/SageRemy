@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallFetchErrorDto.h"
 #include "core/dashboard/SageSalesBinDto.h"
 #include "infra/mall/SageMallDefine.h"

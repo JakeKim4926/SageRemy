@@ -83,7 +83,7 @@ bool SageNaverConnectionChecker::check(const QStringList& enteredValues, const s
         return false;
     }
 
-    const QString query = ordersQuery(QDate::currentDate().addDays(-SAGE_SALES_ONE_DAY));
+    const QString query = ordersQuery(currentKstDateTime().date().addDays(-SAGE_SALES_ONE_DAY));
     const SageMallHttpReply ordersReply = SageMallHttp::get(
         [this, &query, &accessToken]() {
             QNetworkRequest ordersRequest(QUrl(m_host + SAGE_NAVER_ORDERS_PATH + SAGE_HTTP_QUERY_MARK + query));
@@ -103,8 +103,9 @@ bool SageNaverConnectionChecker::check(const QStringList& enteredValues, const s
 
     outCredentialsSave.m_isSaved = saveCredentials(values, outCredentialsSave.m_error);
 
-    SageMallProbeReport report(mall(), QDateTime::currentDateTime(), QCoreApplication::applicationVersion());
-    if (!SageNaverApiProbe::run(m_host, accessToken, tokenBody, QDate::currentDate(), m_requestLimiter, isCanceled,
+    const QDateTime measuredAt = currentKstDateTime();
+    SageMallProbeReport report(mall(), measuredAt, QCoreApplication::applicationVersion());
+    if (!SageNaverApiProbe::run(m_host, accessToken, tokenBody, measuredAt.date(), m_requestLimiter, isCanceled,
                                 report)) {
         outError = mallErrorLine(mallAppError(SAGE_MALL_ERROR_CANCELED, mall()));
         return false;

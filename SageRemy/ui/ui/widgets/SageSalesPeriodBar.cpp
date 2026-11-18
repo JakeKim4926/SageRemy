@@ -14,6 +14,7 @@
 #include <QSizePolicy>
 #include <QSpacerItem>
 #include <QStringList>
+#include <QTimeZone>
 
 SageSalesPeriodBar::SageSalesPeriodBar(QWidget* parent)
     : QWidget(parent)
@@ -28,7 +29,7 @@ void SageSalesPeriodBar::setFixedNow(const QDateTime& now)
 {
     m_fixedNow = now;
     if (m_period == SageSalesPeriod::RecentWeek || m_period == SageSalesPeriod::RecentMonth) {
-        m_range = SageSalesPeriodRange::fromRecentDays(m_range.dayCount(), now.date());
+        m_range = SageSalesPeriodRange::fromRecentDays(m_range.dayCount(), currentDateTime().date());
         syncField();
         syncCaption();
     }
@@ -194,7 +195,7 @@ void SageSalesPeriodBar::connectSignals()
 
 QDateTime SageSalesPeriodBar::currentDateTime() const
 {
-    return m_fixedNow.isValid() ? m_fixedNow : QDateTime::currentDateTime();
+    return m_fixedNow.isValid() ? m_fixedNow.toTimeZone(kstTimeZone()) : currentKstDateTime();
 }
 
 void SageSalesPeriodBar::applyPeriod(SageSalesPeriod period, const SageSalesPeriodRange& range)

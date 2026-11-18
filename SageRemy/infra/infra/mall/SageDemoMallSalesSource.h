@@ -26,6 +26,7 @@ public:
     int responseDelayMs(SageMall mall) const;
 
 private:
+    QDate kstToday() const;
     SageMallSalesDto demoSalesAt(const SageSalesRequest& request, const QDate& referenceDate) const;
     static void waitForCancel(const std::function<bool()>& isCanceled);
 

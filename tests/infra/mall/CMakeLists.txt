@@ -2,7 +2,10 @@ qt_add_executable(SageDemoMallSalesSourceTest SageDemoMallSalesSourceTest.cpp Sa
 target_link_libraries(SageDemoMallSalesSourceTest PRIVATE sage_infra Qt::Test)
 add_test(NAME SageDemoMallSalesSourceTest COMMAND SageDemoMallSalesSourceTest)
 
-qt_add_executable(SageMallSettingsRepositoryTest SageMallSettingsRepositoryTest.cpp SageTestMallFile.h)
+qt_add_executable(SageMallSettingsRepositoryTest SageMallSettingsRepositoryTest.cpp SageTestMallFile.h
+    ../../SageTestTimeZone.h
+)
+target_include_directories(SageMallSettingsRepositoryTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 qt_add_resources(SageMallSettingsRepositoryTest "sage_test_settings"
     PREFIX "/settings"
     BASE ${SAGE_SETTINGS_RESOURCE_DIR}
@@ -64,7 +67,9 @@ qt_add_executable(SageStoredMallSalesSourceTest
     SageStoredMallSalesSourceTest.cpp
     SageTestMallSales.h
     SageTestMallFile.h
+    ../../SageTestTimeZone.h
 )
+target_include_directories(SageStoredMallSalesSourceTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 target_link_libraries(SageStoredMallSalesSourceTest PRIVATE sage_infra Qt::Test)
 add_test(NAME SageStoredMallSalesSourceTest COMMAND SageStoredMallSalesSourceTest)
 

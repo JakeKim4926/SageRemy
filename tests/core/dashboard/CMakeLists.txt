@@ -1,8 +1,10 @@
-qt_add_executable(SageDashboardDefineTest SageDashboardDefineTest.cpp)
+qt_add_executable(SageDashboardDefineTest SageDashboardDefineTest.cpp ../../SageTestTimeZone.h)
+target_include_directories(SageDashboardDefineTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 target_link_libraries(SageDashboardDefineTest PRIVATE sage_core Qt::Test)
 add_test(NAME SageDashboardDefineTest COMMAND SageDashboardDefineTest)
 
-qt_add_executable(SageSalesFormatterTest SageSalesFormatterTest.cpp)
+qt_add_executable(SageSalesFormatterTest SageSalesFormatterTest.cpp ../../SageTestTimeZone.h)
+target_include_directories(SageSalesFormatterTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 target_link_libraries(SageSalesFormatterTest PRIVATE sage_core Qt::Test)
 add_test(NAME SageSalesFormatterTest COMMAND SageSalesFormatterTest)
 

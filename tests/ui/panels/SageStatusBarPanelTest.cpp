@@ -27,7 +27,7 @@
 
 namespace {
 
-const QDateTime SAGE_TEST_NOW(QDate(2026, 10, 7), QTime(14, 32));
+const QDateTime SAGE_TEST_NOW(QDate(2026, 10, 7), QTime(14, 32), kstTimeZone());
 
 SageSalesPeriodRange monthRange()
 {

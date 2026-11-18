@@ -1,5 +1,6 @@
 #include "core/dashboard/SageSalesFormatter.h"
 
+#include "SageTestTimeZone.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesBoard.h"
 #include "core/dashboard/SageMallSalesDto.h"
@@ -9,6 +10,7 @@
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesSummary.h"
 
+#include <QByteArray>
 #include <QDate>
 #include <QDateTime>
 #include <QList>
@@ -17,6 +19,7 @@
 #include <QStringList>
 #include <QTest>
 #include <QTime>
+#include <QTimeZone>
 #include <QtTypes>
 
 #include <optional>
@@ -126,6 +129,8 @@ private slots:
     void hourLabelWritesTimeOnly();
     void currentTimeLabelMarksCurrentTime();
     void dateTimeLabelsMatchDesign();
+    void dateTimeLabelsShowKstInAnyProcessTimeZone_data();
+    void dateTimeLabelsShowKstInAnyProcessTimeZone();
     void errorReportTextListsEveryErrorMallInDesignOrder();
     void errorReportTextMarksMissingServerResponse();
     void formatByteSizeWritesBytesThenRoundedKilobytesThenMegabytes_data();
@@ -815,10 +820,28 @@ void SageSalesFormatterTest::salesBasisLabelMatchesDesign()
 
 void SageSalesFormatterTest::dateTimeLabelsMatchDesign()
 {
-    const QDateTime dateTime(QDate(2026, 10, 7), QTime(14, 32));
+    const QDateTime dateTime(QDate(2026, 10, 7), QTime(14, 32), kstTimeZone());
 
     QCOMPARE(SageSalesFormatter::dateTimeLabel(dateTime), QStringLiteral("2026.10.07 14:32"));
     QCOMPARE(SageSalesFormatter::shortDateTimeLabel(dateTime), QStringLiteral("10.07 14:32"));
+}
+
+void SageSalesFormatterTest::dateTimeLabelsShowKstInAnyProcessTimeZone_data()
+{
+    SageTestTimeZone::addNonKstTimeZoneRows();
+}
+
+void SageSalesFormatterTest::dateTimeLabelsShowKstInAnyProcessTimeZone()
+{
+    QFETCH(QByteArray, timeZone);
+    QFETCH(int, januaryOffsetSeconds);
+    const SageTestTimeZone::SageTestTimeZoneScope timeZoneScope(timeZone);
+    QCOMPARE(SageTestTimeZone::localJanuaryOffsetSeconds(), januaryOffsetSeconds);
+    const QDateTime utcEvening(QDate(2026, 10, 7), QTime(20, 0), QTimeZone::UTC);
+
+    QCOMPARE(SageSalesFormatter::dateTimeLabel(utcEvening), QStringLiteral("2026.10.08 05:00"));
+    QCOMPARE(SageSalesFormatter::shortDateTimeLabel(utcEvening), QStringLiteral("10.08 05:00"));
+    QCOMPARE(SageSalesFormatter::kstDateTimeText(utcEvening, QStringLiteral("MM.dd")), QStringLiteral("10.08"));
 }
 
 void SageSalesFormatterTest::errorReportTextListsEveryErrorMallInDesignOrder()
@@ -827,7 +850,7 @@ void SageSalesFormatterTest::errorReportTextListsEveryErrorMallInDesignOrder()
     naver.m_mall = SageMall::Naver;
     naver.m_state = SageMallSalesState::Error;
     naver.m_errorCause = QStringLiteral("키 또는 인증 정보가 올바르지 않습니다.");
-    naver.m_lastSuccess = QDateTime(QDate(2026, 10, 6), QTime(23, 10));
+    naver.m_lastSuccess = QDateTime(QDate(2026, 10, 6), QTime(23, 10), kstTimeZone());
     naver.m_errorServerResponse = QStringLiteral("{\"code\": 401,\n \"message\": \"Unauthorized\"}");
     naver.m_errorServerResponseState = SageMallServerResponseState::Raw;
     SageMallSalesStatusDto coupang;
@@ -837,12 +860,13 @@ void SageSalesFormatterTest::errorReportTextListsEveryErrorMallInDesignOrder()
     coupang.m_errorCause = QStringLiteral("인증 만료 (HTTP 401)");
     coupang.m_errorDetail = QStringLiteral("Key=order_count Expected=42 Received=40");
     coupang.m_errorRequest = QStringLiteral("로켓그로스 paidDateFrom=20260907 paidDateTo=20261006 · 1쪽");
-    coupang.m_lastSuccess = QDateTime(QDate(2026, 10, 6), QTime(22, 40));
+    coupang.m_lastSuccess = QDateTime(QDate(2026, 10, 6), QTime(22, 40), kstTimeZone());
     coupang.m_errorServerResponse = QStringLiteral("{\"code\": 401}");
     coupang.m_errorServerResponseState = SageMallServerResponseState::Raw;
 
     QCOMPARE(SageSalesFormatter::errorReportText({naver, coupang}, QStringLiteral("09.08 ~ 10.07 (30일)"),
-                                                 QDateTime(QDate(2026, 10, 7), QTime(14, 32)), QStringLiteral("1.2.3")),
+                                                 QDateTime(QDate(2026, 10, 7), QTime(14, 32), kstTimeZone()),
+                                                 QStringLiteral("1.2.3")),
              QStringLiteral("SageRemy 오류 상세 · 2026.10.07 14:32 · 버전 1.2.3\n"
                             "\n"
                             "기간: 09.08 ~ 10.07 (30일)\n"
@@ -871,7 +895,8 @@ void SageSalesFormatterTest::errorReportTextMarksMissingServerResponse()
     cafe24.m_errorCause = QStringLiteral("네트워크 연결 실패");
 
     QCOMPARE(SageSalesFormatter::errorReportText({cafe24}, QStringLiteral("비교: 어제 00:00 ~ 현재 14:32"),
-                                                 QDateTime(QDate(2026, 10, 7), QTime(9, 5)), QStringLiteral("0.1.0")),
+                                                 QDateTime(QDate(2026, 10, 7), QTime(9, 5), kstTimeZone()),
+                                                 QStringLiteral("0.1.0")),
              QStringLiteral("SageRemy 오류 상세 · 2026.10.07 09:05 · 버전 0.1.0\n"
                             "\n"
                             "기간: 비교: 어제 00:00 ~ 현재 14:32\n"
@@ -1000,7 +1025,8 @@ void SageSalesFormatterTest::errorReportTextWritesServerResponseStateNote()
     coupang.m_errorServerResponseBytes = 421888;
 
     QCOMPARE(SageSalesFormatter::errorReportText({coupang, cafe24}, QStringLiteral("기간"),
-                                                 QDateTime(QDate(2026, 10, 7), QTime(9, 5)), QStringLiteral("0.1.0")),
+                                                 QDateTime(QDate(2026, 10, 7), QTime(9, 5), kstTimeZone()),
+                                                 QStringLiteral("0.1.0")),
              QStringLiteral("SageRemy 오류 상세 · 2026.10.07 09:05 · 버전 0.1.0\n"
                             "\n"
                             "기간: 기간\n"

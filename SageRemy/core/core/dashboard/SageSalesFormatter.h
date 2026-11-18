@@ -63,6 +63,7 @@ public:
     static QString hourLabel(const QTime& time);
     static QString dateTimeLabel(const QDateTime& dateTime);
     static QString shortDateTimeLabel(const QDateTime& dateTime);
+    static QString kstDateTimeText(const QDateTime& dateTime, const QString& format);
     static QString currentTimeLabel(const QTime& currentTime);
     static QString periodFieldText(const SageSalesPeriodRange& range);
     static QString customFieldText(const QDate& firstDate, const QDate& lastDate);

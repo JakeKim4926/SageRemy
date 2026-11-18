@@ -1,6 +1,7 @@
 #include "infra/mall/SageCafe24ConnectionChecker.h"
 
 #include "SageDefine.h"
+#include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallFetchErrorDto.h"
 #include "infra/mall/SageCafe24AccessTokenSource.h"
 #include "infra/mall/SageCafe24ApiProbe.h"
@@ -135,9 +136,10 @@ bool SageCafe24ConnectionChecker::check(const QStringList& enteredValues, const 
                                        ? saveRedirectUri(values, outCredentialsSave.m_error)
                                        : saveCredentials(values, tokenBody, outCredentialsSave.m_error);
 
-    SageMallProbeReport report(mall(), QDateTime::currentDateTime(), QCoreApplication::applicationVersion());
+    const QDateTime measuredAt = currentKstDateTime();
+    SageMallProbeReport report(mall(), measuredAt, QCoreApplication::applicationVersion());
     if (!SageCafe24ApiProbe::run(m_buildApiUrl, m_buildAnalyticsApiUrl, mallId, accessToken, tokenBody,
-                                 QDate::currentDate(), m_requestLimiter, isCanceled, report)) {
+                                 measuredAt.date(), m_requestLimiter, isCanceled, report)) {
         outError = mallErrorLine(mallAppError(SAGE_MALL_ERROR_CANCELED, mall()));
         return false;
     }
@@ -229,7 +231,7 @@ bool SageCafe24ConnectionChecker::renewSavedAccessToken(const QString& rejectedA
 bool SageCafe24ConnectionChecker::ordersCountRequest(const QString& mallId, const QString& accessToken,
                                                      QNetworkRequest& outRequest, QString& outError) const
 {
-    const QString yesterday = QDate::currentDate().addDays(-SAGE_SALES_ONE_DAY).toString(Qt::ISODate);
+    const QString yesterday = currentKstDateTime().date().addDays(-SAGE_SALES_ONE_DAY).toString(Qt::ISODate);
     QUrl countUrl;
     if (!m_buildApiUrl(mallId, SAGE_CAFE24_ORDERS_COUNT_PATH, countUrl, outError)) {
         return false;

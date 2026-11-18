@@ -8,7 +8,6 @@
 #include <QString>
 #include <QStringList>
 #include <QTime>
-#include <QTimeZone>
 
 enum class SageMallDemoState
 {
@@ -33,6 +32,7 @@ inline const QString SAGE_MALL_KEY_REFRESH_TOKEN_EXPIRES_AT = QStringLiteral("re
 inline const QString SAGE_MALL_KEY_REDIRECT_URI = QStringLiteral("redirect_uri");
 inline const QString SAGE_MALL_KEY_CONNECTION_CHECKED_AT = QStringLiteral("connection_checked_at");
 inline const QString SAGE_MALL_KEY_REJECTED_REFRESH_TOKEN_SHA256 = QStringLiteral("rejected_refresh_token_sha256");
+inline const QString SAGE_MALL_ISO_UTC_DESIGNATOR = QStringLiteral("Z");
 inline const QStringList SAGE_MALL_SECRET_CREDENTIAL_KEYS = {SAGE_MALL_KEY_CLIENT_SECRET, SAGE_MALL_KEY_SECRET_KEY};
 inline const QMap<SageMall, QStringList> SAGE_MALL_REQUIRED_CREDENTIAL_KEYS = {
     {SageMall::Naver, {SAGE_MALL_KEY_CLIENT_ID, SAGE_MALL_KEY_CLIENT_SECRET}},
@@ -267,13 +267,6 @@ inline const QString SAGE_CAFE24_STATE = QStringLiteral("sageremy");
 inline constexpr int SAGE_HTTP_SUCCESS_FIRST = 200;
 inline constexpr int SAGE_HTTP_SUCCESS_END = 300;
 inline constexpr char SAGE_HTTP_JSON_CONTENT_TYPE[] = "application/json";
-inline constexpr int SAGE_KST_OFFSET_SECONDS = 32400;
-
-inline QTimeZone kstTimeZone()
-{
-    return QTimeZone::fromSecondsAheadOfUtc(SAGE_KST_OFFSET_SECONDS);
-}
-
 inline const QList<int> SAGE_MALL_PROBE_DAYS_AGO = {1, 365, 1095, 3650};
 inline constexpr int SAGE_MALL_PROBE_COUNT_NONE = 0;
 inline const QString SAGE_MALL_PROBE_FILE_NAME_FORMAT = QStringLiteral("mall-probe-%1-%2.txt");

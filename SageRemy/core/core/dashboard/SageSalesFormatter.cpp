@@ -1,6 +1,7 @@
 #include "core/dashboard/SageSalesFormatter.h"
 
 #include "SageDefine.h"
+#include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesBoard.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesSummary.h"
@@ -10,6 +11,7 @@
 #include <QLocale>
 #include <QStringList>
 #include <QTime>
+#include <QTimeZone>
 
 #include <algorithm>
 #include <cmath>
@@ -425,12 +427,18 @@ QString SageSalesFormatter::hourLabel(const QTime& time)
 
 QString SageSalesFormatter::dateTimeLabel(const QDateTime& dateTime)
 {
-    return SAGE_UI_SALES_SYNC_TIME_FORMAT.arg(formatPeriodDate(dateTime.date()), hourLabel(dateTime.time()));
+    const QDateTime kstDateTime = dateTime.toTimeZone(kstTimeZone());
+    return SAGE_UI_SALES_SYNC_TIME_FORMAT.arg(formatPeriodDate(kstDateTime.date()), hourLabel(kstDateTime.time()));
 }
 
 QString SageSalesFormatter::shortDateTimeLabel(const QDateTime& dateTime)
 {
-    return dateTime.toString(SAGE_UI_SALES_LAST_SUCCESS_TIME_FORMAT);
+    return kstDateTimeText(dateTime, SAGE_UI_SALES_LAST_SUCCESS_TIME_FORMAT);
+}
+
+QString SageSalesFormatter::kstDateTimeText(const QDateTime& dateTime, const QString& format)
+{
+    return dateTime.toTimeZone(kstTimeZone()).toString(format);
 }
 
 QString SageSalesFormatter::currentTimeLabel(const QTime& currentTime)

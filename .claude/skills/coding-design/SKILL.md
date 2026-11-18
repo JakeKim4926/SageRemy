@@ -59,7 +59,7 @@ SageRemy/                                 ← 저장소 루트
 │   ├── decisions/                      ← PR_LOG.md, MIGRATION_PLAN.md, sageremy-ui/ (UI 규격 분류표, T07)
 │   ├── plans/done/                     ← 끝난 계획 주제 파일 (이력, sageremy-plan)
 │   └── screenshots/<주제 ID>/          ← UI 확인 스크린샷 (git-workflow)
-├── tests/                              ← Qt Test. 소스 계층 구조를 따라간다
+├── tests/                              ← Qt Test. 소스 계층 구조를 따라간다. 계층이 함께 쓰는 도우미는 이 폴더 바로 아래 (SageTestTimeZone.h — 프로세스 시간대 바꾸기, `fix/t23-period-kst`)
 │   ├── core/
 │   ├── infra/
 │   └── ui/                             ← 화면 없이(offscreen) 검증할 수 있는 스타일 · 폰트 · 다이얼로그 키 동작 · 그린 색
@@ -82,7 +82,7 @@ SageRemy/                                 ← 저장소 루트
     ├── core/                           ← sage_core 타깃 폴더
     │   └── core/
     │       ├── auth/                   ← 인증 (세션 · 사용자 서비스 · 저장소 · 해시 경계 인터페이스, T05) — 쓰는 곳 없음, 남김 (T21 PR6, 사용자 결정 2026-11-09)
-    │       └── dashboard/              ← 매출 대시보드 — 몰 · 지표 · 기간 타입, 기간 계산 · 집계 · 표기, 데이터 소스 · 설정 경계 인터페이스 (T21), 몰 API 연결 확인 경계 인터페이스 ISageMallConnectionChecker (T22 · 창이 열 때 채울 저장 값 `savedConnection` — SageMallSavedConnectionDto, `feature/t23-connection-check-saved-values`), 총매출 기준 전환 SageSalesBasis (T23), CAFE24 주문 경로 설정 SageCafe24OrderPlaces · 저장 매출 지우기 경계 ISageMallSalesStore (T23), 몰 받기 오류 종류 SageMallErrorKind(연동 오류 · 로켓그로스 오류 — 상태 DTO · 상태 글에 실림) · 몰 받기 실패 출력 SageMallFetchErrorDto(종류 · 짧은 원인 · 세부 · 요청 · 서버 응답 — 매출 소스 경계 `fetchMallSales` · infra `fetchHourlySales`의 실패 출력, `fix/t23-error-cause-split`) · 취소 · 반품을 다 뺄 수 있는지 `ISageMallSalesSource::canDeductAllRefunds` (`feature/t23-coupang-rocket-growth`)
+    │       └── dashboard/              ← 매출 대시보드 — 몰 · 지표 · 기간 타입, 기간 계산 · 집계 · 표기, KST 시간대 `kstTimeZone` · 지금 시각 `currentKstDateTime`(SageDashboardDefine.h — infra · ui가 함께 씀, `fix/t23-period-kst`), 데이터 소스 · 설정 경계 인터페이스 (T21), 몰 API 연결 확인 경계 인터페이스 ISageMallConnectionChecker (T22 · 창이 열 때 채울 저장 값 `savedConnection` — SageMallSavedConnectionDto, `feature/t23-connection-check-saved-values`), 총매출 기준 전환 SageSalesBasis (T23), CAFE24 주문 경로 설정 SageCafe24OrderPlaces · 저장 매출 지우기 경계 ISageMallSalesStore (T23), 몰 받기 오류 종류 SageMallErrorKind(연동 오류 · 로켓그로스 오류 — 상태 DTO · 상태 글에 실림) · 몰 받기 실패 출력 SageMallFetchErrorDto(종류 · 짧은 원인 · 세부 · 요청 · 서버 응답 — 매출 소스 경계 `fetchMallSales` · infra `fetchHourlySales`의 실패 출력, `fix/t23-error-cause-split`) · 취소 · 반품을 다 뺄 수 있는지 `ISageMallSalesSource::canDeductAllRefunds` (`feature/t23-coupang-rocket-growth`)
     │
     ├── infra/                          ← sage_infra 타깃 폴더
     │   └── infra/

@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-18] fix/t23-period-kst
+- **목적**: 기간 점검에서 PC 시간대가 KST가 아니면 「오늘」 · 기간 값이 틀리는 문제(예: PC UTC, KST 12:00에 「오늘」 → 0~3시 칸만)를 고친다 (사용자 지시 2026-11-18 「둘 다 진행」)
+- **변경 내용**: core `SAGE_KST_OFFSET_SECONDS` · `kstTimeZone()` · `currentKstDateTime()`(infra 정의 삭제), 기간 줄 · 컨트롤러 · 저장 소스 · 데모 · 연결 확인 3종 · main을 KST로, 날짜 · 시각 표기를 SageSalesFormatter(`dateTimeLabel` · `shortDateTimeLabel` · `kstDateTimeText`) 한 곳으로, ini 시각은 `+09:00`으로 쓰고 오프셋 없는 옛 값은 PC 지역 시각을 거치지 않고 KST로 읽음(일광 절약 시간 틈 대비). 테스트 `SageTestTimeZone.h`(UTC0 · PST8PDT)로 6개 테스트 고정, ctest를 세 시간대에서 66/66
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 0 (리뷰 2회 — 1회차 통과 Minor 2: 일광 절약 시간 틈 · include / 2회차 통과 지적 없음, 제안 1 문서 반영). 새 DEBT [2026-11-18] 3건(시간대 테스트 macOS 미검증, CAFE24 방문자 비교, 쿠팡 기준 실기 미확인)
+- **결과**: merged (develop, 2026-11-18, 로컬 — push 안 함)
+
 ## [2026-11-18] feature/t23-connection-check-saved-values
 - **목적**: 고객이 새 버전마다 연결 확인에서 키를 다시 넣고 CAFE24 인증 코드를 다시 받아야 하던 것(연결 확인 창이 늘 빈 칸)을 없앤다 (사용자 지시 2026-11-18 「둘 다 진행」, Claude Design 글 답 2회)
 - **변경 내용**: core 경계 savedConnection()(SageMallSavedConnectionDto — 비밀 칸은 저장 여부만), 확인 성공 때 Redirect URI · 확인 시각 저장, 안 건드린 비밀 칸은 빈 값 → checker가 ini 값으로 채움(비밀 키 집합으로 값 비움), CAFE24 저장 refresh token 확인(401이면 한 번 재발급), 서버 거절 토큰은 rejected_refresh_token_sha256로 표시하고 다시 요청하지 않음(새 토큰 저장 시 저절로 풀림), 창: 안내 줄 · 가림 8자 · 인증 줄(인증됨 · 날짜 / 만료 / 키 변경 / 거절 뒤 펼침 · 포커스) · 안내 줄 띄어쓰기 줄바꿈 최대 3줄 · 창 폭 480 · 성공하고 저장됐을 때만 다시 그리기, 고객 안내문(앱을 바꾼 뒤 연결 확인 불필요, 미리 채움, Redirect URI 처음 한 번). 캡처 `docs/screenshots/T23/11a` ~ `11f`

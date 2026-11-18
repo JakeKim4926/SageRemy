@@ -2,6 +2,7 @@
 
 #include "SageTestMallFile.h"
 #include "SageTestMallSales.h"
+#include "SageTestTimeZone.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallFetchErrorDto.h"
 #include "core/dashboard/SageMallSalesDto.h"
@@ -15,6 +16,7 @@
 #include "infra/mall/SageHourlySalesRequest.h"
 #include "infra/mall/SageSalesDayDto.h"
 
+#include <QByteArray>
 #include <QDate>
 #include <QDateTime>
 #include <QFile>
@@ -24,6 +26,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTime>
+#include <QTimeZone>
 
 #include <functional>
 #include <utility>
@@ -210,6 +213,8 @@ private slots:
     void dayBinsAreSumsOfHourBins();
     void recentSevenDaysAndTodayAreRequestedAgain();
     void todayIsNotStored();
+    void kstTodayIsNotStoredInAnyProcessTimeZone_data();
+    void kstTodayIsNotStoredInAnyProcessTimeZone();
     void eachUnstoredGapIsOneRequest();
     void failedRunIsDroppedAndFinishedRunsAreStored();
     void canceledRunIsDroppedAndFinishedRunsAreStored();
@@ -263,7 +268,7 @@ void SageStoredMallSalesSourceTest::storedRangeIsDrawnWithoutMallRequests()
     const SageTestHourlySalesSource mallSource;
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0), kstTimeZone()); });
     const SageSalesRequest request =
         makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 4)));
     SageMallSalesDto firstSales;
@@ -294,7 +299,7 @@ void SageStoredMallSalesSourceTest::dayBinsAreSumsOfHourBins()
     const SageTestHourlySalesSource mallSource;
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0), kstTimeZone()); });
     const SageSalesRequest request =
         makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 4)));
     SageMallFetchErrorDto error;
@@ -321,7 +326,7 @@ void SageStoredMallSalesSourceTest::recentSevenDaysAndTodayAreRequestedAgain()
     const SageTestHourlySalesSource mallSource;
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0), kstTimeZone()); });
     const SageSalesRequest request =
         makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 10, 10), SAGE_TEST_TODAY));
     SageMallSalesDto sales;
@@ -342,7 +347,7 @@ void SageStoredMallSalesSourceTest::todayIsNotStored()
     const SageTestHourlySalesSource mallSource;
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0), kstTimeZone()); });
     SageMallSalesDto sales;
     SageMallFetchErrorDto error;
     QVERIFY2(
@@ -361,12 +366,45 @@ void SageStoredMallSalesSourceTest::todayIsNotStored()
     QCOMPARE(sales.m_currentBins.at(1).m_paidProductAmount, 4827600.0);
 }
 
+void SageStoredMallSalesSourceTest::kstTodayIsNotStoredInAnyProcessTimeZone_data()
+{
+    SageTestTimeZone::addNonKstTimeZoneRows();
+}
+
+void SageStoredMallSalesSourceTest::kstTodayIsNotStoredInAnyProcessTimeZone()
+{
+    QFETCH(QByteArray, timeZone);
+    QFETCH(int, januaryOffsetSeconds);
+    const SageTestTimeZone::SageTestTimeZoneScope timeZoneScope(timeZone);
+    QCOMPARE(SageTestTimeZone::localJanuaryOffsetSeconds(), januaryOffsetSeconds);
+    const QDateTime kstRightAfterMidnight(QDate(2026, 10, 19), QTime(15, 0, 3), QTimeZone::UTC);
+    const SageTestHourlySalesSource mallSource;
+    const SageMallSalesRepository repository(m_config);
+    const SageStoredMallSalesSource source(mallSource, repository, clockAt(kstRightAfterMidnight));
+    SageMallSalesDto sales;
+    SageMallFetchErrorDto error;
+    QVERIFY2(
+        source.fetchMallSales(makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 10, 19), SAGE_TEST_TODAY)),
+                              notCanceled(), sales, error),
+        qPrintable(error.m_cause));
+
+    QList<SageSalesDayDto> storedDays;
+    QVERIFY2(repository.selectDays(SageMall::Cafe24, QDate(2026, 10, 17), SAGE_TEST_TODAY, storedDays, error),
+             qPrintable(error.m_cause));
+
+    QCOMPARE(mallSource.requests().size(), 1);
+    QCOMPARE(mallSource.requests().at(0).m_lastDate, SAGE_TEST_TODAY);
+    QCOMPARE(mallSource.requests().at(0).m_until, kstRightAfterMidnight.addSecs(-5));
+    QCOMPARE(storedDays.size(), 3);
+    QCOMPARE(storedDays.at(2).m_date, QDate(2026, 10, 19));
+}
+
 void SageStoredMallSalesSourceTest::eachUnstoredGapIsOneRequest()
 {
     const SageTestHourlySalesSource mallSource;
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0), kstTimeZone()); });
     SageMallSalesDto sales;
     SageMallFetchErrorDto error;
     QVERIFY2(
@@ -397,7 +435,7 @@ void SageStoredMallSalesSourceTest::failedRunIsDroppedAndFinishedRunsAreStored()
     SageTestHourlySalesSource mallSource;
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0), kstTimeZone()); });
     SageMallSalesDto sales;
     SageMallFetchErrorDto error;
     QVERIFY2(
@@ -430,7 +468,7 @@ void SageStoredMallSalesSourceTest::canceledRunIsDroppedAndFinishedRunsAreStored
     const SageTestHourlySalesSource mallSource;
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0), kstTimeZone()); });
     SageMallSalesDto sales;
     SageMallFetchErrorDto error;
     QVERIFY2(
@@ -458,7 +496,7 @@ void SageStoredMallSalesSourceTest::canceledAfterLastRunStoresFetchedDays()
     const SageTestHourlySalesSource mallSource;
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0), kstTimeZone()); });
     SageMallSalesDto sales;
     SageMallFetchErrorDto error;
 
@@ -482,7 +520,7 @@ void SageStoredMallSalesSourceTest::saveErrorWinsWhenFetchAndSaveBothFail()
     SageTestHourlySalesSource mallSource;
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0), kstTimeZone()); });
     SageMallSalesDto sales;
     SageMallFetchErrorDto error;
     QVERIFY2(
@@ -517,7 +555,7 @@ void SageStoredMallSalesSourceTest::failedRunKeepsMallErrorKind()
     mallSource.setFailingErrorKind(SageMallErrorKind::RocketGrowth);
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0), kstTimeZone()); });
     SageMallSalesDto sales;
     SageMallFetchErrorDto error;
 
@@ -536,7 +574,7 @@ void SageStoredMallSalesSourceTest::todayRangeKeepsMallErrorKind()
     mallSource.setFailingErrorKind(SageMallErrorKind::RocketGrowth);
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(14, 32)); });
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(14, 32), kstTimeZone()); });
     SageMallSalesDto sales;
     SageMallFetchErrorDto error;
 
@@ -555,7 +593,7 @@ void SageStoredMallSalesSourceTest::failedRunKeepsMallServerResponse()
     mallSource.setFailingServerResponse(QStringLiteral("{\"code\": 401, \"message\": \"Unauthorized\"}"));
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0), kstTimeZone()); });
     SageMallSalesDto sales;
     SageMallFetchErrorDto error;
 
@@ -572,7 +610,7 @@ void SageStoredMallSalesSourceTest::refundDeductionFollowsMallSource()
     SageTestHourlySalesSource mallSource;
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0), kstTimeZone()); });
 
     QVERIFY(source.canDeductAllRefunds(SageMall::Cafe24));
     mallSource.setCanDeductAllRefunds(false);
@@ -611,7 +649,7 @@ void SageStoredMallSalesSourceTest::dayRunFailsWhenMallSourceDoesNotReturnEachRe
     SageTestHourlySalesSource mallSource;
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0), kstTimeZone()); });
     SageMallSalesDto sales;
     SageMallFetchErrorDto error;
     QVERIFY2(
@@ -648,7 +686,7 @@ void SageStoredMallSalesSourceTest::visitorsNotProvidedIsRestoredFromStoreWhenMa
     mallSource.setVisitorsProvided(false);
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0), kstTimeZone()); });
     const SageSalesRequest request =
         makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 4)));
     SageMallFetchErrorDto error;
@@ -670,7 +708,7 @@ void SageStoredMallSalesSourceTest::visitorsMissingStoredDaysAreRequestedAfterDu
     mallSource.setVisitorsProvided(false);
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0), kstTimeZone()); });
     SageMallSalesDto sales;
     SageMallFetchErrorDto error;
     QVERIFY2(
@@ -708,7 +746,7 @@ void SageStoredMallSalesSourceTest::visitorsMissingStoredDaysAreRequestedWithout
     mallSource.setVisitorsProvided(false);
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0), kstTimeZone()); });
     const SageSalesRequest request =
         makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 4)));
     SageMallSalesDto sales;
@@ -738,7 +776,7 @@ void SageStoredMallSalesSourceTest::visitorsMissingStoredDaysAreRequestedEveryTi
     mallSource.setVisitorsProvided(false);
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0), kstTimeZone()); });
     const SageSalesRequest request =
         makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 3), QDate(2026, 9, 4)));
     SageMallFetchErrorDto error;
@@ -766,7 +804,7 @@ void SageStoredMallSalesSourceTest::visitorsMissingStoredDaysAreNotRequestedWhen
     mallSource.setVisitorsProvided(false);
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0), kstTimeZone()); });
     SageMallSalesDto sales;
     SageMallFetchErrorDto error;
     QVERIFY2(
@@ -791,7 +829,7 @@ void SageStoredMallSalesSourceTest::visitorsMissingDaysFetchedInThisRunAreNotReq
     mallSource.setVisitorsProvided(false);
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0), kstTimeZone()); });
     const SageSalesRequest request =
         makeRequest(SageSalesPeriodRange::fromCustomDays(QDate(2026, 10, 15), QDate(2026, 10, 16)));
     SageMallSalesDto sales;
@@ -816,7 +854,7 @@ void SageStoredMallSalesSourceTest::dayRangeRequestsUntilFiveSecondsBeforeNow()
     const SageTestHourlySalesSource mallSource;
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           clockAt(QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 10))));
+                                           clockAt(QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 10), kstTimeZone())));
     SageMallSalesDto sales;
     SageMallFetchErrorDto error;
 
@@ -828,7 +866,7 @@ void SageStoredMallSalesSourceTest::dayRangeRequestsUntilFiveSecondsBeforeNow()
     QCOMPARE(mallSource.requests().size(), 1);
     QCOMPARE(mallSource.requests().at(0).m_firstDate, QDate(2026, 10, 18));
     QCOMPARE(mallSource.requests().at(0).m_lastDate, QDate(2026, 10, 19));
-    QCOMPARE(mallSource.requests().at(0).m_until, QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 5)));
+    QCOMPARE(mallSource.requests().at(0).m_until, QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 5), kstTimeZone()));
     QCOMPARE(sales.m_currentBins.size(), 1);
     QCOMPARE(sales.m_currentBins.at(0).m_paidProductAmount, 4587600.0);
     QCOMPARE(sales.m_previousBins.size(), 1);
@@ -840,7 +878,7 @@ void SageStoredMallSalesSourceTest::todayRangeRequestsPreviousDayUntilSameTimeOn
     const SageTestHourlySalesSource mallSource;
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           clockAt(QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 10))));
+                                           clockAt(QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 10), kstTimeZone())));
     SageMallSalesDto sales;
     SageMallFetchErrorDto error;
 
@@ -852,10 +890,10 @@ void SageStoredMallSalesSourceTest::todayRangeRequestsPreviousDayUntilSameTimeOn
     QCOMPARE(mallSource.requests().size(), 2);
     QCOMPARE(mallSource.requests().at(0).m_firstDate, QDate(2026, 10, 19));
     QCOMPARE(mallSource.requests().at(0).m_lastDate, QDate(2026, 10, 19));
-    QCOMPARE(mallSource.requests().at(0).m_until, QDateTime(QDate(2026, 10, 19), QTime(14, 32, 5)));
+    QCOMPARE(mallSource.requests().at(0).m_until, QDateTime(QDate(2026, 10, 19), QTime(14, 32, 5), kstTimeZone()));
     QCOMPARE(mallSource.requests().at(1).m_firstDate, SAGE_TEST_TODAY);
     QCOMPARE(mallSource.requests().at(1).m_lastDate, SAGE_TEST_TODAY);
-    QCOMPARE(mallSource.requests().at(1).m_until, QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 5)));
+    QCOMPARE(mallSource.requests().at(1).m_until, QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 5), kstTimeZone()));
     QCOMPARE(sales.m_mall, SageMall::Cafe24);
     QVERIFY(sales.m_isVisitorsProvided);
     QCOMPARE(sales.m_currentBins.at(9).m_paidProductAmount, 200900.0);
@@ -867,7 +905,7 @@ void SageStoredMallSalesSourceTest::todayRangeKeepsHoursUpToCurrentHour()
     const SageTestHourlySalesSource mallSource;
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           clockAt(QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 10))));
+                                           clockAt(QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 10), kstTimeZone())));
     SageMallSalesDto sales;
     SageMallFetchErrorDto error;
 
@@ -889,7 +927,7 @@ void SageStoredMallSalesSourceTest::todayHoursRangeKeepsWholeHoursBeforeEndHour(
     const SageTestHourlySalesSource mallSource;
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           clockAt(QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 10))));
+                                           clockAt(QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 10), kstTimeZone())));
     SageMallSalesDto sales;
     SageMallFetchErrorDto error;
 
@@ -909,7 +947,7 @@ void SageStoredMallSalesSourceTest::todayHoursRangeRequestsPreviousDayWithSameUn
     const SageTestHourlySalesSource mallSource;
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           clockAt(QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 10))));
+                                           clockAt(QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 10), kstTimeZone())));
     SageMallSalesDto sales;
     SageMallFetchErrorDto error;
 
@@ -920,16 +958,17 @@ void SageStoredMallSalesSourceTest::todayHoursRangeRequestsPreviousDayWithSameUn
 
     QCOMPARE(mallSource.requests().size(), 2);
     QCOMPARE(mallSource.requests().at(0).m_firstDate, QDate(2026, 10, 19));
-    QCOMPARE(mallSource.requests().at(0).m_until, QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 5)));
+    QCOMPARE(mallSource.requests().at(0).m_until, QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 5), kstTimeZone()));
     QCOMPARE(mallSource.requests().at(1).m_firstDate, SAGE_TEST_TODAY);
-    QCOMPARE(mallSource.requests().at(1).m_until, QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 5)));
+    QCOMPARE(mallSource.requests().at(1).m_until, QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 5), kstTimeZone()));
 }
 
 void SageStoredMallSalesSourceTest::todayRangeRightAfterMidnightRequestsUntilBeforeToday()
 {
     const SageTestHourlySalesSource mallSource;
     const SageMallSalesRepository repository(m_config);
-    const SageStoredMallSalesSource source(mallSource, repository, clockAt(QDateTime(SAGE_TEST_TODAY, QTime(0, 0, 3))));
+    const SageStoredMallSalesSource source(mallSource, repository,
+                                           clockAt(QDateTime(SAGE_TEST_TODAY, QTime(0, 0, 3), kstTimeZone())));
     SageMallSalesDto sales;
     SageMallFetchErrorDto error;
 
@@ -940,9 +979,9 @@ void SageStoredMallSalesSourceTest::todayRangeRightAfterMidnightRequestsUntilBef
 
     QCOMPARE(mallSource.requests().size(), 2);
     QCOMPARE(mallSource.requests().at(0).m_firstDate, QDate(2026, 10, 19));
-    QCOMPARE(mallSource.requests().at(0).m_until, QDateTime(QDate(2026, 10, 18), QTime(23, 59, 58)));
+    QCOMPARE(mallSource.requests().at(0).m_until, QDateTime(QDate(2026, 10, 18), QTime(23, 59, 58), kstTimeZone()));
     QCOMPARE(mallSource.requests().at(1).m_firstDate, SAGE_TEST_TODAY);
-    QCOMPARE(mallSource.requests().at(1).m_until, QDateTime(QDate(2026, 10, 19), QTime(23, 59, 58)));
+    QCOMPARE(mallSource.requests().at(1).m_until, QDateTime(QDate(2026, 10, 19), QTime(23, 59, 58), kstTimeZone()));
     QCOMPARE(sales.m_currentBins.size(), 1);
     QCOMPARE(sales.m_previousBins.size(), 1);
 }
@@ -952,7 +991,7 @@ void SageStoredMallSalesSourceTest::todayRangeIsNotStored()
     const SageTestHourlySalesSource mallSource;
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0)); });
+                                           []() { return QDateTime(SAGE_TEST_TODAY, QTime(12, 0), kstTimeZone()); });
     SageMallSalesDto sales;
     SageMallFetchErrorDto error;
 
@@ -1000,7 +1039,7 @@ void SageStoredMallSalesSourceTest::todayRangeFailsWhenMallSourceDoesNotReturnOn
     mallSource.setExtraDayRequestNumber(extraDayRequestNumber);
     const SageMallSalesRepository repository(m_config);
     const SageStoredMallSalesSource source(mallSource, repository,
-                                           clockAt(QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 10))));
+                                           clockAt(QDateTime(SAGE_TEST_TODAY, QTime(14, 32, 10), kstTimeZone())));
     SageMallSalesDto sales;
     SageMallFetchErrorDto error;
 

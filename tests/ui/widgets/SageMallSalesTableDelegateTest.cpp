@@ -125,7 +125,7 @@ void SageMallSalesTableDelegateTest::rocketGrowthDetailPicksFirstFormThatFits()
     QList<SageMallSalesStatusDto> statuses =
         allStatuses(SageMallSalesState::Error, QStringLiteral("인증 만료 (HTTP 401)"));
     statuses[1].m_errorKind = SageMallErrorKind::RocketGrowth;
-    statuses[1].m_lastSuccess = QDateTime(QDate(2026, 11, 16), QTime(9, 5));
+    statuses[1].m_lastSuccess = QDateTime(QDate(2026, 11, 16), QTime(9, 5), kstTimeZone());
     SageMallSalesTableModel model;
     model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}), statuses);
     const QModelIndex index = model.index(1, static_cast<int>(SageMallSalesColumn::Value));
@@ -152,7 +152,7 @@ void SageMallSalesTableDelegateTest::connectionErrorDetailDropsRetryHintWhenNarr
 {
     QList<SageMallSalesStatusDto> statuses =
         allStatuses(SageMallSalesState::Error, QStringLiteral("인증 만료 (HTTP 401)"));
-    statuses[0].m_lastSuccess = QDateTime(QDate(2026, 10, 6), QTime(23, 10));
+    statuses[0].m_lastSuccess = QDateTime(QDate(2026, 10, 6), QTime(23, 10), kstTimeZone());
     SageMallSalesTableModel model;
     model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}), statuses);
     const QModelIndex index = messageIndex(model);
@@ -206,7 +206,7 @@ void SageMallSalesTableDelegateTest::longCauseBesideDetailButtonLeavesRocketGrow
                     QStringLiteral("키 또는 인증 정보가 올바르지 않습니다. · 요청: 로켓그로스 paidDateFrom=20261020 "
                                    "paidDateTo=20261021 · 1쪽"));
     statuses[1].m_errorKind = SageMallErrorKind::RocketGrowth;
-    statuses[1].m_lastSuccess = QDateTime(QDate(2026, 11, 16), QTime(9, 5));
+    statuses[1].m_lastSuccess = QDateTime(QDate(2026, 11, 16), QTime(9, 5), kstTimeZone());
     SageMallSalesTableModel model;
     model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}), statuses);
     const QModelIndex index = model.index(1, static_cast<int>(SageMallSalesColumn::Value));

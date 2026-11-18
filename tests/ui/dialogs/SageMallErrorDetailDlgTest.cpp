@@ -42,7 +42,7 @@
 
 namespace {
 
-const QDateTime SAGE_TEST_SYNC_TIME(QDate(2026, 10, 7), QTime(14, 32));
+const QDateTime SAGE_TEST_SYNC_TIME(QDate(2026, 10, 7), QTime(14, 32), kstTimeZone());
 
 SageMallSalesStatusDto naverError()
 {
@@ -62,8 +62,8 @@ SageMallSalesStatusDto coupangError()
     status.m_errorCause = QStringLiteral("인증 만료 (HTTP 401)");
     status.m_errorDetail = QStringLiteral("Key=order_count Expected=42 Received=40");
     status.m_errorRequest = QStringLiteral("로켓그로스 paidDateFrom=20260907 paidDateTo=20261006 · 1쪽");
-    status.m_errorTime = QDateTime(QDate(2026, 10, 7), QTime(14, 32));
-    status.m_lastSuccess = QDateTime(QDate(2026, 10, 6), QTime(22, 40));
+    status.m_errorTime = QDateTime(QDate(2026, 10, 7), QTime(14, 32), kstTimeZone());
+    status.m_lastSuccess = QDateTime(QDate(2026, 10, 6), QTime(22, 40), kstTimeZone());
     status.m_errorServerResponse = QStringLiteral("{\"code\": 401,\n \"message\": \"Unauthorized\"}");
     status.m_errorServerResponseState = SageMallServerResponseState::Raw;
     return status;

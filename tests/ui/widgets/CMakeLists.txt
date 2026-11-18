@@ -77,13 +77,13 @@ target_link_libraries(SageComboItemDelegateTest PRIVATE sage_ui Qt::Test)
 add_test(NAME SageComboItemDelegateTest COMMAND SageComboItemDelegateTest)
 set_tests_properties(SageComboItemDelegateTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
-qt_add_executable(SageSalesPeriodBarTest SageSalesPeriodBarTest.cpp ../SageTestToolTip.h)
+qt_add_executable(SageSalesPeriodBarTest SageSalesPeriodBarTest.cpp ../SageTestToolTip.h ../../SageTestTimeZone.h)
 qt_add_resources(SageSalesPeriodBarTest "sage_test_fonts"
     PREFIX "/fonts"
     BASE ${SAGE_FONT_RESOURCE_DIR}
     FILES ${SAGE_FONT_RESOURCES}
 )
-target_include_directories(SageSalesPeriodBarTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
+target_include_directories(SageSalesPeriodBarTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.. ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 target_link_libraries(SageSalesPeriodBarTest PRIVATE sage_ui Qt::Test)
 add_test(NAME SageSalesPeriodBarTest COMMAND SageSalesPeriodBarTest)
 set_tests_properties(SageSalesPeriodBarTest PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)

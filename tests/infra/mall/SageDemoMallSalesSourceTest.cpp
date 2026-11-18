@@ -33,7 +33,7 @@ const QDate SAGE_TEST_DESIGN_REFERENCE_DATE(2026, 10, 7);
 
 QDateTime designNow()
 {
-    return QDateTime(SAGE_TEST_DESIGN_REFERENCE_DATE, QTime(14, 32));
+    return QDateTime(SAGE_TEST_DESIGN_REFERENCE_DATE, QTime(14, 32), kstTimeZone());
 }
 
 SageSalesPeriodRange designRange(SageSalesPeriod period)
@@ -813,7 +813,7 @@ void SageDemoMallSalesSourceTest::fetchUsesDateAtRequestTime()
 
     const bool isFetchedBeforeMidnight =
         source.fetchMallSales(makeRequest(SageMall::Naver, nextDayRange), []() { return false; }, sales, error);
-    now = QDateTime(QDate(2026, 10, 8), QTime(0, 30));
+    now = QDateTime(QDate(2026, 10, 8), QTime(0, 30), kstTimeZone());
     error.m_cause.clear();
     const bool isFetchedAfterMidnight =
         source.fetchMallSales(makeRequest(SageMall::Naver, nextDayRange), []() { return false; }, sales, error);

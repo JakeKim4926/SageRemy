@@ -228,7 +228,7 @@ void SageMallSalesTableModelTest::errorRowMergesCauseAndLastSuccess()
 {
     SageMallSalesStatusDto cafe24 =
         makeStatus(SageMall::Cafe24, SageMallSalesState::Error, QStringLiteral("인증 만료 (HTTP 401)"));
-    cafe24.m_lastSuccess = QDateTime(QDate(2026, 10, 6), QTime(23, 10));
+    cafe24.m_lastSuccess = QDateTime(QDate(2026, 10, 6), QTime(23, 10), kstTimeZone());
     SageMallSalesTableModel model;
     model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{},
                                    designMonthSalesOf({SageMall::Naver, SageMall::Coupang})),
@@ -445,7 +445,7 @@ void SageMallSalesTableModelTest::rocketGrowthErrorRowPutsReasonFirst()
     SageMallSalesStatusDto coupang =
         makeStatus(SageMall::Coupang, SageMallSalesState::Error, QStringLiteral("인증 만료 (HTTP 401)"));
     coupang.m_errorKind = SageMallErrorKind::RocketGrowth;
-    coupang.m_lastSuccess = QDateTime(QDate(2026, 11, 16), QTime(9, 5));
+    coupang.m_lastSuccess = QDateTime(QDate(2026, 11, 16), QTime(9, 5), kstTimeZone());
     SageMallSalesTableModel model;
     model.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{},
                                    designMonthSalesOf({SageMall::Naver, SageMall::Cafe24, SageMall::Kurly})),

@@ -56,7 +56,7 @@
 
 namespace {
 
-const QDateTime SAGE_TEST_NOW(QDate(2026, 10, 7), QTime(14, 32));
+const QDateTime SAGE_TEST_NOW(QDate(2026, 10, 7), QTime(14, 32), kstTimeZone());
 
 }
 
@@ -263,14 +263,14 @@ void SageDashboardPanelTest::emptyRangeShowsCurrentTimeInCompareCard()
     SageSalesPeriodBar* periodBar = panel.findChild<SageSalesPeriodBar*>();
     const SageMallCompareCard* compareCard = panel.findChild<SageMallCompareCard*>();
 
-    periodBar->setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(0, 0)));
+    periodBar->setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(0, 0), kstTimeZone()));
     emit periodBar->pillBar().pillClicked(0);
 
     QCOMPARE(compareCard->rows().at(0).m_status, QStringLiteral("범위 없음 · 00:00 ~ 00:00 · 요청 안 함"));
     QCOMPARE(compareCard->rows().at(1).m_status, QStringLiteral("미연동 · 설정 파일에 연동 정보 없음"));
     QCOMPARE(controller.statusText(), QStringLiteral("오늘 00:00 ~ 00:00 · 범위가 비어 있어 요청하지 않음"));
 
-    periodBar->setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(14, 0)));
+    periodBar->setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(14, 0), kstTimeZone()));
     emit periodBar->hourRangePopup().rangeAccepted(QTime(14, 0), QTime(14, 0), true);
 
     QCOMPARE(compareCard->rows().at(0).m_status, QStringLiteral("범위 없음 · 14:00 ~ 14:00 · 요청 안 함"));
@@ -286,12 +286,12 @@ void SageDashboardPanelTest::refreshRenewsCurrentTimeRange()
     SageDashboardPanel panel(controller);
     QTRY_VERIFY(!controller.isBusy());
     SageSalesPeriodBar* periodBar = panel.findChild<SageSalesPeriodBar*>();
-    periodBar->setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(14, 32)));
+    periodBar->setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(14, 32), kstTimeZone()));
     emit periodBar->pillBar().pillClicked(0);
     QTRY_VERIFY(!controller.isBusy());
     QCOMPARE(periodBar->periodField().text(), QStringLiteral("00:00 ~ 현재 14:32"));
 
-    periodBar->setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(14, 40)));
+    periodBar->setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(14, 40), kstTimeZone()));
     refreshButton(panel)->click();
 
     QCOMPARE(syncLabel(panel)->text(), QStringLiteral("동기화 중…"));
@@ -314,12 +314,12 @@ void SageDashboardPanelTest::refreshOnNextDayClearsValuesAndRefetches()
     SageDashboardPanel panel(controller);
     QTRY_VERIFY(!controller.isBusy());
     SageSalesPeriodBar* periodBar = panel.findChild<SageSalesPeriodBar*>();
-    periodBar->setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(14, 32)));
+    periodBar->setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(14, 32), kstTimeZone()));
     emit periodBar->pillBar().pillClicked(0);
     QTRY_VERIFY(!controller.isBusy());
     source.setAllBehaviors(SageTestFetchBehavior::WaitForCancel);
 
-    periodBar->setFixedNow(QDateTime(QDate(2026, 10, 8), QTime(0, 5)));
+    periodBar->setFixedNow(QDateTime(QDate(2026, 10, 8), QTime(0, 5), kstTimeZone()));
     refreshButton(panel)->click();
 
     QCOMPARE(syncLabel(panel)->text(), QStringLiteral("기간 변경 — 다시 받는 중…"));
@@ -349,12 +349,12 @@ void SageDashboardPanelTest::refreshAfterEmptyRangeRequestsNextMinute()
     SageDashboardPanel panel(controller);
     QTRY_VERIFY(!controller.isBusy());
     SageSalesPeriodBar* periodBar = panel.findChild<SageSalesPeriodBar*>();
-    periodBar->setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(0, 0)));
+    periodBar->setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(0, 0), kstTimeZone()));
     emit periodBar->pillBar().pillClicked(0);
     QCOMPARE(controller.statuses().at(0).m_state, SageMallSalesState::EmptyRange);
     QCOMPARE(source.requests().size(), 4);
 
-    periodBar->setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(0, 1)));
+    periodBar->setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(0, 1), kstTimeZone()));
     refreshButton(panel)->click();
 
     QCOMPARE(controller.statuses().at(0).m_state, SageMallSalesState::Loading);
@@ -375,11 +375,11 @@ void SageDashboardPanelTest::refreshKeepsWholeHourRange()
     SageDashboardPanel panel(controller);
     QTRY_VERIFY(!controller.isBusy());
     SageSalesPeriodBar* periodBar = panel.findChild<SageSalesPeriodBar*>();
-    periodBar->setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(14, 32)));
+    periodBar->setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(14, 32), kstTimeZone()));
     emit periodBar->hourRangePopup().rangeAccepted(QTime(9, 0), QTime(13, 0), false);
     QTRY_VERIFY(!controller.isBusy());
 
-    periodBar->setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(14, 40)));
+    periodBar->setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(14, 40), kstTimeZone()));
     refreshButton(panel)->click();
 
     QCOMPARE(periodBar->periodField().text(), QStringLiteral("09:00 ~ 13:00"));

@@ -267,12 +267,12 @@ void SageMallConnectionDlg::applySavedConnection()
         }
     }
 
-    m_savedNoteLabel->setText(
-        m_savedConnection.m_checkedAt.has_value()
-            ? SAGE_UI_MALL_CONNECT_SAVED_NOTE_CHECKED_FORMAT.arg(
-                  SAGE_UI_MALL_CONNECT_SAVED_NOTE,
-                  m_savedConnection.m_checkedAt->toLocalTime().toString(SAGE_UI_MALL_CONNECT_SAVED_TIME_FORMAT))
-            : SAGE_UI_MALL_CONNECT_SAVED_NOTE);
+    m_savedNoteLabel->setText(m_savedConnection.m_checkedAt.has_value()
+                                  ? SAGE_UI_MALL_CONNECT_SAVED_NOTE_CHECKED_FORMAT.arg(
+                                        SAGE_UI_MALL_CONNECT_SAVED_NOTE,
+                                        SageSalesFormatter::kstDateTimeText(*m_savedConnection.m_checkedAt,
+                                                                            SAGE_UI_MALL_CONNECT_SAVED_TIME_FORMAT))
+                                  : SAGE_UI_MALL_CONNECT_SAVED_NOTE);
     m_savedNoteRow->setVisible(hasSavedField());
 
     m_isAuthorizationExpanded = m_savedConnection.m_authorizationState != SageMallAuthorizationState::Valid;
@@ -281,8 +281,8 @@ void SageMallConnectionDlg::applySavedConnection()
             m_savedConnection.m_authorizationExpiresAt.has_value()
                 ? SAGE_UI_MALL_CONNECT_AUTH_VALID_UNTIL_FORMAT.arg(
                       SAGE_UI_MALL_CONNECT_AUTH_VALID,
-                      m_savedConnection.m_authorizationExpiresAt->toLocalTime().toString(
-                          SAGE_UI_MALL_CONNECT_AUTH_DATE_FORMAT))
+                      SageSalesFormatter::kstDateTimeText(*m_savedConnection.m_authorizationExpiresAt,
+                                                          SAGE_UI_MALL_CONNECT_AUTH_DATE_FORMAT))
                 : SAGE_UI_MALL_CONNECT_AUTH_VALID);
     }
     showAuthorizationState();
@@ -499,7 +499,8 @@ QString SageMallConnectionDlg::authorizationHint() const
         return SAGE_UI_MALL_CONNECT_AUTH_EXPIRED_NO_DATE_HINT_FORMAT.arg(authorizationSteps);
     }
     return SAGE_UI_MALL_CONNECT_AUTH_EXPIRED_HINT_FORMAT.arg(
-        m_savedConnection.m_authorizationExpiresAt->toLocalTime().toString(SAGE_UI_MALL_CONNECT_AUTH_DATE_FORMAT),
+        SageSalesFormatter::kstDateTimeText(*m_savedConnection.m_authorizationExpiresAt,
+                                            SAGE_UI_MALL_CONNECT_AUTH_DATE_FORMAT),
         authorizationSteps);
 }
 

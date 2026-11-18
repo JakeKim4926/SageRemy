@@ -825,7 +825,7 @@ SageMallConnectionDlgTest::savedConnection(SageMallAuthorizationState authorizat
                       {QString(), true},
                       {QStringLiteral("https://example.com/cb"), true},
                       {QString(), false}};
-    saved.m_checkedAt = QDateTime(QDate(2026, 11, 16), QTime(17, 3));
+    saved.m_checkedAt = QDateTime(QDate(2026, 11, 16), QTime(17, 3), kstTimeZone());
     saved.m_authorizationState = authorizationState;
     saved.m_authorizationExpiresAt = authorizationExpiresAt;
     return saved;
@@ -972,8 +972,8 @@ void SageMallConnectionDlgTest::erasingSavedSecretLeavesFieldEmpty()
 
 void SageMallConnectionDlgTest::validAuthorizationReplacesCodeRowAndChecksWithoutCode()
 {
-    const SageTestSavedConnectionChecker connectionChecker(
-        savedConnection(SageMallAuthorizationState::Valid, QDateTime(QDate(2099, 11, 30), QTime(12, 0))));
+    const SageTestSavedConnectionChecker connectionChecker(savedConnection(
+        SageMallAuthorizationState::Valid, QDateTime(QDate(2099, 11, 30), QTime(12, 0), kstTimeZone())));
     QThreadPool requestPool;
     SageMallConnectionDlg dialog(connectionChecker, requestPool, std::nullopt);
     dialog.show();
@@ -1011,8 +1011,8 @@ void SageMallConnectionDlgTest::validAuthorizationWithoutDateShowsOnlyAuthorized
 
 void SageMallConnectionDlgTest::reauthorizeShowsCodeRowInSamePlaceAndFocusesCode()
 {
-    const SageTestSavedConnectionChecker connectionChecker(
-        savedConnection(SageMallAuthorizationState::Valid, QDateTime(QDate(2099, 11, 30), QTime(12, 0))));
+    const SageTestSavedConnectionChecker connectionChecker(savedConnection(
+        SageMallAuthorizationState::Valid, QDateTime(QDate(2099, 11, 30), QTime(12, 0), kstTimeZone())));
     QThreadPool requestPool;
     SageMallConnectionDlg dialog(connectionChecker, requestPool, std::nullopt);
     dialog.show();
@@ -1041,8 +1041,8 @@ void SageMallConnectionDlgTest::reauthorizeShowsCodeRowInSamePlaceAndFocusesCode
 
 void SageMallConnectionDlgTest::expiredAuthorizationOpensCodeRowWithExpiredHint()
 {
-    const SageTestSavedConnectionChecker connectionChecker(
-        savedConnection(SageMallAuthorizationState::Expired, QDateTime(QDate(2020, 11, 30), QTime(12, 0))));
+    const SageTestSavedConnectionChecker connectionChecker(savedConnection(
+        SageMallAuthorizationState::Expired, QDateTime(QDate(2020, 11, 30), QTime(12, 0), kstTimeZone())));
     QThreadPool requestPool;
     SageMallConnectionDlg dialog(connectionChecker, requestPool, std::nullopt);
     dialog.show();
@@ -1061,8 +1061,8 @@ void SageMallConnectionDlgTest::expiredAuthorizationOpensCodeRowWithExpiredHint(
 
 void SageMallConnectionDlgTest::changedKeyOpensCodeRowWithKeysChangedHint()
 {
-    const SageTestSavedConnectionChecker connectionChecker(
-        savedConnection(SageMallAuthorizationState::Valid, QDateTime(QDate(2099, 11, 30), QTime(12, 0))));
+    const SageTestSavedConnectionChecker connectionChecker(savedConnection(
+        SageMallAuthorizationState::Valid, QDateTime(QDate(2099, 11, 30), QTime(12, 0), kstTimeZone())));
     QThreadPool requestPool;
     SageMallConnectionDlg dialog(connectionChecker, requestPool, std::nullopt);
     dialog.show();
@@ -1084,8 +1084,8 @@ void SageMallConnectionDlgTest::changedKeyOpensCodeRowWithKeysChangedHint()
 
 void SageMallConnectionDlgTest::typingInSavedSecretKeyOpensCodeRow()
 {
-    const SageTestSavedConnectionChecker connectionChecker(
-        savedConnection(SageMallAuthorizationState::Valid, QDateTime(QDate(2099, 11, 30), QTime(12, 0))));
+    const SageTestSavedConnectionChecker connectionChecker(savedConnection(
+        SageMallAuthorizationState::Valid, QDateTime(QDate(2099, 11, 30), QTime(12, 0), kstTimeZone())));
     QThreadPool requestPool;
     SageMallConnectionDlg dialog(connectionChecker, requestPool, std::nullopt);
     dialog.show();
@@ -1099,8 +1099,8 @@ void SageMallConnectionDlgTest::typingInSavedSecretKeyOpensCodeRow()
 
 void SageMallConnectionDlgTest::authorizationTreatsSavedSecretAsFilled()
 {
-    const SageTestSavedConnectionChecker connectionChecker(
-        savedConnection(SageMallAuthorizationState::Expired, QDateTime(QDate(2020, 11, 30), QTime(12, 0))));
+    const SageTestSavedConnectionChecker connectionChecker(savedConnection(
+        SageMallAuthorizationState::Expired, QDateTime(QDate(2020, 11, 30), QTime(12, 0), kstTimeZone())));
     QThreadPool requestPool;
     SageMallConnectionDlg dialog(connectionChecker, requestPool, std::nullopt);
     dialog.show();
@@ -1133,8 +1133,8 @@ void SageMallConnectionDlgTest::hintKeepsDialogWidthWithOrderPlaceSection()
 {
     const SageTestSavedConnectionChecker noAuthorizationChecker(
         savedConnection(SageMallAuthorizationState::None, std::nullopt));
-    const SageTestSavedConnectionChecker expiredChecker(
-        savedConnection(SageMallAuthorizationState::Expired, QDateTime(QDate(2020, 11, 30), QTime(12, 0))));
+    const SageTestSavedConnectionChecker expiredChecker(savedConnection(
+        SageMallAuthorizationState::Expired, QDateTime(QDate(2020, 11, 30), QTime(12, 0), kstTimeZone())));
     QThreadPool requestPool;
     SageMallConnectionDlg noAuthorizationDialog(noAuthorizationChecker, requestPool, orderPlaceSetting(true));
     SageMallConnectionDlg expiredDialog(expiredChecker, requestPool, orderPlaceSetting(true));
@@ -1150,8 +1150,8 @@ void SageMallConnectionDlgTest::hintKeepsDialogWidthWithOrderPlaceSection()
 
 void SageMallConnectionDlgTest::expiredRejectionOpensCodeRowWithoutErrorDialog()
 {
-    SageTestSavedConnectionChecker connectionChecker(
-        savedConnection(SageMallAuthorizationState::Valid, QDateTime(QDate(2099, 11, 30), QTime(12, 0))));
+    SageTestSavedConnectionChecker connectionChecker(savedConnection(
+        SageMallAuthorizationState::Valid, QDateTime(QDate(2099, 11, 30), QTime(12, 0), kstTimeZone())));
     connectionChecker.setSavedConnectionAfterCheck(savedConnection(SageMallAuthorizationState::Expired, std::nullopt));
     QThreadPool requestPool;
     SageMallConnectionDlg dialog(connectionChecker, requestPool, std::nullopt);
@@ -1177,8 +1177,8 @@ void SageMallConnectionDlgTest::expiredRejectionOpensCodeRowWithoutErrorDialog()
 
 void SageMallConnectionDlgTest::otherCheckFailureShowsErrorDialog()
 {
-    const SageTestSavedConnectionChecker connectionChecker(
-        savedConnection(SageMallAuthorizationState::Valid, QDateTime(QDate(2099, 11, 30), QTime(12, 0))));
+    const SageTestSavedConnectionChecker connectionChecker(savedConnection(
+        SageMallAuthorizationState::Valid, QDateTime(QDate(2099, 11, 30), QTime(12, 0), kstTimeZone())));
     QThreadPool requestPool;
     SageMallConnectionDlg dialog(connectionChecker, requestPool, std::nullopt);
     dialog.show();
@@ -1192,8 +1192,8 @@ void SageMallConnectionDlgTest::otherCheckFailureShowsErrorDialog()
 
 void SageMallConnectionDlgTest::expandedRowWithEmptyCodeChecksWithSavedAuthorization()
 {
-    const SageTestSavedConnectionChecker connectionChecker(
-        savedConnection(SageMallAuthorizationState::Valid, QDateTime(QDate(2099, 11, 30), QTime(12, 0))));
+    const SageTestSavedConnectionChecker connectionChecker(savedConnection(
+        SageMallAuthorizationState::Valid, QDateTime(QDate(2099, 11, 30), QTime(12, 0), kstTimeZone())));
     QThreadPool requestPool;
     SageMallConnectionDlg dialog(connectionChecker, requestPool, std::nullopt);
     dialog.show();
@@ -1207,8 +1207,8 @@ void SageMallConnectionDlgTest::expandedRowWithEmptyCodeChecksWithSavedAuthoriza
 
 void SageMallConnectionDlgTest::expiredAuthorizationNeedsCodeEvenWithSameKeys()
 {
-    const SageTestSavedConnectionChecker connectionChecker(
-        savedConnection(SageMallAuthorizationState::Expired, QDateTime(QDate(2020, 11, 30), QTime(12, 0))));
+    const SageTestSavedConnectionChecker connectionChecker(savedConnection(
+        SageMallAuthorizationState::Expired, QDateTime(QDate(2020, 11, 30), QTime(12, 0), kstTimeZone())));
     QThreadPool requestPool;
     SageMallConnectionDlg dialog(connectionChecker, requestPool, std::nullopt);
     dialog.show();
@@ -1223,11 +1223,11 @@ void SageMallConnectionDlgTest::expiredAuthorizationNeedsCodeEvenWithSameKeys()
 
 void SageMallConnectionDlgTest::successRedrawsSavedAuthorizationAndSecret()
 {
-    SageTestSavedConnectionChecker connectionChecker(
-        savedConnection(SageMallAuthorizationState::Expired, QDateTime(QDate(2020, 11, 30), QTime(12, 0))));
+    SageTestSavedConnectionChecker connectionChecker(savedConnection(
+        SageMallAuthorizationState::Expired, QDateTime(QDate(2020, 11, 30), QTime(12, 0), kstTimeZone())));
     SageMallSavedConnectionDto savedAfterCheck =
-        savedConnection(SageMallAuthorizationState::Valid, QDateTime(QDate(2099, 11, 30), QTime(12, 0)));
-    savedAfterCheck.m_checkedAt = QDateTime(QDate(2026, 11, 18), QTime(9, 30));
+        savedConnection(SageMallAuthorizationState::Valid, QDateTime(QDate(2099, 11, 30), QTime(12, 0), kstTimeZone()));
+    savedAfterCheck.m_checkedAt = QDateTime(QDate(2026, 11, 18), QTime(9, 30), kstTimeZone());
     connectionChecker.setSavedConnectionAfterCheck(savedAfterCheck);
     connectionChecker.setConnected(true);
     QThreadPool requestPool;
@@ -1274,10 +1274,10 @@ void SageMallConnectionDlgTest::firstSuccessShowsSavedNote()
 
 void SageMallConnectionDlgTest::successWithoutSavedCredentialsKeepsEnteredValues()
 {
-    SageTestSavedConnectionChecker connectionChecker(
-        savedConnection(SageMallAuthorizationState::Expired, QDateTime(QDate(2020, 11, 30), QTime(12, 0))));
-    connectionChecker.setSavedConnectionAfterCheck(
-        savedConnection(SageMallAuthorizationState::Valid, QDateTime(QDate(2099, 11, 30), QTime(12, 0))));
+    SageTestSavedConnectionChecker connectionChecker(savedConnection(
+        SageMallAuthorizationState::Expired, QDateTime(QDate(2020, 11, 30), QTime(12, 0), kstTimeZone())));
+    connectionChecker.setSavedConnectionAfterCheck(savedConnection(
+        SageMallAuthorizationState::Valid, QDateTime(QDate(2099, 11, 30), QTime(12, 0), kstTimeZone())));
     connectionChecker.setConnected(true);
     connectionChecker.setCredentialsSaved(false);
     QThreadPool requestPool;

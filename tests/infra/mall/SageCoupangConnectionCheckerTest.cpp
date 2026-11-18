@@ -425,7 +425,7 @@ void SageCoupangConnectionCheckerTest::probeAsksRocketGrowthLikeSalesSourceAndCo
     QTcpServer server;
     QVERIFY(server.listen(QHostAddress::LocalHost));
     SageTestServedRequests served;
-    const QDate today = QDate::currentDate();
+    const QDate today = currentKstDateTime().date();
     const QDate yesterday = today.addDays(-1);
     const qint64 yesterdayNight = QDateTime(yesterday, QTime(23, 30), kstTimeZone()).toMSecsSinceEpoch();
     const qint64 todayMorning = QDateTime(today, QTime(0, 10), kstTimeZone()).toMSecsSinceEpoch();
@@ -585,7 +585,7 @@ void SageCoupangConnectionCheckerTest::probeRecordsReturnRequestsWithTimeFrameAn
         checker.check(coupangValues(), []() { return false; }, probeFile, credentialsSave, error), qPrintable(error));
 
     QCOMPARE(served.m_connectionCount, 22);
-    const QDate today = QDate::currentDate();
+    const QDate today = currentKstDateTime().date();
     const QByteArray timeFrame = QByteArray("GET /v2/providers/openapi/apis/api/v6/vendors/A00012345/returnRequests?"
                                             "searchType=timeFrame&createdAtFrom=") +
                                  today.addDays(-7).toString(Qt::ISODate).toLatin1() +

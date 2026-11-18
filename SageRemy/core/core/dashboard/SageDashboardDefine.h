@@ -1,8 +1,10 @@
 #pragma once
 
+#include <QDateTime>
 #include <QList>
 #include <QString>
 #include <QStringList>
+#include <QTimeZone>
 #include <QtTypes>
 
 #include <array>
@@ -169,6 +171,18 @@ inline QString mallSectionName(SageMall mall)
         return SAGE_MALL_SECTION_KURLY;
     }
     return QString();
+}
+
+inline constexpr int SAGE_KST_OFFSET_SECONDS = 32400;
+
+inline QTimeZone kstTimeZone()
+{
+    return QTimeZone::fromSecondsAheadOfUtc(SAGE_KST_OFFSET_SECONDS);
+}
+
+inline QDateTime currentKstDateTime()
+{
+    return QDateTime::currentDateTime(kstTimeZone());
 }
 
 inline const QString SAGE_UI_MALL_NAVER_NAME = QStringLiteral("네이버 스마트스토어");

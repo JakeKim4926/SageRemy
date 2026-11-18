@@ -1,6 +1,7 @@
 #include "infra/mall/SageCoupangConnectionChecker.h"
 
 #include "SageDefine.h"
+#include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageSalesFormatter.h"
 #include "infra/mall/SageCoupangApiProbe.h"
 #include "infra/mall/SageMallDefine.h"
@@ -85,7 +86,7 @@ bool SageCoupangConnectionChecker::check(const QStringList& enteredValues, const
                                              values.at(static_cast<int>(SageCoupangField::AccessKey)),
                                              values.at(static_cast<int>(SageCoupangField::SecretKey))};
     const QString path = ordersPath(credentials.m_vendorId);
-    const QString query = ordersQuery(QDate::currentDate().addDays(-SAGE_SALES_ONE_DAY));
+    const QString query = ordersQuery(currentKstDateTime().date().addDays(-SAGE_SALES_ONE_DAY));
 
     const SageMallHttpReply reply = SageMallHttp::get(
         [this, &credentials, &path, &query]() { return signedRequest(m_host, credentials, path, query); }, mall(),
@@ -104,8 +105,9 @@ bool SageCoupangConnectionChecker::check(const QStringList& enteredValues, const
 
     outCredentialsSave.m_isSaved = saveCredentials(values, outCredentialsSave.m_error);
 
-    SageMallProbeReport report(mall(), QDateTime::currentDateTime(), QCoreApplication::applicationVersion());
-    if (!SageCoupangApiProbe::run(m_host, credentials, QDate::currentDate(), m_requestLimiter,
+    const QDateTime measuredAt = currentKstDateTime();
+    SageMallProbeReport report(mall(), measuredAt, QCoreApplication::applicationVersion());
+    if (!SageCoupangApiProbe::run(m_host, credentials, measuredAt.date(), m_requestLimiter,
                                   m_rocketGrowthRequestLimiter, isCanceled, report)) {
         outError = mallErrorLine(mallAppError(SAGE_MALL_ERROR_CANCELED, mall()));
         return false;

@@ -1,6 +1,7 @@
 #include "infra/mall/SageMallSettingsRepository.h"
 
 #include "SageTestMallFile.h"
+#include "SageTestTimeZone.h"
 #include "core/dashboard/ISageMallConnectionChecker.h"
 #include "core/dashboard/SageCafe24OrderPlaces.h"
 #include "core/dashboard/SageDashboardDefine.h"
@@ -86,6 +87,8 @@ private slots:
     void failedSaveKeepsReadsEqualToFile();
     void saveCheckedConnectionWritesCredentialsAndCheckedTime();
     void savedConnectionReadsFieldsWithoutSecretValues();
+    void storedTimesAreKstInAnyProcessTimeZone_data();
+    void storedTimesAreKstInAnyProcessTimeZone();
     void savedConnectionIsEmptyWithoutSavedValues();
     void savedConnectionReadsAuthorizationState_data();
     void savedConnectionReadsAuthorizationState();
@@ -234,7 +237,7 @@ void SageMallSettingsRepositoryTest::emptyLastSuccessIsMissing()
 void SageMallSettingsRepositoryTest::saveLastSuccessWritesMallSection()
 {
     const SageMallSettingsRepository repository(iniPath());
-    const QDateTime successTime(QDate(2026, 10, 6), QTime(23, 10));
+    const QDateTime successTime(QDate(2026, 10, 6), QTime(23, 10), kstTimeZone());
     QString error;
 
     QCOMPARE(repository.saveLastSuccess(SageMall::Cafe24, successTime, error), true);
@@ -246,7 +249,7 @@ void SageMallSettingsRepositoryTest::saveLastSuccessWritesMallSection()
     QCOMPARE(repository.lastSuccess(SageMall::Naver).has_value(), false);
     const QByteArray content = readIni(iniPath());
     QVERIFY(content.contains("[cafe24]"));
-    QVERIFY(content.contains("last_success=2026-10-06T23:10:00"));
+    QVERIFY(content.contains("last_success=2026-10-06T23:10:00+09:00"));
 }
 
 void SageMallSettingsRepositoryTest::saveLastSuccessKeepsOtherValues()
@@ -367,7 +370,8 @@ void SageMallSettingsRepositoryTest::saveSalesBasisKeepsMallValues()
     QCOMPARE(repository.saveSalesBasis(SageSalesBasis{}, error), true);
 
     QCOMPARE(repository.demoState(SageMall::Naver), SageMallDemoState::Error);
-    QCOMPARE(repository.lastSuccess(SageMall::Naver).value(), QDateTime(QDate(2026, 10, 6), QTime(23, 10)));
+    QCOMPARE(repository.lastSuccess(SageMall::Naver).value(),
+             QDateTime(QDate(2026, 10, 6), QTime(23, 10), kstTimeZone()));
 }
 
 void SageMallSettingsRepositoryTest::missingCafe24OrderPlacesMeansDefaultPlaces()
@@ -581,7 +585,8 @@ void SageMallSettingsRepositoryTest::saveCredentialsKeepsOtherValues()
              true);
 
     QCOMPARE(repository.demoState(SageMall::Naver), SageMallDemoState::Error);
-    QCOMPARE(repository.lastSuccess(SageMall::Naver).value(), QDateTime(QDate(2026, 10, 6), QTime(23, 10)));
+    QCOMPARE(repository.lastSuccess(SageMall::Naver).value(),
+             QDateTime(QDate(2026, 10, 6), QTime(23, 10), kstTimeZone()));
     QCOMPARE(repository.demoState(SageMall::Kurly), SageMallDemoState::Loading);
     QCOMPARE(repository.salesBasis().m_isRefundDeducted, false);
     QCOMPARE(repository.salesBasis().m_isShippingFeeIncluded, true);
@@ -718,9 +723,48 @@ void SageMallSettingsRepositoryTest::savedConnectionReadsFieldsWithoutSecretValu
     QVERIFY(!saved.m_fields.at(4).m_isSaved);
     QVERIFY(saved.m_fields.at(4).m_value.isEmpty());
     QVERIFY(saved.m_checkedAt.has_value());
-    QCOMPARE(saved.m_checkedAt.value(), QDateTime(QDate(2026, 11, 16), QTime(17, 3)));
+    QCOMPARE(saved.m_checkedAt.value(), QDateTime(QDate(2026, 11, 16), QTime(17, 3), kstTimeZone()));
     QVERIFY(saved.m_authorizationState == SageMallAuthorizationState::None);
     QVERIFY(!saved.m_authorizationExpiresAt.has_value());
+}
+
+void SageMallSettingsRepositoryTest::storedTimesAreKstInAnyProcessTimeZone_data()
+{
+    SageTestTimeZone::addNonKstTimeZoneRows();
+}
+
+void SageMallSettingsRepositoryTest::storedTimesAreKstInAnyProcessTimeZone()
+{
+    QFETCH(QByteArray, timeZone);
+    QFETCH(int, januaryOffsetSeconds);
+    const SageTestTimeZone::SageTestTimeZoneScope timeZoneScope(timeZone);
+    QCOMPARE(SageTestTimeZone::localJanuaryOffsetSeconds(), januaryOffsetSeconds);
+    QVERIFY(writeIni(iniPath(), "[naver]\nlast_success=2026-10-06T23:10:00\n\n"
+                                "[cafe24]\nconnection_checked_at=2026-11-16T17:03:00\n"
+                                "last_success=2026-03-08T02:30:00\nrefresh_token=refresh-1\n"
+                                "refresh_token_expires_at=2026-03-08T02:30:00.000\n"));
+    const SageMallSettingsRepository repository(iniPath());
+    const QTimeZone kst = QTimeZone::fromSecondsAheadOfUtc(9 * 60 * 60);
+    const QDateTime pacificDaylightGap(QDate(2026, 3, 8), QTime(2, 30), kst);
+
+    QCOMPARE(repository.lastSuccess(SageMall::Naver).value(), QDateTime(QDate(2026, 10, 6), QTime(23, 10), kst));
+    QCOMPARE(repository.lastSuccess(SageMall::Cafe24).value(), pacificDaylightGap);
+    const SageMallSavedConnectionDto saved = repository.savedConnection(SageMall::Cafe24, cafe24Fields());
+    QCOMPARE(saved.m_checkedAt.value(), QDateTime(QDate(2026, 11, 16), QTime(17, 3), kst));
+    QCOMPARE(saved.m_authorizationExpiresAt.value(), pacificDaylightGap);
+
+    QString lastSuccessError;
+    QVERIFY(repository.saveLastSuccess(SageMall::Coupang, QDateTime(QDate(2026, 10, 6), QTime(20, 0), QTimeZone::UTC),
+                                       lastSuccessError));
+    SageMallFetchErrorDto checkedError;
+    QVERIFY(repository.saveCheckedConnection(SageMall::Kurly, {{QStringLiteral("client_id"), QStringLiteral("id-1")}},
+                                             checkedError));
+
+    QCOMPARE(repository.credential(SageMall::Coupang, QStringLiteral("last_success")).value(),
+             QStringLiteral("2026-10-07T05:00:00+09:00"));
+    QVERIFY(repository.credential(SageMall::Kurly, QStringLiteral("connection_checked_at"))
+                .value()
+                .endsWith(QStringLiteral("+09:00")));
 }
 
 void SageMallSettingsRepositoryTest::savedConnectionIsEmptyWithoutSavedValues()
