@@ -24,6 +24,7 @@
 
 #include <functional>
 #include <optional>
+#include <utility>
 
 enum class SageTestFetchBehavior
 {
@@ -318,7 +319,7 @@ public:
             outError.m_serverResponseBytes = failureServerResponseBytes;
             return false;
         }
-        for (const SageMallSalesDto& sales : fetchedSales) {
+        for (const SageMallSalesDto& sales : std::as_const(fetchedSales)) {
             if (sales.m_mall == request.m_mall) {
                 outSales = sales;
             }

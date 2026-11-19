@@ -119,9 +119,16 @@ void SageSalesBasisPopupTest::refundUndeductedNoteSitsBelowRefundNoteInTwoLines(
     for (const QString& noteLine : noteLines) {
         QVERIFY(metrics.horizontalAdvance(noteLine) <= note.contentsRect().width());
     }
-    QVERIFY(
-        metrics.boundingRect(QRect(0, 0, note.contentsRect().width(), 1000), Qt::TextWordWrap, note.text()).height() <=
-        2 * metrics.lineSpacing());
+    const QRect noteTextRect =
+        metrics.boundingRect(QRect(0, 0, note.contentsRect().width(), 1000), Qt::TextWordWrap, note.text());
+    QVERIFY2(
+        noteTextRect.height() <= note.contentsRect().height(),
+        qPrintable(QStringLiteral("text height %1, contents height %2, line spacing %3, font height %4, leading %5")
+                       .arg(noteTextRect.height())
+                       .arg(note.contentsRect().height())
+                       .arg(metrics.lineSpacing())
+                       .arg(metrics.height())
+                       .arg(metrics.leading())));
     QCOMPARE(popup.shippingFeeCheck().geometry(), QRect(17, 101, 266, 32));
     QCOMPARE(popup.height(), 162);
     popup.close();

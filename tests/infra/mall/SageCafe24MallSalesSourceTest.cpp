@@ -879,7 +879,8 @@ void SageCafe24MallSalesSourceTest::addOrdersSkipsOrdersCountedBySmartStoreAndCo
                             QStringLiteral("10000.00")),
                   QStringLiteral("market_id"), QStringLiteral("coupang"))};
     int number = 1;
-    for (const QJsonValue& place : countedPlaces + skippedPlaces) {
+    const QList<QJsonValue> places = countedPlaces + skippedPlaces;
+    for (const QJsonValue& place : places) {
         orders.append(withValue(paidOrder(QStringLiteral("20261020-%1").arg(number, 7, 10, QLatin1Char('0')),
                                           QStringLiteral("2026-10-20T09:00:00+09:00"), QStringLiteral("10000.00")),
                                 QStringLiteral("order_place_id"), place));

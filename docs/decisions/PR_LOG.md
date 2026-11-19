@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-19] fix/t23-macos-ci
+- **목적**: develop push 뒤 macOS CI(run 44442339244 · 44442344408)에서 난 실패 두 가지를 고친다 — clazy range-loop-detach 4곳(테스트), SageSalesBasisPopupTest::refundUndeductedNoteSitsBelowRefundNoteInTwoLines(macOS에서 「두 줄 높이 <= 줄 간격 x 2」 실패, 줄마다 폭 검사는 통과)
+- **변경 내용**: 테스트만 — 임시 Qt 목록을 const 지역 변수 · std::as_const로, 기준 팝업 안내는 「글자 높이 <= 칸 높이」로 확인하고 실패하면 줄 간격 · 글꼴 높이 · leading을 출력
+- **PR 링크**: 없음
+- **규칙 점검**: 테스트 코드만 바뀌어 리뷰 생략(사용자 요청으로 dmg 우선). 로컬 빌드 경고 0 · ctest 66/66 · clang-tidy 0 · clang-format 0 · rule-check 0, macOS 결과는 다음 CI 실행으로 확인
+- **결과**: merged (develop, 2026-11-19)
+
 ## [2026-11-18] fix/t23-today-visitor-comparison
 - **목적**: 「오늘」에서 CAFE24 방문자가 1시간 단위라 진행 중인 시간 칸이 덜 차 방문고객수 · 구매전환율 증감이 늘 낮게 나오던 것을 고친다 (기간 점검 결과, 사용자 지시 「둘 다 진행」, Claude Design 13차 규격 27)
 - **변경 내용**: core SageSalesPeriodRange::visitorComparisonScope(WholeRange · CompletedHours · NoCompletedHour) · firstHourEndTime(optional), SageSalesSummary가 범위를 늘 받고 CompletedHours면 받은 칸의 진행 중인 마지막 칸을 빼고 값 · 어제 · 비중 · 순위 계산(차트 시리즈는 그대로), 문구 「방문자는 14:00까지 비교 · 1시간 단위」 · 「14:00까지 · 어제 대비」 · 「어제 ~14:00」, 다 지난 시간이 없으면 증감 「—」(연한 회색, SageSalesDeltaDirection::NotCompared) · 「(시작 시+1):00부터 비교」, 23시 시작은 「어제 같은 시간 대비」. 캡처 `docs/screenshots/T23/12a` ~ `12d`

@@ -678,7 +678,8 @@ void SageDashboardPanelTest::todayVisitorsInFirstHourShowDashDelta()
              SageSalesDeltaDirection::NotCompared);
     QString totalDelta;
     SageResultTotalRole totalDeltaRole = SageResultTotalRole::Amount;
-    for (const SageResultTotalCell& cell : tableModel->totalCells()) {
+    const QList<SageResultTotalCell> totalCells = tableModel->totalCells();
+    for (const SageResultTotalCell& cell : totalCells) {
         if (cell.m_column == static_cast<int>(SageMallSalesColumn::Delta)) {
             totalDelta = cell.m_text;
             totalDeltaRole = cell.m_role;
