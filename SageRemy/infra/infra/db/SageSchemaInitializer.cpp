@@ -1,9 +1,12 @@
 #include "infra/db/SageSchemaInitializer.h"
 
+#include "core/dashboard/SageDashboardDefine.h"
 #include "infra/db/SageDbConnection.h"
 #include "infra/db/SageDbDefine.h"
 #include "infra/db/SageDbQuery.h"
 
+#include <QList>
+#include <QSqlDatabase>
 #include <QSqlQuery>
 #include <QVariant>
 
@@ -31,10 +34,16 @@ const QString SAGE_DB_SQL_CREATE_SAGE_MALL_SALES_HOUR = QStringLiteral("CREATE T
                                                                        "    PRIMARY KEY (mall, sales_date, sales_hour),"
                                                                        "    CHECK (sales_hour BETWEEN 0 AND 23)"
                                                                        ");");
+const QString SAGE_DB_SQL_DELETE_MALL_SALES_HOURS = QStringLiteral("DELETE FROM SageMallSalesHour WHERE mall = ?;");
 const QString SAGE_DB_SQL_SELECT_SCHEMA_VERSION = QStringLiteral("PRAGMA user_version;");
 const QString SAGE_DB_SQL_SET_SCHEMA_VERSION = QStringLiteral("PRAGMA user_version = %1;");
+const QString SAGE_DB_SQL_BEGIN_WRITE_TRANSACTION = QStringLiteral("BEGIN IMMEDIATE;");
+const QString SAGE_DB_SQL_COMMIT = QStringLiteral("COMMIT;");
+const QString SAGE_DB_SQL_ROLLBACK = QStringLiteral("ROLLBACK;");
 
 constexpr int SAGE_DB_SCHEMA_VERSION_COLUMN = 0;
+
+const QList<SageMall> SAGE_DB_SALES_FORMULA_CHANGED_MALLS = {SageMall::Coupang, SageMall::Cafe24};
 
 bool readSchemaVersion(const SageDbConnection& connection, int& outVersion, QString& outError)
 {
@@ -46,6 +55,52 @@ bool readSchemaVersion(const SageDbConnection& connection, int& outVersion, QStr
     }
     if (query.next()) {
         outVersion = query.value(SAGE_DB_SCHEMA_VERSION_COLUMN).toInt();
+    }
+    return true;
+}
+
+bool deleteSalesOfFormulaChangedMalls(const QSqlDatabase& database, QString& outError)
+{
+    for (const SageMall mall : SAGE_DB_SALES_FORMULA_CHANGED_MALLS) {
+        QSqlQuery query(database);
+        if (!SageDbQuery::prepare(query, SAGE_DB_SQL_DELETE_MALL_SALES_HOURS, outError)) {
+            return false;
+        }
+        query.addBindValue(mallSectionName(mall));
+        if (!SageDbQuery::execute(query, outError)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool migrateInsideWriteTransaction(const SageDbConnection& connection, QString& outError)
+{
+    int schemaVersion = SAGE_DB_SCHEMA_VERSION_NONE;
+    if (!readSchemaVersion(connection, schemaVersion, outError)) {
+        return false;
+    }
+    if (schemaVersion != SAGE_DB_SCHEMA_VERSION_OLD_SALES_FORMULA) {
+        return true;
+    }
+    return connection.execute(SAGE_DB_SQL_SET_SCHEMA_VERSION.arg(SAGE_DB_SCHEMA_VERSION), outError) &&
+           deleteSalesOfFormulaChangedMalls(connection.database(), outError);
+}
+
+void rollbackWriteTransaction(const SageDbConnection& connection)
+{
+    QString rollbackError;
+    connection.execute(SAGE_DB_SQL_ROLLBACK, rollbackError);
+}
+
+bool migrateFromOldSalesFormula(const SageDbConnection& connection, QString& outError)
+{
+    if (!connection.execute(SAGE_DB_SQL_BEGIN_WRITE_TRANSACTION, outError)) {
+        return false;
+    }
+    if (!migrateInsideWriteTransaction(connection, outError) || !connection.execute(SAGE_DB_SQL_COMMIT, outError)) {
+        rollbackWriteTransaction(connection);
+        return false;
     }
     return true;
 }
@@ -63,17 +118,24 @@ bool SageSchemaInitializer::prepare(QString& outError) const
     if (!connection.open(outError)) {
         return false;
     }
-    if (!connection.execute(SAGE_DB_SQL_CREATE_SAGE_USER, outError) ||
-        !connection.execute(SAGE_DB_SQL_CREATE_SAGE_MALL_SALES_HOUR, outError)) {
-        return false;
-    }
-
     int schemaVersion = SAGE_DB_SCHEMA_VERSION_NONE;
     if (!readSchemaVersion(connection, schemaVersion, outError)) {
         return false;
     }
-    if (schemaVersion >= SAGE_DB_SCHEMA_VERSION) {
+    if (schemaVersion > SAGE_DB_SCHEMA_VERSION) {
+        outError = SAGE_DB_ERROR_NEWER_SCHEMA.arg(m_config.m_databasePath, QString::number(schemaVersion),
+                                                  QString::number(SAGE_DB_SCHEMA_VERSION));
+        return false;
+    }
+    if (!connection.execute(SAGE_DB_SQL_CREATE_SAGE_USER, outError) ||
+        !connection.execute(SAGE_DB_SQL_CREATE_SAGE_MALL_SALES_HOUR, outError)) {
+        return false;
+    }
+    if (schemaVersion == SAGE_DB_SCHEMA_VERSION) {
         return true;
+    }
+    if (schemaVersion == SAGE_DB_SCHEMA_VERSION_OLD_SALES_FORMULA) {
+        return migrateFromOldSalesFormula(connection, outError);
     }
     return connection.execute(SAGE_DB_SQL_SET_SCHEMA_VERSION.arg(SAGE_DB_SCHEMA_VERSION), outError);
 }

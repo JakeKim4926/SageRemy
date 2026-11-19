@@ -3,6 +3,7 @@
 #include "SageDefine.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "infra/mall/SageMallDefine.h"
+#include "infra/mall/SageMallErrorDetail.h"
 #include "infra/mall/SageMallHttp.h"
 #include "infra/mall/SageMallRequestLimiter.h"
 #include "infra/mall/SageMallSettingsRepository.h"
@@ -25,11 +26,12 @@
 
 namespace {
 
-bool readAmount(const QJsonObject& productOrder, const QString& key, double& outAmount, QString& outError)
+bool readAmount(const QJsonObject& productOrder, const QString& key, double& outAmount, SageMallFetchErrorDto& outError)
 {
     const QJsonValue value = productOrder.value(key);
     if (!value.isDouble()) {
-        outError = SAGE_NAVER_ERROR_AMOUNT.arg(key, value.toVariant().toString());
+        outError = mallResponseValueError(
+            SAGE_NAVER_ERROR_AMOUNT, SAGE_MALL_ERROR_KEY_VALUE_DETAIL_FORMAT.arg(key, value.toVariant().toString()));
         return false;
     }
     outAmount = value.toDouble();
@@ -37,7 +39,7 @@ bool readAmount(const QJsonObject& productOrder, const QString& key, double& out
 }
 
 bool addProductOrder(const QJsonObject& productOrder, QSet<QString>& seenPackageNumbers, SageSalesBinDto& bin,
-                     QString& outError)
+                     SageMallFetchErrorDto& outError)
 {
     double initialPaymentAmount = SAGE_SALES_EMPTY_VALUE;
     double remainPaymentAmount = SAGE_SALES_EMPTY_VALUE;
@@ -75,13 +77,14 @@ bool addProductOrder(const QJsonObject& productOrder, QSet<QString>& seenPackage
 }
 
 bool readPaidAt(const QJsonObject& content, const QDateTime& windowStart, const QDateTime& windowEnd,
-                QDateTime& outPaidAt, QString& outError)
+                QDateTime& outPaidAt, SageMallFetchErrorDto& outError)
 {
     const QString paymentDate =
         content.value(SAGE_NAVER_KEY_ORDER).toObject().value(SAGE_NAVER_KEY_PAYMENT_DATE).toString();
     const QDateTime paidAt = QDateTime::fromString(paymentDate, Qt::ISODateWithMs);
     if (!paidAt.isValid() || paidAt.timeSpec() == Qt::LocalTime || paidAt < windowStart || paidAt > windowEnd) {
-        outError = SAGE_NAVER_ERROR_PAYMENT_DATE.arg(paymentDate);
+        outError =
+            mallResponseValueError(SAGE_NAVER_ERROR_PAYMENT_DATE, SAGE_MALL_ERROR_VALUE_DETAIL_FORMAT.arg(paymentDate));
         return false;
     }
     outPaidAt = paidAt;
@@ -103,12 +106,18 @@ bool SageNaverMallSalesSource::canProvideVisitors() const
     return false;
 }
 
+bool SageNaverMallSalesSource::canDeductAllRefunds() const
+{
+    return true;
+}
+
 bool SageNaverMallSalesSource::fetchHourlySales(const SageHourlySalesRequest& request,
                                                 const std::function<bool()>& isCanceled,
-                                                QList<SageSalesDayDto>& outDays, QString& outError) const
+                                                QList<SageSalesDayDto>& outDays, SageMallFetchErrorDto& outError) const
 {
+    outError = SageMallFetchErrorDto{};
     if (!request.m_until.isValid()) {
-        outError = SAGE_MALL_ERROR_UNTIL_INVALID.arg(mallSectionName(SageMall::Naver));
+        outError = mallAppError(SAGE_MALL_ERROR_UNTIL_INVALID, SageMall::Naver);
         return false;
     }
     SageNaverAccessToken accessToken;
@@ -142,14 +151,14 @@ QString SageNaverMallSalesSource::ordersQuery(const QDateTime& from, const QDate
 
 bool SageNaverMallSalesSource::addProductOrders(const QByteArray& body, const QDateTime& windowStart,
                                                 const QDateTime& windowEnd, QSet<QString>& seenPackageNumbers,
-                                                QList<SageSalesBinDto>& hourBins, bool& outHasNext, QString& outError)
+                                                QList<SageSalesBinDto>& hourBins, bool& outHasNext,
+                                                SageMallFetchErrorDto& outError)
 {
     const QJsonValue dataValue = QJsonDocument::fromJson(body).object().value(SAGE_NAVER_KEY_DATA);
     const QJsonValue contentsValue = dataValue.toObject().value(SAGE_NAVER_KEY_CONTENTS);
     const QJsonValue paginationValue = dataValue.toObject().value(SAGE_NAVER_KEY_PAGINATION);
     if (!dataValue.isObject() || !contentsValue.isArray() || !paginationValue.isObject()) {
-        outError =
-            SAGE_NAVER_ERROR_ORDERS_RESPONSE.arg(QString::fromUtf8(body).left(SAGE_MALL_CONNECTION_BODY_PREVIEW));
+        outError = SageMallHttp::responseError(SAGE_NAVER_ERROR_ORDERS_RESPONSE, QString(), body);
         return false;
     }
     const QJsonArray contents = contentsValue.toArray();
@@ -173,21 +182,24 @@ bool SageNaverMallSalesSource::addProductOrders(const QByteArray& body, const QD
 std::optional<qint64> SageNaverMallSalesSource::accessTokenReuseMs(const QByteArray& tokenBody)
 {
     const QJsonValue expiresInValue = QJsonDocument::fromJson(tokenBody).object().value(SAGE_NAVER_KEY_EXPIRES_IN);
-    const std::chrono::seconds reuseDuration = std::chrono::seconds(expiresInValue.toInteger()) -
-                                               std::chrono::seconds(SAGE_NAVER_ACCESS_TOKEN_EXPIRY_MARGIN_SECONDS);
-    if (reuseDuration <= std::chrono::seconds::zero()) {
+    const std::chrono::seconds expiresIn(expiresInValue.toInteger());
+    const std::chrono::seconds margin(SAGE_NAVER_ACCESS_TOKEN_EXPIRY_MARGIN_SECONDS);
+    const std::chrono::seconds largestReuseDuration =
+        std::chrono::duration_cast<std::chrono::seconds>(std::chrono::milliseconds::max());
+    if (expiresIn <= margin || expiresIn - margin > largestReuseDuration) {
         return std::nullopt;
     }
-    return std::chrono::milliseconds(reuseDuration).count();
+    return std::chrono::milliseconds(expiresIn - margin).count();
 }
 
-bool SageNaverMallSalesSource::readCredentials(QString& outClientId, QString& outClientSecret, QString& outError) const
+bool SageNaverMallSalesSource::readCredentials(QString& outClientId, QString& outClientSecret,
+                                               SageMallFetchErrorDto& outError) const
 {
     const std::optional<QString> clientId = m_settingsRepository.credential(SageMall::Naver, SAGE_MALL_KEY_CLIENT_ID);
     const std::optional<QString> clientSecret =
         m_settingsRepository.credential(SageMall::Naver, SAGE_MALL_KEY_CLIENT_SECRET);
     if (!clientId.has_value() || !clientSecret.has_value()) {
-        outError = SAGE_MALL_ERROR_UNLINKED.arg(mallSectionName(SageMall::Naver));
+        outError = mallAppError(SAGE_MALL_ERROR_UNLINKED, SageMall::Naver);
         return false;
     }
     outClientId = clientId.value();
@@ -196,7 +208,8 @@ bool SageNaverMallSalesSource::readCredentials(QString& outClientId, QString& ou
 }
 
 bool SageNaverMallSalesSource::acquireAccessToken(const std::function<bool()>& isCanceled,
-                                                  SageNaverAccessToken& outAccessToken, QString& outError) const
+                                                  SageNaverAccessToken& outAccessToken,
+                                                  SageMallFetchErrorDto& outError) const
 {
     QString clientId;
     QString clientSecret;
@@ -213,7 +226,8 @@ bool SageNaverMallSalesSource::acquireAccessToken(const std::function<bool()>& i
 }
 
 bool SageNaverMallSalesSource::renewAccessToken(const std::function<bool()>& isCanceled,
-                                                SageNaverAccessToken& accessToken, QString& outError) const
+                                                SageNaverAccessToken& accessToken,
+                                                SageMallFetchErrorDto& outError) const
 {
     forgetAccessToken(accessToken.m_value);
     QString clientId;
@@ -226,7 +240,8 @@ bool SageNaverMallSalesSource::renewAccessToken(const std::function<bool()>& isC
 
 bool SageNaverMallSalesSource::requestAccessToken(const QString& clientId, const QString& clientSecret,
                                                   const std::function<bool()>& isCanceled,
-                                                  SageNaverAccessToken& outAccessToken, QString& outError) const
+                                                  SageNaverAccessToken& outAccessToken,
+                                                  SageMallFetchErrorDto& outError) const
 {
     QByteArray tokenBody;
     QString accessToken;
@@ -287,12 +302,9 @@ SageMallHttpReply SageNaverMallSalesSource::requestOrdersPage(const QString& acc
 bool SageNaverMallSalesSource::fetchDay(SageNaverAccessToken& accessToken, const QDate& date,
                                         const QDateTime& windowEnd, const std::function<bool()>& isCanceled,
                                         QSet<QString>& seenPackageNumbers, SageSalesDayDto& outDay,
-                                        QString& outError) const
+                                        SageMallFetchErrorDto& outError) const
 {
-    SageSalesDayDto day;
-    day.m_date = date;
-    day.m_hourBins = QList<SageSalesBinDto>(SAGE_SALES_HOURS_PER_DAY);
-    day.m_isVisitorsProvided = false;
+    SageSalesDayDto day = emptySalesDay(date);
     const QDateTime windowStart = date.startOfDay(kstTimeZone());
     bool hasNext = windowEnd >= windowStart;
     for (int page = SAGE_NAVER_ORDERS_FIRST_PAGE; hasNext; ++page) {
@@ -305,15 +317,16 @@ bool SageNaverMallSalesSource::fetchDay(SageNaverAccessToken& accessToken, const
             reply = requestOrdersPage(accessToken.m_value, query, isCanceled);
         }
         if (reply.m_isCanceled) {
-            outError = SAGE_MALL_ERROR_CANCELED.arg(mallSectionName(SageMall::Naver));
+            outError = mallAppError(SAGE_MALL_ERROR_CANCELED, SageMall::Naver);
             return false;
         }
         if (reply.m_status != SAGE_HTTP_OK) {
-            outError = SageMallHttp::failureMessage(reply);
+            outError = SageMallHttp::failureError(reply);
             return false;
         }
         if (!addProductOrders(reply.m_body, windowStart, windowEnd, seenPackageNumbers, day.m_hourBins, hasNext,
                               outError)) {
+            SageMallHttp::resolveResponseValueError(outError, reply.m_body);
             return false;
         }
     }

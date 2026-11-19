@@ -18,7 +18,8 @@ public:
         TableTitle,
         FormLabel,
         Hint,
-        SidebarLogo
+        SidebarLogo,
+        Heading
     };
     Q_ENUM(SageLabelVariant)
 

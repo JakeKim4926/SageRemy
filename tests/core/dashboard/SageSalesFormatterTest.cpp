@@ -1,5 +1,6 @@
 #include "core/dashboard/SageSalesFormatter.h"
 
+#include "SageTestTimeZone.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesBoard.h"
 #include "core/dashboard/SageMallSalesDto.h"
@@ -9,13 +10,19 @@
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesSummary.h"
 
+#include <QByteArray>
 #include <QDate>
+#include <QDateTime>
 #include <QList>
 #include <QObject>
 #include <QString>
 #include <QStringList>
 #include <QTest>
 #include <QTime>
+#include <QTimeZone>
+#include <QtTypes>
+
+#include <optional>
 
 namespace {
 
@@ -46,6 +53,14 @@ QList<SageMallSalesStatusDto> makeStatuses(SageMallSalesState naver, SageMallSal
     return statuses;
 }
 
+QString stateLabelOf(SageMallSalesState state, SageMallErrorKind errorKind = SageMallErrorKind::Connection)
+{
+    SageMallSalesStatusDto status;
+    status.m_state = state;
+    status.m_errorKind = errorKind;
+    return SageSalesFormatter::mallStateLabel(status);
+}
+
 QStringList totalLabelFormsOf(SageSalesMetric metric, const QList<SageMall>& dataMalls,
                               const QList<SageMallSalesStatusDto>& statuses)
 {
@@ -53,7 +68,8 @@ QStringList totalLabelFormsOf(SageSalesMetric metric, const QList<SageMall>& dat
     for (const SageMall mall : dataMalls) {
         salesList.append(makeSales(mall));
     }
-    const SageMallSalesBoard board(SageSalesSummary(metric, SageSalesBasis{}, salesList), statuses);
+    const SageMallSalesBoard board(SageSalesSummary(metric, SageSalesBasis{}, salesList, SageSalesPeriodRange()),
+                                   statuses);
     return SageSalesFormatter::totalLabelForms(metric, board);
 }
 
@@ -83,13 +99,24 @@ private slots:
     void formatAxisTickWritesExactValue();
     void labelsMatchDesign();
     void mallStateLabelMatchesDesignBadges();
+    void mallErrorLabelNamesErrorKind();
     void previousPeriodLabelFollowsBinUnit();
+    void visitorLabelsNameCompletedHourOnToday_data();
+    void visitorLabelsNameCompletedHourOnToday();
+    void visitorLabelsKeepSelectedHoursAndDays();
+    void summaryDeltaIsDashWithoutCompletedHour();
     void totalLabelNamesSumOrOverall();
     void joinedMallShortNamesKeepsOrder();
     void totalLabelFormsShortenInDesignOrder();
     void totalLabelFormsCountStatesInDesignOrder();
+    void totalLabelFormsCountErrorKindsSeparately();
     void totalLabelFormsKeepHeadOnlyWithoutExclusion();
     void mallStateCauseMatchesDesign();
+    void singleLineCauseJoinsLinesWithMiddleDot_data();
+    void singleLineCauseJoinsLinesWithMiddleDot();
+    void mallErrorCauseIsShortCauseOfErrorStateOnly();
+    void joinedErrorTextJoinsWithOneSpaceAndSkipsEmptyText_data();
+    void joinedErrorTextJoinsWithOneSpaceAndSkipsEmptyText();
     void emptyRangeCauseWritesRangeTime();
     void dayBinLabelsMatchDesign();
     void hourBinLabelsMatchDesign();
@@ -106,6 +133,16 @@ private slots:
     void customRangeHintWithBothDatesShowsDayCount();
     void hourLabelWritesTimeOnly();
     void currentTimeLabelMarksCurrentTime();
+    void dateTimeLabelsMatchDesign();
+    void dateTimeLabelsShowKstInAnyProcessTimeZone_data();
+    void dateTimeLabelsShowKstInAnyProcessTimeZone();
+    void errorReportTextListsEveryErrorMallInDesignOrder();
+    void errorReportTextMarksMissingServerResponse();
+    void formatByteSizeWritesBytesThenRoundedKilobytesThenMegabytes_data();
+    void formatByteSizeWritesBytesThenRoundedKilobytesThenMegabytes();
+    void serverResponseTextsMatchDesignForEachState_data();
+    void serverResponseTextsMatchDesignForEachState();
+    void errorReportTextWritesServerResponseStateNote();
     void calendarTitlesMatchDesign();
     void shippingFeeBasisNoteMatchesDesign();
     void salesBasisLabelMatchesDesign_data();
@@ -368,26 +405,144 @@ void SageSalesFormatterTest::labelsMatchDesign()
 
 void SageSalesFormatterTest::mallStateLabelMatchesDesignBadges()
 {
-    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::Normal), QStringLiteral("정상"));
-    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::Loading), QStringLiteral("불러오는 중"));
-    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::Refreshing), QStringLiteral("불러오는 중"));
-    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::Error), QStringLiteral("연동 오류"));
-    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::Unlinked), QStringLiteral("미연동"));
-    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::NotProvided), QStringLiteral("미제공"));
-    QCOMPARE(SageSalesFormatter::mallStateLabel(SageMallSalesState::EmptyRange), QStringLiteral("범위 없음"));
+    QCOMPARE(stateLabelOf(SageMallSalesState::Normal), QStringLiteral("정상"));
+    QCOMPARE(stateLabelOf(SageMallSalesState::Loading), QStringLiteral("불러오는 중"));
+    QCOMPARE(stateLabelOf(SageMallSalesState::Refreshing), QStringLiteral("불러오는 중"));
+    QCOMPARE(stateLabelOf(SageMallSalesState::Error), QStringLiteral("연동 오류"));
+    QCOMPARE(stateLabelOf(SageMallSalesState::Error, SageMallErrorKind::RocketGrowth),
+             QStringLiteral("로켓그로스 오류"));
+    QCOMPARE(stateLabelOf(SageMallSalesState::Unlinked), QStringLiteral("미연동"));
+    QCOMPARE(stateLabelOf(SageMallSalesState::NotProvided), QStringLiteral("미제공"));
+    QCOMPARE(stateLabelOf(SageMallSalesState::EmptyRange), QStringLiteral("범위 없음"));
+}
+
+void SageSalesFormatterTest::mallErrorLabelNamesErrorKind()
+{
+    QCOMPARE(SageSalesFormatter::mallErrorLabel(SageMallErrorKind::Connection), QStringLiteral("연동 오류"));
+    QCOMPARE(SageSalesFormatter::mallErrorLabel(SageMallErrorKind::RocketGrowth), QStringLiteral("로켓그로스 오류"));
 }
 
 void SageSalesFormatterTest::previousPeriodLabelFollowsBinUnit()
 {
     const QDate referenceDate(2026, 10, 7);
-    QCOMPARE(SageSalesFormatter::previousPeriodLabel(SageSalesPeriodRange::fromRecentDays(30, referenceDate)),
+    QCOMPARE(SageSalesFormatter::previousPeriodLabel(SageSalesMetric::Revenue,
+                                                     SageSalesPeriodRange::fromRecentDays(30, referenceDate)),
              QStringLiteral("이전 30일"));
+    QCOMPARE(
+        SageSalesFormatter::previousPeriodLabel(
+            SageSalesMetric::Revenue, SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 23), QDate(2026, 10, 6))),
+        QStringLiteral("이전 14일"));
     QCOMPARE(SageSalesFormatter::previousPeriodLabel(
-                 SageSalesPeriodRange::fromCustomDays(QDate(2026, 9, 23), QDate(2026, 10, 6))),
-             QStringLiteral("이전 14일"));
-    QCOMPARE(SageSalesFormatter::previousPeriodLabel(
-                 SageSalesPeriodRange::fromToday(referenceDate, QTime(0, 0), QTime(14, 32))),
+                 SageSalesMetric::Revenue, SageSalesPeriodRange::fromToday(referenceDate, QTime(0, 0), QTime(14, 32))),
              QStringLiteral("어제 같은 시간"));
+}
+
+void SageSalesFormatterTest::visitorLabelsNameCompletedHourOnToday_data()
+{
+    QTest::addColumn<int>("metric");
+    QTest::addColumn<QTime>("startTime");
+    QTest::addColumn<QTime>("currentTime");
+    QTest::addColumn<QString>("expectedCaption");
+    QTest::addColumn<QString>("expectedSub");
+    QTest::addColumn<QString>("expectedPreviousLabel");
+
+    const int visitors = static_cast<int>(SageSalesMetric::Visitors);
+    const int conversionRate = static_cast<int>(SageSalesMetric::ConversionRate);
+    const int revenue = static_cast<int>(SageSalesMetric::Revenue);
+    const int averageOrderValue = static_cast<int>(SageSalesMetric::AverageOrderValue);
+    QTest::newRow("visitors-14:32") << visitors << QTime(0, 0) << QTime(14, 32)
+                                    << QStringLiteral("방문자는 14:00까지 비교 · 1시간 단위")
+                                    << QStringLiteral("14:00까지 · 어제 대비") << QStringLiteral("어제 ~14:00");
+    QTest::newRow("conversionRate-14:32")
+        << conversionRate << QTime(0, 0) << QTime(14, 32) << QStringLiteral("방문자는 14:00까지 비교 · 1시간 단위")
+        << QStringLiteral("14:00까지 · 어제 대비") << QStringLiteral("어제 ~14:00");
+    QTest::newRow("conversionRate-start-09-14:32")
+        << conversionRate << QTime(9, 0) << QTime(14, 32) << QStringLiteral("방문자는 14:00까지 비교 · 1시간 단위")
+        << QStringLiteral("14:00까지 · 어제 대비") << QStringLiteral("어제 ~14:00");
+    QTest::newRow("revenue-14:32") << revenue << QTime(0, 0) << QTime(14, 32)
+                                   << QStringLiteral("비교: 어제 00:00 ~ 14:32")
+                                   << QStringLiteral("어제 같은 시간 대비") << QStringLiteral("어제 같은 시간");
+    QTest::newRow("averageOrderValue-14:32")
+        << averageOrderValue << QTime(0, 0) << QTime(14, 32) << QStringLiteral("비교: 어제 00:00 ~ 14:32")
+        << QStringLiteral("어제 같은 시간 대비") << QStringLiteral("어제 같은 시간");
+    QTest::newRow("visitors-on-the-hour")
+        << visitors << QTime(0, 0) << QTime(14, 0) << QStringLiteral("비교: 어제 00:00 ~ 14:00")
+        << QStringLiteral("어제 같은 시간 대비") << QStringLiteral("어제 같은 시간");
+    QTest::newRow("visitors-00:30") << visitors << QTime(0, 0) << QTime(0, 30)
+                                    << QStringLiteral("비교: 어제 00:00 ~ 00:30") << QStringLiteral("01:00부터 비교")
+                                    << QStringLiteral("어제 같은 시간");
+    QTest::newRow("visitors-start-09-09:30")
+        << visitors << QTime(9, 0) << QTime(9, 30) << QStringLiteral("비교: 어제 09:00 ~ 09:30")
+        << QStringLiteral("10:00부터 비교") << QStringLiteral("어제 같은 시간");
+    QTest::newRow("visitors-start-23-23:30")
+        << visitors << QTime(23, 0) << QTime(23, 30) << QStringLiteral("비교: 어제 23:00 ~ 23:30")
+        << QStringLiteral("어제 같은 시간 대비") << QStringLiteral("어제 같은 시간");
+    QTest::newRow("conversionRate-start-23-23:59")
+        << conversionRate << QTime(23, 0) << QTime(23, 59) << QStringLiteral("비교: 어제 23:00 ~ 23:59")
+        << QStringLiteral("어제 같은 시간 대비") << QStringLiteral("어제 같은 시간");
+    QTest::newRow("revenue-00:30") << revenue << QTime(0, 0) << QTime(0, 30)
+                                   << QStringLiteral("비교: 어제 00:00 ~ 00:30")
+                                   << QStringLiteral("어제 같은 시간 대비") << QStringLiteral("어제 같은 시간");
+}
+
+void SageSalesFormatterTest::visitorLabelsNameCompletedHourOnToday()
+{
+    QFETCH(int, metric);
+    QFETCH(QTime, startTime);
+    QFETCH(QTime, currentTime);
+    QFETCH(QString, expectedCaption);
+    QFETCH(QString, expectedSub);
+    QFETCH(QString, expectedPreviousLabel);
+
+    const SageSalesMetric salesMetric = static_cast<SageSalesMetric>(metric);
+    const SageSalesPeriodRange range = SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), startTime, currentTime);
+    QCOMPARE(SageSalesFormatter::comparisonCaption(SageSalesPeriod::Today, salesMetric, range), expectedCaption);
+    QCOMPARE(SageSalesFormatter::comparisonLabel(salesMetric, range), expectedSub);
+    QCOMPARE(SageSalesFormatter::previousPeriodLabel(salesMetric, range), expectedPreviousLabel);
+}
+
+void SageSalesFormatterTest::visitorLabelsKeepSelectedHoursAndDays()
+{
+    const SageSalesPeriodRange selectedHours =
+        SageSalesPeriodRange::fromTodayHours(QDate(2026, 10, 7), QTime(9, 0), QTime(13, 0));
+    QCOMPARE(SageSalesFormatter::comparisonCaption(SageSalesPeriod::Today, SageSalesMetric::Visitors, selectedHours),
+             QStringLiteral("비교: 어제 09:00 ~ 13:00"));
+    QCOMPARE(SageSalesFormatter::comparisonLabel(SageSalesMetric::ConversionRate, selectedHours),
+             QStringLiteral("어제 같은 시간 대비"));
+    QCOMPARE(SageSalesFormatter::previousPeriodLabel(SageSalesMetric::Visitors, selectedHours),
+             QStringLiteral("어제 같은 시간"));
+
+    const SageSalesPeriodRange recentWeek = SageSalesPeriodRange::fromRecentDays(7, QDate(2026, 10, 7));
+    QCOMPARE(SageSalesFormatter::comparisonCaption(SageSalesPeriod::RecentWeek, SageSalesMetric::Visitors, recentWeek),
+             QStringLiteral("09.30 ~ 10.06 (7일) · 비교: 09.23 ~ 09.29"));
+    QCOMPARE(SageSalesFormatter::comparisonLabel(SageSalesMetric::Visitors, recentWeek),
+             QStringLiteral("이전 7일 대비"));
+}
+
+void SageSalesFormatterTest::summaryDeltaIsDashWithoutCompletedHour()
+{
+    const QList<SageMallSalesDto> salesList = {makeSales(SageMall::Cafe24)};
+    const SageSalesPeriodRange firstHour =
+        SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(0, 0), QTime(0, 30));
+    const SageSalesSummary visitorsSummary(SageSalesMetric::Visitors, SageSalesBasis{}, salesList, firstHour);
+    const SageSalesSummary revenueSummary(SageSalesMetric::Revenue, SageSalesBasis{}, salesList, firstHour);
+
+    QCOMPARE(SageSalesFormatter::formatSummaryDelta(visitorsSummary, visitorsSummary.totalChange()),
+             QStringLiteral("—"));
+    QCOMPARE(SageSalesFormatter::formatSummaryDelta(revenueSummary, revenueSummary.totalChange()),
+             QStringLiteral("– 0.0%"));
+    QCOMPARE(SageSalesFormatter::summaryDeltaDirection(visitorsSummary, visitorsSummary.totalChange()),
+             SageSalesDeltaDirection::NotCompared);
+    QCOMPARE(SageSalesFormatter::summaryDeltaDirection(revenueSummary, revenueSummary.totalChange()),
+             SageSalesDeltaDirection::Flat);
+
+    const SageSalesPeriodRange lastHour =
+        SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(23, 0), QTime(23, 30));
+    const SageSalesSummary lastHourSummary(SageSalesMetric::Visitors, SageSalesBasis{}, salesList, lastHour);
+    QCOMPARE(SageSalesFormatter::formatSummaryDelta(lastHourSummary, lastHourSummary.totalChange()),
+             QStringLiteral("—"));
+    QCOMPARE(SageSalesFormatter::summaryDeltaDirection(lastHourSummary, lastHourSummary.totalChange()),
+             SageSalesDeltaDirection::NotCompared);
 }
 
 void SageSalesFormatterTest::totalLabelNamesSumOrOverall()
@@ -440,6 +595,23 @@ void SageSalesFormatterTest::totalLabelFormsCountStatesInDesignOrder()
     QCOMPARE(unlinkedFirstForms.at(1), QStringLiteral("합계 · 1곳 (1곳 미연동 · 1곳 불러오는 중 · 1곳 연동 오류)"));
 }
 
+void SageSalesFormatterTest::totalLabelFormsCountErrorKindsSeparately()
+{
+    QList<SageMallSalesStatusDto> statuses = makeStatuses(SageMallSalesState::Normal, SageMallSalesState::Error,
+                                                          SageMallSalesState::Error, SageMallSalesState::Unlinked);
+    statuses[1].m_errorKind = SageMallErrorKind::RocketGrowth;
+
+    const QStringList forms = totalLabelFormsOf(SageSalesMetric::Revenue, {SageMall::Naver}, statuses);
+
+    QCOMPARE(forms, QStringList({QStringLiteral("합계 · 1곳 (쿠팡 윙 · CAFE24 · 마켓컬리 제외)"),
+                                 QStringLiteral("합계 · 1곳 (1곳 미연동 · 1곳 연동 오류 · 1곳 로켓그로스 오류)"),
+                                 QStringLiteral("합계 · 1곳 (3곳 제외)"), QStringLiteral("합계 · 1곳")}));
+
+    statuses[2].m_errorKind = SageMallErrorKind::RocketGrowth;
+    QCOMPARE(totalLabelFormsOf(SageSalesMetric::Revenue, {SageMall::Naver}, statuses).at(1),
+             QStringLiteral("합계 · 1곳 (1곳 미연동 · 2곳 로켓그로스 오류)"));
+}
+
 void SageSalesFormatterTest::totalLabelFormsKeepHeadOnlyWithoutExclusion()
 {
     QCOMPARE(totalLabelFormsOf(SageSalesMetric::Revenue, SAGE_MALLS,
@@ -469,6 +641,67 @@ void SageSalesFormatterTest::mallStateCauseMatchesDesign()
     QCOMPARE(SageSalesFormatter::mallStateCause(status, range), QStringLiteral("요청 중"));
     status.m_state = SageMallSalesState::Normal;
     QCOMPARE(SageSalesFormatter::mallStateCause(status, range), QString());
+}
+
+void SageSalesFormatterTest::singleLineCauseJoinsLinesWithMiddleDot_data()
+{
+    QTest::addColumn<QString>("cause");
+    QTest::addColumn<QString>("expected");
+
+    QTest::newRow("one line") << QStringLiteral("인증 만료 (HTTP 401)") << QStringLiteral("인증 만료 (HTTP 401)");
+    QTest::newRow("blank line before server reply") << QStringLiteral("연결 실패 (HTTP 500)\n\n서버 응답: oops")
+                                                    << QStringLiteral("연결 실패 (HTTP 500) · 서버 응답: oops");
+    QTest::newRow("spaces and carriage returns")
+        << QStringLiteral("  a   b \r\n\n\t \n c\r\n") << QStringLiteral("a b · c");
+    QTest::newRow("empty") << QString() << QString();
+}
+
+void SageSalesFormatterTest::singleLineCauseJoinsLinesWithMiddleDot()
+{
+    QFETCH(QString, cause);
+    QFETCH(QString, expected);
+
+    QCOMPARE(SageSalesFormatter::singleLineCause(cause), expected);
+}
+
+void SageSalesFormatterTest::mallErrorCauseIsShortCauseOfErrorStateOnly()
+{
+    SageMallSalesStatusDto status;
+    status.m_state = SageMallSalesState::Error;
+    status.m_errorCause = QStringLiteral("인증 만료 (HTTP 401)");
+    status.m_errorDetail = QStringLiteral("Key=code Value=401 (number)");
+    status.m_errorRequest = QStringLiteral("로켓그로스 paidDateFrom=20261020 paidDateTo=20261021 · 1쪽");
+    status.m_errorServerResponse = QStringLiteral("{\"code\": 401}");
+    QCOMPARE(SageSalesFormatter::mallErrorCause(status), QStringLiteral("인증 만료 (HTTP 401)"));
+    status.m_state = SageMallSalesState::Unlinked;
+    QCOMPARE(SageSalesFormatter::mallErrorCause(status), QString());
+}
+
+void SageSalesFormatterTest::joinedErrorTextJoinsWithOneSpaceAndSkipsEmptyText_data()
+{
+    QTest::addColumn<QString>("text");
+    QTest::addColumn<QString>("addedText");
+    QTest::addColumn<QString>("expected");
+
+    QTest::newRow("both") << QStringLiteral("설정 파일 저장 실패.") << QStringLiteral("File=/settings/sageremy.ini")
+                          << QStringLiteral("설정 파일 저장 실패. File=/settings/sageremy.ini");
+    QTest::newRow("detail then id") << QStringLiteral("Key=items Value=3 (number)")
+                                    << QStringLiteral("OrderId=20261020-0000001")
+                                    << QStringLiteral("Key=items Value=3 (number) OrderId=20261020-0000001");
+    QTest::newRow("no added text") << QStringLiteral("인증 만료 (HTTP 401)") << QString()
+                                   << QStringLiteral("인증 만료 (HTTP 401)");
+    QTest::newRow("no text") << QString() << QStringLiteral("OrderId=1") << QStringLiteral("OrderId=1");
+    QTest::newRow("percent kept") << QStringLiteral("100% %1") << QStringLiteral("Value=%2")
+                                  << QStringLiteral("100% %1 Value=%2");
+}
+
+void SageSalesFormatterTest::joinedErrorTextJoinsWithOneSpaceAndSkipsEmptyText()
+{
+    QFETCH(QString, text);
+    QFETCH(QString, addedText);
+    QFETCH(QString, expected);
+
+    QCOMPARE(SageSalesFormatter::joinedErrorText(text, addedText), expected);
 }
 
 void SageSalesFormatterTest::emptyRangeCauseWritesRangeTime()
@@ -698,6 +931,231 @@ void SageSalesFormatterTest::salesBasisLabelMatchesDesign()
     basis.m_isShippingFeeIncluded = isShippingFeeIncluded;
 
     QCOMPARE(SageSalesFormatter::salesBasisLabel(static_cast<SageSalesMetric>(metric), basis), expected);
+}
+
+void SageSalesFormatterTest::dateTimeLabelsMatchDesign()
+{
+    const QDateTime dateTime(QDate(2026, 10, 7), QTime(14, 32), kstTimeZone());
+
+    QCOMPARE(SageSalesFormatter::dateTimeLabel(dateTime), QStringLiteral("2026.10.07 14:32"));
+    QCOMPARE(SageSalesFormatter::shortDateTimeLabel(dateTime), QStringLiteral("10.07 14:32"));
+}
+
+void SageSalesFormatterTest::dateTimeLabelsShowKstInAnyProcessTimeZone_data()
+{
+    SageTestTimeZone::addNonKstTimeZoneRows();
+}
+
+void SageSalesFormatterTest::dateTimeLabelsShowKstInAnyProcessTimeZone()
+{
+    QFETCH(QByteArray, timeZone);
+    QFETCH(int, januaryOffsetSeconds);
+    const SageTestTimeZone::SageTestTimeZoneScope timeZoneScope(timeZone);
+    QCOMPARE(SageTestTimeZone::localJanuaryOffsetSeconds(), januaryOffsetSeconds);
+    const QDateTime utcEvening(QDate(2026, 10, 7), QTime(20, 0), QTimeZone::UTC);
+
+    QCOMPARE(SageSalesFormatter::dateTimeLabel(utcEvening), QStringLiteral("2026.10.08 05:00"));
+    QCOMPARE(SageSalesFormatter::shortDateTimeLabel(utcEvening), QStringLiteral("10.08 05:00"));
+    QCOMPARE(SageSalesFormatter::kstDateTimeText(utcEvening, QStringLiteral("MM.dd")), QStringLiteral("10.08"));
+}
+
+void SageSalesFormatterTest::errorReportTextListsEveryErrorMallInDesignOrder()
+{
+    SageMallSalesStatusDto naver;
+    naver.m_mall = SageMall::Naver;
+    naver.m_state = SageMallSalesState::Error;
+    naver.m_errorCause = QStringLiteral("키 또는 인증 정보가 올바르지 않습니다.");
+    naver.m_lastSuccess = QDateTime(QDate(2026, 10, 6), QTime(23, 10), kstTimeZone());
+    naver.m_errorServerResponse = QStringLiteral("{\"code\": 401,\n \"message\": \"Unauthorized\"}");
+    naver.m_errorServerResponseState = SageMallServerResponseState::Raw;
+    SageMallSalesStatusDto coupang;
+    coupang.m_mall = SageMall::Coupang;
+    coupang.m_state = SageMallSalesState::Error;
+    coupang.m_errorKind = SageMallErrorKind::RocketGrowth;
+    coupang.m_errorCause = QStringLiteral("인증 만료 (HTTP 401)");
+    coupang.m_errorDetail = QStringLiteral("Key=order_count Expected=42 Received=40");
+    coupang.m_errorRequest = QStringLiteral("로켓그로스 paidDateFrom=20260907 paidDateTo=20261006 · 1쪽");
+    coupang.m_lastSuccess = QDateTime(QDate(2026, 10, 6), QTime(22, 40), kstTimeZone());
+    coupang.m_errorServerResponse = QStringLiteral("{\"code\": 401}");
+    coupang.m_errorServerResponseState = SageMallServerResponseState::Raw;
+
+    QCOMPARE(SageSalesFormatter::errorReportText({naver, coupang}, QStringLiteral("09.08 ~ 10.07 (30일)"),
+                                                 QDateTime(QDate(2026, 10, 7), QTime(14, 32), kstTimeZone()),
+                                                 QStringLiteral("1.2.3")),
+             QStringLiteral("SageRemy 오류 상세 · 2026.10.07 14:32 · 버전 1.2.3\n"
+                            "\n"
+                            "기간: 09.08 ~ 10.07 (30일)\n"
+                            "\n"
+                            "[네이버 스마트스토어] 연동 오류\n"
+                            "원인: 키 또는 인증 정보가 올바르지 않습니다.\n"
+                            "마지막 성공: 10.06 23:10\n"
+                            "서버 응답:\n"
+                            "{\"code\": 401,\n"
+                            " \"message\": \"Unauthorized\"}\n"
+                            "\n"
+                            "[쿠팡 윙] 로켓그로스 오류\n"
+                            "원인: 인증 만료 (HTTP 401)\n"
+                            "세부: Key=order_count Expected=42 Received=40\n"
+                            "요청: 로켓그로스 paidDateFrom=20260907 paidDateTo=20261006 · 1쪽\n"
+                            "마지막 성공: 10.06 22:40\n"
+                            "서버 응답:\n"
+                            "{\"code\": 401}"));
+}
+
+void SageSalesFormatterTest::errorReportTextMarksMissingServerResponse()
+{
+    SageMallSalesStatusDto cafe24;
+    cafe24.m_mall = SageMall::Cafe24;
+    cafe24.m_state = SageMallSalesState::Error;
+    cafe24.m_errorCause = QStringLiteral("네트워크 연결 실패");
+
+    QCOMPARE(SageSalesFormatter::errorReportText({cafe24}, QStringLiteral("비교: 어제 00:00 ~ 현재 14:32"),
+                                                 QDateTime(QDate(2026, 10, 7), QTime(9, 5), kstTimeZone()),
+                                                 QStringLiteral("0.1.0")),
+             QStringLiteral("SageRemy 오류 상세 · 2026.10.07 09:05 · 버전 0.1.0\n"
+                            "\n"
+                            "기간: 비교: 어제 00:00 ~ 현재 14:32\n"
+                            "\n"
+                            "[CAFE24 자사몰] 연동 오류\n"
+                            "원인: 네트워크 연결 실패\n"
+                            "서버 응답:\n"
+                            "(없음)"));
+}
+
+void SageSalesFormatterTest::formatByteSizeWritesBytesThenRoundedKilobytesThenMegabytes_data()
+{
+    QTest::addColumn<qint64>("byteCount");
+    QTest::addColumn<QString>("expected");
+
+    QTest::newRow("0 bytes") << static_cast<qint64>(0) << QStringLiteral("0 B");
+    QTest::newRow("301 bytes") << static_cast<qint64>(301) << QStringLiteral("301 B");
+    QTest::newRow("1023 bytes") << static_cast<qint64>(1023) << QStringLiteral("1,023 B");
+    QTest::newRow("1024 bytes") << static_cast<qint64>(1024) << QStringLiteral("1 KB");
+    QTest::newRow("1536 bytes rounds half up") << static_cast<qint64>(1536) << QStringLiteral("2 KB");
+    QTest::newRow("design 412 KB") << static_cast<qint64>(421888) << QStringLiteral("412 KB");
+    QTest::newRow("1048575 bytes stays KB") << static_cast<qint64>(1048575) << QStringLiteral("1,024 KB");
+    QTest::newRow("1048576 bytes") << static_cast<qint64>(1048576) << QStringLiteral("1.0 MB");
+    QTest::newRow("1000 MB keeps plain decimal") << static_cast<qint64>(1048576000) << QStringLiteral("1000.0 MB");
+    QTest::newRow("1.5 MB") << static_cast<qint64>(1572864) << QStringLiteral("1.5 MB");
+}
+
+void SageSalesFormatterTest::formatByteSizeWritesBytesThenRoundedKilobytesThenMegabytes()
+{
+    QFETCH(qint64, byteCount);
+    QFETCH(QString, expected);
+
+    QCOMPARE(SageSalesFormatter::formatByteSize(byteCount), expected);
+}
+
+void SageSalesFormatterTest::serverResponseTextsMatchDesignForEachState_data()
+{
+    QTest::addColumn<SageMallServerResponseState>("state");
+    QTest::addColumn<QString>("serverResponse");
+    QTest::addColumn<std::optional<qint64>>("bytes");
+    QTest::addColumn<QString>("detail");
+    QTest::addColumn<QString>("expectedBoxText");
+    QTest::addColumn<QString>("expectedReportText");
+
+    QTest::newRow("raw") << SageMallServerResponseState::Raw << QStringLiteral("{\"code\": 401,\n \"x\": 1}")
+                         << std::optional<qint64>() << QStringLiteral("Key=code")
+                         << QStringLiteral("{\"code\": 401,\n \"x\": 1}")
+                         << QStringLiteral("{\"code\": 401,\n \"x\": 1}");
+    QTest::newRow("raw but empty") << SageMallServerResponseState::Raw << QString() << std::optional<qint64>()
+                                   << QString() << QStringLiteral("서버가 응답 내용을 보내지 않았습니다.")
+                                   << QStringLiteral("(없음)");
+    QTest::newRow("missing") << SageMallServerResponseState::Missing << QString() << std::optional<qint64>()
+                             << QStringLiteral("Mall=naver") << QStringLiteral("서버가 응답 내용을 보내지 않았습니다.")
+                             << QStringLiteral("(없음)");
+    QTest::newRow("too long with size and detail")
+        << SageMallServerResponseState::TooLong << QString() << std::optional<qint64>(421888)
+        << QStringLiteral("Key=paidAt Value=null")
+        << QStringLiteral("응답은 정상으로 받았지만 300자가 넘어(412 KB) 담지 않았습니다.\n"
+                          "문제가 된 값은 위 「세부」 줄에 있습니다.")
+        << QStringLiteral("(정상으로 받음 · 412 KB · 300자 넘어 담지 않음)");
+    QTest::newRow("too long in bytes without detail")
+        << SageMallServerResponseState::TooLong << QString() << std::optional<qint64>(412) << QString()
+        << QStringLiteral("응답은 정상으로 받았지만 300자가 넘어(412 B) 담지 않았습니다.")
+        << QStringLiteral("(정상으로 받음 · 412 B · 300자 넘어 담지 않음)");
+    QTest::newRow("too long in megabytes")
+        << SageMallServerResponseState::TooLong << QString() << std::optional<qint64>(1572864) << QString()
+        << QStringLiteral("응답은 정상으로 받았지만 300자가 넘어(1.5 MB) 담지 않았습니다.")
+        << QStringLiteral("(정상으로 받음 · 1.5 MB · 300자 넘어 담지 않음)");
+    QTest::newRow("too long without size")
+        << SageMallServerResponseState::TooLong << QString() << std::optional<qint64>() << QString()
+        << QStringLiteral("응답은 정상으로 받았지만 300자가 넘어 담지 않았습니다.")
+        << QStringLiteral("(정상으로 받음 · 300자 넘어 담지 않음)");
+    QTest::newRow("combined with detail")
+        << SageMallServerResponseState::Combined << QString() << std::optional<qint64>()
+        << QStringLiteral("Key=orders/count Expected=2 Received=1")
+        << QStringLiteral("여러 응답을 합쳐 비교한 결과라 응답 원문은 담지 않았습니다.\n"
+                          "문제가 된 값은 위 「세부」 줄에 있습니다.")
+        << QStringLiteral("(정상으로 받음 · 여러 응답 비교 · 담지 않음)");
+    QTest::newRow("combined without detail")
+        << SageMallServerResponseState::Combined << QString() << std::optional<qint64>() << QString()
+        << QStringLiteral("여러 응답을 합쳐 비교한 결과라 응답 원문은 담지 않았습니다.")
+        << QStringLiteral("(정상으로 받음 · 여러 응답 비교 · 담지 않음)");
+    QTest::newRow("app error with detail") << SageMallServerResponseState::NotApplicable << QString()
+                                           << std::optional<qint64>() << QStringLiteral("File=/settings/sageremy.ini")
+                                           << QStringLiteral("서버와 관계없이 SageRemy 안에서 난 오류입니다.\n"
+                                                             "원인이 된 파일 · 값은 위 「세부」 줄에 있습니다.")
+                                           << QStringLiteral("(해당 없음 · 앱 안에서 난 오류)");
+    QTest::newRow("app error without detail")
+        << SageMallServerResponseState::NotApplicable << QString() << std::optional<qint64>() << QString()
+        << QStringLiteral("서버와 관계없이 SageRemy 안에서 난 오류입니다.")
+        << QStringLiteral("(해당 없음 · 앱 안에서 난 오류)");
+}
+
+void SageSalesFormatterTest::serverResponseTextsMatchDesignForEachState()
+{
+    QFETCH(SageMallServerResponseState, state);
+    QFETCH(QString, serverResponse);
+    QFETCH(std::optional<qint64>, bytes);
+    QFETCH(QString, detail);
+    QFETCH(QString, expectedBoxText);
+    QFETCH(QString, expectedReportText);
+    SageMallSalesStatusDto status;
+    status.m_state = SageMallSalesState::Error;
+    status.m_errorServerResponseState = state;
+    status.m_errorServerResponse = serverResponse;
+    status.m_errorServerResponseBytes = bytes;
+    status.m_errorDetail = detail;
+
+    QCOMPARE(SageSalesFormatter::serverResponseBoxText(status), expectedBoxText);
+    QCOMPARE(SageSalesFormatter::serverResponseReportText(status), expectedReportText);
+}
+
+void SageSalesFormatterTest::errorReportTextWritesServerResponseStateNote()
+{
+    SageMallSalesStatusDto cafe24;
+    cafe24.m_mall = SageMall::Cafe24;
+    cafe24.m_state = SageMallSalesState::Error;
+    cafe24.m_errorCause = QStringLiteral("연동 정보를 저장하지 못했습니다.");
+    cafe24.m_errorDetail = QStringLiteral("File=/settings/sageremy.ini");
+    cafe24.m_errorServerResponseState = SageMallServerResponseState::NotApplicable;
+    SageMallSalesStatusDto coupang;
+    coupang.m_mall = SageMall::Coupang;
+    coupang.m_state = SageMallSalesState::Error;
+    coupang.m_errorCause = QStringLiteral("쿠팡 결제 시각을 읽을 수 없습니다.");
+    coupang.m_errorServerResponseState = SageMallServerResponseState::TooLong;
+    coupang.m_errorServerResponseBytes = 421888;
+
+    QCOMPARE(SageSalesFormatter::errorReportText({coupang, cafe24}, QStringLiteral("기간"),
+                                                 QDateTime(QDate(2026, 10, 7), QTime(9, 5), kstTimeZone()),
+                                                 QStringLiteral("0.1.0")),
+             QStringLiteral("SageRemy 오류 상세 · 2026.10.07 09:05 · 버전 0.1.0\n"
+                            "\n"
+                            "기간: 기간\n"
+                            "\n"
+                            "[쿠팡 윙] 연동 오류\n"
+                            "원인: 쿠팡 결제 시각을 읽을 수 없습니다.\n"
+                            "서버 응답:\n"
+                            "(정상으로 받음 · 412 KB · 300자 넘어 담지 않음)\n"
+                            "\n"
+                            "[CAFE24 자사몰] 연동 오류\n"
+                            "원인: 연동 정보를 저장하지 못했습니다.\n"
+                            "세부: File=/settings/sageremy.ini\n"
+                            "서버 응답:\n"
+                            "(해당 없음 · 앱 안에서 난 오류)"));
 }
 
 QTEST_GUILESS_MAIN(SageSalesFormatterTest)

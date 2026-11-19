@@ -61,7 +61,7 @@ void setChartData(SageSalesTrendChart& chart, const SageSalesPeriodRange& range,
                   const QList<SageMallSalesDto>& sales, const QList<SageMallSalesStatusDto>& statuses)
 {
     chart.setPeriodRange(range);
-    chart.setData(SageSalesSummary(metric, SageSalesBasis{}, sales), statuses);
+    chart.setData(SageSalesSummary(metric, SageSalesBasis{}, sales, SageSalesPeriodRange()), statuses);
 }
 
 QList<SageMallSalesDto> zeroSales(int binCount, const QList<SageMall>& malls)
@@ -245,6 +245,7 @@ private slots:
     void emptyRangeShowsRangeMessageWithoutAxes();
     void emptyRangeBodyFollowsRangeTime();
     void tooltipListsMallsByValueAndStatesLast();
+    void tooltipNamesRocketGrowthError();
     void tooltipStaysRightOfGuideAtLeftEdge();
     void tooltipFlipsLeftAtRightEdge();
     void conversionTooltipUsesTwoDecimalPercent();
@@ -624,6 +625,23 @@ void SageSalesTrendChartTest::tooltipListsMallsByValueAndStatesLast()
     QCOMPARE(tooltip->pos(), QPoint(415, 8));
 }
 
+void SageSalesTrendChartTest::tooltipNamesRocketGrowthError()
+{
+    QList<SageMallSalesStatusDto> statuses = errorStatuses();
+    statuses[2].m_errorKind = SageMallErrorKind::RocketGrowth;
+    SageSalesTrendChart chart;
+    setChartData(chart, recentRange(30), SageSalesMetric::Revenue,
+                 designRecentSales(30, {SageMall::Naver, SageMall::Kurly}), statuses);
+    QVERIFY(showChart(chart, 833, 271));
+    hoverBin(chart, 26);
+
+    const SageSalesChartTooltip* tooltip = chart.findTooltip();
+    QVERIFY(tooltip != nullptr);
+    QCOMPARE(tooltip->rows().at(2).m_value, QStringLiteral("미연동"));
+    QCOMPARE(tooltip->rows().at(3).m_name, QStringLiteral("CAFE24"));
+    QCOMPARE(tooltip->rows().at(3).m_value, QStringLiteral("로켓그로스 오류"));
+}
+
 void SageSalesTrendChartTest::tooltipStaysRightOfGuideAtLeftEdge()
 {
     SageSalesTrendChart chart;
@@ -760,8 +778,9 @@ void SageSalesTrendChartTest::tooltipOverflowsCardInMinimumWindow()
     SageSalesTrendCard card(&host);
     card.setGeometry(245, 233, 622, 161);
     card.setPeriodRange(recentRange(30));
-    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designRecentSales(30)),
-                 allStatuses(SageMallSalesState::Normal));
+    card.setData(
+        SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designRecentSales(30), SageSalesPeriodRange()),
+        allStatuses(SageMallSalesState::Normal));
     host.show();
     QVERIFY(QTest::qWaitForWindowExposed(&host));
     SageSalesTrendChart& chart = card.chart();
@@ -786,8 +805,9 @@ void SageSalesTrendChartTest::tooltipFollowsChartResize()
     SageSalesTrendCard card(&host);
     card.setGeometry(245, 233, 622, 161);
     card.setPeriodRange(recentRange(30));
-    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designRecentSales(30)),
-                 allStatuses(SageMallSalesState::Normal));
+    card.setData(
+        SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designRecentSales(30), SageSalesPeriodRange()),
+        allStatuses(SageMallSalesState::Normal));
     host.show();
     QVERIFY(QTest::qWaitForWindowExposed(&host));
     SageSalesTrendChart& chart = card.chart();
@@ -813,8 +833,9 @@ void SageSalesTrendChartTest::tooltipFollowsAncestorMove()
     SageSalesTrendCard card(&panel);
     card.setGeometry(24, 176, 833, 312);
     card.setPeriodRange(recentRange(30));
-    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designRecentSales(30)),
-                 allStatuses(SageMallSalesState::Normal));
+    card.setData(
+        SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designRecentSales(30), SageSalesPeriodRange()),
+        allStatuses(SageMallSalesState::Normal));
     host.show();
     QVERIFY(QTest::qWaitForWindowExposed(&host));
     SageSalesTrendChart& chart = card.chart();
@@ -844,8 +865,9 @@ void SageSalesTrendChartTest::tooltipIsDeletedWithChart()
         SageSalesTrendCard card(&host);
         card.setGeometry(245, 233, 833, 312);
         card.setPeriodRange(recentRange(30));
-        card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designRecentSales(30)),
-                     allStatuses(SageMallSalesState::Normal));
+        card.setData(
+            SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designRecentSales(30), SageSalesPeriodRange()),
+            allStatuses(SageMallSalesState::Normal));
         card.show();
         QVERIFY(QTest::qWaitForWindowExposed(&host));
         hoverBin(card.chart(), 10);
@@ -917,7 +939,8 @@ void SageSalesTrendChartTest::layersFollowDataRangeAndMetricChanges()
     gridKey = chart.gridLayerCacheKey();
     seriesKey = chart.seriesLayerCacheKey();
 
-    chart.setData(SageSalesSummary(SageSalesMetric::Visitors, SageSalesBasis{}, weekSales), errorStatuses());
+    chart.setData(SageSalesSummary(SageSalesMetric::Visitors, SageSalesBasis{}, weekSales, SageSalesPeriodRange()),
+                  errorStatuses());
     QCOMPARE(windowImage(chart),
              freshChartImage(earlierWeek, SageSalesMetric::Visitors, weekSales, errorStatuses(), QSize(833, 271), 3));
     QVERIFY(chart.gridLayerCacheKey() != gridKey);

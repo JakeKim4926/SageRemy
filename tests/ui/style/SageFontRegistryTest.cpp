@@ -11,6 +11,7 @@
 #include <QObject>
 #include <QRawFont>
 #include <QString>
+#include <QStringList>
 #include <QTest>
 #include <QtEndian>
 
@@ -38,6 +39,7 @@ private slots:
     void logoResolvesToGmarketSansBold();
     void catalogFontsUseTabularNumbers();
     void catalogRolesResolveToRegisteredFontFiles();
+    void monoUsesSystemMonospaceFamilies();
 
 private:
     static void compareRole(SageFontRole role, const QString& family, int weight, int pixelSize);
@@ -161,6 +163,17 @@ void SageFontRegistryTest::catalogRolesResolveToRegisteredFontFiles()
     compareResolvedFontFile(SageFontRole::Summary, QStringLiteral("Pretendard"), 600);
     compareResolvedFontFile(SageFontRole::Kpi, QStringLiteral("Pretendard"), 600);
     compareResolvedFontFile(SageFontRole::Logo, QStringLiteral("Gmarket Sans TTF"), 700);
+}
+
+void SageFontRegistryTest::monoUsesSystemMonospaceFamilies()
+{
+    const QFont mono = SageFontCatalog::font(SageFontRole::Mono);
+
+    QCOMPARE(mono.families(),
+             QStringList({QStringLiteral("Menlo"), QStringLiteral("Consolas"), QStringLiteral("D2Coding")}));
+    QCOMPARE(mono.styleHint(), QFont::Monospace);
+    QCOMPARE(mono.weight(), QFont::Normal);
+    QCOMPARE(mono.pixelSize(), 12);
 }
 
 QTEST_MAIN(SageFontRegistryTest)

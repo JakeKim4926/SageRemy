@@ -4,14 +4,17 @@
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "infra/mall/SageMallDefine.h"
+#include "infra/mall/SageMallErrorDetail.h"
 #include "infra/mall/SageMallHttp.h"
 #include "infra/mall/SageMallSettingsRepository.h"
 
 #include <QDate>
 #include <QDateTime>
 #include <QList>
+#include <QString>
 #include <QThread>
 #include <QTime>
+#include <QTimeZone>
 
 #include <algorithm>
 
@@ -181,31 +184,40 @@ SageDemoMallSalesSource::SageDemoMallSalesSource(const SageMallSettingsRepositor
 {
 }
 
-bool SageDemoMallSalesSource::fetchMallSales(const SageSalesRequest& request, const std::function<bool()>& isCanceled,
-                                             SageMallSalesDto& outSales, QString& outError) const
+bool SageDemoMallSalesSource::canDeductAllRefunds(SageMall mall) const
 {
-    const QString mallSection = mallSectionName(request.m_mall);
+    Q_UNUSED(mall)
+    return true;
+}
+
+bool SageDemoMallSalesSource::fetchMallSales(const SageSalesRequest& request, const std::function<bool()>& isCanceled,
+                                             SageMallSalesDto& outSales, SageMallFetchErrorDto& outError) const
+{
+    outError = SageMallFetchErrorDto{};
     const SageMallDemoState state = m_settingsRepository.demoState(request.m_mall);
     if (state == SageMallDemoState::Unlinked) {
-        outError = SAGE_MALL_ERROR_UNLINKED.arg(mallSection);
+        outError = mallAppError(SAGE_MALL_ERROR_UNLINKED, request.m_mall);
         return false;
     }
     if (state == SageMallDemoState::Loading) {
         waitForCancel(isCanceled);
-        outError = SAGE_MALL_ERROR_CANCELED.arg(mallSection);
+        outError = mallAppError(SAGE_MALL_ERROR_CANCELED, request.m_mall);
         return false;
     }
     if (!SageMallHttp::waitForInterval(responseDelayMs(request.m_mall), isCanceled)) {
-        outError = SAGE_MALL_ERROR_CANCELED.arg(mallSection);
+        outError = mallAppError(SAGE_MALL_ERROR_CANCELED, request.m_mall);
         return false;
     }
     if (state == SageMallDemoState::Error) {
-        outError = SAGE_UI_DEMO_MALL_ERROR_CAUSE;
+        outError.m_cause = SAGE_UI_DEMO_MALL_ERROR_CAUSE;
+        outError.m_serverResponseState = SageMallServerResponseState::Missing;
         return false;
     }
-    const QDate referenceDate = m_currentDateTime().date();
+    const QDate referenceDate = kstToday();
     if (request.m_range.lastDate() > referenceDate) {
-        outError = SAGE_MALL_ERROR_FUTURE_DATE.arg(request.m_range.lastDate().toString(Qt::ISODate));
+        outError =
+            mallAppError(SAGE_MALL_ERROR_FUTURE_DATE,
+                         SAGE_MALL_ERROR_DATE_DETAIL_FORMAT.arg(request.m_range.lastDate().toString(Qt::ISODate)));
         return false;
     }
 
@@ -215,7 +227,7 @@ bool SageDemoMallSalesSource::fetchMallSales(const SageSalesRequest& request, co
 
 SageMallSalesDto SageDemoMallSalesSource::demoSales(const SageSalesRequest& request) const
 {
-    return demoSalesAt(request, m_currentDateTime().date());
+    return demoSalesAt(request, kstToday());
 }
 
 int SageDemoMallSalesSource::responseDelayMs(SageMall mall) const
@@ -230,6 +242,11 @@ int SageDemoMallSalesSource::responseDelayMs(SageMall mall) const
         }
     }
     return SAGE_DEMO_RESPONSE_DELAY_MS + responseOrder * SAGE_DEMO_RESPONSE_STEP_MS;
+}
+
+QDate SageDemoMallSalesSource::kstToday() const
+{
+    return m_currentDateTime().toTimeZone(kstTimeZone()).date();
 }
 
 SageMallSalesDto SageDemoMallSalesSource::demoSalesAt(const SageSalesRequest& request, const QDate& referenceDate) const

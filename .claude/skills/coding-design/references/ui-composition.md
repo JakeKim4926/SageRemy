@@ -25,7 +25,7 @@ if (metric == SageSalesMetric::Visitors) {
 종류별 동작은 창 밖의 한 곳이 답하고, 화면은 그 답을 받아 보여 주기만 한다.
 
 - 지표: `core/dashboard/`의 `SageSalesFormatter` — 이름(`metricLabel`) · 단위(`metricUnit`) · 값 표기(`formatValue` 등)
-- 몰 연결 확인: 몰마다 `ISageMallConnectionChecker` 구현(`infra/mall/`) — 창 제목(`title`) · 입력 칸(`fields`) · 인증 단계(`hasAuthorizationStep`) · 확인(`check`). 창은 몰로 checker를 찾아(`SageMainWindow::findMallConnectionChecker`) `main.cpp`가 넘긴 몰 요청 풀과 함께 `SageMallConnectionDlg`에 넘기기만 한다 (`threads-and-db.md` *몰 요청 풀*)
+- 몰 연결 확인: 몰마다 `ISageMallConnectionChecker` 구현(`infra/mall/`) — 창 제목(`title`) · 입력 칸(`fields` — 비밀 칸 · 인증 코드 칸 · 인증 키 칸 표시) · 인증 단계(`hasAuthorizationStep`) · 창을 열 때 채울 저장 값(`savedConnection` — 칸 값, 비밀 칸은 저장 여부만 · 확인 시각 · 인증 유효 / 만료, T23) · 확인(`check` — 빈 비밀 칸은 저장 값). 창은 몰로 checker를 찾아(`SageMainWindow::findMallConnectionChecker`) `main.cpp`가 넘긴 몰 요청 풀과 함께 `SageMallConnectionDlg`에 넘기기만 한다 (`threads-and-db.md` *몰 요청 풀*)
 
 **사이드바 트리는 `SageSidebarModel`이 core의 목록으로 만든다** — 지표는 `SAGE_SALES_METRICS`, 연결 확인 몰은 `SAGE_MALL_CONNECTION_CHECK_MALLS`(`core/dashboard/SageDashboardDefine.h`). 지표나 연결 확인 몰을 추가할 때 사이드바 패널 · 창 코드를 고치지 않는다.
 
@@ -49,13 +49,15 @@ if (metric == SageSalesMetric::Visitors) {
 SageMainWindow                          조립과 최상위 배치만
   ├ SageSidebarPanel                    지표 선택 · 몰 연결 확인
   ├ SageHeaderPanel                     제목(지표) · 분류 · 계산 기준 버튼과 펼친 창 (T23)
-  ├ SageDashboardPanel                  기간 줄 · 새로고침 · 요약 줄 · 추이 차트 · 비교 카드
+  ├ SageDashboardPanel                  기간 줄 · 새로고침 · 요약 줄 · 추이 차트 · 비교 카드 · 오류 상세 창 열기(T23)
   │    └ SageMallSalesTablePanel        몰별 상세 표 + 합계 줄
-  └ 상태 표시줄 (SageElidedLabel)
+  └ 상태 표시줄 SageStatusBarPanel      상태 글(SageElidedLabel) + 「오류 자세히」(T23)
+
+SageMallErrorDetailDlg                  오류 상세 창(T23) — 목록 SageMallErrorList + 상세 SageMallErrorDetailPanel + 복사 · 닫기
 
   새 화면 영역 패널은 여기에 형제로 추가한다.
 
-SageDashboardController                 몰별 받기 · 취소 · 상태 문구, 백그라운드 작업 수명
+SageDashboardController                 몰별 받기 · 취소 · 상태 문구, 백그라운드 작업 수명, 주문 경로 변경(T23)
 ```
 
 새 화면 영역이 필요하면 **창에 넣지 않고 패널을 추가한다.**
@@ -168,8 +170,9 @@ void SageSamplePanel::onRunButtonClicked()
   2. `SAGE_MALL_CONNECTION_CHECK_MALLS`(`core/dashboard/SageDashboardDefine.h`)에 그 몰
   3. 사이드바 문구 `SAGE_UI_MALL_CONNECT_<몰>_MENU`(`SageDefine.h`)와 그것을 고르는 `SageSidebarModel::mallConnectionLabel`의 분기 1개
   4. `main.cpp` 조립 목록에 checker 1개
+  5. 창을 열 때 미리 채울 칸의 ini 키 `SAGE_MALL_CONNECTION_FIELD_KEYS`(`infra/mall/SageMallDefine.h`)에 그 몰 한 줄(미리 채움용). 비밀 키면 `SAGE_MALL_SECRET_CREDENTIAL_KEYS`에도 — 저장 값 읽기는 이 집합의 키 값을 칸 순서와 상관없이 돌려주지 않는다
 - 이미 있는 몰(`SageMall`)에 실제 몰 소스 1곳 추가 = 아래뿐 (창 · 컨트롤러 · 몰 소스 라우터 `SageMallSalesSourceRouter` · 저장 소스 · 설정 저장소는 수정 없음, T23 PR6)
-  1. `infra/mall/`에 `ISageMallHourlySalesSource` 구현 파일 1쌍(`fetchHourlySales` 하나만 — 요청의 끝 시각 `m_until`까지 날마다 24칸. 「오늘」 · 비교 · 일별 칸은 저장 소스가 맡는다, T23 PR7)과 `SageRemy/infra/CMakeLists.txt` 소스 목록
+  1. `infra/mall/`에 `ISageMallHourlySalesSource` 구현 파일 1쌍(`fetchHourlySales` — 요청의 끝 시각 `m_until`까지 날마다 24칸. 「오늘」 · 비교 · 일별 칸은 저장 소스가 맡는다, T23 PR7 · 방문자를 줄 수 있는지 `canProvideVisitors`(T23 PR9) · 취소 · 반품을 다 뺄 수 있는지 `canDeductAllRefunds` — 거짓이면 계산 기준 펼친 창 · 표 제목에 미차감 안내가 보인다, `feature/t23-coupang-rocket-growth`)과 `SageRemy/infra/CMakeLists.txt` 소스 목록
   2. 몰별 필수 키 표 `SAGE_MALL_REQUIRED_CREDENTIAL_KEYS`(`infra/mall/SageMallDefine.h`)에 그 몰 한 줄 — 연동 여부 `isLinked`와 라우터가 함께 쓴다
   3. `main.cpp` — 몰 소스 1개와 그것을 감싼 저장 소스 `SageStoredMallSalesSource` 1개, 라우터 목록에 {몰 → 저장 소스} 1개
 - 지표 1종 추가 = 아래뿐 (창 · 사이드바 패널 · `SageSidebarModel` · 대시보드 패널 · 차트 · 카드 위젯은 수정 없음 — 사이드바 항목은 `SAGE_SALES_METRICS`에서 만들어지고, 화면은 이름 · 표기를 `SageSalesFormatter`에, 지표 성격을 `SageSalesSummary`에 묻는다. 2026-11-09 코드에서 센 목록)
@@ -187,7 +190,7 @@ void SageSamplePanel::onRunButtonClicked()
 - `QObject`. 몰별 받기 상태 보관, 백그라운드 작업 시작 · 완료 · 취소 조정 — 작업은 `main.cpp`가 넘긴 몰 요청 풀에서 돌린다 (`threads-and-db.md` *몰 요청 풀*)
 - 지표와 총매출 기준 전환 `SageSalesBasis`를 들고, 바뀌면 받은 데이터로 다시 계산하도록 `stateChanged`를 낸다(다시 요청하지 않음). 전환 값은 시작할 때 `ISageMallSettingsRepository::salesBasis`로 읽고(작은 ini 조회 — `threads-and-db.md` 예외), 바뀌면 백그라운드에서 `saveSalesBasis`로 저장한다 — 방식은 `threads-and-db.md` *결과 전달 구조*의 「결과를 받지 않는 저장」 (T23)
 - **위젯 API 호출 금지** (`setText` / `setModel` 류)
-- 상태 변화와 상태 문구는 **signal로 내보낸다** — `stateChanged`는 `SageDashboardPanel`이 자기 slot에서, `statusTextChanged`는 창의 상태 표시줄이 받는다
+- 상태 변화와 상태 문구는 **signal로 내보낸다** — `stateChanged`는 `SageDashboardPanel`이 자기 slot에서, `statusTextChanged`는 상태 표시줄 패널 `SageStatusBarPanel`이 받는다(T23 — 그 전에는 창의 상태 표시줄 라벨). 상태 표시줄 패널은 `stateChanged`도 받아 「오류 자세히」를 보이거나 숨기고, 누르면 `errorDetailRequested(몰)`을 낸다 — 창은 그 signal을 `SageDashboardPanel::showErrorDetail`에 잇기만 한다(앱 수준 연결). 오류 상세 창은 대시보드 패널이 연다 — 기간 줄 캡션(`SageSalesPeriodBar`가 아는 기간 종류)이 복사 글에 필요해서다
 
 ### 증상 지표 (목표가 아니다)
 

@@ -2,8 +2,10 @@
 
 #include "core/dashboard/SageMallSalesStatusDto.h"
 #include "core/dashboard/SageSalesBasis.h"
+#include "core/dashboard/SageSalesFormatter.h"
 #include "core/dashboard/SageSalesSummary.h"
 #include "ui/dashboard/SageDashboardController.h"
+#include "ui/dialogs/SageMallErrorDetailDlg.h"
 #include "ui/panels/SageMallSalesTablePanel.h"
 #include "ui/style/SageDesignDefine.h"
 #include "ui/widgets/SageButton.h"
@@ -13,6 +15,7 @@
 #include "ui/widgets/SageSalesPeriodBar.h"
 #include "ui/widgets/SageSalesTrendCard.h"
 
+#include <QDate>
 #include <QDesktopServices>
 #include <QFileInfo>
 #include <QHBoxLayout>
@@ -41,9 +44,10 @@ void SageDashboardPanel::onPeriodBarPeriodChanged(SageSalesPeriod period, const 
 
 void SageDashboardPanel::onRefreshButtonClicked()
 {
-    const bool isDateChanged = m_periodBar->renewRangeToNow();
+    const QDate previousLastDate = m_periodBar->periodRange().lastDate();
+    m_periodBar->renewRangeToNow();
     applyPeriod(m_periodBar->period(), m_periodBar->periodRange());
-    if (isDateChanged) {
+    if (m_periodBar->periodRange().lastDate() != previousLastDate) {
         m_controller.changePeriod(m_periodBar->periodRange());
         return;
     }
@@ -52,7 +56,9 @@ void SageDashboardPanel::onRefreshButtonClicked()
 
 void SageDashboardPanel::onControllerStateChanged()
 {
-    const SageSalesSummary summary(m_controller.metric(), m_controller.salesBasis(), m_controller.salesList());
+    m_periodBar->setMetric(m_controller.metric());
+    const SageSalesSummary summary(m_controller.metric(), m_controller.salesBasis(), m_controller.salesList(),
+                                   m_periodBar->periodRange());
     const QList<SageMallSalesStatusDto> statuses = m_controller.statuses();
     m_kpiStrip->setData(summary, statuses);
     m_trendCard->setData(summary, statuses);
@@ -63,6 +69,18 @@ void SageDashboardPanel::onControllerStateChanged()
     m_refreshButton->setEnabled(!isBusy);
     m_refreshButton->setText(isBusy ? SAGE_UI_SALES_REFRESH_BUSY_BUTTON : SAGE_UI_SALES_REFRESH_BUTTON);
     m_syncLabel->setText(m_controller.syncText());
+}
+
+void SageDashboardPanel::showErrorDetail(SageMall mall)
+{
+    const QList<SageMallSalesStatusDto> errorStatuses = m_controller.errorStatuses();
+    if (errorStatuses.isEmpty()) {
+        return;
+    }
+    SageMallErrorDetailDlg errorDetailDialog(
+        errorStatuses, mall, SageSalesFormatter::periodCaption(m_periodBar->period(), m_periodBar->periodRange()),
+        m_controller.errorReportTime(), this);
+    errorDetailDialog.exec();
 }
 
 void SageDashboardPanel::onTablePanelOpenSettingsFolderRequested()
@@ -115,6 +133,7 @@ void SageDashboardPanel::connectSignals()
     connect(&m_controller, &SageDashboardController::stateChanged, this, &SageDashboardPanel::onControllerStateChanged);
     connect(m_tablePanel, &SageMallSalesTablePanel::openSettingsFolderRequested, this,
             &SageDashboardPanel::onTablePanelOpenSettingsFolderRequested);
+    connect(m_tablePanel, &SageMallSalesTablePanel::errorDetailRequested, this, &SageDashboardPanel::showErrorDetail);
 }
 
 void SageDashboardPanel::applyPeriod(SageSalesPeriod period, const SageSalesPeriodRange& range)

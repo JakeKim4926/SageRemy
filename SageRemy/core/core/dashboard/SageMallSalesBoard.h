@@ -25,6 +25,7 @@ public:
     int dataMallCount() const;
     int loadingMallCount() const;
     int noDataMallCount(SageMallSalesState state) const;
+    int noDataErrorMallCount(SageMallErrorKind errorKind) const;
     bool isRefreshing() const;
 
 private:

@@ -1,7 +1,9 @@
 #include "infra/mall/SageCoupangMallSalesSource.h"
 
+#include "SageTestMallSales.h"
 #include "SageTestMallServer.h"
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageMallFetchErrorDto.h"
 #include "core/dashboard/SageSalesBinDto.h"
 #include "infra/mall/SageCoupangConnectionChecker.h"
 #include "infra/mall/SageHourlySalesRequest.h"
@@ -13,6 +15,7 @@
 #include <QByteArray>
 #include <QDate>
 #include <QDateTime>
+#include <QDeadlineTimer>
 #include <QHostAddress>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -29,16 +32,29 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTime>
+#include <QTimeZone>
+#include <QtTypes>
 
-#include <functional>
+#include <optional>
 #include <utility>
 
+using SageTestMallSales::causeThenDetail;
+using SageTestMallSales::kstDateTime;
+using SageTestMallSales::notCanceled;
+using SageTestMallSales::pastUntil;
+using SageTestMallSales::requestedDays;
+using SageTestMallSales::testUntil;
+using SageTestMallSales::withValue;
+using SageTestMallServer::httpResponse;
+using SageTestMallServer::localHost;
+using SageTestMallServer::okResponse;
+using SageTestMallServer::requestLines;
+using SageTestMallServer::SAGE_TEST_UNUSED_HOST;
 using SageTestMallServer::SageTestServedRequests;
 using SageTestMallServer::serveResponses;
 
 namespace {
 
-const QString SAGE_TEST_UNUSED_HOST = QStringLiteral("http://127.0.0.1:1");
 const QString SAGE_TEST_SHIPMENT_BOX_ID = QStringLiteral("642538970006401429");
 const QList<QByteArray> SAGE_TEST_ORDER_STATUSES = {QByteArray("ACCEPT"),         QByteArray("INSTRUCT"),
                                                     QByteArray("DEPARTURE"),      QByteArray("DELIVERING"),
@@ -87,13 +103,6 @@ QJsonObject paidOrderSheet(const QJsonValue& shipmentBoxId, const QString& paidA
     return orderSheet(shipmentBoxId, paidAt, {orderItem(salesPrice, 1, 0, 0)});
 }
 
-QJsonObject withValue(const QJsonObject& object, const QString& key, const QJsonValue& value)
-{
-    QJsonObject changed = object;
-    changed.insert(key, value);
-    return changed;
-}
-
 QByteArray orderSheetsPage(const QList<QJsonObject>& orderSheets, const QString& nextToken)
 {
     QJsonArray data;
@@ -107,37 +116,9 @@ QByteArray orderSheetsPage(const QList<QJsonObject>& orderSheets, const QString&
         .toJson(QJsonDocument::Compact);
 }
 
-QList<SageSalesDayDto> requestedDays(const QDate& firstDate, const QDate& lastDate)
-{
-    QList<SageSalesDayDto> days;
-    for (QDate date = firstDate; date <= lastDate; date = date.addDays(1)) {
-        SageSalesDayDto day;
-        day.m_date = date;
-        day.m_hourBins = QList<SageSalesBinDto>(24);
-        day.m_isVisitorsProvided = false;
-        days.append(day);
-    }
-    return days;
-}
-
-QDateTime kstDateTime(const QDate& date, const QTime& time)
-{
-    return QDateTime(date, time, kstTimeZone());
-}
-
-QDateTime testUntil()
-{
-    return kstDateTime(QDate(2026, 10, 20), QTime(14, 32, 5));
-}
-
-QDateTime pastUntil()
-{
-    return kstDateTime(QDate(2026, 10, 25), QTime(9, 0));
-}
-
 bool saveCoupangKeys(const SageMallSettingsRepository& settings)
 {
-    QString error;
+    SageMallFetchErrorDto error;
     return settings.saveCredentials(SageMall::Coupang,
                                     {{SAGE_MALL_KEY_VENDOR_ID, QStringLiteral("A00012345")},
                                      {SAGE_MALL_KEY_ACCESS_KEY, QStringLiteral("access-1")},
@@ -155,28 +136,6 @@ SageHourlySalesRequest hourlyRequest(const QDate& firstDate, const QDate& lastDa
     return request;
 }
 
-std::function<bool()> notCanceled()
-{
-    return []() { return false; };
-}
-
-QByteArray httpResponse(const QByteArray& statusLine, const QByteArray& body)
-{
-    return QByteArray("HTTP/1.1 ") + statusLine +
-           "\r\nContent-Type: application/json\r\nContent-Length: " + QByteArray::number(body.size()) +
-           "\r\nConnection: close\r\n\r\n" + body;
-}
-
-QByteArray okResponse(const QByteArray& body)
-{
-    return httpResponse(QByteArray("200 OK"), body);
-}
-
-QString localHost(const QTcpServer& server)
-{
-    return QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort());
-}
-
 QByteArray ordersRequestLine(const QByteArray& createdAtRange, const QByteArray& status,
                              const QByteArray& nextTokenField)
 {
@@ -184,13 +143,55 @@ QByteArray ordersRequestLine(const QByteArray& createdAtRange, const QByteArray&
            "&status=" + status + "&maxPerPage=50" + nextTokenField + " HTTP/1.1";
 }
 
-QList<QByteArray> requestLines(const SageTestServedRequests& served)
+QByteArray rocketGrowthRequestLine(const QByteArray& paidDateFrom, const QByteArray& paidDateTo,
+                                   const QByteArray& nextTokenField)
 {
-    QList<QByteArray> lines;
-    for (const QByteArray& request : served.m_requests) {
-        lines.append(request.left(request.indexOf("\r\n")));
+    return QByteArray("GET /v2/providers/rg_open_api/apis/api/v1/vendors/A00012345/rg/orders?paidDateFrom=") +
+           paidDateFrom + "&paidDateTo=" + paidDateTo + nextTokenField + " HTTP/1.1";
+}
+
+QJsonObject rocketGrowthItem(qint64 vendorItemId, int salesQuantity, const QString& unitSalesPrice)
+{
+    return QJsonObject{{QStringLiteral("vendorItemId"), vendorItemId},
+                       {QStringLiteral("productName"), QStringLiteral("상품B")},
+                       {QStringLiteral("salesQuantity"), salesQuantity},
+                       {QStringLiteral("unitSalesPrice"), unitSalesPrice},
+                       {QStringLiteral("currency"), QStringLiteral("KRW")}};
+}
+
+QJsonObject rocketGrowthOrder(qint64 orderId, const QDateTime& paidAt, const QList<QJsonObject>& orderItems)
+{
+    QJsonArray orderItemArray;
+    for (const QJsonObject& item : orderItems) {
+        orderItemArray.append(item);
     }
-    return lines;
+    return QJsonObject{{QStringLiteral("orderId"), orderId},
+                       {QStringLiteral("vendorId"), QStringLiteral("A00012345")},
+                       {QStringLiteral("paidAt"), paidAt.toMSecsSinceEpoch()},
+                       {QStringLiteral("orderItems"), orderItemArray}};
+}
+
+QByteArray rocketGrowthPage(const QList<QJsonObject>& orders, const QJsonValue& nextToken)
+{
+    QJsonArray data;
+    for (const QJsonObject& order : orders) {
+        data.append(order);
+    }
+    return QJsonDocument(QJsonObject{{QStringLiteral("code"), 200},
+                                     {QStringLiteral("message"), QStringLiteral("SUCCESS")},
+                                     {QStringLiteral("data"), data},
+                                     {QStringLiteral("nextToken"), nextToken}})
+        .toJson(QJsonDocument::Compact);
+}
+
+QList<QByteArray> emptyOrderSheetResponses()
+{
+    return QList<QByteArray>(6, okResponse(orderSheetsPage({}, QString())));
+}
+
+bool isRocketGrowthRequest(const QByteArray& request)
+{
+    return request.contains("/rg/orders?");
 }
 
 }
@@ -225,6 +226,22 @@ private slots:
     void addOrderSheetsFailsWhenDataIsMissing();
     void addOrderSheetsAcceptsEmptyData();
     void addOrderSheetsReadsNextToken();
+    void addOrderSheetsFailsWhenMoneyIsOutOfRange_data();
+    void addOrderSheetsFailsWhenMoneyIsOutOfRange();
+    void addOrderSheetsFailsWhenPaymentAmountIsNegative();
+    void addOrderSheetsChecksCurrencyCode_data();
+    void addOrderSheetsChecksCurrencyCode();
+    void addOrderSheetsFailsWhenRowIsNotObject_data();
+    void addOrderSheetsFailsWhenRowIsNotObject();
+    void addOrderSheetsFailsWhenResponseCodeIsNotSuccess_data();
+    void addOrderSheetsFailsWhenResponseCodeIsNotSuccess();
+    void addOrderSheetsAcceptsSuccessResponseCode_data();
+    void addOrderSheetsAcceptsSuccessResponseCode();
+    void readNextTokenAcceptsTextIntegerNullAndMissing_data();
+    void readNextTokenAcceptsTextIntegerNullAndMissing();
+    void readNextTokenFailsForOtherValues_data();
+    void readNextTokenFailsForOtherValues();
+    void salesDayIndexIsNoneForInvalidDate();
     void ordersQueryAsksCreatedDayRangeStatusAndPageSize();
     void ordersQueryAddsNextToken();
     void createdDateRangesStartOneDayBeforeFirstPaidDate();
@@ -239,7 +256,34 @@ private slots:
     void fetchHourlySalesReportsHttpFailure_data();
     void fetchHourlySalesReportsHttpFailure();
     void fetchHourlySalesEndsWhenCanceled();
+    void fetchHourlySalesFailsWhenOrderSheetNextTokenRepeats();
+    void fetchHourlySalesFailsWhenOrderSheetNextTokenReturnsToEarlierPage();
+    void fetchHourlySalesAddsRequestLabelToFormatError();
     void visitorsCannotBeProvided();
+    void addRocketGrowthOrdersPutsItemsInKstPaidHour();
+    void addRocketGrowthOrdersSkipsPaidAtOutsideRequestedDaysAndAfterUntil();
+    void addRocketGrowthOrdersCountsOrderItemOnce();
+    void addRocketGrowthOrdersFailsWhenValueCannotBeRead_data();
+    void addRocketGrowthOrdersFailsWhenValueCannotBeRead();
+    void addRocketGrowthOrdersFailsWhenDataIsMissing_data();
+    void addRocketGrowthOrdersFailsWhenDataIsMissing();
+    void addRocketGrowthOrdersAcceptsEmptyDataAndReadsNextToken();
+    void addRocketGrowthOrdersFailsWhenRowIsNotObject_data();
+    void addRocketGrowthOrdersFailsWhenRowIsNotObject();
+    void addRocketGrowthOrdersFailsWhenResponseCodeIsNotSuccess();
+    void rocketGrowthQueryAsksOneMorePaidDay();
+    void rocketGrowthQueryAddsNextToken();
+    void paidDateRangesKeepRequestsWithinThirtyDays();
+    void paidDateRangesAreEmptyWhenLastIsBeforeFirst();
+    void fetchHourlySalesAddsRocketGrowthOrdersAfterOrderSheets();
+    void fetchHourlySalesAsksRocketGrowthWithinThirtyDayRanges();
+    void fetchHourlySalesCountsOrderItemOnceAcrossPaidDateRanges();
+    void fetchHourlySalesWaitsOnRocketGrowthLimiterOnlyForRocketGrowth();
+    void fetchHourlySalesReportsRocketGrowthHttpFailureAsRocketGrowthError();
+    void fetchHourlySalesReportsRocketGrowthFormatErrorAsRocketGrowthError();
+    void fetchHourlySalesFailsWhenRocketGrowthNextTokenRepeats();
+    void fetchHourlySalesFailsWhenRocketGrowthNextTokenReturnsToEarlierPage();
+    void allRefundsCannotBeDeducted();
 };
 
 void SageCoupangMallSalesSourceTest::addOrderSheetsSumsOrderItemsOfDocsShapedOrderSheet()
@@ -252,10 +296,10 @@ void SageCoupangMallSalesSourceTest::addOrderSheetsSumsOrderItemsOfDocsShapedOrd
     QSet<QString> seenShipmentBoxIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
     QString nextToken = QStringLiteral("before");
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY2(SageCoupangMallSalesSource::addOrderSheets(body, testUntil(), seenShipmentBoxIds, days, nextToken, error),
-             qPrintable(error));
+             qPrintable(causeThenDetail(error)));
 
     const SageSalesBinDto& bin = days.at(0).m_hourBins.at(10);
     QCOMPARE(bin.m_productOrders, 2.0);
@@ -279,11 +323,11 @@ void SageCoupangMallSalesSourceTest::addOrderSheetsAddsNanosToUnits()
     QSet<QString> seenShipmentBoxIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
     QString nextToken;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY2(SageCoupangMallSalesSource::addOrderSheets(orderSheetsPage({sheet}, QString()), testUntil(),
                                                         seenShipmentBoxIds, days, nextToken, error),
-             qPrintable(error));
+             qPrintable(causeThenDetail(error)));
 
     QCOMPARE(days.at(0).m_hourBins.at(11).m_paidProductAmount, 12000.25);
     QCOMPARE(days.at(0).m_hourBins.at(11).m_shippingFee, 2500.5);
@@ -297,11 +341,11 @@ void SageCoupangMallSalesSourceTest::addOrderSheetsAddsRemotePriceToShippingFee(
     QSet<QString> seenShipmentBoxIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
     QString nextToken;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY2(SageCoupangMallSalesSource::addOrderSheets(orderSheetsPage({sheet}, QString()), testUntil(),
                                                         seenShipmentBoxIds, days, nextToken, error),
-             qPrintable(error));
+             qPrintable(causeThenDetail(error)));
 
     QCOMPARE(days.at(0).m_hourBins.at(12).m_paidProductAmount, 9000.0);
     QCOMPARE(days.at(0).m_hourBins.at(12).m_shippingFee, 5500.0);
@@ -333,14 +377,14 @@ void SageCoupangMallSalesSourceTest::addOrderSheetsDeductsCanceledQuantity()
     QSet<QString> seenShipmentBoxIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
     QString nextToken;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY2(SageCoupangMallSalesSource::addOrderSheets(
                  orderSheetsPage({orderSheet(SAGE_TEST_SHIPMENT_BOX_ID,
                                              QStringLiteral("2026-10-20T13:00:00.000000+09:00"), {item})},
                                  QString()),
                  testUntil(), seenShipmentBoxIds, days, nextToken, error),
-             qPrintable(error));
+             qPrintable(causeThenDetail(error)));
 
     const SageSalesBinDto& bin = days.at(0).m_hourBins.at(13);
     QCOMPARE(bin.m_productOrders, 1.0);
@@ -361,10 +405,10 @@ void SageCoupangMallSalesSourceTest::addOrderSheetsCountsShipmentBoxOnce()
     QSet<QString> seenShipmentBoxIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
     QString nextToken;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY2(SageCoupangMallSalesSource::addOrderSheets(body, testUntil(), seenShipmentBoxIds, days, nextToken, error),
-             qPrintable(error));
+             qPrintable(causeThenDetail(error)));
 
     QCOMPARE(days.at(0).m_hourBins.at(14).m_productOrders, 2.0);
     QCOMPARE(days.at(0).m_hourBins.at(14).m_paidProductAmount, 17000.0);
@@ -377,14 +421,14 @@ void SageCoupangMallSalesSourceTest::addOrderSheetsSkipsShipmentBoxSeenOnEarlier
     QSet<QString> seenShipmentBoxIds{SAGE_TEST_SHIPMENT_BOX_ID};
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
     QString nextToken;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY2(SageCoupangMallSalesSource::addOrderSheets(
                  orderSheetsPage({paidOrderSheet(SAGE_TEST_SHIPMENT_BOX_ID,
                                                  QStringLiteral("2026-10-20T09:00:00.000000+09:00"), 10000)},
                                  QString()),
                  testUntil(), seenShipmentBoxIds, days, nextToken, error),
-             qPrintable(error));
+             qPrintable(causeThenDetail(error)));
 
     QCOMPARE(daySum(days.at(0)).m_productOrders, 0.0);
     QCOMPARE(daySum(days.at(0)).m_shippingFee, 0.0);
@@ -393,26 +437,31 @@ void SageCoupangMallSalesSourceTest::addOrderSheetsSkipsShipmentBoxSeenOnEarlier
 void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenShipmentBoxIdIsMissing_data()
 {
     QTest::addColumn<QJsonValue>("shipmentBoxId");
+    QTest::addColumn<QString>("shownValue");
 
-    QTest::newRow("missing") << QJsonValue(QJsonValue::Undefined);
-    QTest::newRow("null") << QJsonValue(QJsonValue::Null);
-    QTest::newRow("empty") << QJsonValue(QString());
+    QTest::newRow("missing") << QJsonValue(QJsonValue::Undefined) << QStringLiteral(" (missing)");
+    QTest::newRow("null") << QJsonValue(QJsonValue::Null) << QStringLiteral(" (null)");
+    QTest::newRow("empty") << QJsonValue(QString()) << QStringLiteral(" (string)");
+    QTest::newRow("bool") << QJsonValue(true) << QStringLiteral("true (boolean)");
+    QTest::newRow("object") << QJsonValue(QJsonObject()) << QStringLiteral(" (object)");
 }
 
 void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenShipmentBoxIdIsMissing()
 {
     QFETCH(QJsonValue, shipmentBoxId);
+    QFETCH(QString, shownValue);
     QSet<QString> seenShipmentBoxIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
     QString nextToken;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY(!SageCoupangMallSalesSource::addOrderSheets(
         orderSheetsPage({paidOrderSheet(shipmentBoxId, QStringLiteral("2026-10-20T09:00:00.000000+09:00"), 10000)},
                         QString()),
         testUntil(), seenShipmentBoxIds, days, nextToken, error));
 
-    QCOMPARE(error, QStringLiteral("쿠팡 발주서의 배송번호를 읽을 수 없습니다. Key=shipmentBoxId Value="));
+    QCOMPARE(causeThenDetail(error),
+             QStringLiteral("쿠팡 발주서의 배송번호를 읽을 수 없습니다. Key=shipmentBoxId Value=%1").arg(shownValue));
     QCOMPARE(daySum(days.at(0)).m_productOrders, 0.0);
     QVERIFY(seenShipmentBoxIds.isEmpty());
 }
@@ -428,10 +477,10 @@ void SageCoupangMallSalesSourceTest::addOrderSheetsPutsOrderSheetInKstPaidHour()
     QSet<QString> seenShipmentBoxIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 19), QDate(2026, 10, 20));
     QString nextToken;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY2(SageCoupangMallSalesSource::addOrderSheets(body, pastUntil(), seenShipmentBoxIds, days, nextToken, error),
-             qPrintable(error));
+             qPrintable(causeThenDetail(error)));
 
     QCOMPARE(days.at(1).m_hourBins.at(0).m_paidProductAmount, 3000.0);
     QCOMPARE(days.at(0).m_hourBins.at(23).m_paidProductAmount, 3000.0);
@@ -449,10 +498,10 @@ void SageCoupangMallSalesSourceTest::addOrderSheetsSkipsPaidAtOutsideRequestedDa
     QSet<QString> seenShipmentBoxIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
     QString nextToken;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY2(SageCoupangMallSalesSource::addOrderSheets(body, pastUntil(), seenShipmentBoxIds, days, nextToken, error),
-             qPrintable(error));
+             qPrintable(causeThenDetail(error)));
 
     QCOMPARE(days.size(), 1);
     QCOMPARE(daySum(days.at(0)).m_productOrders, 1.0);
@@ -469,10 +518,10 @@ void SageCoupangMallSalesSourceTest::addOrderSheetsSkipsPaidAtAfterUntil()
     QSet<QString> seenShipmentBoxIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 19), QDate(2026, 10, 20));
     QString nextToken;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY2(SageCoupangMallSalesSource::addOrderSheets(body, testUntil(), seenShipmentBoxIds, days, nextToken, error),
-             qPrintable(error));
+             qPrintable(causeThenDetail(error)));
 
     QCOMPARE(days.at(0).m_hourBins.at(23).m_paidProductAmount, 1000.0);
     QCOMPARE(days.at(1).m_hourBins.at(14).m_paidProductAmount, 2000.0);
@@ -485,10 +534,12 @@ void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenPaidAtCannotBeRead_d
     QTest::addColumn<QString>("shownValue");
 
     QTest::newRow("no offset") << QJsonValue(QStringLiteral("2026-10-20T10:00:00.123456"))
-                               << QStringLiteral("2026-10-20T10:00:00.123456");
-    QTest::newRow("not a time") << QJsonValue(QStringLiteral("yesterday")) << QStringLiteral("yesterday");
-    QTest::newRow("missing") << QJsonValue(QJsonValue::Undefined) << QString();
-    QTest::newRow("null") << QJsonValue(QJsonValue::Null) << QString();
+                               << QStringLiteral("2026-10-20T10:00:00.123456 (string)");
+    QTest::newRow("not a time") << QJsonValue(QStringLiteral("yesterday")) << QStringLiteral("yesterday (string)");
+    QTest::newRow("missing") << QJsonValue(QJsonValue::Undefined) << QStringLiteral(" (missing)");
+    QTest::newRow("null") << QJsonValue(QJsonValue::Null) << QStringLiteral(" (null)");
+    QTest::newRow("epoch number") << QJsonValue(static_cast<qint64>(1760922000000))
+                                  << QStringLiteral("1760922000000 (number)");
 }
 
 void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenPaidAtCannotBeRead()
@@ -501,12 +552,14 @@ void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenPaidAtCannotBeRead()
     QSet<QString> seenShipmentBoxIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
     QString nextToken;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY(!SageCoupangMallSalesSource::addOrderSheets(orderSheetsPage({sheet}, QString()), testUntil(),
                                                         seenShipmentBoxIds, days, nextToken, error));
 
-    QCOMPARE(error, QStringLiteral("쿠팡 발주서의 결제 시각을 읽을 수 없습니다. Value=%1").arg(shownValue));
+    QCOMPARE(causeThenDetail(error), QStringLiteral("쿠팡 발주서의 결제 시각을 읽을 수 없습니다. Key=paidAt Value=%1"
+                                                    " ShipmentBoxId=642538970006401429")
+                                         .arg(shownValue));
 }
 
 void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenAmountCannotBeRead_data()
@@ -518,29 +571,29 @@ void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenAmountCannotBeRead_d
     QTest::addColumn<QString>("shownValue");
 
     QTest::newRow("order price missing") << true << QStringLiteral("orderPrice") << QJsonValue(QJsonValue::Undefined)
-                                         << QStringLiteral("orderPrice") << QString();
+                                         << QStringLiteral("orderPrice") << QStringLiteral(" (missing)");
     QTest::newRow("order price null") << true << QStringLiteral("orderPrice") << QJsonValue(QJsonValue::Null)
-                                      << QStringLiteral("orderPrice") << QString();
+                                      << QStringLiteral("orderPrice") << QStringLiteral(" (null)");
     QTest::newRow("order price units text")
         << true << QStringLiteral("orderPrice")
         << QJsonValue(QJsonObject{{QStringLiteral("currencyCode"), QStringLiteral("KRW")},
                                   {QStringLiteral("units"), QStringLiteral("12000")},
                                   {QStringLiteral("nanos"), 0}})
-        << QStringLiteral("orderPrice.units") << QStringLiteral("12000");
+        << QStringLiteral("orderPrice.units") << QStringLiteral("12000 (string)");
     QTest::newRow("order price nanos missing")
         << true << QStringLiteral("orderPrice")
         << QJsonValue(
                QJsonObject{{QStringLiteral("currencyCode"), QStringLiteral("KRW")}, {QStringLiteral("units"), 12000}})
-        << QStringLiteral("orderPrice.nanos") << QString();
+        << QStringLiteral("orderPrice.nanos") << QStringLiteral(" (missing)");
     QTest::newRow("discount price number") << true << QStringLiteral("discountPrice") << QJsonValue(500)
-                                           << QStringLiteral("discountPrice") << QStringLiteral("500");
+                                           << QStringLiteral("discountPrice") << QStringLiteral("500 (number)");
     QTest::newRow("shipping price null") << false << QStringLiteral("shippingPrice") << QJsonValue(QJsonValue::Null)
-                                         << QStringLiteral("shippingPrice") << QString();
+                                         << QStringLiteral("shippingPrice") << QStringLiteral(" (null)");
     QTest::newRow("shipping price missing")
         << false << QStringLiteral("shippingPrice") << QJsonValue(QJsonValue::Undefined)
-        << QStringLiteral("shippingPrice") << QString();
+        << QStringLiteral("shippingPrice") << QStringLiteral(" (missing)");
     QTest::newRow("remote price text") << false << QStringLiteral("remotePrice") << QJsonValue(QStringLiteral("0"))
-                                       << QStringLiteral("remotePrice") << QStringLiteral("0");
+                                       << QStringLiteral("remotePrice") << QStringLiteral("0 (string)");
 }
 
 void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenAmountCannotBeRead()
@@ -557,14 +610,284 @@ void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenAmountCannotBeRead()
     QSet<QString> seenShipmentBoxIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
     QString nextToken;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY(!SageCoupangMallSalesSource::addOrderSheets(
         orderSheetsPage({isOrderItemValue ? sheet : withValue(sheet, key, value)}, QString()), testUntil(),
         seenShipmentBoxIds, days, nextToken, error));
 
-    QCOMPARE(error, QStringLiteral("쿠팡 발주서의 금액을 읽을 수 없습니다. Key=%1 Value=%2").arg(shownKey, shownValue));
+    QCOMPARE(causeThenDetail(error),
+             QStringLiteral("쿠팡 발주서의 금액을 읽을 수 없습니다. Key=%1 Value=%2 ShipmentBoxId=642538970006401429")
+                 .arg(shownKey, shownValue));
     QVERIFY(seenShipmentBoxIds.isEmpty());
+}
+
+void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenMoneyIsOutOfRange_data()
+{
+    QTest::addColumn<QJsonValue>("units");
+    QTest::addColumn<QJsonValue>("nanos");
+    QTest::addColumn<QString>("shownKey");
+    QTest::addColumn<QString>("shownValue");
+
+    QTest::newRow("negative units") << QJsonValue(-1) << QJsonValue(0) << QStringLiteral("orderPrice.units")
+                                    << QStringLiteral("-1 (number)");
+    QTest::newRow("nanos over one unit") << QJsonValue(12000) << QJsonValue(1000000000)
+                                         << QStringLiteral("orderPrice.nanos") << QStringLiteral("1000000000 (number)");
+    QTest::newRow("nanos negative with positive units")
+        << QJsonValue(12000) << QJsonValue(-500000000) << QStringLiteral("orderPrice.nanos")
+        << QStringLiteral("-500000000 (number)");
+    QTest::newRow("nanos negative with zero units")
+        << QJsonValue(0) << QJsonValue(-1) << QStringLiteral("orderPrice.nanos") << QStringLiteral("-1 (number)");
+}
+
+void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenMoneyIsOutOfRange()
+{
+    QFETCH(QJsonValue, units);
+    QFETCH(QJsonValue, nanos);
+    QFETCH(QString, shownKey);
+    QFETCH(QString, shownValue);
+    const QJsonObject price{{QStringLiteral("currencyCode"), QStringLiteral("KRW")},
+                            {QStringLiteral("units"), units},
+                            {QStringLiteral("nanos"), nanos}};
+    const QJsonObject item = withValue(orderItem(12000, 1, 0, 0), QStringLiteral("orderPrice"), price);
+    QSet<QString> seenShipmentBoxIds;
+    QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QString nextToken;
+    SageMallFetchErrorDto error;
+
+    QVERIFY(!SageCoupangMallSalesSource::addOrderSheets(
+        orderSheetsPage(
+            {orderSheet(SAGE_TEST_SHIPMENT_BOX_ID, QStringLiteral("2026-10-20T10:00:00.000000+09:00"), {item})},
+            QString()),
+        testUntil(), seenShipmentBoxIds, days, nextToken, error));
+
+    QCOMPARE(causeThenDetail(error),
+             QStringLiteral("쿠팡 발주서의 금액을 읽을 수 없습니다. Key=%1 Value=%2 ShipmentBoxId=642538970006401429")
+                 .arg(shownKey, shownValue));
+    QCOMPARE(daySum(days.at(0)).m_productOrders, 0.0);
+}
+
+void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenPaymentAmountIsNegative()
+{
+    const QJsonObject item = withValue(orderItem(1000, 1, 0, 0), QStringLiteral("discountPrice"), money(1500));
+    QSet<QString> seenShipmentBoxIds;
+    QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QString nextToken;
+    SageMallFetchErrorDto error;
+
+    QVERIFY(!SageCoupangMallSalesSource::addOrderSheets(
+        orderSheetsPage(
+            {orderSheet(SAGE_TEST_SHIPMENT_BOX_ID, QStringLiteral("2026-10-20T10:00:00.000000+09:00"), {item})},
+            QString()),
+        testUntil(), seenShipmentBoxIds, days, nextToken, error));
+
+    QCOMPARE(causeThenDetail(error),
+             QStringLiteral("쿠팡 발주서의 주문 금액에서 할인을 뺀 값이 0보다 작습니다. "
+                            "Key=orderPrice-discountPrice Value=-500 ShipmentBoxId=642538970006401429"));
+    QCOMPARE(daySum(days.at(0)).m_productOrders, 0.0);
+}
+
+void SageCoupangMallSalesSourceTest::addOrderSheetsChecksCurrencyCode_data()
+{
+    QTest::addColumn<QJsonValue>("currencyCode");
+    QTest::addColumn<QString>("expectedError");
+
+    QTest::newRow("KRW") << QJsonValue(QStringLiteral("KRW")) << QString();
+    QTest::newRow("missing") << QJsonValue(QJsonValue::Undefined) << QString();
+    QTest::newRow("null") << QJsonValue(QJsonValue::Null) << QString();
+    QTest::newRow("USD") << QJsonValue(QStringLiteral("USD"))
+                         << QStringLiteral("쿠팡 발주서의 통화를 받을 수 없습니다 (KRW만 받음). "
+                                           "Key=orderPrice.currencyCode Value=USD (string) "
+                                           "ShipmentBoxId=642538970006401429");
+    QTest::newRow("lowercase krw") << QJsonValue(QStringLiteral("krw"))
+                                   << QStringLiteral("쿠팡 발주서의 통화를 받을 수 없습니다 (KRW만 받음). "
+                                                     "Key=orderPrice.currencyCode Value=krw (string) "
+                                                     "ShipmentBoxId=642538970006401429");
+    QTest::newRow("number") << QJsonValue(410)
+                            << QStringLiteral("쿠팡 발주서의 통화를 받을 수 없습니다 (KRW만 받음). "
+                                              "Key=orderPrice.currencyCode Value=410 (number) "
+                                              "ShipmentBoxId=642538970006401429");
+}
+
+void SageCoupangMallSalesSourceTest::addOrderSheetsChecksCurrencyCode()
+{
+    QFETCH(QJsonValue, currencyCode);
+    QFETCH(QString, expectedError);
+    const QJsonObject price = withValue(money(12000), QStringLiteral("currencyCode"), currencyCode);
+    const QJsonObject item = withValue(orderItem(12000, 1, 0, 0), QStringLiteral("orderPrice"), price);
+    QSet<QString> seenShipmentBoxIds;
+    QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QString nextToken;
+    SageMallFetchErrorDto error;
+
+    const bool isAdded = SageCoupangMallSalesSource::addOrderSheets(
+        orderSheetsPage(
+            {orderSheet(SAGE_TEST_SHIPMENT_BOX_ID, QStringLiteral("2026-10-20T10:00:00.000000+09:00"), {item})},
+            QString()),
+        testUntil(), seenShipmentBoxIds, days, nextToken, error);
+
+    QCOMPARE(isAdded, expectedError.isEmpty());
+    QCOMPARE(causeThenDetail(error), expectedError);
+    QCOMPARE(daySum(days.at(0)).m_paidProductAmount, expectedError.isEmpty() ? 12000.0 : 0.0);
+}
+
+void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenRowIsNotObject_data()
+{
+    QTest::addColumn<bool>("isOrderItem");
+    QTest::addColumn<QJsonValue>("row");
+    QTest::addColumn<QString>("expectedError");
+
+    QTest::newRow("order sheet number")
+        << false << QJsonValue(7)
+        << QStringLiteral("쿠팡 발주서 응답의 항목이 객체가 아닙니다. Key=data Index=1 Value=7 (number)");
+    QTest::newRow("order sheet null")
+        << false << QJsonValue(QJsonValue::Null)
+        << QStringLiteral("쿠팡 발주서 응답의 항목이 객체가 아닙니다. Key=data Index=1 Value= (null)");
+    QTest::newRow("order sheet array")
+        << false << QJsonValue(QJsonArray())
+        << QStringLiteral("쿠팡 발주서 응답의 항목이 객체가 아닙니다. Key=data Index=1 Value= (array)");
+    QTest::newRow("order item text")
+        << true << QJsonValue(QStringLiteral("item"))
+        << QStringLiteral("쿠팡 발주서 응답의 항목이 객체가 아닙니다. Key=orderItems Index=1 Value=item (string) "
+                          "ShipmentBoxId=642538970006401429");
+}
+
+void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenRowIsNotObject()
+{
+    QFETCH(bool, isOrderItem);
+    QFETCH(QJsonValue, row);
+    QFETCH(QString, expectedError);
+    QJsonObject sheet =
+        paidOrderSheet(SAGE_TEST_SHIPMENT_BOX_ID, QStringLiteral("2026-10-20T10:00:00.000000+09:00"), 1000);
+    QJsonArray data{paidOrderSheet(QStringLiteral("1"), QStringLiteral("2026-10-20T09:00:00.000000+09:00"), 500)};
+    if (isOrderItem) {
+        QJsonArray orderItems = sheet.value(QStringLiteral("orderItems")).toArray();
+        orderItems.append(row);
+        sheet.insert(QStringLiteral("orderItems"), orderItems);
+        data = QJsonArray{sheet};
+    } else {
+        data.append(row);
+    }
+    const QByteArray body = QJsonDocument(QJsonObject{{QStringLiteral("code"), 200}, {QStringLiteral("data"), data}})
+                                .toJson(QJsonDocument::Compact);
+    QSet<QString> seenShipmentBoxIds;
+    QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QString nextToken;
+    SageMallFetchErrorDto error;
+
+    QVERIFY(!SageCoupangMallSalesSource::addOrderSheets(body, testUntil(), seenShipmentBoxIds, days, nextToken, error));
+
+    QCOMPARE(causeThenDetail(error), expectedError);
+}
+
+void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenResponseCodeIsNotSuccess_data()
+{
+    QTest::addColumn<QByteArray>("body");
+    QTest::addColumn<QString>("shownCode");
+
+    QTest::newRow("number 500") << QByteArray(R"({"code":500,"message":"Internal","data":[]})")
+                                << QStringLiteral("500 (number)");
+    QTest::newRow("text ERROR") << QByteArray(R"({"code":"ERROR","message":"fail","data":[]})")
+                                << QStringLiteral("ERROR (string)");
+    QTest::newRow("null") << QByteArray(R"({"code":null,"data":[]})") << QStringLiteral(" (null)");
+    QTest::newRow("error without data") << QByteArray(R"({"code":400,"message":"bad"})")
+                                        << QStringLiteral("400 (number)");
+}
+
+void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenResponseCodeIsNotSuccess()
+{
+    QFETCH(QByteArray, body);
+    QFETCH(QString, shownCode);
+    QSet<QString> seenShipmentBoxIds;
+    QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QString nextToken;
+    SageMallFetchErrorDto error;
+
+    QVERIFY(!SageCoupangMallSalesSource::addOrderSheets(body, testUntil(), seenShipmentBoxIds, days, nextToken, error));
+
+    QCOMPARE(error.m_cause, QStringLiteral("쿠팡 응답의 결과 코드가 성공이 아닙니다."));
+    QCOMPARE(error.m_detail, QStringLiteral("Key=code Value=%1").arg(shownCode));
+    QCOMPARE(error.m_serverResponse, QString::fromUtf8(body));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::Raw);
+}
+
+void SageCoupangMallSalesSourceTest::addOrderSheetsAcceptsSuccessResponseCode_data()
+{
+    QTest::addColumn<QByteArray>("body");
+
+    QTest::newRow("number 200") << QByteArray(R"({"code":200,"message":"OK","data":[]})");
+    QTest::newRow("text 200") << QByteArray(R"({"code":"200","message":"OK","data":[]})");
+    QTest::newRow("missing") << QByteArray(R"({"data":[]})");
+}
+
+void SageCoupangMallSalesSourceTest::addOrderSheetsAcceptsSuccessResponseCode()
+{
+    QFETCH(QByteArray, body);
+    QSet<QString> seenShipmentBoxIds;
+    QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QString nextToken;
+    SageMallFetchErrorDto error;
+
+    QVERIFY2(SageCoupangMallSalesSource::addOrderSheets(body, testUntil(), seenShipmentBoxIds, days, nextToken, error),
+             qPrintable(causeThenDetail(error)));
+}
+
+void SageCoupangMallSalesSourceTest::readNextTokenAcceptsTextIntegerNullAndMissing_data()
+{
+    QTest::addColumn<QByteArray>("body");
+    QTest::addColumn<QString>("expectedNextToken");
+
+    QTest::newRow("text") << QByteArray(R"({"nextToken":"abc+1"})") << QStringLiteral("abc+1");
+    QTest::newRow("empty text") << QByteArray(R"({"nextToken":""})") << QString();
+    QTest::newRow("integer") << QByteArray(R"({"nextToken":2})") << QStringLiteral("2");
+    QTest::newRow("large integer") << QByteArray(R"({"nextToken":9100041863244})") << QStringLiteral("9100041863244");
+    QTest::newRow("null") << QByteArray(R"({"nextToken":null})") << QString();
+    QTest::newRow("missing") << QByteArray(R"({})") << QString();
+}
+
+void SageCoupangMallSalesSourceTest::readNextTokenAcceptsTextIntegerNullAndMissing()
+{
+    QFETCH(QByteArray, body);
+    QFETCH(QString, expectedNextToken);
+    QString nextToken = QStringLiteral("before");
+    SageMallFetchErrorDto error;
+
+    QVERIFY2(SageCoupangMallSalesSource::readNextToken(QJsonDocument::fromJson(body).object(), nextToken, error),
+             qPrintable(causeThenDetail(error)));
+
+    QCOMPARE(nextToken, expectedNextToken);
+}
+
+void SageCoupangMallSalesSourceTest::readNextTokenFailsForOtherValues_data()
+{
+    QTest::addColumn<QByteArray>("body");
+    QTest::addColumn<QString>("shownValue");
+
+    QTest::newRow("object") << QByteArray(R"({"nextToken":{"page":2}})") << QStringLiteral(" (object)");
+    QTest::newRow("array") << QByteArray(R"({"nextToken":["2"]})") << QStringLiteral(" (array)");
+    QTest::newRow("bool") << QByteArray(R"({"nextToken":true})") << QStringLiteral("true (boolean)");
+    QTest::newRow("fraction") << QByteArray(R"({"nextToken":2.5})") << QStringLiteral("2.5 (number)");
+}
+
+void SageCoupangMallSalesSourceTest::readNextTokenFailsForOtherValues()
+{
+    QFETCH(QByteArray, body);
+    QFETCH(QString, shownValue);
+    QString nextToken;
+    SageMallFetchErrorDto error;
+
+    QVERIFY(!SageCoupangMallSalesSource::readNextToken(QJsonDocument::fromJson(body).object(), nextToken, error));
+
+    QCOMPARE(causeThenDetail(error),
+             QStringLiteral("쿠팡 응답의 다음 쪽 값을 읽을 수 없습니다. Key=nextToken Value=%1").arg(shownValue));
+}
+
+void SageCoupangMallSalesSourceTest::salesDayIndexIsNoneForInvalidDate()
+{
+    const QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 21));
+
+    QCOMPARE(salesDayIndex(days, QDate()), static_cast<qsizetype>(-1));
+    QCOMPARE(salesDayIndex(days, QDate(2026, 10, 21)), static_cast<qsizetype>(1));
 }
 
 void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenCountCannotBeRead_data()
@@ -573,14 +896,22 @@ void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenCountCannotBeRead_da
     QTest::addColumn<QJsonValue>("value");
     QTest::addColumn<QString>("shownValue");
 
-    QTest::newRow("shipping count zero") << QStringLiteral("shippingCount") << QJsonValue(0) << QStringLiteral("0");
+    QTest::newRow("shipping count zero") << QStringLiteral("shippingCount") << QJsonValue(0)
+                                         << QStringLiteral("0 (number)");
     QTest::newRow("shipping count missing")
-        << QStringLiteral("shippingCount") << QJsonValue(QJsonValue::Undefined) << QString();
+        << QStringLiteral("shippingCount") << QJsonValue(QJsonValue::Undefined) << QStringLiteral(" (missing)");
     QTest::newRow("shipping count text") << QStringLiteral("shippingCount") << QJsonValue(QStringLiteral("2"))
-                                         << QStringLiteral("2");
-    QTest::newRow("cancel count negative") << QStringLiteral("cancelCount") << QJsonValue(-1) << QStringLiteral("-1");
+                                         << QStringLiteral("2 (string)");
+    QTest::newRow("shipping count fraction")
+        << QStringLiteral("shippingCount") << QJsonValue(1.5) << QStringLiteral("1.5 (number)");
+    QTest::newRow("cancel count negative")
+        << QStringLiteral("cancelCount") << QJsonValue(-1) << QStringLiteral("-1 (number)");
+    QTest::newRow("cancel count fraction")
+        << QStringLiteral("cancelCount") << QJsonValue(0.5) << QStringLiteral("0.5 (number)");
     QTest::newRow("hold count missing") << QStringLiteral("holdCountForCancel") << QJsonValue(QJsonValue::Undefined)
-                                        << QString();
+                                        << QStringLiteral(" (missing)");
+    QTest::newRow("hold count bool") << QStringLiteral("holdCountForCancel") << QJsonValue(false)
+                                     << QStringLiteral("false (boolean)");
 }
 
 void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenCountCannotBeRead()
@@ -592,7 +923,7 @@ void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenCountCannotBeRead()
     QSet<QString> seenShipmentBoxIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
     QString nextToken;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY(!SageCoupangMallSalesSource::addOrderSheets(
         orderSheetsPage(
@@ -600,7 +931,9 @@ void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenCountCannotBeRead()
             QString()),
         testUntil(), seenShipmentBoxIds, days, nextToken, error));
 
-    QCOMPARE(error, QStringLiteral("쿠팡 발주서의 수량을 읽을 수 없습니다. Key=%1 Value=%2").arg(key, shownValue));
+    QCOMPARE(causeThenDetail(error),
+             QStringLiteral("쿠팡 발주서의 수량을 읽을 수 없습니다. Key=%1 Value=%2 ShipmentBoxId=642538970006401429")
+                 .arg(key, shownValue));
 }
 
 void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenCanceledCountExceedsShippingCount_data()
@@ -619,7 +952,7 @@ void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenCanceledCountExceeds
     QSet<QString> seenShipmentBoxIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
     QString nextToken;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY(!SageCoupangMallSalesSource::addOrderSheets(
         orderSheetsPage({orderSheet(SAGE_TEST_SHIPMENT_BOX_ID, QStringLiteral("2026-10-20T10:00:00.000000+09:00"),
@@ -627,8 +960,9 @@ void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenCanceledCountExceeds
                         QString()),
         testUntil(), seenShipmentBoxIds, days, nextToken, error));
 
-    QCOMPARE(error, QStringLiteral("쿠팡 발주서의 취소 수량이 주문 수량보다 많습니다. "
-                                   "Key=cancelCount+holdCountForCancel Value=4 shippingCount=3"));
+    QCOMPARE(causeThenDetail(error), QStringLiteral("쿠팡 발주서의 취소 수량이 주문 수량보다 많습니다. "
+                                                    "Key=cancelCount+holdCountForCancel Value=4 shippingCount=3"
+                                                    " ShipmentBoxId=642538970006401429"));
     QVERIFY(seenShipmentBoxIds.isEmpty());
 }
 
@@ -640,13 +974,14 @@ void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenOrderItemsIsMissing(
     QSet<QString> seenShipmentBoxIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
     QString nextToken;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY(!SageCoupangMallSalesSource::addOrderSheets(orderSheetsPage({sheet}, QString()), testUntil(),
                                                         seenShipmentBoxIds, days, nextToken, error));
 
-    QCOMPARE(error,
-             QStringLiteral("쿠팡 발주서의 주문 상품 목록을 읽을 수 없습니다. ShipmentBoxId=642538970006401429"));
+    QCOMPARE(causeThenDetail(error),
+             QStringLiteral("쿠팡 발주서의 주문 상품 목록을 읽을 수 없습니다. Key=orderItems Value= (missing)"
+                            " ShipmentBoxId=642538970006401429"));
 }
 
 void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenDataIsMissing_data()
@@ -665,11 +1000,14 @@ void SageCoupangMallSalesSourceTest::addOrderSheetsFailsWhenDataIsMissing()
     QSet<QString> seenShipmentBoxIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
     QString nextToken;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY(!SageCoupangMallSalesSource::addOrderSheets(body, testUntil(), seenShipmentBoxIds, days, nextToken, error));
 
-    QCOMPARE(error, QStringLiteral("쿠팡 발주서 응답을 읽을 수 없습니다. Body=%1").arg(QString::fromUtf8(body)));
+    QCOMPARE(error.m_cause, QStringLiteral("쿠팡 발주서 응답을 읽을 수 없습니다."));
+    QVERIFY(error.m_detail.isEmpty());
+    QCOMPARE(error.m_serverResponse, QString::fromUtf8(body));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::Raw);
 }
 
 void SageCoupangMallSalesSourceTest::addOrderSheetsAcceptsEmptyData()
@@ -677,12 +1015,12 @@ void SageCoupangMallSalesSourceTest::addOrderSheetsAcceptsEmptyData()
     QSet<QString> seenShipmentBoxIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
     QString nextToken = QStringLiteral("before");
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY2(SageCoupangMallSalesSource::addOrderSheets(
                  QByteArray("{\"code\":200,\"message\":\"OK\",\"data\":[],\"nextToken\":\"\"}"), testUntil(),
                  seenShipmentBoxIds, days, nextToken, error),
-             qPrintable(error));
+             qPrintable(causeThenDetail(error)));
 
     QVERIFY(nextToken.isEmpty());
     QCOMPARE(daySum(days.at(0)).m_productOrders, 0.0);
@@ -694,11 +1032,11 @@ void SageCoupangMallSalesSourceTest::addOrderSheetsReadsNextToken()
     QSet<QString> seenShipmentBoxIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
     QString nextToken;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY2(SageCoupangMallSalesSource::addOrderSheets(orderSheetsPage({}, QStringLiteral("2")), testUntil(),
                                                         seenShipmentBoxIds, days, nextToken, error),
-             qPrintable(error));
+             qPrintable(causeThenDetail(error)));
 
     QCOMPARE(nextToken, QStringLiteral("2"));
 }
@@ -757,14 +1095,15 @@ void SageCoupangMallSalesSourceTest::fetchHourlySalesFailsWithoutKeys()
     QVERIFY(directory.isValid());
     const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageCoupangMallSalesSource source(SAGE_TEST_UNUSED_HOST, limiter, settings);
+    const SageCoupangMallSalesSource source(SAGE_TEST_UNUSED_HOST, limiter, limiter, settings);
     QList<SageSalesDayDto> days;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY(!source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 18), QDate(2026, 10, 18), testUntil()),
                                      notCanceled(), days, error));
 
-    QCOMPARE(error, QStringLiteral("연동 정보가 없는 쇼핑몰입니다. Mall=coupang"));
+    QCOMPARE(causeThenDetail(error), QStringLiteral("연동 정보가 없는 쇼핑몰입니다. Mall=coupang"));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::NotApplicable);
     QVERIFY(days.isEmpty());
 }
 
@@ -775,14 +1114,15 @@ void SageCoupangMallSalesSourceTest::fetchHourlySalesFailsWithoutUntil()
     const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
     QVERIFY(saveCoupangKeys(settings));
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageCoupangMallSalesSource source(SAGE_TEST_UNUSED_HOST, limiter, settings);
+    const SageCoupangMallSalesSource source(SAGE_TEST_UNUSED_HOST, limiter, limiter, settings);
     QList<SageSalesDayDto> days;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY(!source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 18), QDate(2026, 10, 18), QDateTime()),
                                      notCanceled(), days, error));
 
-    QCOMPARE(error, QStringLiteral("받을 끝 시각이 없습니다. Mall=coupang"));
+    QCOMPARE(causeThenDetail(error), QStringLiteral("받을 끝 시각이 없습니다. Mall=coupang"));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::NotApplicable);
     QVERIFY(days.isEmpty());
 }
 
@@ -793,14 +1133,14 @@ void SageCoupangMallSalesSourceTest::fetchHourlySalesReturnsEmptyDayWithoutReque
     const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
     QVERIFY(saveCoupangKeys(settings));
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageCoupangMallSalesSource source(SAGE_TEST_UNUSED_HOST, limiter, settings);
+    const SageCoupangMallSalesSource source(SAGE_TEST_UNUSED_HOST, limiter, limiter, settings);
     QList<SageSalesDayDto> days;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY2(source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20),
                                                    kstDateTime(QDate(2026, 10, 19), QTime(23, 59, 55))),
                                      notCanceled(), days, error),
-             qPrintable(error));
+             qPrintable(causeThenDetail(error)));
 
     QCOMPARE(days.size(), 1);
     QCOMPARE(days.at(0).m_date, QDate(2026, 10, 20));
@@ -833,13 +1173,13 @@ void SageCoupangMallSalesSourceTest::fetchHourlySalesRequestsStatusesAndNextToke
          okResponse(orderSheetsPage({}, QString()))},
         served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageCoupangMallSalesSource source(localHost(server), limiter, settings);
+    const SageCoupangMallSalesSource source(localHost(server), limiter, limiter, settings);
     QList<SageSalesDayDto> days;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY2(source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
                                      notCanceled(), days, error),
-             qPrintable(error));
+             qPrintable(causeThenDetail(error)));
 
     QList<QByteArray> expectedLines = {
         ordersRequestLine(SAGE_TEST_CREATED_AT_ONE_DAY, QByteArray("ACCEPT"), QByteArray()),
@@ -848,6 +1188,7 @@ void SageCoupangMallSalesSourceTest::fetchHourlySalesRequestsStatusesAndNextToke
     for (const QByteArray& status : statusesAfterAccept) {
         expectedLines.append(ordersRequestLine(SAGE_TEST_CREATED_AT_ONE_DAY, status, QByteArray()));
     }
+    expectedLines.append(rocketGrowthRequestLine(QByteArray("20261020"), QByteArray("20261021"), QByteArray()));
     QCOMPARE(requestLines(served), expectedLines);
     QCOMPARE(days.size(), 1);
     QCOMPARE(days.at(0).m_date, QDate(2026, 10, 20));
@@ -872,13 +1213,13 @@ void SageCoupangMallSalesSourceTest::fetchHourlySalesSplitsLongRangeIntoCreatedD
     SageTestServedRequests served;
     serveResponses(server, {okResponse(orderSheetsPage({}, QString()))}, served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageCoupangMallSalesSource source(localHost(server), limiter, settings);
+    const SageCoupangMallSalesSource source(localHost(server), limiter, limiter, settings);
     QList<SageSalesDayDto> days;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY2(source.fetchHourlySales(hourlyRequest(QDate(2026, 9, 1), QDate(2026, 10, 5), pastUntil()), notCanceled(),
                                      days, error),
-             qPrintable(error));
+             qPrintable(causeThenDetail(error)));
 
     QList<QByteArray> expectedLines;
     for (const QByteArray& createdAtRange :
@@ -888,6 +1229,8 @@ void SageCoupangMallSalesSourceTest::fetchHourlySalesSplitsLongRangeIntoCreatedD
             expectedLines.append(ordersRequestLine(createdAtRange, status, QByteArray()));
         }
     }
+    expectedLines.append(rocketGrowthRequestLine(QByteArray("20260901"), QByteArray("20260930"), QByteArray()));
+    expectedLines.append(rocketGrowthRequestLine(QByteArray("20260930"), QByteArray("20261006"), QByteArray()));
     QCOMPARE(requestLines(served), expectedLines);
     QCOMPARE(days.size(), 35);
     QCOMPARE(days.constFirst().m_date, QDate(2026, 9, 1));
@@ -905,20 +1248,20 @@ void SageCoupangMallSalesSourceTest::fetchHourlySalesSignsEachRequest()
     SageTestServedRequests served;
     serveResponses(server, {okResponse(orderSheetsPage({}, QString()))}, served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageCoupangMallSalesSource source(localHost(server), limiter, settings);
+    const SageCoupangMallSalesSource source(localHost(server), limiter, limiter, settings);
     QList<SageSalesDayDto> days;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY2(source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
                                      notCanceled(), days, error),
-             qPrintable(error));
+             qPrintable(causeThenDetail(error)));
 
     static thread_local const QRegularExpression authorizationPattern(
         QStringLiteral("\r\nAuthorization: (CEA algorithm=HmacSHA256, access-key=access-1, "
                        "signed-date=([0-9]{6}T[0-9]{6}Z), signature=[0-9a-f]{64})\r\n"));
     static thread_local const QRegularExpression requestLinePattern(
         QStringLiteral("^GET ([^? ]+)[?]([^ ]+) HTTP/1[.]1\r\n"));
-    QCOMPARE(served.m_requests.size(), 6);
+    QCOMPARE(served.m_requests.size(), 7);
     for (const QByteArray& request : std::as_const(served.m_requests)) {
         const QString requestText = QString::fromLatin1(request);
         const QRegularExpressionMatch authorization = authorizationPattern.match(requestText);
@@ -937,21 +1280,29 @@ void SageCoupangMallSalesSourceTest::fetchHourlySalesReportsHttpFailure_data()
 {
     QTest::addColumn<QByteArray>("statusLine");
     QTest::addColumn<QByteArray>("body");
-    QTest::addColumn<QString>("expectedError");
+    QTest::addColumn<QString>("expectedCause");
+    QTest::addColumn<QString>("expectedServerResponse");
+    QTest::addColumn<int>("connectionCount");
 
     QTest::newRow("unauthorized") << QByteArray("401 Unauthorized")
                                   << QByteArray("{\"code\":401,\"message\":\"Invalid signature\"}")
-                                  << QStringLiteral("키 또는 인증 정보가 올바르지 않습니다.\n\n서버 응답: "
-                                                    "{\"code\":401,\"message\":\"Invalid signature\"}");
-    QTest::newRow("server error") << QByteArray("500 Internal Server Error") << QByteArray("oops")
-                                  << QStringLiteral("연결 실패 (HTTP 500)\n\n서버 응답: oops");
+                                  << QStringLiteral("키 또는 인증 정보가 올바르지 않습니다.")
+                                  << QStringLiteral("{\"code\":401,\"message\":\"Invalid signature\"}") << 2;
+    QTest::newRow("bad request") << QByteArray("400 Bad Request")
+                                 << QByteArray("{\"code\":400,\"message\":\"startTime/endTime not valid\"}")
+                                 << QStringLiteral("요청을 서버가 거부했습니다 (HTTP 400)")
+                                 << QStringLiteral("{\"code\":400,\"message\":\"startTime/endTime not valid\"}") << 2;
+    QTest::newRow("server error retried once") << QByteArray("500 Internal Server Error") << QByteArray("oops")
+                                               << QStringLiteral("연결 실패 (HTTP 500)") << QStringLiteral("oops") << 3;
 }
 
 void SageCoupangMallSalesSourceTest::fetchHourlySalesReportsHttpFailure()
 {
     QFETCH(QByteArray, statusLine);
     QFETCH(QByteArray, body);
-    QFETCH(QString, expectedError);
+    QFETCH(QString, expectedCause);
+    QFETCH(QString, expectedServerResponse);
+    QFETCH(int, connectionCount);
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
     const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
@@ -962,15 +1313,21 @@ void SageCoupangMallSalesSourceTest::fetchHourlySalesReportsHttpFailure()
     serveResponses(server, {okResponse(orderSheetsPage({}, QStringLiteral("page-2"))), httpResponse(statusLine, body)},
                    served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageCoupangMallSalesSource source(localHost(server), limiter, settings);
+    const SageCoupangMallSalesSource source(localHost(server), limiter, limiter, settings);
     QList<SageSalesDayDto> days;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY(!source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
                                      notCanceled(), days, error));
 
-    QCOMPARE(error, expectedError);
-    QCOMPARE(served.m_connectionCount, 2);
+    QCOMPARE(causeThenDetail(error), expectedCause);
+    QCOMPARE(error.m_request,
+             QStringLiteral("발주서 status=ACCEPT createdAtFrom=2026-10-19 createdAtTo=2026-10-20 · 2쪽"));
+    QCOMPARE(error.m_serverResponse, expectedServerResponse);
+    QCOMPARE(error.m_serverResponseState, expectedServerResponse.isEmpty() ? SageMallServerResponseState::Missing
+                                                                           : SageMallServerResponseState::Raw);
+    QCOMPARE(error.m_kind, SageMallErrorKind::Connection);
+    QCOMPARE(served.m_connectionCount, connectionCount);
     QVERIFY(days.isEmpty());
 }
 
@@ -985,16 +1342,119 @@ void SageCoupangMallSalesSourceTest::fetchHourlySalesEndsWhenCanceled()
     SageTestServedRequests served;
     serveResponses(server, {okResponse(orderSheetsPage({}, QStringLiteral("page-2")))}, served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageCoupangMallSalesSource source(localHost(server), limiter, settings);
+    const SageCoupangMallSalesSource source(localHost(server), limiter, limiter, settings);
     QList<SageSalesDayDto> days;
-    QString error;
+    SageMallFetchErrorDto error;
 
     QVERIFY(!source.fetchHourlySales(
         hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
         [&served]() { return served.m_connectionCount >= 1; }, days, error));
 
-    QCOMPARE(error, QStringLiteral("요청이 취소되었습니다. Mall=coupang"));
+    QCOMPARE(causeThenDetail(error), QStringLiteral("요청이 취소되었습니다. Mall=coupang"));
     QCOMPARE(served.m_connectionCount, 1);
+    QVERIFY(days.isEmpty());
+}
+
+void SageCoupangMallSalesSourceTest::fetchHourlySalesFailsWhenOrderSheetNextTokenRepeats()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
+    QVERIFY(saveCoupangKeys(settings));
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    const QByteArray repeatedPage = orderSheetsPage({}, QStringLiteral("page-2"));
+    serveResponses(server,
+                   {okResponse(orderSheetsPage({}, QStringLiteral("page-2"))), okResponse(repeatedPage),
+                    okResponse(orderSheetsPage({}, QString()))},
+                   served);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageCoupangMallSalesSource source(localHost(server), limiter, limiter, settings);
+    QList<SageSalesDayDto> days;
+    SageMallFetchErrorDto error;
+    error.m_kind = SageMallErrorKind::RocketGrowth;
+
+    QVERIFY(!source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
+                                     notCanceled(), days, error));
+
+    QCOMPARE(causeThenDetail(error),
+             QStringLiteral("쿠팡 응답의 다음 쪽 값을 이번 조회에서 이미 보냈습니다. Key=nextToken Value=page-2"));
+    QVERIFY(QString::fromUtf8(repeatedPage).size() <= 300);
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::Raw);
+    QCOMPARE(error.m_serverResponse, QString::fromUtf8(repeatedPage));
+    QVERIFY(!error.m_serverResponseBytes.has_value());
+    QCOMPARE(error.m_request,
+             QStringLiteral("발주서 status=ACCEPT createdAtFrom=2026-10-19 createdAtTo=2026-10-20 · 2쪽"));
+    QCOMPARE(error.m_kind, SageMallErrorKind::Connection);
+    QCOMPARE(served.m_connectionCount, 2);
+    QVERIFY(days.isEmpty());
+}
+
+void SageCoupangMallSalesSourceTest::fetchHourlySalesFailsWhenOrderSheetNextTokenReturnsToEarlierPage()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
+    QVERIFY(saveCoupangKeys(settings));
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    serveResponses(server,
+                   {okResponse(orderSheetsPage({}, QStringLiteral("page-2"))),
+                    okResponse(orderSheetsPage({}, QStringLiteral("page-3"))),
+                    okResponse(orderSheetsPage({}, QStringLiteral("page-2"))),
+                    okResponse(orderSheetsPage({}, QString()))},
+                   served);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageCoupangMallSalesSource source(localHost(server), limiter, limiter, settings);
+    QList<SageSalesDayDto> days;
+    SageMallFetchErrorDto error;
+    error.m_kind = SageMallErrorKind::RocketGrowth;
+
+    QVERIFY(!source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
+                                     notCanceled(), days, error));
+
+    QCOMPARE(causeThenDetail(error),
+             QStringLiteral("쿠팡 응답의 다음 쪽 값을 이번 조회에서 이미 보냈습니다. Key=nextToken Value=page-2"));
+    QCOMPARE(error.m_request,
+             QStringLiteral("발주서 status=ACCEPT createdAtFrom=2026-10-19 createdAtTo=2026-10-20 · 3쪽"));
+    QCOMPARE(error.m_kind, SageMallErrorKind::Connection);
+    QCOMPARE(served.m_connectionCount, 3);
+    QVERIFY(days.isEmpty());
+}
+
+void SageCoupangMallSalesSourceTest::fetchHourlySalesAddsRequestLabelToFormatError()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
+    QVERIFY(saveCoupangKeys(settings));
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    const QJsonObject item = withValue(orderItem(12000, 1, 0, 0), QStringLiteral("shippingCount"), 1.5);
+    const QByteArray badPage = orderSheetsPage(
+        {orderSheet(QStringLiteral("77"), QStringLiteral("2026-10-20T10:00:00.000000+09:00"), {item})}, QString());
+    serveResponses(server, {okResponse(orderSheetsPage({}, QString())), okResponse(badPage)}, served);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageCoupangMallSalesSource source(localHost(server), limiter, limiter, settings);
+    QList<SageSalesDayDto> days;
+    SageMallFetchErrorDto error;
+    error.m_kind = SageMallErrorKind::RocketGrowth;
+
+    QVERIFY(!source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
+                                     notCanceled(), days, error));
+
+    QCOMPARE(error.m_cause, QStringLiteral("쿠팡 발주서의 수량을 읽을 수 없습니다."));
+    QCOMPARE(error.m_detail, QStringLiteral("Key=shippingCount Value=1.5 (number) ShipmentBoxId=77"));
+    QCOMPARE(error.m_request,
+             QStringLiteral("발주서 status=INSTRUCT createdAtFrom=2026-10-19 createdAtTo=2026-10-20 · 1쪽"));
+    QVERIFY(error.m_serverResponse.isEmpty());
+    QVERIFY(QString::fromUtf8(badPage).size() > 300);
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::TooLong);
+    QCOMPARE(error.m_serverResponseBytes, std::optional<qint64>(badPage.size()));
+    QCOMPARE(error.m_kind, SageMallErrorKind::Connection);
     QVERIFY(days.isEmpty());
 }
 
@@ -1004,9 +1464,638 @@ void SageCoupangMallSalesSourceTest::visitorsCannotBeProvided()
     QVERIFY(directory.isValid());
     const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageCoupangMallSalesSource source(SAGE_TEST_UNUSED_HOST, limiter, settings);
+    const SageCoupangMallSalesSource source(SAGE_TEST_UNUSED_HOST, limiter, limiter, settings);
 
     QVERIFY(!source.canProvideVisitors());
+}
+
+void SageCoupangMallSalesSourceTest::addRocketGrowthOrdersPutsItemsInKstPaidHour()
+{
+    const QByteArray body =
+        rocketGrowthPage({rocketGrowthOrder(31000000001, kstDateTime(QDate(2026, 10, 20), QTime(10, 20, 30)),
+                                            {rocketGrowthItem(70001, 2, QStringLiteral("27800")),
+                                             rocketGrowthItem(70002, 1, QStringLiteral("5000"))}),
+                          rocketGrowthOrder(31000000002, QDateTime(QDate(2026, 10, 19), QTime(15, 30), QTimeZone::UTC),
+                                            {rocketGrowthItem(70001, 1, QStringLiteral("27800"))})},
+                         QJsonValue(QJsonValue::Null));
+    QSet<QString> seenOrderItemKeys;
+    QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QString nextToken = QStringLiteral("before");
+    SageMallFetchErrorDto error;
+
+    QVERIFY2(
+        SageCoupangMallSalesSource::addRocketGrowthOrders(body, testUntil(), seenOrderItemKeys, days, nextToken, error),
+        qPrintable(causeThenDetail(error)));
+
+    const SageSalesBinDto& bin = days.at(0).m_hourBins.at(10);
+    QCOMPARE(bin.m_productOrders, 2.0);
+    QCOMPARE(bin.m_paidProductAmount, 60600.0);
+    QCOMPARE(bin.m_refundedProductAmount, 0.0);
+    QCOMPARE(bin.m_refundedProductOrders, 0.0);
+    QCOMPARE(bin.m_shippingFee, 0.0);
+    QCOMPARE(days.at(0).m_hourBins.at(0).m_paidProductAmount, 27800.0);
+    QCOMPARE(daySum(days.at(0)).m_productOrders, 3.0);
+    QVERIFY(nextToken.isEmpty());
+}
+
+void SageCoupangMallSalesSourceTest::addRocketGrowthOrdersSkipsPaidAtOutsideRequestedDaysAndAfterUntil()
+{
+    const QByteArray body = rocketGrowthPage({rocketGrowthOrder(1, kstDateTime(QDate(2026, 10, 18), QTime(23, 59, 59)),
+                                                                {rocketGrowthItem(1, 1, QStringLiteral("1000"))}),
+                                              rocketGrowthOrder(2, kstDateTime(QDate(2026, 10, 19), QTime(0, 0)),
+                                                                {rocketGrowthItem(1, 1, QStringLiteral("2000"))}),
+                                              rocketGrowthOrder(3, kstDateTime(QDate(2026, 10, 20), QTime(14, 32, 5)),
+                                                                {rocketGrowthItem(1, 1, QStringLiteral("3000"))}),
+                                              rocketGrowthOrder(4, kstDateTime(QDate(2026, 10, 20), QTime(14, 32, 6)),
+                                                                {rocketGrowthItem(1, 1, QStringLiteral("4000"))}),
+                                              rocketGrowthOrder(5, kstDateTime(QDate(2026, 10, 21), QTime(0, 0)),
+                                                                {rocketGrowthItem(1, 1, QStringLiteral("5000"))})},
+                                             QString());
+    QSet<QString> seenOrderItemKeys;
+    QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 19), QDate(2026, 10, 20));
+    QString nextToken;
+    SageMallFetchErrorDto error;
+
+    QVERIFY2(
+        SageCoupangMallSalesSource::addRocketGrowthOrders(body, testUntil(), seenOrderItemKeys, days, nextToken, error),
+        qPrintable(causeThenDetail(error)));
+
+    QCOMPARE(daySum(days.at(0)).m_paidProductAmount, 2000.0);
+    QCOMPARE(daySum(days.at(1)).m_paidProductAmount, 3000.0);
+    QCOMPARE(days.at(1).m_hourBins.at(14).m_productOrders, 1.0);
+}
+
+void SageCoupangMallSalesSourceTest::addRocketGrowthOrdersCountsOrderItemOnce()
+{
+    const QJsonObject order = rocketGrowthOrder(
+        31000000001, kstDateTime(QDate(2026, 10, 20), QTime(9, 0)),
+        {rocketGrowthItem(70001, 1, QStringLiteral("10000")), rocketGrowthItem(70002, 1, QStringLiteral("3000"))});
+    QSet<QString> seenOrderItemKeys{QStringLiteral("31000000001/70002")};
+    QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QString nextToken;
+    SageMallFetchErrorDto error;
+
+    QVERIFY2(SageCoupangMallSalesSource::addRocketGrowthOrders(rocketGrowthPage({order, order}, QString()), testUntil(),
+                                                               seenOrderItemKeys, days, nextToken, error),
+             qPrintable(causeThenDetail(error)));
+
+    QCOMPARE(daySum(days.at(0)).m_productOrders, 1.0);
+    QCOMPARE(daySum(days.at(0)).m_paidProductAmount, 10000.0);
+    QCOMPARE(seenOrderItemKeys,
+             QSet<QString>({QStringLiteral("31000000001/70001"), QStringLiteral("31000000001/70002")}));
+}
+
+void SageCoupangMallSalesSourceTest::addRocketGrowthOrdersFailsWhenValueCannotBeRead_data()
+{
+    QTest::addColumn<bool>("isOrderItemValue");
+    QTest::addColumn<QString>("key");
+    QTest::addColumn<QJsonValue>("value");
+    QTest::addColumn<QString>("expectedError");
+
+    const QString orderSuffix = QStringLiteral(" OrderId=31000000001");
+    QTest::newRow("order id missing")
+        << false << QStringLiteral("orderId") << QJsonValue(QJsonValue::Undefined)
+        << QStringLiteral("쿠팡 로켓그로스 주문 값을 읽을 수 없습니다. Key=orderId Value= (missing)");
+    QTest::newRow("order id bool")
+        << false << QStringLiteral("orderId") << QJsonValue(true)
+        << QStringLiteral("쿠팡 로켓그로스 주문 값을 읽을 수 없습니다. Key=orderId Value=true (boolean)");
+    QTest::newRow("paid at text")
+        << false << QStringLiteral("paidAt") << QJsonValue(QStringLiteral("2026-10-20T10:00:00"))
+        << QStringLiteral(
+               "쿠팡 로켓그로스 주문의 결제 시각을 읽을 수 없습니다. Key=paidAt Value=2026-10-20T10:00:00 (string)") +
+               orderSuffix;
+    QTest::newRow("paid at missing")
+        << false << QStringLiteral("paidAt") << QJsonValue(QJsonValue::Undefined)
+        << QStringLiteral("쿠팡 로켓그로스 주문의 결제 시각을 읽을 수 없습니다. Key=paidAt Value= (missing)") +
+               orderSuffix;
+    QTest::newRow("paid at negative")
+        << false << QStringLiteral("paidAt") << QJsonValue(-1)
+        << QStringLiteral("쿠팡 로켓그로스 주문의 결제 시각을 읽을 수 없습니다. Key=paidAt Value=-1 (number)") +
+               orderSuffix;
+    QTest::newRow("paid at fraction")
+        << false << QStringLiteral("paidAt") << QJsonValue(1760922000000.5)
+        << QStringLiteral(
+               "쿠팡 로켓그로스 주문의 결제 시각을 읽을 수 없습니다. Key=paidAt Value=1760922000000.5 (number)") +
+               orderSuffix;
+    QTest::newRow("paid at over qint64")
+        << false << QStringLiteral("paidAt") << QJsonValue(1e19)
+        << QStringLiteral("쿠팡 로켓그로스 주문의 결제 시각을 읽을 수 없습니다. Key=paidAt Value=1e+19 (number)") +
+               orderSuffix;
+    QTest::newRow("paid at bool")
+        << false << QStringLiteral("paidAt") << QJsonValue(true)
+        << QStringLiteral("쿠팡 로켓그로스 주문의 결제 시각을 읽을 수 없습니다. Key=paidAt Value=true (boolean)") +
+               orderSuffix;
+    QTest::newRow("order items missing")
+        << false << QStringLiteral("orderItems") << QJsonValue(QJsonValue::Undefined)
+        << QStringLiteral("쿠팡 로켓그로스 주문의 주문 상품 목록을 읽을 수 없습니다. Key=orderItems Value= (missing)") +
+               orderSuffix;
+    QTest::newRow("vendor item id null")
+        << true << QStringLiteral("vendorItemId") << QJsonValue(QJsonValue::Null)
+        << QStringLiteral("쿠팡 로켓그로스 주문 값을 읽을 수 없습니다. Key=vendorItemId Value= (null)") + orderSuffix;
+    QTest::newRow("vendor item id bool")
+        << true << QStringLiteral("vendorItemId") << QJsonValue(false)
+        << QStringLiteral("쿠팡 로켓그로스 주문 값을 읽을 수 없습니다. Key=vendorItemId Value=false (boolean)") +
+               orderSuffix;
+    QTest::newRow("sales quantity zero")
+        << true << QStringLiteral("salesQuantity") << QJsonValue(0)
+        << QStringLiteral("쿠팡 로켓그로스 주문의 수량을 읽을 수 없습니다. Key=salesQuantity Value=0 (number)") +
+               orderSuffix;
+    QTest::newRow("sales quantity text")
+        << true << QStringLiteral("salesQuantity") << QJsonValue(QStringLiteral("2"))
+        << QStringLiteral("쿠팡 로켓그로스 주문의 수량을 읽을 수 없습니다. Key=salesQuantity Value=2 (string)") +
+               orderSuffix;
+    QTest::newRow("sales quantity fraction")
+        << true << QStringLiteral("salesQuantity") << QJsonValue(1.5)
+        << QStringLiteral("쿠팡 로켓그로스 주문의 수량을 읽을 수 없습니다. Key=salesQuantity Value=1.5 (number)") +
+               orderSuffix;
+    QTest::newRow("unit price number")
+        << true << QStringLiteral("unitSalesPrice") << QJsonValue(27800)
+        << QStringLiteral("쿠팡 로켓그로스 주문의 금액을 읽을 수 없습니다. Key=unitSalesPrice Value=27800 (number)") +
+               orderSuffix;
+    QTest::newRow("unit price not number")
+        << true << QStringLiteral("unitSalesPrice") << QJsonValue(QStringLiteral("27,800"))
+        << QStringLiteral("쿠팡 로켓그로스 주문의 금액을 읽을 수 없습니다. Key=unitSalesPrice Value=27,800 (string)") +
+               orderSuffix;
+    QTest::newRow("unit price negative")
+        << true << QStringLiteral("unitSalesPrice") << QJsonValue(QStringLiteral("-100"))
+        << QStringLiteral("쿠팡 로켓그로스 주문의 금액을 읽을 수 없습니다. Key=unitSalesPrice Value=-100 (string)") +
+               orderSuffix;
+    QTest::newRow("unit price nan")
+        << true << QStringLiteral("unitSalesPrice") << QJsonValue(QStringLiteral("nan"))
+        << QStringLiteral("쿠팡 로켓그로스 주문의 금액을 읽을 수 없습니다. Key=unitSalesPrice Value=nan (string)") +
+               orderSuffix;
+    QTest::newRow("unit price inf")
+        << true << QStringLiteral("unitSalesPrice") << QJsonValue(QStringLiteral("inf"))
+        << QStringLiteral("쿠팡 로켓그로스 주문의 금액을 읽을 수 없습니다. Key=unitSalesPrice Value=inf (string)") +
+               orderSuffix;
+    QTest::newRow("unit price missing")
+        << true << QStringLiteral("unitSalesPrice") << QJsonValue(QJsonValue::Undefined)
+        << QStringLiteral("쿠팡 로켓그로스 주문의 금액을 읽을 수 없습니다. Key=unitSalesPrice Value= (missing)") +
+               orderSuffix;
+    QTest::newRow("currency USD")
+        << true << QStringLiteral("currency") << QJsonValue(QStringLiteral("USD"))
+        << QStringLiteral(
+               "쿠팡 로켓그로스 주문의 통화를 받을 수 없습니다 (KRW만 받음). Key=currency Value=USD (string)") +
+               orderSuffix;
+}
+
+void SageCoupangMallSalesSourceTest::addRocketGrowthOrdersFailsWhenValueCannotBeRead()
+{
+    QFETCH(bool, isOrderItemValue);
+    QFETCH(QString, key);
+    QFETCH(QJsonValue, value);
+    QFETCH(QString, expectedError);
+    const QJsonObject item = rocketGrowthItem(70001, 1, QStringLiteral("27800"));
+    const QJsonObject order = rocketGrowthOrder(31000000001, kstDateTime(QDate(2026, 10, 20), QTime(10, 0)),
+                                                {isOrderItemValue ? withValue(item, key, value) : item});
+    QSet<QString> seenOrderItemKeys;
+    QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QString nextToken;
+    SageMallFetchErrorDto error;
+
+    QVERIFY(!SageCoupangMallSalesSource::addRocketGrowthOrders(
+        rocketGrowthPage({isOrderItemValue ? order : withValue(order, key, value)}, QString()), testUntil(),
+        seenOrderItemKeys, days, nextToken, error));
+
+    QCOMPARE(causeThenDetail(error), expectedError);
+    QVERIFY(seenOrderItemKeys.isEmpty());
+}
+
+void SageCoupangMallSalesSourceTest::addRocketGrowthOrdersFailsWhenDataIsMissing_data()
+{
+    QTest::addColumn<QByteArray>("body");
+
+    QTest::newRow("not json") << QByteArray("<html>busy</html>");
+    QTest::newRow("data missing") << QByteArray("{\"code\":200,\"message\":\"SUCCESS\"}");
+    QTest::newRow("data null") << QByteArray("{\"code\":200,\"data\":null}");
+}
+
+void SageCoupangMallSalesSourceTest::addRocketGrowthOrdersFailsWhenDataIsMissing()
+{
+    QFETCH(QByteArray, body);
+    QSet<QString> seenOrderItemKeys;
+    QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QString nextToken;
+    SageMallFetchErrorDto error;
+
+    QVERIFY(!SageCoupangMallSalesSource::addRocketGrowthOrders(body, testUntil(), seenOrderItemKeys, days, nextToken,
+                                                               error));
+
+    QCOMPARE(error.m_cause, QStringLiteral("쿠팡 로켓그로스 주문 응답을 읽을 수 없습니다."));
+    QVERIFY(error.m_detail.isEmpty());
+    QCOMPARE(error.m_serverResponse, QString::fromUtf8(body));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::Raw);
+}
+
+void SageCoupangMallSalesSourceTest::addRocketGrowthOrdersAcceptsEmptyDataAndReadsNextToken()
+{
+    QSet<QString> seenOrderItemKeys;
+    QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QString nextToken;
+    SageMallFetchErrorDto error;
+
+    QVERIFY2(SageCoupangMallSalesSource::addRocketGrowthOrders(rocketGrowthPage({}, QStringLiteral("rg-2")),
+                                                               testUntil(), seenOrderItemKeys, days, nextToken, error),
+             qPrintable(causeThenDetail(error)));
+
+    QCOMPARE(nextToken, QStringLiteral("rg-2"));
+    QCOMPARE(daySum(days.at(0)).m_productOrders, 0.0);
+}
+
+void SageCoupangMallSalesSourceTest::addRocketGrowthOrdersFailsWhenRowIsNotObject_data()
+{
+    QTest::addColumn<bool>("isOrderItem");
+    QTest::addColumn<QJsonValue>("row");
+    QTest::addColumn<QString>("expectedError");
+
+    QTest::newRow("order text") << false << QJsonValue(QStringLiteral("order"))
+                                << QStringLiteral("쿠팡 로켓그로스 주문 응답의 항목이 객체가 아닙니다. "
+                                                  "Key=data Index=1 Value=order (string)");
+    QTest::newRow("order item number")
+        << true << QJsonValue(3)
+        << QStringLiteral("쿠팡 로켓그로스 주문 응답의 항목이 객체가 아닙니다. Key=orderItems Index=1 Value=3 (number) "
+                          "OrderId=31000000001");
+}
+
+void SageCoupangMallSalesSourceTest::addRocketGrowthOrdersFailsWhenRowIsNotObject()
+{
+    QFETCH(bool, isOrderItem);
+    QFETCH(QJsonValue, row);
+    QFETCH(QString, expectedError);
+    QJsonObject order = rocketGrowthOrder(31000000001, kstDateTime(QDate(2026, 10, 20), QTime(10, 0)),
+                                          {rocketGrowthItem(70001, 1, QStringLiteral("1000"))});
+    QJsonArray data{order};
+    if (isOrderItem) {
+        QJsonArray orderItems = order.value(QStringLiteral("orderItems")).toArray();
+        orderItems.append(row);
+        order.insert(QStringLiteral("orderItems"), orderItems);
+        data = QJsonArray{order};
+    } else {
+        data.append(row);
+    }
+    const QByteArray body = QJsonDocument(QJsonObject{{QStringLiteral("code"), 200}, {QStringLiteral("data"), data}})
+                                .toJson(QJsonDocument::Compact);
+    QSet<QString> seenOrderItemKeys;
+    QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QString nextToken;
+    SageMallFetchErrorDto error;
+
+    QVERIFY(!SageCoupangMallSalesSource::addRocketGrowthOrders(body, testUntil(), seenOrderItemKeys, days, nextToken,
+                                                               error));
+
+    QCOMPARE(causeThenDetail(error), expectedError);
+}
+
+void SageCoupangMallSalesSourceTest::addRocketGrowthOrdersFailsWhenResponseCodeIsNotSuccess()
+{
+    const QByteArray body = QByteArray(R"({"code":"ERROR","message":"fail","data":[]})");
+    QSet<QString> seenOrderItemKeys;
+    QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QString nextToken;
+    SageMallFetchErrorDto error;
+
+    QVERIFY(!SageCoupangMallSalesSource::addRocketGrowthOrders(body, testUntil(), seenOrderItemKeys, days, nextToken,
+                                                               error));
+
+    QCOMPARE(error.m_cause, QStringLiteral("쿠팡 응답의 결과 코드가 성공이 아닙니다."));
+    QCOMPARE(error.m_detail, QStringLiteral("Key=code Value=ERROR (string)"));
+    QCOMPARE(error.m_serverResponse, QString::fromUtf8(body));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::Raw);
+}
+
+void SageCoupangMallSalesSourceTest::rocketGrowthQueryAsksOneMorePaidDay()
+{
+    QCOMPARE(SageCoupangMallSalesSource::rocketGrowthQuery({QDate(2026, 10, 1), QDate(2026, 10, 31)}, QString()),
+             QStringLiteral("paidDateFrom=20261001&paidDateTo=20261101"));
+}
+
+void SageCoupangMallSalesSourceTest::rocketGrowthQueryAddsNextToken()
+{
+    QCOMPARE(SageCoupangMallSalesSource::rocketGrowthQuery({QDate(2026, 10, 20), QDate(2026, 10, 20)},
+                                                           QStringLiteral("abc+1")),
+             QStringLiteral("paidDateFrom=20261020&paidDateTo=20261021&nextToken=abc%2B1"));
+}
+
+void SageCoupangMallSalesSourceTest::paidDateRangesKeepRequestsWithinThirtyDays()
+{
+    const QList<SageCoupangPaidDateRange> ranges =
+        SageCoupangMallSalesSource::paidDateRanges(QDate(2026, 1, 1), QDate(2026, 3, 5));
+
+    QCOMPARE(ranges.size(), 3);
+    QCOMPARE(ranges.at(0).m_from, QDate(2026, 1, 1));
+    QCOMPARE(ranges.at(0).m_to, QDate(2026, 1, 29));
+    QCOMPARE(ranges.at(1).m_from, QDate(2026, 1, 30));
+    QCOMPARE(ranges.at(1).m_to, QDate(2026, 2, 27));
+    QCOMPARE(ranges.at(2).m_from, QDate(2026, 2, 28));
+    QCOMPARE(ranges.at(2).m_to, QDate(2026, 3, 5));
+    for (const SageCoupangPaidDateRange& range : ranges) {
+        const QDate requestedTo = range.m_to.addDays(1);
+        QVERIFY(range.m_from.daysTo(requestedTo) + 1 <= 30);
+    }
+}
+
+void SageCoupangMallSalesSourceTest::paidDateRangesAreEmptyWhenLastIsBeforeFirst()
+{
+    QVERIFY(SageCoupangMallSalesSource::paidDateRanges(QDate(2026, 10, 20), QDate(2026, 10, 19)).isEmpty());
+}
+
+void SageCoupangMallSalesSourceTest::fetchHourlySalesAddsRocketGrowthOrdersAfterOrderSheets()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
+    QVERIFY(saveCoupangKeys(settings));
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    QList<QByteArray> responses = {okResponse(orderSheetsPage(
+        {paidOrderSheet(QStringLiteral("1"), QStringLiteral("2026-10-20T10:20:30.000000+09:00"), 12000)}, QString()))};
+    responses.append(QList<QByteArray>(5, okResponse(orderSheetsPage({}, QString()))));
+    responses.append(
+        okResponse(rocketGrowthPage({rocketGrowthOrder(31000000001, kstDateTime(QDate(2026, 10, 20), QTime(10, 40)),
+                                                       {rocketGrowthItem(70001, 2, QStringLiteral("27800"))})},
+                                    QStringLiteral("rg-2"))));
+    responses.append(
+        okResponse(rocketGrowthPage({rocketGrowthOrder(31000000001, kstDateTime(QDate(2026, 10, 20), QTime(10, 40)),
+                                                       {rocketGrowthItem(70001, 2, QStringLiteral("27800"))}),
+                                     rocketGrowthOrder(31000000002, kstDateTime(QDate(2026, 10, 20), QTime(13, 5)),
+                                                       {rocketGrowthItem(70003, 1, QStringLiteral("9900"))})},
+                                    QJsonValue(QJsonValue::Null))));
+    serveResponses(server, responses, served);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    SageMallRequestLimiter rocketGrowthLimiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageCoupangMallSalesSource source(localHost(server), limiter, rocketGrowthLimiter, settings);
+    QList<SageSalesDayDto> days;
+    SageMallFetchErrorDto error;
+    error.m_kind = SageMallErrorKind::RocketGrowth;
+
+    QVERIFY2(source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
+                                     notCanceled(), days, error),
+             qPrintable(causeThenDetail(error)));
+
+    const QList<QByteArray> lines = requestLines(served);
+    QCOMPARE(lines.size(), 8);
+    QCOMPARE(lines.at(6), rocketGrowthRequestLine(QByteArray("20261020"), QByteArray("20261021"), QByteArray()));
+    QCOMPARE(lines.at(7),
+             rocketGrowthRequestLine(QByteArray("20261020"), QByteArray("20261021"), QByteArray("&nextToken=rg-2")));
+    for (const QByteArray& request : std::as_const(served.m_requests)) {
+        QVERIFY2(request.toLower().contains("\r\nx-market: kr\r\n") == isRocketGrowthRequest(request),
+                 request.constData());
+    }
+    QCOMPARE(error.m_kind, SageMallErrorKind::Connection);
+    QCOMPARE(days.size(), 1);
+    QCOMPARE(days.at(0).m_hourBins.at(10).m_productOrders, 2.0);
+    QCOMPARE(days.at(0).m_hourBins.at(10).m_paidProductAmount, 67600.0);
+    QCOMPARE(days.at(0).m_hourBins.at(10).m_shippingFee, 2500.0);
+    QCOMPARE(days.at(0).m_hourBins.at(13).m_paidProductAmount, 9900.0);
+    QCOMPARE(daySum(days.at(0)).m_productOrders, 3.0);
+    QCOMPARE(daySum(days.at(0)).m_paidProductAmount, 77500.0);
+}
+
+void SageCoupangMallSalesSourceTest::fetchHourlySalesAsksRocketGrowthWithinThirtyDayRanges()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
+    QVERIFY(saveCoupangKeys(settings));
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    serveResponses(server, {okResponse(orderSheetsPage({}, QString()))}, served);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageCoupangMallSalesSource source(localHost(server), limiter, limiter, settings);
+    QList<SageSalesDayDto> days;
+    SageMallFetchErrorDto error;
+
+    QVERIFY2(source.fetchHourlySales(hourlyRequest(QDate(2026, 8, 1), QDate(2026, 10, 5), pastUntil()), notCanceled(),
+                                     days, error),
+             qPrintable(causeThenDetail(error)));
+
+    QList<QByteArray> rocketGrowthLines;
+    const QList<QByteArray> lines = requestLines(served);
+    for (const QByteArray& line : lines) {
+        if (line.contains("/rg/orders?")) {
+            rocketGrowthLines.append(line);
+        }
+    }
+    QCOMPARE(
+        rocketGrowthLines,
+        QList<QByteArray>({rocketGrowthRequestLine(QByteArray("20260801"), QByteArray("20260830"), QByteArray()),
+                           rocketGrowthRequestLine(QByteArray("20260830"), QByteArray("20260928"), QByteArray()),
+                           rocketGrowthRequestLine(QByteArray("20260928"), QByteArray("20261006"), QByteArray())}));
+}
+
+void SageCoupangMallSalesSourceTest::fetchHourlySalesCountsOrderItemOnceAcrossPaidDateRanges()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
+    QVERIFY(saveCoupangKeys(settings));
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    const QJsonObject boundaryOrder = rocketGrowthOrder(31000000001, kstDateTime(QDate(2026, 9, 29), QTime(23, 30)),
+                                                        {rocketGrowthItem(70001, 2, QStringLiteral("27800"))});
+    QList<QByteArray> responses(12, okResponse(orderSheetsPage({}, QString())));
+    responses.append(okResponse(rocketGrowthPage({boundaryOrder}, QJsonValue(QJsonValue::Null))));
+    responses.append(okResponse(
+        rocketGrowthPage({boundaryOrder, rocketGrowthOrder(31000000002, kstDateTime(QDate(2026, 9, 30), QTime(10, 0)),
+                                                           {rocketGrowthItem(70003, 1, QStringLiteral("9900"))})},
+                         QJsonValue(QJsonValue::Null))));
+    serveResponses(server, responses, served);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageCoupangMallSalesSource source(localHost(server), limiter, limiter, settings);
+    QList<SageSalesDayDto> days;
+    SageMallFetchErrorDto error;
+
+    QVERIFY2(source.fetchHourlySales(hourlyRequest(QDate(2026, 9, 1), QDate(2026, 10, 5), pastUntil()), notCanceled(),
+                                     days, error),
+             qPrintable(causeThenDetail(error)));
+
+    const QList<QByteArray> lines = requestLines(served);
+    QCOMPARE(
+        lines.mid(12),
+        QList<QByteArray>({rocketGrowthRequestLine(QByteArray("20260901"), QByteArray("20260930"), QByteArray()),
+                           rocketGrowthRequestLine(QByteArray("20260930"), QByteArray("20261006"), QByteArray())}));
+    const qsizetype boundaryDayIndex = QDate(2026, 9, 1).daysTo(QDate(2026, 9, 29));
+    QCOMPARE(days.size(), 35);
+    QCOMPARE(days.at(boundaryDayIndex).m_hourBins.at(23).m_productOrders, 1.0);
+    QCOMPARE(days.at(boundaryDayIndex).m_hourBins.at(23).m_paidProductAmount, 55600.0);
+    QCOMPARE(days.at(boundaryDayIndex + 1).m_hourBins.at(10).m_paidProductAmount, 9900.0);
+    double productOrders = 0.0;
+    for (const SageSalesDayDto& day : std::as_const(days)) {
+        productOrders += daySum(day).m_productOrders;
+    }
+    QCOMPARE(productOrders, 2.0);
+}
+
+void SageCoupangMallSalesSourceTest::fetchHourlySalesWaitsOnRocketGrowthLimiterOnlyForRocketGrowth()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
+    QVERIFY(saveCoupangKeys(settings));
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    serveResponses(server, emptyOrderSheetResponses(), served);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    SageMallRequestLimiter rocketGrowthLimiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    rocketGrowthLimiter.holdTurnsUntil(SageMall::Coupang, QDeadlineTimer(SAGE_MALL_RETRY_WAIT_MAX_MS * 4));
+    const SageCoupangMallSalesSource source(localHost(server), limiter, rocketGrowthLimiter, settings);
+    QList<SageSalesDayDto> days;
+    SageMallFetchErrorDto error;
+
+    QVERIFY(!source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
+                                     notCanceled(), days, error));
+
+    QCOMPARE(served.m_connectionCount, 6);
+    QCOMPARE(error.m_kind, SageMallErrorKind::RocketGrowth);
+    QVERIFY(!error.m_cause.isEmpty());
+    QVERIFY(days.isEmpty());
+}
+
+void SageCoupangMallSalesSourceTest::fetchHourlySalesReportsRocketGrowthHttpFailureAsRocketGrowthError()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
+    QVERIFY(saveCoupangKeys(settings));
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    QList<QByteArray> responses = emptyOrderSheetResponses();
+    responses.append(
+        httpResponse(QByteArray("401 Unauthorized"), QByteArray("{\"code\":401,\"message\":\"Invalid signature\"}")));
+    serveResponses(server, responses, served);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageCoupangMallSalesSource source(localHost(server), limiter, limiter, settings);
+    QList<SageSalesDayDto> days;
+    SageMallFetchErrorDto error;
+
+    QVERIFY(!source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
+                                     notCanceled(), days, error));
+
+    QCOMPARE(error.m_kind, SageMallErrorKind::RocketGrowth);
+    QCOMPARE(causeThenDetail(error), QStringLiteral("키 또는 인증 정보가 올바르지 않습니다."));
+    QCOMPARE(error.m_request, QStringLiteral("로켓그로스 paidDateFrom=20261020 paidDateTo=20261021 · 1쪽"));
+    QCOMPARE(error.m_serverResponse, QStringLiteral("{\"code\":401,\"message\":\"Invalid signature\"}"));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::Raw);
+    QCOMPARE(served.m_connectionCount, 7);
+    QVERIFY(days.isEmpty());
+}
+
+void SageCoupangMallSalesSourceTest::fetchHourlySalesReportsRocketGrowthFormatErrorAsRocketGrowthError()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
+    QVERIFY(saveCoupangKeys(settings));
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    QList<QByteArray> responses = emptyOrderSheetResponses();
+    const QByteArray badPage =
+        rocketGrowthPage({rocketGrowthOrder(31000000001, kstDateTime(QDate(2026, 10, 20), QTime(10, 40)),
+                                            {rocketGrowthItem(70001, 1, QStringLiteral("abc"))})},
+                         QString());
+    responses.append(okResponse(badPage));
+    serveResponses(server, responses, served);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageCoupangMallSalesSource source(localHost(server), limiter, limiter, settings);
+    QList<SageSalesDayDto> days;
+    SageMallFetchErrorDto error;
+
+    QVERIFY(!source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
+                                     notCanceled(), days, error));
+
+    QCOMPARE(error.m_kind, SageMallErrorKind::RocketGrowth);
+    QCOMPARE(error.m_cause, QStringLiteral("쿠팡 로켓그로스 주문의 금액을 읽을 수 없습니다."));
+    QCOMPARE(error.m_detail, QStringLiteral("Key=unitSalesPrice Value=abc (string) OrderId=31000000001"));
+    QCOMPARE(error.m_request, QStringLiteral("로켓그로스 paidDateFrom=20261020 paidDateTo=20261021 · 1쪽"));
+    QVERIFY(QString::fromUtf8(badPage).size() <= 300);
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::Raw);
+    QCOMPARE(error.m_serverResponse, QString::fromUtf8(badPage));
+    QVERIFY(!error.m_serverResponseBytes.has_value());
+    QVERIFY(days.isEmpty());
+}
+
+void SageCoupangMallSalesSourceTest::fetchHourlySalesFailsWhenRocketGrowthNextTokenRepeats()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
+    QVERIFY(saveCoupangKeys(settings));
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    QList<QByteArray> responses = emptyOrderSheetResponses();
+    responses.append(okResponse(rocketGrowthPage({}, QJsonValue(5))));
+    responses.append(okResponse(rocketGrowthPage({}, QJsonValue(5))));
+    responses.append(okResponse(rocketGrowthPage({}, QJsonValue(QJsonValue::Null))));
+    serveResponses(server, responses, served);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageCoupangMallSalesSource source(localHost(server), limiter, limiter, settings);
+    QList<SageSalesDayDto> days;
+    SageMallFetchErrorDto error;
+
+    QVERIFY(!source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
+                                     notCanceled(), days, error));
+
+    QCOMPARE(error.m_kind, SageMallErrorKind::RocketGrowth);
+    QCOMPARE(causeThenDetail(error),
+             QStringLiteral("쿠팡 응답의 다음 쪽 값을 이번 조회에서 이미 보냈습니다. Key=nextToken Value=5"));
+    QCOMPARE(error.m_request, QStringLiteral("로켓그로스 paidDateFrom=20261020 paidDateTo=20261021 · 2쪽"));
+    const QList<QByteArray> lines = requestLines(served);
+    QCOMPARE(lines.size(), 8);
+    QCOMPARE(lines.at(7),
+             rocketGrowthRequestLine(QByteArray("20261020"), QByteArray("20261021"), QByteArray("&nextToken=5")));
+    QVERIFY(days.isEmpty());
+}
+
+void SageCoupangMallSalesSourceTest::fetchHourlySalesFailsWhenRocketGrowthNextTokenReturnsToEarlierPage()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
+    QVERIFY(saveCoupangKeys(settings));
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    QList<QByteArray> responses = emptyOrderSheetResponses();
+    responses.append(okResponse(rocketGrowthPage({}, QJsonValue(5))));
+    responses.append(okResponse(rocketGrowthPage({}, QJsonValue(6))));
+    responses.append(okResponse(rocketGrowthPage({}, QJsonValue(5))));
+    responses.append(okResponse(rocketGrowthPage({}, QJsonValue(QJsonValue::Null))));
+    serveResponses(server, responses, served);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageCoupangMallSalesSource source(localHost(server), limiter, limiter, settings);
+    QList<SageSalesDayDto> days;
+    SageMallFetchErrorDto error;
+
+    QVERIFY(!source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
+                                     notCanceled(), days, error));
+
+    QCOMPARE(error.m_kind, SageMallErrorKind::RocketGrowth);
+    QCOMPARE(causeThenDetail(error),
+             QStringLiteral("쿠팡 응답의 다음 쪽 값을 이번 조회에서 이미 보냈습니다. Key=nextToken Value=5"));
+    QCOMPARE(error.m_request, QStringLiteral("로켓그로스 paidDateFrom=20261020 paidDateTo=20261021 · 3쪽"));
+    const QList<QByteArray> lines = requestLines(served);
+    QCOMPARE(lines.size(), 9);
+    QCOMPARE(lines.at(8),
+             rocketGrowthRequestLine(QByteArray("20261020"), QByteArray("20261021"), QByteArray("&nextToken=6")));
+    QVERIFY(days.isEmpty());
+}
+
+void SageCoupangMallSalesSourceTest::allRefundsCannotBeDeducted()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageCoupangMallSalesSource source(SAGE_TEST_UNUSED_HOST, limiter, limiter, settings);
+
+    QVERIFY(!source.canDeductAllRefunds());
 }
 
 QTEST_GUILESS_MAIN(SageCoupangMallSalesSourceTest)

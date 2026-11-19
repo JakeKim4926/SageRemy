@@ -65,7 +65,7 @@ void SageMallSalesTablePanel::createWidgets()
     m_tableView->setFocusPolicy(Qt::NoFocus);
     m_tableView->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_tableView->setFooterLineOverlap(true);
-    m_tableView->setFixedHeight(m_tableView->rowAreaHeight(static_cast<int>(SAGE_MALLS.size())));
+    m_tableView->setFixedHeight(m_tableView->contentHeightForRows(static_cast<int>(SAGE_MALLS.size())));
     m_tableView->setColumnSpecs({
         {SAGE_DASH_RANK_WIDTH, false},
         {SAGE_DASH_MALL_WIDTH, true},
@@ -93,6 +93,8 @@ void SageMallSalesTablePanel::connectSignals()
     connect(m_model, &SageMallSalesTableModel::modelReset, this, &SageMallSalesTablePanel::onModelReset);
     connect(m_delegate, &SageMallSalesTableDelegate::openFolderRequested, this,
             &SageMallSalesTablePanel::openSettingsFolderRequested);
+    connect(m_delegate, &SageMallSalesTableDelegate::errorDetailRequested, this,
+            &SageMallSalesTablePanel::errorDetailRequested);
     connect(m_tableView, &SageTableView::columnPositionsChanged, this,
             &SageMallSalesTablePanel::onTableViewColumnPositionsChanged);
 }

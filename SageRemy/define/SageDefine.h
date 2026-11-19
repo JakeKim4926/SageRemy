@@ -17,9 +17,11 @@ inline constexpr int SAGE_TABLE_SINGLE_ROW_SPAN = 1;
 inline const QString SAGE_APP_ICON_RESOURCE = QStringLiteral(":/icons/sageremy-256.png");
 inline constexpr char SAGE_LOG_CATEGORY_APP[] = "sage.app";
 inline constexpr char SAGE_LOG_CATEGORY_UI[] = "sage.ui";
+inline constexpr char SAGE_LOG_CATEGORY_INFRA[] = "sage.infra";
 
 inline constexpr int SAGE_MALL_REQUEST_POOL_CONNECTION_CHECK_THREADS = 1;
 inline constexpr int SAGE_MALL_REQUEST_POOL_SALES_BASIS_SAVE_THREADS = 1;
+inline constexpr int SAGE_MALL_REQUEST_POOL_ORDER_PLACE_RELOAD_THREADS = 1;
 
 inline const QString SAGE_UI_MAIN_WINDOW_TITLE = QStringLiteral("SageRemy");
 inline const QString SAGE_UI_APP_TITLE = QStringLiteral("SageRemy");
@@ -34,6 +36,25 @@ inline const QString SAGE_UI_MALL_CONNECT_EMPTY = QStringLiteral("모든 칸을 
 inline const QString SAGE_UI_MALL_CONNECT_AUTH_HINT =
     QStringLiteral("인증 후 이동된 주소를 인증 코드 칸에 붙여 넣고 1분 안에 연결 확인을 누르세요.");
 inline const QString SAGE_UI_MALL_CONNECT_AUTH_EMPTY = QStringLiteral("인증 코드 외의 칸을 먼저 입력하세요.");
+inline const QString SAGE_UI_MALL_CONNECT_SAVED_NOTE = QStringLiteral("저장된 연동 정보로 채웠습니다");
+inline const QString SAGE_UI_MALL_CONNECT_SAVED_NOTE_CHECKED_FORMAT = QStringLiteral("%1 · 마지막 확인 %2");
+inline const QString SAGE_UI_MALL_CONNECT_SAVED_TIME_FORMAT = QStringLiteral("MM.dd HH:mm");
+inline const QString SAGE_UI_MALL_CONNECT_AUTH_DATE_FORMAT = QStringLiteral("MM.dd");
+inline const QString SAGE_UI_MALL_CONNECT_FIELD_AUTH = QStringLiteral("인증");
+inline const QString SAGE_UI_MALL_CONNECT_AUTH_VALID = QStringLiteral("인증됨");
+inline const QString SAGE_UI_MALL_CONNECT_AUTH_VALID_UNTIL_FORMAT = QStringLiteral("%1 · %2까지 유효");
+inline const QString SAGE_UI_MALL_CONNECT_REAUTHORIZE = QStringLiteral("다시 인증");
+inline const QString SAGE_UI_MALL_CONNECT_AUTH_STEPS_FORMAT =
+    QStringLiteral("「%1」을 눌러 받은 주소를 %2 칸에 붙여 넣고 1분 안에 「%3」을 누르세요.");
+inline const QString SAGE_UI_MALL_CONNECT_AUTH_EXPIRED_HINT_FORMAT =
+    QStringLiteral("저장된 인증이 만료되었습니다(%1). %2");
+inline const QString SAGE_UI_MALL_CONNECT_AUTH_EXPIRED_NO_DATE_HINT_FORMAT =
+    QStringLiteral("저장된 인증이 만료되었습니다. %1");
+inline const QString SAGE_UI_MALL_CONNECT_AUTH_KEYS_CHANGED_HINT_FORMAT =
+    QStringLiteral("%1이 바뀌어 다시 인증해야 합니다. %2");
+inline const QString SAGE_UI_MALL_CONNECT_FIELD_LABEL_SEPARATOR = QStringLiteral(" · ");
+inline constexpr QChar SAGE_MALL_CONNECT_SAVED_SECRET_MASK_CHAR = u'\u2022';
+inline constexpr int SAGE_MALL_CONNECT_SAVED_SECRET_MASK_LENGTH = 8;
 inline const QString SAGE_UI_MALL_CONNECT_NAVER_TITLE = QStringLiteral("네이버 스마트스토어 연결 확인");
 inline const QString SAGE_UI_MALL_CONNECT_COUPANG_TITLE = QStringLiteral("쿠팡 윙 연결 확인");
 inline const QString SAGE_UI_MALL_CONNECT_CAFE24_TITLE = QStringLiteral("CAFE24 연결 확인");
@@ -61,6 +82,8 @@ inline const QString SAGE_UI_MALL_CONNECT_BAD_IP =
 inline const QString SAGE_UI_MALL_CONNECT_FORBIDDEN = QStringLiteral("권한이 없습니다. API 사용 권한을 확인하세요.");
 inline const QString SAGE_UI_MALL_CONNECT_NETWORK = QStringLiteral("네트워크 오류: %1");
 inline const QString SAGE_UI_MALL_CONNECT_FAILED = QStringLiteral("연결 실패 (HTTP %1)");
+inline const QString SAGE_UI_MALL_CONNECT_REQUEST_REJECTED = QStringLiteral("요청을 서버가 거부했습니다 (HTTP %1)");
+inline const QString SAGE_UI_MALL_CONNECT_TIMEOUT = QStringLiteral("응답 시간 초과 (%1초)");
 inline const QString SAGE_UI_MALL_CONNECT_RATE_LIMIT_HELD =
     QStringLiteral("요청 제한으로 %1초 뒤에 다시 요청할 수 있습니다.");
 inline const QString SAGE_UI_MALL_CONNECT_BAD_MALL_ID =
@@ -70,6 +93,26 @@ inline const QString SAGE_UI_MALL_CONNECT_NO_ACCESS_TOKEN = QStringLiteral("토�
 inline const QString SAGE_UI_MALL_CONNECT_CAFE24_AUTH_EXPIRED =
     QStringLiteral("CAFE24 인증이 만료되었습니다. 연결 확인 창에서 다시 인증하세요.");
 inline const QString SAGE_UI_MALL_CONNECT_DETAIL = QStringLiteral("%1\n\n서버 응답: %2");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_LABEL = QStringLiteral("주문 경로");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_OWN_MALL = QStringLiteral("자사몰 주문은 항상 넣습니다");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_OWN_MALL_NOTE =
+    QStringLiteral("PC · 모바일웹 · 모바일앱 · 네이버페이 결제");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_MARKET_PLUS = QStringLiteral("마켓플러스로 들어온 주문");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_SMARTSTORE = QStringLiteral("스마트스토어");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_NAVER_LINKED_NOTE =
+    QStringLiteral("네이버 칸에서 이미 받고 있어 켜면 두 번 셉니다");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_NAVER_UNLINKED_NOTE =
+    QStringLiteral("네이버를 따로 연동하지 않았다면 켜도 됩니다");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_COUPANG = QStringLiteral("쿠팡");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_COUPANG_LINKED_NOTE =
+    QStringLiteral("쿠팡 칸에서 이미 받고 있어 켜면 두 번 셉니다");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_COUPANG_UNLINKED_NOTE =
+    QStringLiteral("쿠팡을 따로 연동하지 않았다면 켜도 됩니다");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_OTHER_MARKET = QStringLiteral("그 밖의 마켓");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_OTHER_MARKET_NOTE_FORMAT =
+    QStringLiteral("11번가 · G마켓 · 옥션 · 인터파크 · %1가 따로 받지 않는 곳");
+inline const QString SAGE_UI_MALL_CONNECT_ORDER_PLACE_RELOAD_HINT_FORMAT =
+    QStringLiteral("창을 닫으면 받아 둔 %1 매출을 지우고 새 기준으로 다시 받습니다");
 inline const QString SAGE_UI_LOGIN_DLG_TITLE = QStringLiteral("로그인");
 inline const QString SAGE_UI_LOGIN_ID_LABEL = QStringLiteral("아이디");
 inline const QString SAGE_UI_LOGIN_PW_LABEL = QStringLiteral("비밀번호");
@@ -96,11 +139,13 @@ inline const QString SAGE_UI_CHANGE_PW_CURRENT_INVALID = QStringLiteral("현재 
 inline const QString SAGE_UI_CHANGE_PW_COMPLETED = QStringLiteral("비밀번호가 변경되었습니다.");
 
 inline const QString SAGE_UI_TIP_CLOSE = QStringLiteral("닫기");
+inline const QString SAGE_TOOL_TIP_PLAIN_TEXT_FORMAT = QStringLiteral("<p style='white-space:pre'>%1</p>");
 inline const QString SAGE_UI_MSGBOX_TITLE_INFO = QStringLiteral("알림");
 inline const QString SAGE_UI_MSGBOX_TITLE_WARNING = QStringLiteral("경고");
 inline const QString SAGE_UI_MSGBOX_TITLE_ERROR = QStringLiteral("오류");
 inline const QString SAGE_UI_MSGBOX_OK = QStringLiteral("확인");
 inline const QString SAGE_UI_MESSAGE_PARAGRAPH_BREAK = QStringLiteral("\n\n");
+inline constexpr QChar SAGE_WRAPPED_TEXT_LINE_BREAK = u'\n';
 inline const QString SAGE_LOG_WINDOW_MOVE_UNSUPPORTED =
     QStringLiteral("창 끌어서 이동을 시작할 수 없습니다. Platform=%1");
 
@@ -119,6 +164,8 @@ inline const QString SAGE_UI_PROGRESS_FORMAT = QStringLiteral("%1%");
 inline const QString SAGE_UI_STATUS_CARD_IDLE = QStringLiteral("대기 중 — 입력 파일을 선택한 뒤 생성하세요");
 inline const QString SAGE_UI_STATUS_CARD_RUNNING = QStringLiteral("처리 중 — 엑셀 데이터를 읽는 중입니다");
 inline const QString SAGE_UI_OPEN_FOLDER = QStringLiteral("폴더 열기");
+inline constexpr int SAGE_ERROR_DETAIL_COPIED_FEEDBACK_MS = 2000;
+inline constexpr int SAGE_ERROR_DETAIL_LIST_KEY_STEP = 1;
 
 inline constexpr int SAGE_PROGRESS_COMPLETE = 100;
 

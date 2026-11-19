@@ -57,7 +57,8 @@ SageSalesPeriodRange todayRange()
 void setTodayAverageOrderValue(SageSalesTrendCard& card, SageMallSalesState state)
 {
     card.setPeriodRange(todayRange());
-    card.setData(SageSalesSummary(SageSalesMetric::AverageOrderValue, SageSalesBasis{}, {}), allStatuses(state));
+    card.setData(SageSalesSummary(SageSalesMetric::AverageOrderValue, SageSalesBasis{}, {}, SageSalesPeriodRange()),
+                 allStatuses(state));
 }
 
 const SageSalesChartLegend& legendOf(const SageSalesTrendCard& card)
@@ -122,6 +123,7 @@ private slots:
     void titleFollowsBinUnitAndMetric();
     void legendShowsNormalMallsInSeriesColors();
     void legendMarksMallsWithoutData();
+    void legendNamesRocketGrowthError();
     void legendMarksRefreshingMalls();
     void legendKeepsStateTextWhenFullLegendFits();
     void legendDropsStateTextWhenFullLegendDoesNotFit();
@@ -146,17 +148,20 @@ void SageSalesTrendCardTest::titleFollowsBinUnitAndMetric()
 {
     SageSalesTrendCard card;
     card.setPeriodRange(monthRange());
-    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designRecentSales(30)),
-                 allStatuses(SageMallSalesState::Normal));
+    card.setData(
+        SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designRecentSales(30), SageSalesPeriodRange()),
+        allStatuses(SageMallSalesState::Normal));
     QCOMPARE(card.title(), QStringLiteral("일별 총매출"));
 
     card.setPeriodRange(SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(0, 0), QTime(14, 32)));
-    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designTodaySales(14, 32)),
-                 allStatuses(SageMallSalesState::Normal));
+    card.setData(
+        SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designTodaySales(14, 32), SageSalesPeriodRange()),
+        allStatuses(SageMallSalesState::Normal));
     QCOMPARE(card.title(), QStringLiteral("시간대별 총매출"));
 
     card.setPeriodRange(monthRange());
-    card.setData(SageSalesSummary(SageSalesMetric::ConversionRate, SageSalesBasis{}, designRecentSales(30)),
+    card.setData(SageSalesSummary(SageSalesMetric::ConversionRate, SageSalesBasis{}, designRecentSales(30),
+                                  SageSalesPeriodRange()),
                  allStatuses(SageMallSalesState::Normal));
     QCOMPARE(card.title(), QStringLiteral("일별 구매전환율"));
 }
@@ -165,8 +170,9 @@ void SageSalesTrendCardTest::legendShowsNormalMallsInSeriesColors()
 {
     SageSalesTrendCard card;
     card.setPeriodRange(monthRange());
-    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designRecentSales(30)),
-                 allStatuses(SageMallSalesState::Normal));
+    card.setData(
+        SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designRecentSales(30), SageSalesPeriodRange()),
+        allStatuses(SageMallSalesState::Normal));
     const QList<SageSalesLegendItem>& items = card.legendItems();
 
     QCOMPARE(legendTexts(card), QStringList({QStringLiteral("스마트스토어"), QStringLiteral("쿠팡 윙"),
@@ -179,12 +185,30 @@ void SageSalesTrendCardTest::legendShowsNormalMallsInSeriesColors()
     QCOMPARE(items.at(3).m_textColor, QColor(47, 42, 36));
 }
 
+void SageSalesTrendCardTest::legendNamesRocketGrowthError()
+{
+    QList<SageMallSalesStatusDto> statuses = statusesOf(SageMallSalesState::Normal, SageMallSalesState::Error,
+                                                        SageMallSalesState::Error, SageMallSalesState::Normal);
+    statuses[1].m_errorKind = SageMallErrorKind::RocketGrowth;
+    SageSalesTrendCard card;
+    card.setPeriodRange(monthRange());
+    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{},
+                                  designRecentSales(30, {SageMall::Naver, SageMall::Kurly}), SageSalesPeriodRange()),
+                 statuses);
+
+    QCOMPARE(legendTexts(card),
+             QStringList({QStringLiteral("스마트스토어"), QStringLiteral("쿠팡 윙 · 로켓그로스 오류"),
+                          QStringLiteral("CAFE24 · 연동 오류"), QStringLiteral("마켓컬리")}));
+    QCOMPARE(card.legendItems().at(1).m_lineColor, card.legendItems().at(2).m_lineColor);
+    QCOMPARE(card.legendItems().at(1).m_textColor, card.legendItems().at(2).m_textColor);
+}
+
 void SageSalesTrendCardTest::legendMarksMallsWithoutData()
 {
     SageSalesTrendCard card;
     card.setPeriodRange(monthRange());
     card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{},
-                                  designRecentSales(30, {SageMall::Naver, SageMall::Kurly})),
+                                  designRecentSales(30, {SageMall::Naver, SageMall::Kurly}), SageSalesPeriodRange()),
                  statusesOf(SageMallSalesState::Normal, SageMallSalesState::Unlinked, SageMallSalesState::Error,
                             SageMallSalesState::Normal));
     const QList<SageSalesLegendItem>& items = card.legendItems();
@@ -199,7 +223,7 @@ void SageSalesTrendCardTest::legendMarksMallsWithoutData()
 
     SageSalesTrendCard emptyRangeCard;
     emptyRangeCard.setPeriodRange(SageSalesPeriodRange::fromToday(QDate(2026, 10, 7), QTime(0, 0), QTime(0, 0)));
-    emptyRangeCard.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}),
+    emptyRangeCard.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}, SageSalesPeriodRange()),
                            statusesOf(SageMallSalesState::EmptyRange, SageMallSalesState::Unlinked,
                                       SageMallSalesState::EmptyRange, SageMallSalesState::EmptyRange));
     QCOMPARE(legendTexts(emptyRangeCard),
@@ -210,7 +234,7 @@ void SageSalesTrendCardTest::legendMarksMallsWithoutData()
 
     SageSalesTrendCard loadingCard;
     loadingCard.setPeriodRange(monthRange());
-    loadingCard.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}),
+    loadingCard.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, {}, SageSalesPeriodRange()),
                         allStatuses(SageMallSalesState::Loading));
     QCOMPARE(legendTexts(loadingCard),
              QStringList({QStringLiteral("스마트스토어 · 불러오는 중"), QStringLiteral("쿠팡 윙 · 불러오는 중"),
@@ -221,9 +245,10 @@ void SageSalesTrendCardTest::legendMarksRefreshingMalls()
 {
     SageSalesTrendCard card;
     card.setPeriodRange(monthRange());
-    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designRecentSales(30)),
-                 statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal, SageMallSalesState::Refreshing,
-                            SageMallSalesState::Refreshing));
+    card.setData(
+        SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designRecentSales(30), SageSalesPeriodRange()),
+        statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal, SageMallSalesState::Refreshing,
+                   SageMallSalesState::Refreshing));
     const QList<SageSalesLegendItem>& items = card.legendItems();
 
     QCOMPARE(items.at(2).m_text, QStringLiteral("CAFE24 · 갱신 중"));
@@ -317,9 +342,10 @@ void SageSalesTrendCardTest::compactLegendDropsRefreshingText()
 {
     SageSalesTrendCard card;
     card.setPeriodRange(monthRange());
-    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designRecentSales(30)),
-                 statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal, SageMallSalesState::Refreshing,
-                            SageMallSalesState::Refreshing));
+    card.setData(
+        SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designRecentSales(30), SageSalesPeriodRange()),
+        statusesOf(SageMallSalesState::Normal, SageMallSalesState::Normal, SageMallSalesState::Refreshing,
+                   SageMallSalesState::Refreshing));
     card.resize(833, 312);
     card.show();
     QVERIFY(QTest::qWaitForWindowExposed(&card));
@@ -363,7 +389,8 @@ void SageSalesTrendCardTest::legendModeFollowsStateChange()
 {
     SageSalesTrendCard card;
     card.setPeriodRange(todayRange());
-    card.setData(SageSalesSummary(SageSalesMetric::AverageOrderValue, SageSalesBasis{}, designTodaySales(14, 32)),
+    card.setData(SageSalesSummary(SageSalesMetric::AverageOrderValue, SageSalesBasis{}, designTodaySales(14, 32),
+                                  SageSalesPeriodRange()),
                  allStatuses(SageMallSalesState::Normal));
     card.resize(622, 312);
     card.show();
@@ -371,11 +398,12 @@ void SageSalesTrendCardTest::legendModeFollowsStateChange()
     const SageSalesChartLegend& legend = legendOf(card);
     QCOMPARE(legend.isCompact(), false);
 
-    card.setData(SageSalesSummary(SageSalesMetric::AverageOrderValue, SageSalesBasis{}, {}),
+    card.setData(SageSalesSummary(SageSalesMetric::AverageOrderValue, SageSalesBasis{}, {}, SageSalesPeriodRange()),
                  allStatuses(SageMallSalesState::Loading));
     QCOMPARE(legend.isCompact(), true);
 
-    card.setData(SageSalesSummary(SageSalesMetric::AverageOrderValue, SageSalesBasis{}, designTodaySales(14, 32)),
+    card.setData(SageSalesSummary(SageSalesMetric::AverageOrderValue, SageSalesBasis{}, designTodaySales(14, 32),
+                                  SageSalesPeriodRange()),
                  allStatuses(SageMallSalesState::Normal));
     QCOMPARE(legend.isCompact(), false);
     QTRY_COMPARE(legend.width(), legend.sizeHint().width());
@@ -387,7 +415,8 @@ void SageSalesTrendCardTest::legendToolTipEventShowsOnlyCompactStateItems()
     SageSalesTrendCard card;
     card.setPeriodRange(monthRange());
     card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{},
-                                  designRecentSales(30, {SageMall::Coupang, SageMall::Cafe24, SageMall::Kurly})),
+                                  designRecentSales(30, {SageMall::Coupang, SageMall::Cafe24, SageMall::Kurly}),
+                                  SageSalesPeriodRange()),
                  statusesOf(SageMallSalesState::Loading, SageMallSalesState::Normal, SageMallSalesState::Normal,
                             SageMallSalesState::Normal));
     card.resize(833, 312);
@@ -415,8 +444,9 @@ void SageSalesTrendCardTest::chartFillsCardBody()
 {
     SageSalesTrendCard card;
     card.setPeriodRange(monthRange());
-    card.setData(SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designRecentSales(30)),
-                 allStatuses(SageMallSalesState::Normal));
+    card.setData(
+        SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, designRecentSales(30), SageSalesPeriodRange()),
+        allStatuses(SageMallSalesState::Normal));
     card.resize(833, 312);
     card.show();
     QVERIFY(QTest::qWaitForWindowExposed(&card));

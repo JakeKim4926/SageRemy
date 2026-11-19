@@ -19,9 +19,10 @@ const SageMallSalesDto* findMallSales(const QList<SageMallSalesDto>& salesList, 
 }
 
 SageSalesSummary::SageSalesSummary(SageSalesMetric metric, const SageSalesBasis& basis,
-                                   const QList<SageMallSalesDto>& salesList)
+                                   const QList<SageMallSalesDto>& salesList, const SageSalesPeriodRange& range)
     : m_metric(metric)
     , m_basis(basis)
+    , m_comparisonScope(metricComparisonScope(metric, range))
 {
     QList<SageMallSalesDto> includedSales;
     for (const SageMall mall : SAGE_MALLS) {
@@ -119,14 +120,33 @@ bool SageSalesSummary::isShippingFeeIncludableMetric(SageSalesMetric metric)
     return metric == SageSalesMetric::Revenue;
 }
 
+SageSalesComparisonScope SageSalesSummary::metricComparisonScope(SageSalesMetric metric,
+                                                                 const SageSalesPeriodRange& range)
+{
+    if (!isVisitorsMetric(metric)) {
+        return SageSalesComparisonScope::WholeRange;
+    }
+    return range.visitorComparisonScope();
+}
+
 SageSalesMetric SageSalesSummary::metric() const
 {
     return m_metric;
 }
 
+bool SageSalesSummary::isRefundDeducted() const
+{
+    return m_basis.m_isRefundDeducted && isRefundDeductibleMetric(m_metric);
+}
+
 bool SageSalesSummary::hasData() const
 {
     return !m_rankedEntries.isEmpty();
+}
+
+bool SageSalesSummary::isChangeComparable() const
+{
+    return m_comparisonScope != SageSalesComparisonScope::NoCompletedHour;
 }
 
 double SageSalesSummary::total() const
@@ -141,7 +161,7 @@ double SageSalesSummary::previousTotal() const
 
 double SageSalesSummary::totalChange() const
 {
-    return calculateChange(m_metric, m_total, m_previousTotal);
+    return comparableChange(m_total, m_previousTotal);
 }
 
 const QList<double>& SageSalesSummary::totalSeries() const
@@ -164,8 +184,8 @@ void SageSalesSummary::addEntries(const QList<SageMallSalesDto>& includedSales)
     QList<SageSalesBinDto> currentBins;
     QList<SageSalesBinDto> previousBins;
     for (const SageMallSalesDto& sales : includedSales) {
-        currentBins.append(sales.m_currentBins);
-        previousBins.append(sales.m_previousBins);
+        currentBins.append(comparedBins(sales.m_currentBins));
+        previousBins.append(comparedBins(sales.m_previousBins));
     }
     m_total = calculateMetric(m_metric, m_basis, currentBins);
     m_previousTotal = calculateMetric(m_metric, m_basis, previousBins);
@@ -174,9 +194,9 @@ void SageSalesSummary::addEntries(const QList<SageMallSalesDto>& includedSales)
     for (const SageMallSalesDto& sales : includedSales) {
         SageSalesSummaryEntry entry;
         entry.m_mall = sales.m_mall;
-        entry.m_value = calculateMetric(m_metric, m_basis, sales.m_currentBins);
-        entry.m_previousValue = calculateMetric(m_metric, m_basis, sales.m_previousBins);
-        entry.m_change = calculateChange(m_metric, entry.m_value, entry.m_previousValue);
+        entry.m_value = calculateMetric(m_metric, m_basis, comparedBins(sales.m_currentBins));
+        entry.m_previousValue = calculateMetric(m_metric, m_basis, comparedBins(sales.m_previousBins));
+        entry.m_change = comparableChange(entry.m_value, entry.m_previousValue);
         entry.m_series = calculateSeries(m_metric, m_basis, sales.m_currentBins);
         if (m_total != SAGE_SALES_EMPTY_VALUE) {
             const double shareRatio = entry.m_value / m_total;
@@ -218,4 +238,20 @@ void SageSalesSummary::rankEntries()
         entry.m_rank = rank;
         ++rank;
     }
+}
+
+QList<SageSalesBinDto> SageSalesSummary::comparedBins(const QList<SageSalesBinDto>& bins) const
+{
+    if (m_comparisonScope != SageSalesComparisonScope::CompletedHours || bins.isEmpty()) {
+        return bins;
+    }
+    return bins.first(bins.size() - SAGE_LAST_INDEX_OFFSET);
+}
+
+double SageSalesSummary::comparableChange(double currentValue, double previousValue) const
+{
+    if (!isChangeComparable()) {
+        return SAGE_SALES_EMPTY_VALUE;
+    }
+    return calculateChange(m_metric, currentValue, previousValue);
 }

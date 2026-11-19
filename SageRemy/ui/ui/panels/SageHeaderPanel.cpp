@@ -47,9 +47,14 @@ void SageHeaderPanel::showMetric(SageSalesMetric metric)
     syncBasisField();
 }
 
+void SageHeaderPanel::setRefundUndeductedNoteVisible(bool isVisible)
+{
+    m_isRefundUndeductedNoteVisible = isVisible;
+}
+
 void SageHeaderPanel::onBasisFieldClicked()
 {
-    m_basisPopup->openBasis(m_metric, m_basis);
+    m_basisPopup->openBasis(m_metric, m_basis, m_isRefundUndeductedNoteVisible);
     m_basisPopup->move(m_basisField->mapToGlobal(QPoint(SAGE_NO_MARGIN, m_basisField->height() + SAGE_POPUP_OFFSET)));
     m_basisField->setPopupOpen(true);
     m_basisPopup->show();

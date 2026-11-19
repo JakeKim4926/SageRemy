@@ -2,6 +2,7 @@
 
 #include "ui/style/SageDesignDefine.h"
 
+#include <QStringList>
 #include <QtMath>
 
 QFont SageFontCatalog::font(SageFontRole role)
@@ -29,6 +30,8 @@ QFont SageFontCatalog::font(SageFontRole role)
         return makeFont(SAGE_FONT_FAMILY_PRETENDARD, QFont::DemiBold, SAGE_KPI_FONT_POINT_SIZE);
     case SageFontRole::Logo:
         return makeFont(SAGE_FONT_FAMILY_GMARKET, QFont::Bold, SAGE_TITLE_FONT_POINT_SIZE);
+    case SageFontRole::Mono:
+        return makeMonospaceFont(SAGE_CAPTION_FONT_POINT_SIZE);
     }
     return makeFont(SAGE_FONT_FAMILY_PRETENDARD, QFont::Normal, SAGE_CONTROL_FONT_POINT_SIZE);
 }
@@ -42,6 +45,18 @@ QFont SageFontCatalog::makeFont(QStringView family, QFont::Weight weight, int po
 {
     QFont font(family.toString());
     font.setWeight(weight);
+    font.setPixelSize(pixelSize(pointSizeTenths));
+    font.setFeature(SAGE_FONT_FEATURE_TABULAR_NUMBERS, SAGE_FONT_FEATURE_ENABLED);
+    return font;
+}
+
+QFont SageFontCatalog::makeMonospaceFont(int pointSizeTenths)
+{
+    QFont font;
+    font.setFamilies({SAGE_FONT_FAMILY_MENLO.toString(), SAGE_FONT_FAMILY_CONSOLAS.toString(),
+                      SAGE_FONT_FAMILY_D2CODING.toString()});
+    font.setStyleHint(QFont::Monospace);
+    font.setWeight(QFont::Normal);
     font.setPixelSize(pixelSize(pointSizeTenths));
     font.setFeature(SAGE_FONT_FEATURE_TABULAR_NUMBERS, SAGE_FONT_FEATURE_ENABLED);
     return font;

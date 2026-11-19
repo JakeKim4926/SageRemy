@@ -11,7 +11,8 @@ public:
     enum class SageSurfaceVariant
     {
         Sidebar,
-        Panel
+        Panel,
+        DialogBody
     };
     Q_ENUM(SageSurfaceVariant)
 

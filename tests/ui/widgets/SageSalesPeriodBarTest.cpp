@@ -1,5 +1,7 @@
 #include "ui/widgets/SageSalesPeriodBar.h"
 
+#include "SageTestTimeZone.h"
+#include "SageTestToolTip.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "ui/style/SageFontCatalog.h"
@@ -15,6 +17,7 @@
 
 #include <QAbstractItemModel>
 #include <QApplication>
+#include <QByteArray>
 #include <QChar>
 #include <QColor>
 #include <QComboBox>
@@ -32,6 +35,7 @@
 #include <QStringList>
 #include <QTest>
 #include <QTime>
+#include <QTimeZone>
 #include <QWidget>
 #include <QtGlobal>
 
@@ -82,6 +86,8 @@ private slots:
     void renewRangeToNowMovesOnlyCurrentEnd();
     void renewRangeToNowResetsTodayOnNextDay();
     void renewRangeToNowMovesRecentDaysButKeepsCustomOnNextDay();
+    void todayAndRecentRangesFollowKstInAnyProcessTimeZone_data();
+    void todayAndRecentRangesFollowKstInAnyProcessTimeZone();
     void popupOpensBelowFieldLeft();
     void popupAlignsToFieldRightWhenWindowIsNarrow();
     void hourPopupAlignsToFieldRightWithFittedWidth();
@@ -109,7 +115,7 @@ public:
         : m_bar(this)
     {
         resize(width, 100);
-        m_bar.setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(14, 32)));
+        m_bar.setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(14, 32), kstTimeZone()));
         m_bar.setGeometry(24, 20, width - 48, 32);
         QObject::connect(
             &m_bar, &SageSalesPeriodBar::periodChanged, &m_bar,
@@ -670,7 +676,8 @@ void SageSalesPeriodBarTest::hourPopupStartAfterEndMovesEnd()
 
     QWidget onTheHourHost;
     SageHourRangePopup onTheHourPopup(&onTheHourHost);
-    onTheHourPopup.openRange(QDateTime(QDate(2026, 10, 7), QTime(14, 0)), QTime(0, 0), QTime(13, 0), false);
+    onTheHourPopup.openRange(QDateTime(QDate(2026, 10, 7), QTime(14, 0), kstTimeZone()), QTime(0, 0), QTime(13, 0),
+                             false);
     onTheHourPopup.startCombo().setCurrentIndex(13);
     QCOMPARE(onTheHourPopup.endCombo().currentText(), QStringLiteral("14:00"));
     QCOMPARE(onTheHourPopup.endCombo().currentIndex(), 13);
@@ -746,10 +753,11 @@ void SageSalesPeriodBarTest::renewRangeToNowMovesOnlyCurrentEnd()
     QTest::mouseClick(&bar.pillBar(), Qt::LeftButton, Qt::NoModifier, pillCenter(bar, SageSalesPeriod::Today));
     QCOMPARE(bar.periodField().text(), QStringLiteral("00:00 ~ 현재 14:32"));
 
-    bar.setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(14, 40)));
-    QVERIFY(!bar.renewRangeToNow());
+    bar.setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(14, 40), kstTimeZone()));
+    bar.renewRangeToNow();
 
     QCOMPARE(host.m_changes.size(), 1);
+    QCOMPARE(bar.periodRange().lastDate(), QDate(2026, 10, 7));
     QCOMPARE(bar.periodRange().startTime(), QTime(0, 0));
     QCOMPARE(bar.periodRange().endTime(), QTime(14, 40));
     QVERIFY(bar.periodRange().isEndCurrentTime());
@@ -757,9 +765,10 @@ void SageSalesPeriodBarTest::renewRangeToNowMovesOnlyCurrentEnd()
     QCOMPARE(bar.caption(), QStringLiteral("비교: 어제 00:00 ~ 14:40"));
 
     emit bar.hourRangePopup().rangeAccepted(QTime(9, 0), QTime(13, 0), false);
-    bar.setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(14, 50)));
-    QVERIFY(!bar.renewRangeToNow());
+    bar.setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(14, 50), kstTimeZone()));
+    bar.renewRangeToNow();
 
+    QCOMPARE(bar.periodRange().lastDate(), QDate(2026, 10, 7));
     QCOMPARE(bar.periodRange().endTime(), QTime(13, 0));
     QCOMPARE(bar.periodField().text(), QStringLiteral("09:00 ~ 13:00"));
     QCOMPARE(bar.caption(), QStringLiteral("비교: 어제 09:00 ~ 13:00"));
@@ -775,10 +784,11 @@ void SageSalesPeriodBarTest::renewRangeToNowResetsTodayOnNextDay()
     emit bar.hourRangePopup().rangeAccepted(QTime(9, 0), QTime(14, 32), true);
     QCOMPARE(bar.periodField().text(), QStringLiteral("09:00 ~ 현재 14:32"));
 
-    bar.setFixedNow(QDateTime(QDate(2026, 10, 8), QTime(0, 5)));
-    QVERIFY(bar.renewRangeToNow());
+    bar.setFixedNow(QDateTime(QDate(2026, 10, 8), QTime(0, 5), kstTimeZone()));
+    bar.renewRangeToNow();
 
     QCOMPARE(host.m_changes.size(), 2);
+    QCOMPARE(bar.periodRange().lastDate(), QDate(2026, 10, 8));
     QCOMPARE(bar.period(), SageSalesPeriod::Today);
     QCOMPARE(bar.periodRange().firstDate(), QDate(2026, 10, 8));
     QCOMPARE(bar.periodRange().startTime(), QTime(0, 0));
@@ -797,7 +807,7 @@ void SageSalesPeriodBarTest::renewRangeToNowMovesRecentDaysButKeepsCustomOnNextD
     QTest::mouseClick(&bar.pillBar(), Qt::LeftButton, Qt::NoModifier, pillCenter(bar, SageSalesPeriod::RecentWeek));
     QCOMPARE(bar.periodRange().firstDate(), QDate(2026, 9, 30));
 
-    bar.setFixedNow(QDateTime(QDate(2026, 10, 8), QTime(0, 5)));
+    bar.setFixedNow(QDateTime(QDate(2026, 10, 8), QTime(0, 5), kstTimeZone()));
     bar.renewRangeToNow();
 
     QCOMPARE(host.m_changes.size(), 1);
@@ -806,13 +816,54 @@ void SageSalesPeriodBarTest::renewRangeToNowMovesRecentDaysButKeepsCustomOnNextD
     QCOMPARE(bar.caption(), QStringLiteral("10.01 ~ 10.07 (7일) · 비교: 09.24 ~ 09.30"));
 
     emit bar.dateRangePopup().rangeAccepted(QDate(2026, 9, 1), QDate(2026, 9, 14));
-    bar.setFixedNow(QDateTime(QDate(2026, 10, 9), QTime(0, 5)));
-    QVERIFY(!bar.renewRangeToNow());
+    bar.setFixedNow(QDateTime(QDate(2026, 10, 9), QTime(0, 5), kstTimeZone()));
+    bar.renewRangeToNow();
 
     QCOMPARE(host.m_changes.size(), 2);
     QCOMPARE(bar.period(), SageSalesPeriod::Custom);
     QCOMPARE(bar.periodRange().firstDate(), QDate(2026, 9, 1));
     QCOMPARE(bar.periodRange().lastDate(), QDate(2026, 9, 14));
+}
+
+void SageSalesPeriodBarTest::todayAndRecentRangesFollowKstInAnyProcessTimeZone_data()
+{
+    SageTestTimeZone::addNonKstTimeZoneRows();
+}
+
+void SageSalesPeriodBarTest::todayAndRecentRangesFollowKstInAnyProcessTimeZone()
+{
+    QFETCH(QByteArray, timeZone);
+    QFETCH(int, januaryOffsetSeconds);
+    const SageTestTimeZone::SageTestTimeZoneScope timeZoneScope(timeZone);
+    QCOMPARE(SageTestTimeZone::localJanuaryOffsetSeconds(), januaryOffsetSeconds);
+    SagePeriodBarHost host(1440);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    SageSalesPeriodBar& bar = host.m_bar;
+
+    bar.setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(3, 0), QTimeZone::UTC));
+    QTest::mouseClick(&bar.pillBar(), Qt::LeftButton, Qt::NoModifier, pillCenter(bar, SageSalesPeriod::Today));
+    QCOMPARE(bar.periodRange().firstDate(), QDate(2026, 10, 7));
+    QCOMPARE(bar.periodRange().endTime(), QTime(12, 0));
+    QCOMPARE(bar.periodField().text(), QStringLiteral("00:00 ~ 현재 12:00"));
+    QCOMPARE(bar.caption(), QStringLiteral("비교: 어제 00:00 ~ 12:00"));
+
+    bar.setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(15, 5), QTimeZone::UTC));
+    bar.renewRangeToNow();
+    QCOMPARE(bar.periodRange().firstDate(), QDate(2026, 10, 8));
+    QCOMPARE(bar.periodRange().startTime(), QTime(0, 0));
+    QCOMPARE(bar.periodRange().endTime(), QTime(0, 5));
+    QCOMPARE(bar.caption(), QStringLiteral("비교: 어제 00:00 ~ 00:05"));
+
+    bar.setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(20, 0), QTimeZone::UTC));
+    QTest::mouseClick(&bar.pillBar(), Qt::LeftButton, Qt::NoModifier, pillCenter(bar, SageSalesPeriod::RecentWeek));
+    QCOMPARE(bar.periodRange().firstDate(), QDate(2026, 10, 1));
+    QCOMPARE(bar.periodRange().lastDate(), QDate(2026, 10, 7));
+    QCOMPARE(bar.caption(), QStringLiteral("10.01 ~ 10.07 (7일) · 비교: 09.24 ~ 09.30"));
+    QTest::mouseClick(&bar.pillBar(), Qt::LeftButton, Qt::NoModifier, pillCenter(bar, SageSalesPeriod::RecentMonth));
+    QCOMPARE(bar.periodRange().firstDate(), QDate(2026, 9, 8));
+    QCOMPARE(bar.periodRange().lastDate(), QDate(2026, 10, 7));
+    QCOMPARE(bar.caption(), QStringLiteral("09.08 ~ 10.07 (30일) · 비교: 08.09 ~ 09.07"));
 }
 
 void SageSalesPeriodBarTest::hourPopupConfirmKeepsCurrentEnd()
@@ -821,7 +872,7 @@ void SageSalesPeriodBarTest::hourPopupConfirmKeepsCurrentEnd()
     host.show();
     QVERIFY(QTest::qWaitForWindowExposed(&host));
     SageSalesPeriodBar& bar = host.m_bar;
-    bar.setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(14, 0)));
+    bar.setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(14, 0), kstTimeZone()));
     QTest::mouseClick(&bar.pillBar(), Qt::LeftButton, Qt::NoModifier, pillCenter(bar, SageSalesPeriod::Today));
     QCOMPARE(bar.periodField().text(), QStringLiteral("00:00 ~ 현재 14:00"));
 
@@ -854,7 +905,7 @@ void SageSalesPeriodBarTest::todayAtMidnightShowsEmptyRangeCaption()
     host.show();
     QVERIFY(QTest::qWaitForWindowExposed(&host));
     SageSalesPeriodBar& bar = host.m_bar;
-    bar.setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(0, 0)));
+    bar.setFixedNow(QDateTime(QDate(2026, 10, 7), QTime(0, 0), kstTimeZone()));
     QTest::mouseClick(&bar.pillBar(), Qt::LeftButton, Qt::NoModifier, pillCenter(bar, SageSalesPeriod::Today));
 
     QCOMPARE(host.m_changes.size(), 1);
@@ -881,7 +932,7 @@ void SageSalesPeriodBarTest::captionElidesWithFullTextToolTipOnlyWhenNarrow()
     QVERIFY(captionLabel->text().endsWith(QChar(0x2026)));
     QVERIFY(monthCaption.startsWith(captionLabel->text().chopped(1)));
     QVERIFY(QFontMetrics(captionLabel->font()).horizontalAdvance(captionLabel->text()) <= captionLabel->width());
-    QCOMPARE(captionLabel->toolTip(), monthCaption);
+    QCOMPARE(SageTestToolTip::shownText(captionLabel->toolTip()), monthCaption);
     QCOMPARE(bar.caption(), monthCaption);
 
     QTest::mouseClick(&bar.pillBar(), Qt::LeftButton, Qt::NoModifier, pillCenter(bar, SageSalesPeriod::Today));
@@ -890,7 +941,7 @@ void SageSalesPeriodBarTest::captionElidesWithFullTextToolTipOnlyWhenNarrow()
     const QString todayCaption = QStringLiteral("비교: 어제 00:00 ~ 14:32");
     QCOMPARE(captionLabel->width(), 80);
     QVERIFY(captionLabel->text().endsWith(QChar(0x2026)));
-    QCOMPARE(captionLabel->toolTip(), todayCaption);
+    QCOMPARE(SageTestToolTip::shownText(captionLabel->toolTip()), todayCaption);
     QCOMPARE(bar.caption(), todayCaption);
 
     bar.resize(1440 - 48, 32);

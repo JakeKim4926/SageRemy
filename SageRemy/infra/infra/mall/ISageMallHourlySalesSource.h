@@ -1,10 +1,10 @@
 #pragma once
 
+#include "core/dashboard/SageMallFetchErrorDto.h"
 #include "infra/mall/SageHourlySalesRequest.h"
 #include "infra/mall/SageSalesDayDto.h"
 
 #include <QList>
-#include <QString>
 
 #include <functional>
 
@@ -14,6 +14,7 @@ public:
     virtual ~ISageMallHourlySalesSource() = default;
 
     virtual bool canProvideVisitors() const = 0;
+    virtual bool canDeductAllRefunds() const = 0;
     virtual bool fetchHourlySales(const SageHourlySalesRequest& request, const std::function<bool()>& isCanceled,
-                                  QList<SageSalesDayDto>& outDays, QString& outError) const = 0;
+                                  QList<SageSalesDayDto>& outDays, SageMallFetchErrorDto& outError) const = 0;
 };

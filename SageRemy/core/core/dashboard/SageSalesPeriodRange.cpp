@@ -129,3 +129,34 @@ int SageSalesPeriodRange::dayCount() const
 {
     return static_cast<int>(m_firstDate.daysTo(m_lastDate)) + SAGE_SALES_ONE_DAY;
 }
+
+SageSalesComparisonScope SageSalesPeriodRange::visitorComparisonScope() const
+{
+    if (m_binUnit != SageSalesBinUnit::Hour || !m_isEndCurrentTime || isEmpty() ||
+        m_endTime.minute() == SAGE_SALES_HOUR_START_MINUTE) {
+        return SageSalesComparisonScope::WholeRange;
+    }
+    if (completedHourCount() == SAGE_SALES_BIN_COUNT_NONE) {
+        return SageSalesComparisonScope::NoCompletedHour;
+    }
+    return SageSalesComparisonScope::CompletedHours;
+}
+
+int SageSalesPeriodRange::completedHourCount() const
+{
+    return m_endTime.hour() - m_startTime.hour();
+}
+
+QTime SageSalesPeriodRange::completedHoursEndTime() const
+{
+    return {m_endTime.hour(), SAGE_SALES_HOUR_START_MINUTE};
+}
+
+std::optional<QTime> SageSalesPeriodRange::firstHourEndTime() const
+{
+    const int endHour = m_startTime.hour() + SAGE_SALES_ONE_HOUR;
+    if (endHour > SAGE_SALES_LAST_HOUR) {
+        return std::nullopt;
+    }
+    return QTime(endHour, SAGE_SALES_HOUR_START_MINUTE);
+}

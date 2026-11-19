@@ -1,5 +1,6 @@
 #include "infra/mall/SageNaverApiProbe.h"
 
+#include "SageTestMallProbe.h"
 #include "core/dashboard/SageDashboardDefine.h"
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallProbeReport.h"
@@ -7,23 +8,18 @@
 
 #include <QByteArray>
 #include <QDate>
-#include <QDateTime>
 #include <QDeadlineTimer>
 #include <QElapsedTimer>
 #include <QString>
 #include <QStringList>
 #include <QTest>
-#include <QTime>
+
+using SageTestMallProbe::makeReport;
+using SageTestMallProbe::SAGE_TEST_CANCELED_PROBE_LIMIT_MS;
 
 namespace {
 
 constexpr int SAGE_TEST_CANCEL_AFTER_MS = SAGE_MALL_CANCEL_POLL_MS * 2;
-constexpr qint64 SAGE_TEST_CANCELED_PROBE_LIMIT_MS = SAGE_MALL_CANCEL_POLL_MS * 4;
-
-SageMallProbeReport makeReport(SageMall mall)
-{
-    return SageMallProbeReport(mall, QDateTime(QDate(2026, 11, 11), QTime(9, 0)), QStringLiteral("0.1.0"));
-}
 
 }
 
@@ -125,8 +121,8 @@ void SageNaverApiProbeTest::runSkipsRemainingStepsWhenCanceled()
     elapsed.start();
 
     const bool isCompleted = SageNaverApiProbe::run(
-        QStringLiteral("token-1"), QByteArray(R"({"expires_in":10800})"), QDate(2026, 11, 11), limiter,
-        []() { return true; }, report);
+        SAGE_NAVER_API_HOST, QStringLiteral("token-1"), QByteArray(R"({"expires_in":10800})"), QDate(2026, 11, 11),
+        limiter, []() { return true; }, report);
 
     QVERIFY(!isCompleted);
     QVERIFY(elapsed.elapsed() < SAGE_TEST_CANCELED_PROBE_LIMIT_MS);
@@ -146,8 +142,8 @@ void SageNaverApiProbeTest::runEndsSoonWhenCanceledDuringRequestInterval()
     elapsed.start();
 
     const bool isCompleted = SageNaverApiProbe::run(
-        QStringLiteral("token-1"), QByteArray(R"({"expires_in":10800})"), QDate(2026, 11, 11), limiter,
-        [&cancelDeadline]() { return cancelDeadline.hasExpired(); }, report);
+        SAGE_NAVER_API_HOST, QStringLiteral("token-1"), QByteArray(R"({"expires_in":10800})"), QDate(2026, 11, 11),
+        limiter, [&cancelDeadline]() { return cancelDeadline.hasExpired(); }, report);
 
     const qint64 elapsedMs = elapsed.elapsed();
     QVERIFY(!isCompleted);

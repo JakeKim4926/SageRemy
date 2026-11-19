@@ -10,6 +10,8 @@ qt_add_library(sage_ui STATIC
     ui/dialogs/SageLoginDlg.h
     ui/dialogs/SageMallConnectionDlg.cpp
     ui/dialogs/SageMallConnectionDlg.h
+    ui/dialogs/SageMallErrorDetailDlg.cpp
+    ui/dialogs/SageMallErrorDetailDlg.h
     ui/dialogs/SageMessageBoxDlg.h
     ui/dialogs/SagePasswordChangeDlg.cpp
     ui/dialogs/SagePasswordChangeDlg.h
@@ -22,10 +24,16 @@ qt_add_library(sage_ui STATIC
     ui/panels/SageDashboardPanel.h
     ui/panels/SageHeaderPanel.cpp
     ui/panels/SageHeaderPanel.h
+    ui/panels/SageMallErrorDetailPanel.cpp
+    ui/panels/SageMallErrorDetailPanel.h
     ui/panels/SageMallSalesTablePanel.cpp
     ui/panels/SageMallSalesTablePanel.h
+    ui/panels/SageOrderPlacePanel.cpp
+    ui/panels/SageOrderPlacePanel.h
     ui/panels/SageSidebarPanel.cpp
     ui/panels/SageSidebarPanel.h
+    ui/panels/SageStatusBarPanel.cpp
+    ui/panels/SageStatusBarPanel.h
     ui/style/SageBadgePainter.cpp
     ui/style/SageBadgePainter.h
     ui/style/SageComboArrowPainter.cpp
@@ -76,10 +84,14 @@ qt_add_library(sage_ui STATIC
     ui/widgets/SageLineEdit.h
     ui/widgets/SageMallCompareCard.cpp
     ui/widgets/SageMallCompareCard.h
+    ui/widgets/SageMallErrorList.cpp
+    ui/widgets/SageMallErrorList.h
     ui/widgets/SageMallSalesTableDelegate.cpp
     ui/widgets/SageMallSalesTableDelegate.h
     ui/widgets/SagePeriodField.cpp
     ui/widgets/SagePeriodField.h
+    ui/widgets/SageRawTextView.cpp
+    ui/widgets/SageRawTextView.h
     ui/widgets/SageSalesBasisPopup.cpp
     ui/widgets/SageSalesBasisPopup.h
     ui/widgets/SageSalesChartLegend.cpp
@@ -114,6 +126,8 @@ qt_add_library(sage_ui STATIC
     ui/widgets/SageTitledCard.h
     ui/widgets/SageSurface.cpp
     ui/widgets/SageSurface.h
+    ui/widgets/SageWrappedText.cpp
+    ui/widgets/SageWrappedText.h
     ui/window/SageMainWindow.cpp
     ui/window/SageMainWindow.h
 )

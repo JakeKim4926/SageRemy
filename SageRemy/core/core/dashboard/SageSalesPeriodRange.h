@@ -5,6 +5,8 @@
 #include <QDate>
 #include <QTime>
 
+#include <optional>
+
 class SageSalesPeriodRange
 {
 public:
@@ -29,6 +31,10 @@ public:
     bool isEndCurrentTime() const;
     bool isEmpty() const;
     int dayCount() const;
+    SageSalesComparisonScope visitorComparisonScope() const;
+    int completedHourCount() const;
+    QTime completedHoursEndTime() const;
+    std::optional<QTime> firstHourEndTime() const;
 
 private:
     static SageSalesPeriodRange todayRange(const QDate& referenceDate, const QTime& startTime, const QTime& endTime,

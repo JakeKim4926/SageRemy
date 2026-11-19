@@ -1,9 +1,12 @@
 #include "infra/db/SageMallSalesRepository.h"
 
 #include "SageDefine.h"
+#include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageMallFetchErrorDto.h"
 #include "core/dashboard/SageSalesBinDto.h"
 #include "infra/db/SageDbConnection.h"
 #include "infra/db/SageDbDefine.h"
+#include "infra/db/SageDbErrorDto.h"
 #include "infra/db/SageDbQuery.h"
 #include "infra/mall/SageMallDefine.h"
 
@@ -23,6 +26,7 @@ const QString SAGE_MALL_SALES_SQL_SELECT_DAYS =
                    "ORDER BY sales_date, sales_hour;");
 const QString SAGE_MALL_SALES_SQL_DELETE_DAY =
     QStringLiteral("DELETE FROM SageMallSalesHour WHERE mall = ? AND sales_date = ?;");
+const QString SAGE_MALL_SALES_SQL_DELETE_MALL = QStringLiteral("DELETE FROM SageMallSalesHour WHERE mall = ?;");
 const QString SAGE_MALL_SALES_SQL_INSERT_HOUR =
     QStringLiteral("INSERT INTO SageMallSalesHour "
                    "(mall, sales_date, sales_hour, paid_product_amount, refunded_product_amount, shipping_fee, "
@@ -63,20 +67,30 @@ void readHour(const QSqlQuery& query, SageSalesDayDto& day)
     bin.m_visitors = visitors.toDouble();
 }
 
-bool hasFullHourBins(const QList<SageSalesDayDto>& days, QString& outError)
+SageMallFetchErrorDto mallFetchErrorOf(const SageDbErrorDto& error)
+{
+    SageMallFetchErrorDto fetchError;
+    fetchError.m_cause = error.m_cause;
+    fetchError.m_detail = error.m_detail;
+    fetchError.m_serverResponseState = SageMallServerResponseState::NotApplicable;
+    return fetchError;
+}
+
+bool hasFullHourBins(const QList<SageSalesDayDto>& days, SageDbErrorDto& outError)
 {
     for (const SageSalesDayDto& day : days) {
         if (day.m_hourBins.size() != SAGE_SALES_HOURS_PER_DAY) {
-            outError = SAGE_DB_ERROR_HOUR_BIN_COUNT.arg(SAGE_SALES_HOURS_PER_DAY)
-                           .arg(day.m_date.toString(Qt::ISODate))
-                           .arg(day.m_hourBins.size());
+            outError = dbError(SAGE_DB_ERROR_HOUR_BIN_COUNT.arg(SAGE_SALES_HOURS_PER_DAY),
+                               SAGE_DB_ERROR_HOUR_BIN_COUNT_DETAIL_FORMAT.arg(day.m_date.toString(Qt::ISODate))
+                                   .arg(day.m_hourBins.size()));
             return false;
         }
     }
     return true;
 }
 
-bool saveDay(const QSqlDatabase& database, const QString& mallSection, const SageSalesDayDto& day, QString& outError)
+bool saveDay(const QSqlDatabase& database, const QString& mallSection, const SageSalesDayDto& day,
+             SageDbErrorDto& outError)
 {
     const QString dateText = day.m_date.toString(Qt::ISODate);
     QSqlQuery deleteQuery(database);
@@ -112,19 +126,12 @@ bool saveDay(const QSqlDatabase& database, const QString& mallSection, const Sag
     return true;
 }
 
-}
-
-SageMallSalesRepository::SageMallSalesRepository(const SageDbConfig& config)
-    : m_config(config)
-{
-}
-
-bool SageMallSalesRepository::selectDays(SageMall mall, const QDate& firstDate, const QDate& lastDate,
-                                         QList<SageSalesDayDto>& outDays, QString& outError) const
+bool selectStoredDays(const SageDbConfig& config, SageMall mall, const QDate& firstDate, const QDate& lastDate,
+                      QList<SageSalesDayDto>& outDays, SageDbErrorDto& outError)
 {
     outDays.clear();
 
-    SageDbConnection connection(m_config);
+    SageDbConnection connection(config);
     if (!connection.open(outError)) {
         return false;
     }
@@ -149,7 +156,8 @@ bool SageMallSalesRepository::selectDays(SageMall mall, const QDate& firstDate, 
     return true;
 }
 
-bool SageMallSalesRepository::saveDays(SageMall mall, const QList<SageSalesDayDto>& days, QString& outError) const
+bool saveStoredDays(const SageDbConfig& config, SageMall mall, const QList<SageSalesDayDto>& days,
+                    SageDbErrorDto& outError)
 {
     if (days.isEmpty()) {
         return true;
@@ -158,13 +166,13 @@ bool SageMallSalesRepository::saveDays(SageMall mall, const QList<SageSalesDayDt
         return false;
     }
 
-    SageDbConnection connection(m_config);
+    SageDbConnection connection(config);
     if (!connection.open(outError)) {
         return false;
     }
     QSqlDatabase database = connection.database();
     if (!database.transaction()) {
-        outError = SAGE_DB_ERROR_EXECUTE.arg(database.lastError().text());
+        outError = dbError(SAGE_DB_ERROR_EXECUTE, SAGE_DB_ERROR_SQL_DETAIL_FORMAT.arg(database.lastError().text()));
         return false;
     }
     const QString mallSection = mallSectionName(mall);
@@ -175,8 +183,61 @@ bool SageMallSalesRepository::saveDays(SageMall mall, const QList<SageSalesDayDt
         }
     }
     if (!database.commit()) {
-        outError = SAGE_DB_ERROR_EXECUTE.arg(database.lastError().text());
+        outError = dbError(SAGE_DB_ERROR_EXECUTE, SAGE_DB_ERROR_SQL_DETAIL_FORMAT.arg(database.lastError().text()));
         database.rollback();
+        return false;
+    }
+    return true;
+}
+
+bool deleteStoredMallSales(const SageDbConfig& config, SageMall mall, SageDbErrorDto& outError)
+{
+    SageDbConnection connection(config);
+    if (!connection.open(outError)) {
+        return false;
+    }
+    QSqlQuery query(connection.database());
+    if (!SageDbQuery::prepare(query, SAGE_MALL_SALES_SQL_DELETE_MALL, outError)) {
+        return false;
+    }
+    query.addBindValue(mallSectionName(mall));
+    return SageDbQuery::execute(query, outError);
+}
+
+}
+
+SageMallSalesRepository::SageMallSalesRepository(const SageDbConfig& config)
+    : m_config(config)
+{
+}
+
+bool SageMallSalesRepository::selectDays(SageMall mall, const QDate& firstDate, const QDate& lastDate,
+                                         QList<SageSalesDayDto>& outDays, SageMallFetchErrorDto& outError) const
+{
+    SageDbErrorDto error;
+    if (!selectStoredDays(m_config, mall, firstDate, lastDate, outDays, error)) {
+        outError = mallFetchErrorOf(error);
+        return false;
+    }
+    return true;
+}
+
+bool SageMallSalesRepository::saveDays(SageMall mall, const QList<SageSalesDayDto>& days,
+                                       SageMallFetchErrorDto& outError) const
+{
+    SageDbErrorDto error;
+    if (!saveStoredDays(m_config, mall, days, error)) {
+        outError = mallFetchErrorOf(error);
+        return false;
+    }
+    return true;
+}
+
+bool SageMallSalesRepository::deleteStoredSales(SageMall mall, SageMallFetchErrorDto& outError) const
+{
+    SageDbErrorDto error;
+    if (!deleteStoredMallSales(m_config, mall, error)) {
+        outError = mallFetchErrorOf(error);
         return false;
     }
     return true;

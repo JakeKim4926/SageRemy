@@ -26,12 +26,13 @@ public:
     void setFixedNow(const QDateTime& now);
     SageSalesPeriod period() const;
     SageSalesPeriodRange periodRange() const;
+    void setMetric(SageSalesMetric metric);
     QString caption() const;
     SageFilterPillBar& pillBar();
     SagePeriodField& periodField();
     SageDateRangePopup& dateRangePopup();
     SageHourRangePopup& hourRangePopup();
-    bool renewRangeToNow();
+    void renewRangeToNow();
 
 signals:
     void periodChanged(SageSalesPeriod period, const SageSalesPeriodRange& range);
@@ -69,5 +70,6 @@ private:
     QSpacerItem* m_fieldGap = nullptr;
     QDateTime m_fixedNow{};
     SageSalesPeriod m_period = SageSalesPeriod::RecentMonth;
+    SageSalesMetric m_metric = SageSalesMetric::Revenue;
     SageSalesPeriodRange m_range{};
 };

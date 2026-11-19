@@ -14,6 +14,7 @@
 #include <QSizePolicy>
 #include <QSpacerItem>
 #include <QStringList>
+#include <QTimeZone>
 
 SageSalesPeriodBar::SageSalesPeriodBar(QWidget* parent)
     : QWidget(parent)
@@ -28,7 +29,7 @@ void SageSalesPeriodBar::setFixedNow(const QDateTime& now)
 {
     m_fixedNow = now;
     if (m_period == SageSalesPeriod::RecentWeek || m_period == SageSalesPeriod::RecentMonth) {
-        m_range = SageSalesPeriodRange::fromRecentDays(m_range.dayCount(), now.date());
+        m_range = SageSalesPeriodRange::fromRecentDays(m_range.dayCount(), currentDateTime().date());
         syncField();
         syncCaption();
     }
@@ -42,6 +43,15 @@ SageSalesPeriod SageSalesPeriodBar::period() const
 SageSalesPeriodRange SageSalesPeriodBar::periodRange() const
 {
     return m_range;
+}
+
+void SageSalesPeriodBar::setMetric(SageSalesMetric metric)
+{
+    if (metric == m_metric) {
+        return;
+    }
+    m_metric = metric;
+    syncCaption();
 }
 
 QString SageSalesPeriodBar::caption() const
@@ -69,13 +79,12 @@ SageHourRangePopup& SageSalesPeriodBar::hourRangePopup()
     return *m_hourRangePopup;
 }
 
-bool SageSalesPeriodBar::renewRangeToNow()
+void SageSalesPeriodBar::renewRangeToNow()
 {
     if (m_period == SageSalesPeriod::Custom) {
-        return false;
+        return;
     }
     const QDateTime now = currentDateTime();
-    const QDate previousLastDate = m_range.lastDate();
     const QTime currentTime(now.time().hour(), now.time().minute());
     if (m_period != SageSalesPeriod::Today) {
         m_range = SageSalesPeriodRange::fromRecentDays(m_range.dayCount(), now.date());
@@ -87,7 +96,6 @@ bool SageSalesPeriodBar::renewRangeToNow()
     }
     syncField();
     syncCaption();
-    return m_range.lastDate() != previousLastDate;
 }
 
 void SageSalesPeriodBar::onPillBarPillClicked(int index)
@@ -196,7 +204,7 @@ void SageSalesPeriodBar::connectSignals()
 
 QDateTime SageSalesPeriodBar::currentDateTime() const
 {
-    return m_fixedNow.isValid() ? m_fixedNow : QDateTime::currentDateTime();
+    return m_fixedNow.isValid() ? m_fixedNow.toTimeZone(kstTimeZone()) : currentKstDateTime();
 }
 
 void SageSalesPeriodBar::applyPeriod(SageSalesPeriod period, const SageSalesPeriodRange& range)
@@ -277,5 +285,5 @@ void SageSalesPeriodBar::syncField()
 
 void SageSalesPeriodBar::syncCaption()
 {
-    m_captionLabel->setText(SageSalesFormatter::periodCaption(m_period, m_range));
+    m_captionLabel->setText(SageSalesFormatter::comparisonCaption(m_period, m_metric, m_range));
 }

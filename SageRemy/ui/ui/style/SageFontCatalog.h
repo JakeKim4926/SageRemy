@@ -15,7 +15,8 @@ enum class SageFontRole
     CaptionStrong,
     Summary,
     Kpi,
-    Logo
+    Logo,
+    Mono
 };
 
 class SageFontCatalog
@@ -26,4 +27,5 @@ public:
 
 private:
     static QFont makeFont(QStringView family, QFont::Weight weight, int pointSizeTenths);
+    static QFont makeMonospaceFont(int pointSizeTenths);
 };

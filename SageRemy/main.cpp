@@ -80,7 +80,8 @@ int main(int argc, char* argv[])
         qCWarning(sageAppLog).noquote() << error;
     }
     SageMallRequestLimiter mallRequestLimiter(SAGE_MALL_REQUEST_INTERVALS_MS, SAGE_MALL_ERROR_HOLD_RULES);
-    const std::function<QDateTime()> currentDateTime = []() { return QDateTime::currentDateTime(); };
+    SageMallRequestLimiter rocketGrowthRequestLimiter(SAGE_COUPANG_RG_REQUEST_INTERVALS_MS, SAGE_MALL_ERROR_HOLD_RULES);
+    const std::function<QDateTime()> currentDateTime = currentKstDateTime;
     const SageMallSalesRepository mallSalesRepository(dbConfig);
     const SageDemoMallSalesSource demoMallSalesSource(mallSettingsRepository, currentDateTime);
     const SageNaverMallSalesSource naverMallSalesSource(SAGE_NAVER_API_HOST, mallRequestLimiter,
@@ -88,14 +89,14 @@ int main(int argc, char* argv[])
     const SageStoredMallSalesSource naverStoredMallSalesSource(naverMallSalesSource, mallSalesRepository,
                                                                currentDateTime);
     const SageCoupangMallSalesSource coupangMallSalesSource(SAGE_COUPANG_API_HOST, mallRequestLimiter,
-                                                            mallSettingsRepository);
+                                                            rocketGrowthRequestLimiter, mallSettingsRepository);
     const SageStoredMallSalesSource coupangStoredMallSalesSource(coupangMallSalesSource, mallSalesRepository,
                                                                  currentDateTime);
     const SageCafe24AccessTokenSource cafe24AccessTokenSource(SageCafe24ConnectionChecker::apiUrl, mallRequestLimiter,
                                                               mallSettingsRepository);
-    const SageCafe24MallSalesSource cafe24MallSalesSource(SageCafe24ConnectionChecker::apiUrl,
-                                                          SageCafe24MallSalesSource::analyticsApiUrl,
-                                                          mallRequestLimiter, cafe24AccessTokenSource);
+    const SageCafe24MallSalesSource cafe24MallSalesSource(
+        SageCafe24ConnectionChecker::apiUrl, SageCafe24MallSalesSource::analyticsApiUrl, mallRequestLimiter,
+        cafe24AccessTokenSource, mallSettingsRepository);
     const SageStoredMallSalesSource cafe24StoredMallSalesSource(cafe24MallSalesSource, mallSalesRepository,
                                                                 currentDateTime);
     const SageMallSalesSourceRouter mallSalesSource(demoMallSalesSource,
@@ -104,21 +105,24 @@ int main(int argc, char* argv[])
                                                      {SageMall::Cafe24, &cafe24StoredMallSalesSource}},
                                                     mallSettingsRepository);
     QThreadPool mallRequestPool;
-    mallRequestPool.setMaxThreadCount(static_cast<int>(SAGE_MALLS.size()) +
-                                      SAGE_MALL_REQUEST_POOL_CONNECTION_CHECK_THREADS +
-                                      SAGE_MALL_REQUEST_POOL_SALES_BASIS_SAVE_THREADS);
-    SageDashboardController dashboardController(mallSalesSource, mallSettingsRepository, mallRequestPool);
+    mallRequestPool.setMaxThreadCount(
+        static_cast<int>(SAGE_MALLS.size()) + SAGE_MALL_REQUEST_POOL_CONNECTION_CHECK_THREADS +
+        SAGE_MALL_REQUEST_POOL_SALES_BASIS_SAVE_THREADS + SAGE_MALL_REQUEST_POOL_ORDER_PLACE_RELOAD_THREADS);
+    SageDashboardController dashboardController(mallSalesSource, mallSettingsRepository, mallSalesRepository,
+                                                mallRequestPool);
 
     QString mallProbeDirectory;
     if (!SageMallProbeReport::buildDefaultDirectory(mallProbeDirectory, error)) {
         qCWarning(sageAppLog).noquote() << error;
     }
-    const SageNaverConnectionChecker naverConnectionChecker(mallProbeDirectory, mallRequestLimiter,
+    const SageNaverConnectionChecker naverConnectionChecker(SAGE_NAVER_API_HOST, mallProbeDirectory, mallRequestLimiter,
                                                             mallSettingsRepository);
-    const SageCoupangConnectionChecker coupangConnectionChecker(mallProbeDirectory, mallRequestLimiter,
+    const SageCoupangConnectionChecker coupangConnectionChecker(SAGE_COUPANG_API_HOST, mallProbeDirectory,
+                                                                mallRequestLimiter, rocketGrowthRequestLimiter,
                                                                 mallSettingsRepository);
-    const SageCafe24ConnectionChecker cafe24ConnectionChecker(mallProbeDirectory, mallRequestLimiter,
-                                                              mallSettingsRepository);
+    const SageCafe24ConnectionChecker cafe24ConnectionChecker(
+        SageCafe24ConnectionChecker::apiUrl, SageCafe24MallSalesSource::analyticsApiUrl, mallProbeDirectory,
+        mallRequestLimiter, cafe24AccessTokenSource, mallSettingsRepository);
     SageMainWindow mainWindow(dashboardController, mallRequestPool,
                               {&naverConnectionChecker, &coupangConnectionChecker, &cafe24ConnectionChecker});
     mainWindow.show();

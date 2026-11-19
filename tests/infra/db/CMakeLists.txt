@@ -7,7 +7,7 @@ target_link_libraries(SageDbConnectionTest PRIVATE sage_infra Qt::Concurrent Qt:
 add_test(NAME SageDbConnectionTest COMMAND SageDbConnectionTest)
 
 qt_add_executable(SageSchemaInitializerTest SageSchemaInitializerTest.cpp)
-target_link_libraries(SageSchemaInitializerTest PRIVATE sage_infra Qt::Sql Qt::Test)
+target_link_libraries(SageSchemaInitializerTest PRIVATE sage_infra Qt::Concurrent Qt::Sql Qt::Test)
 add_test(NAME SageSchemaInitializerTest COMMAND SageSchemaInitializerTest)
 
 qt_add_executable(SageUserRepositoryTest SageUserRepositoryTest.cpp)

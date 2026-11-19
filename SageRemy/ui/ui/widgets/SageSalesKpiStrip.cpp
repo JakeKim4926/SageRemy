@@ -9,10 +9,13 @@
 #include "ui/widgets/SageBadge.h"
 
 #include <QBrush>
+#include <QEvent>
 #include <QFontMetrics>
 #include <QHBoxLayout>
+#include <QHelpEvent>
 #include <QPainter>
 #include <QPointF>
+#include <QToolTip>
 #include <QVBoxLayout>
 #include <qdrawutil.h>
 
@@ -59,7 +62,6 @@ QString SageSalesKpiStrip::displayedLabel(int cellIndex) const
 void SageSalesKpiStrip::setPeriodRange(const SageSalesPeriodRange& range)
 {
     m_range = range;
-    m_previousLabel = SageSalesFormatter::previousPeriodLabel(range);
     rebuildCells();
 }
 
@@ -68,6 +70,38 @@ void SageSalesKpiStrip::setData(const SageSalesSummary& summary, const QList<Sag
     m_summary = summary;
     m_statuses = statuses;
     rebuildCells();
+}
+
+QString SageSalesKpiStrip::toolTipAt(const QPoint& position) const
+{
+    const int cellIndex = subRowCellIndexAt(position);
+    if (cellIndex == SAGE_INDEX_NONE || m_cells.at(cellIndex).m_subToolTip.isEmpty()) {
+        return QString();
+    }
+    const SageSalesKpiCell& cell = m_cells.at(cellIndex);
+    const int subWidth = deltaRowRect(contentRect(cellIndex)).width();
+    const QFontMetrics subMetrics(SageFontCatalog::font(SageFontRole::Caption));
+    if (subMetrics.elidedText(cell.m_sub, Qt::ElideRight, subWidth) == cell.m_sub) {
+        return QString();
+    }
+    return SAGE_TOOL_TIP_PLAIN_TEXT_FORMAT.arg(cell.m_subToolTip.toHtmlEscaped());
+}
+
+bool SageSalesKpiStrip::event(QEvent* event)
+{
+    if (event->type() != QEvent::ToolTip) {
+        return QWidget::event(event);
+    }
+    const QHelpEvent* helpEvent = static_cast<const QHelpEvent*>(event);
+    const QString toolTip = toolTipAt(helpEvent->pos());
+    if (toolTip.isEmpty()) {
+        QToolTip::hideText();
+        event->ignore();
+        return true;
+    }
+    const int cellIndex = subRowCellIndexAt(helpEvent->pos());
+    QToolTip::showText(helpEvent->globalPos(), toolTip, this, deltaRowRect(contentRect(cellIndex)));
+    return true;
 }
 
 void SageSalesKpiStrip::paintEvent(QPaintEvent* event)
@@ -135,7 +169,7 @@ void SageSalesKpiStrip::syncBadges()
         const SageSalesKpiCell& cell = m_cells.at(mallIndex + SAGE_KPI_MALL_CELL_OFFSET);
         SageBadge* badge = m_badges.at(mallIndex);
         badge->setVariant(SageMallStateStyle::badgeVariant(cell.m_badgeState));
-        badge->setText(SageSalesFormatter::mallStateLabel(cell.m_badgeState));
+        badge->setText(cell.m_badgeLabel);
         badge->setVisible(cell.m_hasBadge);
     }
 }
@@ -160,9 +194,9 @@ SageSalesKpiCell SageSalesKpiStrip::totalCell(const SageSalesSummary& summary, c
     cell.m_value = SageSalesFormatter::formatNumber(metric, summary.total());
     cell.m_valueColor = isRefreshing ? SAGE_COLOR_SECONDARY_TEXT : SAGE_COLOR_TEXT;
     cell.m_unit = SageSalesFormatter::unitLabel(SageSalesFormatter::metricUnit(metric));
-    cell.m_delta = SageSalesFormatter::formatDelta(metric, summary.totalChange());
-    cell.m_deltaColor = isRefreshing ? SAGE_COLOR_SECONDARY_TEXT : deltaColor(metric, summary.totalChange());
-    cell.m_sub = isRefreshing ? SAGE_UI_SALES_REFRESHING : SAGE_UI_SALES_COMPARED_FORMAT.arg(m_previousLabel);
+    cell.m_delta = SageSalesFormatter::formatSummaryDelta(summary, summary.totalChange());
+    cell.m_deltaColor = isRefreshing ? SAGE_COLOR_SECONDARY_TEXT : deltaColor(summary, summary.totalChange());
+    cell.m_sub = isRefreshing ? SAGE_UI_SALES_REFRESHING : SageSalesFormatter::comparisonLabel(metric, m_range);
     return cell;
 }
 
@@ -179,7 +213,9 @@ SageSalesKpiCell SageSalesKpiStrip::mallCell(const SageSalesSummary& summary, co
         cell.m_markerColor = SAGE_COLOR_SERIES_INACTIVE;
         cell.m_hasBadge = true;
         cell.m_badgeState = row.m_status.m_state;
+        cell.m_badgeLabel = SageSalesFormatter::mallStateLabel(row.m_status);
         cell.m_sub = SageSalesFormatter::mallStateCause(row.m_status, m_range);
+        cell.m_subToolTip = SageSalesFormatter::mallErrorCause(row.m_status);
         return cell;
     }
     cell.m_markerColor = isRefreshing ? SAGE_COLOR_SERIES_REFRESHING : SageSeriesMarker::seriesColor(mall);
@@ -187,8 +223,8 @@ SageSalesKpiCell SageSalesKpiStrip::mallCell(const SageSalesSummary& summary, co
     cell.m_value = SageSalesFormatter::formatNumber(metric, row.m_entry.m_value);
     cell.m_valueColor = isRefreshing ? SAGE_COLOR_SECONDARY_TEXT : SAGE_COLOR_TEXT;
     cell.m_unit = SageSalesFormatter::unitLabel(SageSalesFormatter::metricUnit(metric));
-    cell.m_delta = SageSalesFormatter::formatDelta(metric, row.m_entry.m_change);
-    cell.m_deltaColor = isRefreshing ? SAGE_COLOR_SECONDARY_TEXT : deltaColor(metric, row.m_entry.m_change);
+    cell.m_delta = SageSalesFormatter::formatSummaryDelta(summary, row.m_entry.m_change);
+    cell.m_deltaColor = isRefreshing ? SAGE_COLOR_SECONDARY_TEXT : deltaColor(summary, row.m_entry.m_change);
     cell.m_sub =
         SageSalesSummary::isAdditiveMetric(metric)
             ? SAGE_UI_SALES_SHARE_FORMAT.arg(SageSalesFormatter::formatSharePercent(row.m_entry.m_sharePercent))
@@ -197,10 +233,13 @@ SageSalesKpiCell SageSalesKpiStrip::mallCell(const SageSalesSummary& summary, co
     return cell;
 }
 
-QColor SageSalesKpiStrip::deltaColor(SageSalesMetric metric, double change)
+QColor SageSalesKpiStrip::deltaColor(const SageSalesSummary& summary, double change)
 {
-    return SageSalesFormatter::deltaDirection(metric, change) == SageSalesDeltaDirection::Down ? SAGE_COLOR_ERROR
-                                                                                               : SAGE_COLOR_TEXT;
+    const SageSalesDeltaDirection direction = SageSalesFormatter::summaryDeltaDirection(summary, change);
+    if (direction == SageSalesDeltaDirection::NotCompared) {
+        return SAGE_COLOR_SECONDARY_TEXT;
+    }
+    return direction == SageSalesDeltaDirection::Down ? SAGE_COLOR_ERROR : SAGE_COLOR_TEXT;
 }
 
 int SageSalesKpiStrip::dividerWidth(int cellIndex)
@@ -218,6 +257,30 @@ QRect SageSalesKpiStrip::contentRect(int cellIndex) const
     const QRect cellRect = m_cellLayouts.at(cellIndex)->geometry();
     return cellRect.adjusted(SAGE_KPI_CELL_PAD_X + dividerWidth(cellIndex), SAGE_KPI_CELL_PAD_Y, -SAGE_KPI_CELL_PAD_X,
                              -SAGE_KPI_CELL_PAD_Y);
+}
+
+QRect SageSalesKpiStrip::valueRowRect(const QRect& content)
+{
+    return {content.left(),
+            content.top() + SAGE_KPI_CAPTION_LINE_HEIGHT + SAGE_KPI_LINE_GAP + SAGE_KPI_VALUE_TOP_OFFSET,
+            content.width(), SAGE_KPI_LINE_HEIGHT};
+}
+
+QRect SageSalesKpiStrip::deltaRowRect(const QRect& content)
+{
+    const QRect valueRow = valueRowRect(content);
+    return {content.left(), valueRow.top() + SAGE_KPI_LINE_HEIGHT + SAGE_KPI_LINE_GAP, content.width(),
+            SAGE_KPI_CAPTION_LINE_HEIGHT};
+}
+
+int SageSalesKpiStrip::subRowCellIndexAt(const QPoint& position) const
+{
+    for (int cellIndex = SAGE_FIRST_INDEX; cellIndex < m_cells.size(); ++cellIndex) {
+        if (hasDrawnCell(cellIndex) && deltaRowRect(contentRect(cellIndex)).contains(position)) {
+            return cellIndex;
+        }
+    }
+    return SAGE_INDEX_NONE;
 }
 
 QFont SageSalesKpiStrip::valueFont(int cellIndex) const
@@ -253,11 +316,8 @@ void SageSalesKpiStrip::drawCell(QPainter& painter, int cellIndex) const
     const SageSalesKpiCell& cell = m_cells.at(cellIndex);
     const QRect content = contentRect(cellIndex);
     const QRect labelRow(content.left(), content.top(), content.width(), SAGE_KPI_CAPTION_LINE_HEIGHT);
-    const QRect valueRow(content.left(),
-                         labelRow.top() + SAGE_KPI_CAPTION_LINE_HEIGHT + SAGE_KPI_LINE_GAP + SAGE_KPI_VALUE_TOP_OFFSET,
-                         content.width(), SAGE_KPI_LINE_HEIGHT);
-    const QRect deltaRow(content.left(), valueRow.top() + SAGE_KPI_LINE_HEIGHT + SAGE_KPI_LINE_GAP, content.width(),
-                         SAGE_KPI_CAPTION_LINE_HEIGHT);
+    const QRect valueRow = valueRowRect(content);
+    const QRect deltaRow = deltaRowRect(content);
     drawLabelRow(painter, labelRow, cell);
     if (!cell.m_hasBadge) {
         drawValueRow(painter, valueRow, cellIndex);

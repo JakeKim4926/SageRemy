@@ -28,7 +28,7 @@ SageDbConnection::~SageDbConnection()
     }
 }
 
-bool SageDbConnection::open(QString& outError)
+bool SageDbConnection::open(SageDbErrorDto& outError)
 {
     if (!ensureDirectory(m_config.m_databasePath, outError)) {
         return false;
@@ -38,18 +38,39 @@ bool SageDbConnection::open(QString& outError)
     database.setDatabaseName(m_config.m_databasePath);
     database.setConnectOptions(SAGE_DB_BUSY_TIMEOUT_OPTION.arg(m_config.m_busyTimeoutMs));
     if (!database.open()) {
-        outError = SAGE_DB_ERROR_OPEN.arg(m_config.m_databasePath, database.lastError().text());
+        outError = dbError(SAGE_DB_ERROR_OPEN,
+                           SAGE_DB_ERROR_OPEN_DETAIL_FORMAT.arg(m_config.m_databasePath, database.lastError().text()));
         return false;
     }
 
     return execute(SAGE_DB_SQL_ENABLE_FOREIGN_KEYS, outError);
 }
 
-bool SageDbConnection::execute(const QString& sql, QString& outError) const
+bool SageDbConnection::open(QString& outError)
+{
+    SageDbErrorDto error;
+    if (!open(error)) {
+        outError = dbErrorLine(error);
+        return false;
+    }
+    return true;
+}
+
+bool SageDbConnection::execute(const QString& sql, SageDbErrorDto& outError) const
 {
     QSqlQuery query(database());
     if (!query.exec(sql)) {
-        outError = SAGE_DB_ERROR_EXECUTE.arg(query.lastError().text());
+        outError = dbError(SAGE_DB_ERROR_EXECUTE, SAGE_DB_ERROR_SQL_DETAIL_FORMAT.arg(query.lastError().text()));
+        return false;
+    }
+    return true;
+}
+
+bool SageDbConnection::execute(const QString& sql, QString& outError) const
+{
+    SageDbErrorDto error;
+    if (!execute(sql, error)) {
+        outError = dbErrorLine(error);
         return false;
     }
     return true;
@@ -60,16 +81,16 @@ QSqlDatabase SageDbConnection::database() const
     return QSqlDatabase::database(m_connectionName, false);
 }
 
-bool SageDbConnection::ensureDirectory(const QString& databasePath, QString& outError)
+bool SageDbConnection::ensureDirectory(const QString& databasePath, SageDbErrorDto& outError)
 {
     const QString directoryPath = QFileInfo(databasePath).absolutePath();
     const QFileInfo directory(directoryPath);
     if (directory.exists() && !directory.isDir()) {
-        outError = SAGE_DB_ERROR_DIRECTORY_IS_FILE.arg(directoryPath);
+        outError = dbError(SAGE_DB_ERROR_DIRECTORY_IS_FILE, SAGE_DB_ERROR_PATH_DETAIL_FORMAT.arg(directoryPath));
         return false;
     }
     if (!QDir().mkpath(directoryPath)) {
-        outError = SAGE_DB_ERROR_CREATE_DIRECTORY.arg(directoryPath);
+        outError = dbError(SAGE_DB_ERROR_CREATE_DIRECTORY, SAGE_DB_ERROR_PATH_DETAIL_FORMAT.arg(directoryPath));
         return false;
     }
     return true;

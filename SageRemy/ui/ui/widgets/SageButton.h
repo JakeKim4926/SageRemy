@@ -13,7 +13,8 @@ public:
     {
         Secondary,
         Primary,
-        Ghost
+        Ghost,
+        Link
     };
     Q_ENUM(SageButtonVariant)
 

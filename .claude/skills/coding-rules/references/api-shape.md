@@ -100,6 +100,10 @@ private:
 static bool buildDefaultFilePath(QString& outFilePath, QString& outError);
 ```
 
+예외: 실패 이유가 문구 하나로 끝나지 않고 늘 함께 다니는 값 묶음이면 그 묶음 DTO를 `outError`로 받는다 — 몰 받기 경계의 `SageMallFetchErrorDto& outError`(오류 종류 · 짧은 원인 · 세부 · 요청 · 서버 응답, `coding-design/references/threads-and-db.md` *실패 출력*). 그 오류의 원인과 세부를 만드는 infra 함수(몰 소스의 형식 검사 · 키 읽기, 설정 저장소의 CAFE24 주문 경로 읽기 · 설정 저장)도 같은 DTO를 받는다 — 원인과 세부를 만드는 자리에서 따로 담기 위해서다(T23 Claude Design 9차). 반환은 그대로 `bool`이다. 출처: T23 Claude Design 7차 답 2026-11-18 · 9차 · `fix/t23-error-cause-split` 구현 때 정함.
+
+같은 예외로 DB 기본 함수(`SageDbConnection::open` · `execute`, `SageDbQuery::prepare` · `execute`)는 DB 원인 · 세부 DTO `SageDbErrorDto& outError`(원인 문장 · 세부)를 받는다. 이 DB 함수들과 `SageMallSettingsRepository::writeValues`처럼 출력 타입만 다른 `QString&` 판 / DTO 판 오버로드 쌍을 둘 수 있다 — 대시보드 밖 경로용 `QString&` 판은 DTO 판을 감싸 `dbErrorLine` · `mallErrorLine`(원인 + 공백 + 세부)으로 잇는다 (`fix/t23-error-cause-split` 리뷰 3회차 R2).
+
 ### 단순 상태 변경 / UI 갱신 함수
 `void`를 사용한다.
 
@@ -116,7 +120,7 @@ void setRunning(bool isRunning);
 ### 로그
 - 앱 코드(`SageRemy/`)는 `QLoggingCategory`로 계층별 카테고리를 쓴다: `sage.app`(`main.cpp`) · `sage.core` · `sage.infra` · `sage.ui`. 카테고리는 그 계층에서 처음 필요할 때 만든다
 - 카테고리는 쓰는 파일 안에서 `Q_STATIC_LOGGING_CATEGORY`로 정의한다. 여러 파일이 같은 카테고리를 쓰게 되면 그 계층에 선언 헤더를 둔다. 이름 문자열은 `SageDefine.h`의 `SAGE_LOG_CATEGORY_*`
-  - 선언 헤더는 그 계층 include 접두사 바로 아래에 `Sage<계층>Log.h` · `.cpp` 한 쌍으로 둔다 — 헤더는 `Q_DECLARE_LOGGING_CATEGORY(sage<계층>Log)`, `.cpp`는 `Q_LOGGING_CATEGORY(sage<계층>Log, SAGE_LOG_CATEGORY_*)`. 지금 있는 것: `ui/ui/SageUiLog.h` (`sageUiLog` — `SageDialogCaptionBar` · `SageDashboardController`, T21)
+  - 선언 헤더는 그 계층 include 접두사 바로 아래에 `Sage<계층>Log.h` · `.cpp` 한 쌍으로 둔다 — 헤더는 `Q_DECLARE_LOGGING_CATEGORY(sage<계층>Log)`, `.cpp`는 `Q_LOGGING_CATEGORY(sage<계층>Log, SAGE_LOG_CATEGORY_*)`. 지금 있는 것: `ui/ui/SageUiLog.h` (`sageUiLog` — `SageDialogCaptionBar` · `SageDashboardController`, T21), `infra/infra/SageInfraLog.h` (`sageInfraLog`, `SAGE_LOG_CATEGORY_INFRA` 「sage.infra」 — `SageCafe24MallSalesSource`(방문자 실패 원인) · `SageCafe24AccessTokenSource`(토큰을 기억하지 못함), `fix/t23-mall-response-guards`)
   - `qC*` 매크로와 `QLoggingCategory`는 스레드 안전하다 (Qt 문서) — 백그라운드 작업 안에서도 같은 카테고리로 쓴다
 - 출력은 `qCDebug` · `qCInfo` · `qCWarning` · `qCCritical`만 쓴다. 카테고리 없는 `qDebug()` 등과 `std::cout` · `printf`는 쓰지 않는다
 - 이 로그 규칙은 앱 코드(`SageRemy/`)에만 적용한다. 테스트 · 도구의 개발자용 출력은 `qInfo()` 등을 쓸 수 있다 (사용자 결정 2026-10-03)

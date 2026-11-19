@@ -6,12 +6,96 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QFuture>
 #include <QObject>
+#include <QSemaphore>
 #include <QSqlQuery>
 #include <QString>
 #include <QStringList>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QThread>
+#include <QtConcurrentRun>
+
+namespace {
+
+const QString SAGE_TEST_CREATE_SALES_HOUR_VERSION_ONE =
+    QStringLiteral("CREATE TABLE SageMallSalesHour (mall TEXT NOT NULL, sales_date TEXT NOT NULL, "
+                   "sales_hour INTEGER NOT NULL, paid_product_amount REAL NOT NULL, "
+                   "refunded_product_amount REAL NOT NULL, shipping_fee REAL NOT NULL, product_orders REAL NOT NULL, "
+                   "refunded_product_orders REAL NOT NULL, visitors REAL, PRIMARY KEY (mall, sales_date, sales_hour), "
+                   "CHECK (sales_hour BETWEEN 0 AND 23));");
+
+bool writeSalesOfThreeMalls(const SageDbConfig& config, int schemaVersion, QString& outError)
+{
+    SageDbConnection connection(config);
+    if (!connection.open(outError) || !connection.execute(SAGE_TEST_CREATE_SALES_HOUR_VERSION_ONE, outError)) {
+        return false;
+    }
+    const QStringList malls = {QStringLiteral("naver"), QStringLiteral("coupang"), QStringLiteral("cafe24")};
+    for (const QString& mall : malls) {
+        for (int hour = 0; hour < 2; ++hour) {
+            const QString insert = QStringLiteral("INSERT INTO SageMallSalesHour VALUES "
+                                                  "('%1', '2026-11-10', %2, 1000, 0, 0, 1, 0, NULL);")
+                                       .arg(mall)
+                                       .arg(hour);
+            if (!connection.execute(insert, outError)) {
+                return false;
+            }
+        }
+    }
+    return connection.execute(QStringLiteral("PRAGMA user_version = %1;").arg(schemaVersion), outError);
+}
+
+QStringList storedMallHours(const SageDbConfig& config)
+{
+    QString error;
+    SageDbConnection connection(config);
+    if (!connection.open(error)) {
+        return {error};
+    }
+    QSqlQuery query(connection.database());
+    if (!query.exec(QStringLiteral("SELECT mall, sales_hour FROM SageMallSalesHour ORDER BY mall, sales_hour;"))) {
+        return {QStringLiteral("query failed")};
+    }
+    QStringList mallHours;
+    while (query.next()) {
+        mallHours.append(QStringLiteral("%1/%2").arg(query.value(0).toString(), query.value(1).toString()));
+    }
+    return mallHours;
+}
+
+QString markVersionTwoWhileHoldingWriteLock(const SageDbConfig& config, QSemaphore& writeLockHeld)
+{
+    QString error;
+    SageDbConnection connection(config);
+    const bool isWriteLockHeld = connection.open(error) &&
+                                 connection.execute(QStringLiteral("BEGIN IMMEDIATE;"), error) &&
+                                 connection.execute(QStringLiteral("PRAGMA user_version = 2;"), error);
+    writeLockHeld.release();
+    if (!isWriteLockHeld) {
+        return error;
+    }
+    QThread::msleep(1000);
+    connection.execute(QStringLiteral("COMMIT;"), error);
+    return error;
+}
+
+int schemaVersionOf(const SageDbConfig& config)
+{
+    QString error;
+    SageDbConnection connection(config);
+    if (!connection.open(error)) {
+        return -1;
+    }
+    QSqlQuery query(connection.database());
+    if (!query.exec(QStringLiteral("PRAGMA user_version;")) || !query.next()) {
+        return -1;
+    }
+    return query.value(0).toInt();
+}
+
+}
 
 class SageSchemaInitializerTest : public QObject
 {
@@ -23,9 +107,13 @@ private slots:
     void prepareCreatesSageUserColumnsInOrder();
     void prepareCreatesSageMallSalesHourColumnsInOrder();
     void prepareKeysSageMallSalesHourByMallDateAndHour();
-    void prepareMarksSchemaVersionOne();
+    void prepareMarksSchemaVersionTwo();
     void prepareUpgradesDatabaseWithOnlySageUser();
-    void prepareKeepsHigherSchemaVersion();
+    void prepareDeletesCoupangAndCafe24SalesOfVersionOne();
+    void prepareKeepsSalesOfVersionTwo();
+    void prepareKeepsVersionOneAndSalesWhenDeleteFails();
+    void prepareKeepsSalesWhenOtherStartMarkedVersionTwoFirst();
+    void prepareRejectsHigherSchemaVersionWithoutChanging();
     void prepareFailsWhenFolderPathIsAFile();
 };
 
@@ -140,7 +228,7 @@ void SageSchemaInitializerTest::prepareKeysSageMallSalesHourByMallDateAndHour()
     QCOMPARE(keyColumns, expected);
 }
 
-void SageSchemaInitializerTest::prepareMarksSchemaVersionOne()
+void SageSchemaInitializerTest::prepareMarksSchemaVersionTwo()
 {
     const QTemporaryDir temporaryDirectory;
     SageDbConfig config;
@@ -153,7 +241,10 @@ void SageSchemaInitializerTest::prepareMarksSchemaVersionOne()
     QSqlQuery query(connection.database());
     QVERIFY(query.exec(QStringLiteral("PRAGMA user_version;")));
     QVERIFY(query.next());
-    QCOMPARE(query.value(0).toInt(), 1);
+    QCOMPARE(query.value(0).toInt(), 2);
+    QVERIFY(query.exec(QStringLiteral("SELECT COUNT(*) FROM SageMallSalesHour;")));
+    QVERIFY(query.next());
+    QCOMPARE(query.value(0).toInt(), 0);
 }
 
 void SageSchemaInitializerTest::prepareUpgradesDatabaseWithOnlySageUser()
@@ -186,10 +277,89 @@ void SageSchemaInitializerTest::prepareUpgradesDatabaseWithOnlySageUser()
     QCOMPARE(query.value(0).toInt(), 0);
     QVERIFY(query.exec(QStringLiteral("PRAGMA user_version;")));
     QVERIFY(query.next());
-    QCOMPARE(query.value(0).toInt(), 1);
+    QCOMPARE(query.value(0).toInt(), 2);
 }
 
-void SageSchemaInitializerTest::prepareKeepsHigherSchemaVersion()
+void SageSchemaInitializerTest::prepareDeletesCoupangAndCafe24SalesOfVersionOne()
+{
+    const QTemporaryDir temporaryDirectory;
+    SageDbConfig config;
+    config.m_databasePath = temporaryDirectory.filePath(QStringLiteral("test.db"));
+    QString error;
+    QVERIFY2(writeSalesOfThreeMalls(config, 1, error), qPrintable(error));
+
+    QVERIFY2(SageSchemaInitializer(config).prepare(error), qPrintable(error));
+
+    QCOMPARE(storedMallHours(config), QStringList({QStringLiteral("naver/0"), QStringLiteral("naver/1")}));
+    QCOMPARE(schemaVersionOf(config), 2);
+}
+
+void SageSchemaInitializerTest::prepareKeepsSalesOfVersionTwo()
+{
+    const QTemporaryDir temporaryDirectory;
+    SageDbConfig config;
+    config.m_databasePath = temporaryDirectory.filePath(QStringLiteral("test.db"));
+    QString error;
+    QVERIFY2(writeSalesOfThreeMalls(config, 2, error), qPrintable(error));
+
+    QVERIFY2(SageSchemaInitializer(config).prepare(error), qPrintable(error));
+
+    QCOMPARE(storedMallHours(config),
+             QStringList({QStringLiteral("cafe24/0"), QStringLiteral("cafe24/1"), QStringLiteral("coupang/0"),
+                          QStringLiteral("coupang/1"), QStringLiteral("naver/0"), QStringLiteral("naver/1")}));
+    QCOMPARE(schemaVersionOf(config), 2);
+}
+
+void SageSchemaInitializerTest::prepareKeepsVersionOneAndSalesWhenDeleteFails()
+{
+    const QTemporaryDir temporaryDirectory;
+    SageDbConfig config;
+    config.m_databasePath = temporaryDirectory.filePath(QStringLiteral("test.db"));
+    QString error;
+    QVERIFY2(writeSalesOfThreeMalls(config, 1, error), qPrintable(error));
+    {
+        SageDbConnection connection(config);
+        QVERIFY2(connection.open(error), qPrintable(error));
+        QVERIFY2(connection.execute(QStringLiteral("CREATE TRIGGER block_cafe24_delete BEFORE DELETE ON "
+                                                   "SageMallSalesHour WHEN OLD.mall = 'cafe24' "
+                                                   "BEGIN SELECT RAISE(ABORT, 'cafe24 delete blocked'); END;"),
+                                    error),
+                 qPrintable(error));
+    }
+
+    QVERIFY(!SageSchemaInitializer(config).prepare(error));
+
+    QVERIFY2(error.contains(QStringLiteral("cafe24 delete blocked")), qPrintable(error));
+    QCOMPARE(storedMallHours(config),
+             QStringList({QStringLiteral("cafe24/0"), QStringLiteral("cafe24/1"), QStringLiteral("coupang/0"),
+                          QStringLiteral("coupang/1"), QStringLiteral("naver/0"), QStringLiteral("naver/1")}));
+    QCOMPARE(schemaVersionOf(config), 1);
+}
+
+void SageSchemaInitializerTest::prepareKeepsSalesWhenOtherStartMarkedVersionTwoFirst()
+{
+    const QTemporaryDir temporaryDirectory;
+    SageDbConfig config;
+    config.m_databasePath = temporaryDirectory.filePath(QStringLiteral("test.db"));
+    QString error;
+    QVERIFY2(writeSalesOfThreeMalls(config, 1, error), qPrintable(error));
+    QSemaphore writeLockHeld;
+    const QFuture<QString> otherStart = QtConcurrent::run(
+        [config, &writeLockHeld]() { return markVersionTwoWhileHoldingWriteLock(config, writeLockHeld); });
+    writeLockHeld.acquire();
+
+    const bool isPrepared = SageSchemaInitializer(config).prepare(error);
+    const QString otherStartError = otherStart.result();
+
+    QVERIFY2(isPrepared, qPrintable(error));
+    QVERIFY2(otherStartError.isEmpty(), qPrintable(otherStartError));
+    QCOMPARE(storedMallHours(config),
+             QStringList({QStringLiteral("cafe24/0"), QStringLiteral("cafe24/1"), QStringLiteral("coupang/0"),
+                          QStringLiteral("coupang/1"), QStringLiteral("naver/0"), QStringLiteral("naver/1")}));
+    QCOMPARE(schemaVersionOf(config), 2);
+}
+
+void SageSchemaInitializerTest::prepareRejectsHigherSchemaVersionWithoutChanging()
 {
     const QTemporaryDir temporaryDirectory;
     SageDbConfig config;
@@ -198,17 +368,22 @@ void SageSchemaInitializerTest::prepareKeepsHigherSchemaVersion()
     {
         SageDbConnection connection(config);
         QVERIFY2(connection.open(error), qPrintable(error));
-        QVERIFY2(connection.execute(QStringLiteral("PRAGMA user_version = 2;"), error), qPrintable(error));
+        QVERIFY2(connection.execute(QStringLiteral("PRAGMA user_version = 3;"), error), qPrintable(error));
     }
 
-    QVERIFY2(SageSchemaInitializer(config).prepare(error), qPrintable(error));
+    QVERIFY(!SageSchemaInitializer(config).prepare(error));
 
+    QCOMPARE(error, QStringLiteral(
+                        "매출 기록 파일을 더 새 버전의 SageRemy가 만들었습니다. 새 버전을 설치한 뒤 다시 실행하세요. "
+                        "DBPath=%1, SchemaVersion=3, AppSchemaVersion=2")
+                        .arg(config.m_databasePath));
     SageDbConnection connection(config);
     QVERIFY2(connection.open(error), qPrintable(error));
     QSqlQuery query(connection.database());
     QVERIFY(query.exec(QStringLiteral("PRAGMA user_version;")));
     QVERIFY(query.next());
-    QCOMPARE(query.value(0).toInt(), 2);
+    QCOMPARE(query.value(0).toInt(), 3);
+    QVERIFY(connection.database().tables().isEmpty());
 }
 
 void SageSchemaInitializerTest::prepareFailsWhenFolderPathIsAFile()
@@ -224,7 +399,8 @@ void SageSchemaInitializerTest::prepareFailsWhenFolderPathIsAFile()
 
     QCOMPARE(SageSchemaInitializer(config).prepare(error), false);
 
-    QVERIFY(error.contains(QStringLiteral("동일한 이름의 파일이 존재하여 폴더를 만들 수 없습니다.")));
+    QCOMPARE(error, QStringLiteral("동일한 이름의 파일이 존재하여 폴더를 만들 수 없습니다. Path=%1")
+                        .arg(QFileInfo(config.m_databasePath).absolutePath()));
 }
 
 QTEST_GUILESS_MAIN(SageSchemaInitializerTest)

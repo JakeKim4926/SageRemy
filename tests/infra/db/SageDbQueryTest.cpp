@@ -2,6 +2,7 @@
 
 #include "infra/db/SageDbConfig.h"
 #include "infra/db/SageDbConnection.h"
+#include "infra/db/SageDbErrorDto.h"
 
 #include <QObject>
 #include <QSqlQuery>
@@ -20,6 +21,7 @@ private slots:
     void prepareFailsOnInvalidSql();
     void executeStoresRow();
     void executeFailsOnConstraintViolation();
+    void failureKeepsCauseAndDetailApart();
 
 private:
     QTemporaryDir m_temporaryDirectory{};
@@ -98,6 +100,23 @@ void SageDbQueryTest::executeFailsOnConstraintViolation()
     QCOMPARE(SageDbQuery::execute(query, error), false);
 
     QVERIFY(error.startsWith(QStringLiteral("SQLite SQL 실행 실패.")));
+}
+
+void SageDbQueryTest::failureKeepsCauseAndDetailApart()
+{
+    SageDbConnection connection(m_config);
+    QString openError;
+    QVERIFY2(connection.open(openError), qPrintable(openError));
+    QSqlQuery query(connection.database());
+    SageDbErrorDto error;
+    QString errorText;
+
+    QCOMPARE(SageDbQuery::prepare(query, QStringLiteral("SELEC name FROM item;"), error), false);
+    QCOMPARE(SageDbQuery::prepare(query, QStringLiteral("SELEC name FROM item;"), errorText), false);
+
+    QCOMPARE(error.m_cause, QStringLiteral("SQLite SQL 실행 실패."));
+    QVERIFY(error.m_detail.startsWith(QStringLiteral("Error=")));
+    QCOMPARE(errorText, error.m_cause + QStringLiteral(" ") + error.m_detail);
 }
 
 QTEST_GUILESS_MAIN(SageDbQueryTest)

@@ -1,16 +1,21 @@
 #include "core/dashboard/SageSalesFormatter.h"
 
+#include "SageDefine.h"
+#include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallSalesBoard.h"
 #include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesSummary.h"
 
 #include <QDate>
+#include <QDateTime>
 #include <QLocale>
 #include <QStringList>
 #include <QTime>
+#include <QTimeZone>
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace {
 
@@ -46,6 +51,19 @@ QString SageSalesFormatter::formatValueWithUnit(SageSalesMetric metric, double v
     return SAGE_UI_SALES_VALUE_UNIT_FORMAT.arg(formatValue(metric, value), unitLabel(unit));
 }
 
+QString SageSalesFormatter::formatByteSize(qint64 byteCount)
+{
+    if (byteCount < SAGE_BYTES_PER_KB) {
+        return SAGE_UI_BYTE_SIZE_B_FORMAT.arg(formatGroupedInteger(static_cast<double>(byteCount)));
+    }
+    if (byteCount >= SAGE_BYTES_PER_MB) {
+        return SAGE_UI_BYTE_SIZE_MB_FORMAT.arg(
+            formatFixed(static_cast<double>(byteCount) / SAGE_BYTES_PER_MB, SAGE_BYTE_SIZE_MB_DECIMALS));
+    }
+    return SAGE_UI_BYTE_SIZE_KB_FORMAT.arg(
+        formatGroupedInteger(roundHalfUp(static_cast<double>(byteCount) / SAGE_BYTES_PER_KB)));
+}
+
 QString SageSalesFormatter::formatSharePercent(double sharePercent)
 {
     return SAGE_UI_SALES_PERCENT_FORMAT.arg(formatFixed(sharePercent, SAGE_SALES_SHARE_DECIMALS));
@@ -79,6 +97,14 @@ QString SageSalesFormatter::formatDelta(SageSalesMetric metric, double change)
     return SAGE_UI_SALES_DELTA_PERCENT_FORMAT.arg(mark, formatFixed(shownChange, SAGE_SALES_DELTA_DECIMALS));
 }
 
+QString SageSalesFormatter::formatSummaryDelta(const SageSalesSummary& summary, double change)
+{
+    if (!summary.isChangeComparable()) {
+        return SAGE_UI_AMOUNT_EMPTY_MARK;
+    }
+    return formatDelta(summary.metric(), change);
+}
+
 SageSalesDeltaDirection SageSalesFormatter::deltaDirection(SageSalesMetric metric, double change)
 {
     const double flatLimit =
@@ -87,6 +113,14 @@ SageSalesDeltaDirection SageSalesFormatter::deltaDirection(SageSalesMetric metri
         return SageSalesDeltaDirection::Flat;
     }
     return change > SAGE_SALES_EMPTY_VALUE ? SageSalesDeltaDirection::Up : SageSalesDeltaDirection::Down;
+}
+
+SageSalesDeltaDirection SageSalesFormatter::summaryDeltaDirection(const SageSalesSummary& summary, double change)
+{
+    if (!summary.isChangeComparable()) {
+        return SageSalesDeltaDirection::NotCompared;
+    }
+    return deltaDirection(summary.metric(), change);
 }
 
 SageSalesAxisStep SageSalesFormatter::niceAxisStep(double rawStep)
@@ -200,22 +234,33 @@ QString SageSalesFormatter::mallShortName(SageMall mall)
     return QString();
 }
 
-QString SageSalesFormatter::mallStateLabel(SageMallSalesState state)
+QString SageSalesFormatter::mallStateLabel(const SageMallSalesStatusDto& status)
 {
-    switch (state) {
+    switch (status.m_state) {
     case SageMallSalesState::Normal:
         return SAGE_UI_MALL_STATE_NORMAL;
     case SageMallSalesState::Loading:
     case SageMallSalesState::Refreshing:
         return SAGE_UI_MALL_STATE_LOADING;
     case SageMallSalesState::Error:
-        return SAGE_UI_MALL_STATE_ERROR;
+        return mallErrorLabel(status.m_errorKind);
     case SageMallSalesState::Unlinked:
         return SAGE_UI_MALL_STATE_UNLINKED;
     case SageMallSalesState::NotProvided:
         return SAGE_UI_MALL_STATE_NOT_PROVIDED;
     case SageMallSalesState::EmptyRange:
         return SAGE_UI_MALL_STATE_EMPTY_RANGE;
+    }
+    return QString();
+}
+
+QString SageSalesFormatter::mallErrorLabel(SageMallErrorKind errorKind)
+{
+    switch (errorKind) {
+    case SageMallErrorKind::Connection:
+        return SAGE_UI_MALL_STATE_ERROR;
+    case SageMallErrorKind::RocketGrowth:
+        return SAGE_UI_MALL_STATE_ROCKET_GROWTH_ERROR;
     }
     return QString();
 }
@@ -238,6 +283,38 @@ QString SageSalesFormatter::mallStateCause(const SageMallSalesStatusDto& status,
         return emptyRangeCause(range);
     }
     return QString();
+}
+
+QString SageSalesFormatter::singleLineCause(const QString& cause)
+{
+    QStringList lines;
+    const QStringList rawLines = cause.split(SAGE_SALES_CAUSE_LINE_BREAK);
+    for (const QString& rawLine : rawLines) {
+        const QString line = rawLine.simplified();
+        if (!line.isEmpty()) {
+            lines.append(line);
+        }
+    }
+    return lines.join(SAGE_UI_SALES_CAUSE_LINE_SEPARATOR);
+}
+
+QString SageSalesFormatter::mallErrorCause(const SageMallSalesStatusDto& status)
+{
+    if (status.m_state != SageMallSalesState::Error) {
+        return QString();
+    }
+    return status.m_errorCause;
+}
+
+QString SageSalesFormatter::joinedErrorText(const QString& text, const QString& addedText)
+{
+    if (addedText.isEmpty()) {
+        return text;
+    }
+    if (text.isEmpty()) {
+        return addedText;
+    }
+    return SAGE_ERROR_TEXT_JOIN_FORMAT.arg(text, addedText);
 }
 
 QString SageSalesFormatter::metricLabel(SageSalesMetric metric)
@@ -317,12 +394,33 @@ QString SageSalesFormatter::periodLabel(SageSalesPeriod period)
     return QString();
 }
 
-QString SageSalesFormatter::previousPeriodLabel(const SageSalesPeriodRange& range)
+QString SageSalesFormatter::previousPeriodLabel(SageSalesMetric metric, const SageSalesPeriodRange& range)
 {
+    if (SageSalesSummary::metricComparisonScope(metric, range) == SageSalesComparisonScope::CompletedHours) {
+        return SAGE_UI_SALES_PREVIOUS_UNTIL_HOUR_FORMAT.arg(hourLabel(range.completedHoursEndTime()));
+    }
     if (range.binUnit() == SageSalesBinUnit::Hour) {
         return SAGE_UI_SALES_PREVIOUS_SAME_HOURS;
     }
     return SAGE_UI_SALES_PREVIOUS_DAYS_FORMAT.arg(range.dayCount());
+}
+
+QString SageSalesFormatter::comparisonLabel(SageSalesMetric metric, const SageSalesPeriodRange& range)
+{
+    switch (SageSalesSummary::metricComparisonScope(metric, range)) {
+    case SageSalesComparisonScope::CompletedHours:
+        return SAGE_UI_SALES_COMPARED_UNTIL_HOUR_FORMAT.arg(hourLabel(range.completedHoursEndTime()));
+    case SageSalesComparisonScope::NoCompletedHour: {
+        const std::optional<QTime> firstHourEndTime = range.firstHourEndTime();
+        if (firstHourEndTime.has_value()) {
+            return SAGE_UI_SALES_COMPARED_FROM_HOUR_FORMAT.arg(hourLabel(*firstHourEndTime));
+        }
+        break;
+    }
+    case SageSalesComparisonScope::WholeRange:
+        break;
+    }
+    return SAGE_UI_SALES_COMPARED_FORMAT.arg(previousPeriodLabel(metric, range));
 }
 
 QString SageSalesFormatter::totalLabel(SageSalesMetric metric, int mallCount)
@@ -363,6 +461,22 @@ QString SageSalesFormatter::formatPeriodDate(const QDate& date)
 QString SageSalesFormatter::hourLabel(const QTime& time)
 {
     return time.toString(SAGE_UI_SALES_HOUR_TIME_FORMAT);
+}
+
+QString SageSalesFormatter::dateTimeLabel(const QDateTime& dateTime)
+{
+    const QDateTime kstDateTime = dateTime.toTimeZone(kstTimeZone());
+    return SAGE_UI_SALES_SYNC_TIME_FORMAT.arg(formatPeriodDate(kstDateTime.date()), hourLabel(kstDateTime.time()));
+}
+
+QString SageSalesFormatter::shortDateTimeLabel(const QDateTime& dateTime)
+{
+    return kstDateTimeText(dateTime, SAGE_UI_SALES_LAST_SUCCESS_TIME_FORMAT);
+}
+
+QString SageSalesFormatter::kstDateTimeText(const QDateTime& dateTime, const QString& format)
+{
+    return dateTime.toTimeZone(kstTimeZone()).toString(format);
 }
 
 QString SageSalesFormatter::currentTimeLabel(const QTime& currentTime)
@@ -410,6 +524,16 @@ QString SageSalesFormatter::periodCaption(SageSalesPeriod period, const SageSale
              locale.toString(range.previousLastDate(), SAGE_UI_PERIOD_SHORT_DATE_FORMAT));
 }
 
+QString SageSalesFormatter::comparisonCaption(SageSalesPeriod period, SageSalesMetric metric,
+                                              const SageSalesPeriodRange& range)
+{
+    if (SageSalesSummary::metricComparisonScope(metric, range) == SageSalesComparisonScope::CompletedHours) {
+        return SAGE_UI_PERIOD_CAPTION_VISITOR_HOURS_FORMAT.arg(hourLabel(range.completedHoursEndTime()))
+            .arg(SAGE_SALES_ONE_HOUR);
+    }
+    return periodCaption(period, range);
+}
+
 QString SageSalesFormatter::emptyRangeChartBody(const SageSalesPeriodRange& range)
 {
     return SAGE_UI_SALES_CHART_EMPTY_RANGE_BODY_FORMAT.arg(
@@ -442,6 +566,108 @@ QString SageSalesFormatter::todayPopupTitle(const QDate& referenceDate)
 {
     return SAGE_UI_SALES_PAIR_FORMAT.arg(SAGE_UI_PERIOD_TODAY,
                                          koreanLocale().toString(referenceDate, SAGE_UI_PERIOD_DATE_WEEKDAY_FORMAT));
+}
+
+QString SageSalesFormatter::serverResponseBoxText(const SageMallSalesStatusDto& status)
+{
+    const bool hasDetail = !status.m_errorDetail.isEmpty();
+    switch (shownServerResponseState(status)) {
+    case SageMallServerResponseState::Raw:
+        return status.m_errorServerResponse;
+    case SageMallServerResponseState::Missing:
+        return SAGE_UI_ERROR_DETAIL_NO_SERVER_RESPONSE;
+    case SageMallServerResponseState::TooLong:
+        return withDetailHint(
+            status.m_errorServerResponseBytes.has_value()
+                ? SAGE_UI_ERROR_DETAIL_SERVER_RESPONSE_TOO_LONG_SIZE_FORMAT.arg(SAGE_SERVER_RESPONSE_PREVIEW_LENGTH)
+                      .arg(formatByteSize(*status.m_errorServerResponseBytes))
+                : SAGE_UI_ERROR_DETAIL_SERVER_RESPONSE_TOO_LONG_FORMAT.arg(SAGE_SERVER_RESPONSE_PREVIEW_LENGTH),
+            SAGE_UI_ERROR_DETAIL_SERVER_RESPONSE_OMITTED_HINT_FORMAT.arg(SAGE_UI_ERROR_DETAIL_DETAIL), hasDetail);
+    case SageMallServerResponseState::Combined:
+        return withDetailHint(SAGE_UI_ERROR_DETAIL_SERVER_RESPONSE_COMBINED,
+                              SAGE_UI_ERROR_DETAIL_SERVER_RESPONSE_OMITTED_HINT_FORMAT.arg(SAGE_UI_ERROR_DETAIL_DETAIL),
+                              hasDetail);
+    case SageMallServerResponseState::NotApplicable:
+        return withDetailHint(SAGE_UI_ERROR_DETAIL_APP_ERROR_FORMAT.arg(SAGE_UI_APP_TITLE),
+                              SAGE_UI_ERROR_DETAIL_APP_ERROR_HINT_FORMAT.arg(SAGE_UI_ERROR_DETAIL_DETAIL), hasDetail);
+    }
+    return SAGE_UI_ERROR_DETAIL_NO_SERVER_RESPONSE;
+}
+
+QString SageSalesFormatter::serverResponseReportText(const SageMallSalesStatusDto& status)
+{
+    switch (shownServerResponseState(status)) {
+    case SageMallServerResponseState::Raw:
+        return status.m_errorServerResponse;
+    case SageMallServerResponseState::Missing:
+        return SAGE_UI_ERROR_REPORT_NO_SERVER_RESPONSE;
+    case SageMallServerResponseState::TooLong:
+        return status.m_errorServerResponseBytes.has_value()
+                   ? SAGE_UI_ERROR_REPORT_SERVER_RESPONSE_TOO_LONG_SIZE_FORMAT
+                         .arg(formatByteSize(*status.m_errorServerResponseBytes))
+                         .arg(SAGE_SERVER_RESPONSE_PREVIEW_LENGTH)
+                   : SAGE_UI_ERROR_REPORT_SERVER_RESPONSE_TOO_LONG_FORMAT.arg(SAGE_SERVER_RESPONSE_PREVIEW_LENGTH);
+    case SageMallServerResponseState::Combined:
+        return SAGE_UI_ERROR_REPORT_SERVER_RESPONSE_COMBINED;
+    case SageMallServerResponseState::NotApplicable:
+        return SAGE_UI_ERROR_REPORT_APP_ERROR;
+    }
+    return SAGE_UI_ERROR_REPORT_NO_SERVER_RESPONSE;
+}
+
+QString SageSalesFormatter::errorReportText(const QList<SageMallSalesStatusDto>& errorStatuses,
+                                            const QString& periodText, const QDateTime& syncTime,
+                                            const QString& appVersion)
+{
+    QStringList blocks;
+    blocks.append(SAGE_UI_ERROR_REPORT_TITLE_FORMAT.arg(SAGE_UI_APP_TITLE, SAGE_UI_ERROR_DETAIL_NAME,
+                                                        dateTimeLabel(syncTime), appVersion));
+    blocks.append(errorReportField(SAGE_UI_ERROR_REPORT_PERIOD, periodText));
+    for (const SageMallSalesStatusDto& status : errorStatuses) {
+        blocks.append(errorReportMallBlock(status));
+    }
+    return blocks.join(SAGE_ERROR_REPORT_BLOCK_SEPARATOR);
+}
+
+QString SageSalesFormatter::errorReportMallBlock(const SageMallSalesStatusDto& status)
+{
+    QStringList lines;
+    lines.append(SAGE_UI_ERROR_REPORT_MALL_FORMAT.arg(mallName(status.m_mall), mallErrorLabel(status.m_errorKind)));
+    lines.append(errorReportField(SAGE_UI_ERROR_DETAIL_CAUSE, status.m_errorCause));
+    if (!status.m_errorDetail.isEmpty()) {
+        lines.append(errorReportField(SAGE_UI_ERROR_DETAIL_DETAIL, status.m_errorDetail));
+    }
+    if (!status.m_errorRequest.isEmpty()) {
+        lines.append(errorReportField(SAGE_UI_ERROR_DETAIL_REQUEST, status.m_errorRequest));
+    }
+    if (status.m_lastSuccess.has_value()) {
+        lines.append(errorReportField(SAGE_UI_ERROR_DETAIL_LAST_SUCCESS, shortDateTimeLabel(*status.m_lastSuccess)));
+    }
+    lines.append(SAGE_UI_ERROR_REPORT_FIELD_TITLE_FORMAT.arg(SAGE_UI_ERROR_DETAIL_SERVER_RESPONSE));
+    lines.append(serverResponseReportText(status));
+    return lines.join(SAGE_ERROR_REPORT_LINE_SEPARATOR);
+}
+
+QString SageSalesFormatter::errorReportField(const QString& label, const QString& value)
+{
+    return SAGE_UI_ERROR_REPORT_FIELD_FORMAT.arg(label, value);
+}
+
+SageMallServerResponseState SageSalesFormatter::shownServerResponseState(const SageMallSalesStatusDto& status)
+{
+    if (status.m_errorServerResponseState == SageMallServerResponseState::Raw &&
+        status.m_errorServerResponse.isEmpty()) {
+        return SageMallServerResponseState::Missing;
+    }
+    return status.m_errorServerResponseState;
+}
+
+QString SageSalesFormatter::withDetailHint(const QString& note, const QString& detailHint, bool hasDetail)
+{
+    if (!hasDetail) {
+        return note;
+    }
+    return note + SAGE_ERROR_DETAIL_NOTE_LINE_SEPARATOR + detailHint;
 }
 
 QString SageSalesFormatter::formatFixed(double value, int decimals)
@@ -479,10 +705,22 @@ QString SageSalesFormatter::excludedStateCounts(const SageMallSalesBoard& board)
 {
     QStringList stateCounts;
     for (const SageMallSalesState state : SAGE_SALES_EXCLUDED_STATE_ORDER) {
-        const int mallCount = board.noDataMallCount(state);
-        if (mallCount > SAGE_SALES_MALL_COUNT_NONE) {
-            stateCounts.append(SAGE_UI_SALES_STATE_MALL_COUNT_FORMAT.arg(mallCount).arg(mallStateLabel(state)));
+        if (state == SageMallSalesState::Error) {
+            for (const SageMallErrorKind errorKind : SAGE_MALL_ERROR_KIND_ORDER) {
+                appendStateCount(board.noDataErrorMallCount(errorKind), mallErrorLabel(errorKind), stateCounts);
+            }
+            continue;
         }
+        SageMallSalesStatusDto status;
+        status.m_state = state;
+        appendStateCount(board.noDataMallCount(state), mallStateLabel(status), stateCounts);
     }
     return stateCounts.join(SAGE_UI_SALES_NAME_SEPARATOR);
+}
+
+void SageSalesFormatter::appendStateCount(int mallCount, const QString& stateLabel, QStringList& outStateCounts)
+{
+    if (mallCount > SAGE_SALES_MALL_COUNT_NONE) {
+        outStateCounts.append(SAGE_UI_SALES_STATE_MALL_COUNT_FORMAT.arg(mallCount).arg(stateLabel));
+    }
 }

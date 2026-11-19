@@ -4,6 +4,9 @@
 #include "core/dashboard/SageSalesFormatter.h"
 
 #include <QDir>
+#include <QStringList>
+
+#include <algorithm>
 
 SageMallSalesTableModel::SageMallSalesTableModel(QObject* parent)
     : QAbstractTableModel(parent)
@@ -12,7 +15,7 @@ SageMallSalesTableModel::SageMallSalesTableModel(QObject* parent)
 
 void SageMallSalesTableModel::setPeriodRange(const SageSalesPeriodRange& range)
 {
-    m_previousLabel = SageSalesFormatter::previousPeriodLabel(range);
+    m_range = range;
     emit headerDataChanged(Qt::Horizontal, static_cast<int>(SageMallSalesColumn::Previous),
                            static_cast<int>(SageMallSalesColumn::Previous));
 }
@@ -41,6 +44,16 @@ QString SageMallSalesTableModel::noteText() const
     if (dataMallCount == SAGE_SALES_MALL_COUNT_NONE) {
         return QString();
     }
+    const QString note = baseNoteText(dataMallCount);
+    if (!hasRefundUndeductedData()) {
+        return note;
+    }
+    return note.isEmpty() ? SAGE_UI_SALES_TABLE_NOTE_REFUND_UNDEDUCTED
+                          : SAGE_UI_SALES_PAIR_FORMAT.arg(note, SAGE_UI_SALES_TABLE_NOTE_REFUND_UNDEDUCTED);
+}
+
+QString SageMallSalesTableModel::baseNoteText(int dataMallCount) const
+{
     const QList<SageMall> noDataMalls = m_board.noDataMalls();
     if (!noDataMalls.isEmpty()) {
         return SAGE_UI_SALES_TABLE_NOTE_EXCLUDED_FORMAT.arg(SageSalesFormatter::joinedMallShortNames(noDataMalls))
@@ -78,7 +91,7 @@ QList<SageResultTotalCell> SageMallSalesTableModel::totalCells() const
                   SageSalesFormatter::formatValue(salesMetric, m_summary->previousTotal()),
                   SageResultTotalRole::Label});
     cells.append({static_cast<int>(SageMallSalesColumn::Delta),
-                  SageSalesFormatter::formatDelta(salesMetric, m_summary->totalChange()), totalDeltaRole()});
+                  SageSalesFormatter::formatSummaryDelta(*m_summary, m_summary->totalChange()), totalDeltaRole()});
     return cells;
 }
 
@@ -103,6 +116,8 @@ QVariant SageMallSalesTableModel::data(const QModelIndex& index, int role) const
     switch (role) {
     case Qt::DisplayRole:
         return isMessageCell ? messageCause(row) : displayText(row, column);
+    case Qt::ToolTipRole:
+        return isMessageCell ? messageToolTip(row) : QString();
     case Qt::TextAlignmentRole:
         return QVariant::fromValue((isMessageCell ? Qt::AlignLeft : columnAlignment(column)) | Qt::AlignVCenter);
     case static_cast<int>(SageMallSalesRole::Mall):
@@ -112,14 +127,19 @@ QVariant SageMallSalesTableModel::data(const QModelIndex& index, int role) const
     case static_cast<int>(SageMallSalesRole::HasData):
         return row.m_hasData;
     case static_cast<int>(SageMallSalesRole::DeltaDirection):
-        return QVariant::fromValue(row.m_hasData ? SageSalesFormatter::deltaDirection(metric(), row.m_entry.m_change)
-                                                 : SageSalesDeltaDirection::Flat);
+        return QVariant::fromValue(row.m_hasData
+                                       ? SageSalesFormatter::summaryDeltaDirection(*m_summary, row.m_entry.m_change)
+                                       : SageSalesDeltaDirection::Flat);
     case static_cast<int>(SageMallSalesRole::Detail):
-        return isMessageCell ? messageDetail(row) : QString();
+        return isMessageCell ? messageDetailForms(row).constFirst() : QString();
+    case static_cast<int>(SageMallSalesRole::DetailForms):
+        return isMessageCell ? messageDetailForms(row) : QStringList();
     case static_cast<int>(SageMallSalesRole::IsMessage):
         return isMessageRow(row);
     case static_cast<int>(SageMallSalesRole::HasFolderAction):
         return isMessageCell && row.m_status.m_state == SageMallSalesState::Unlinked;
+    case static_cast<int>(SageMallSalesRole::HasErrorDetailAction):
+        return isMessageCell && row.m_status.m_state == SageMallSalesState::Error;
     default:
         return {};
     }
@@ -147,7 +167,7 @@ QVariant SageMallSalesTableModel::headerData(int section, Qt::Orientation orient
         return SageSalesSummary::isAdditiveMetric(salesMetric) ? SAGE_UI_SALES_COLUMN_SHARE
                                                                : SAGE_UI_SALES_COLUMN_DIFFERENCE;
     case SageMallSalesColumn::Previous:
-        return m_previousLabel;
+        return SageSalesFormatter::previousPeriodLabel(salesMetric, m_range);
     case SageMallSalesColumn::Delta:
         return SAGE_UI_SALES_COLUMN_DELTA;
     case SageMallSalesColumn::State:
@@ -166,7 +186,7 @@ QString SageMallSalesTableModel::displayText(const SageMallSalesBoardRow& row, S
         return SageSalesFormatter::mallName(row.m_status.m_mall);
     }
     if (column == SageMallSalesColumn::State) {
-        return SageSalesFormatter::mallStateLabel(row.m_status.m_state);
+        return SageSalesFormatter::mallStateLabel(row.m_status);
     }
     if (!row.m_hasData) {
         return SAGE_UI_AMOUNT_EMPTY_MARK;
@@ -183,13 +203,22 @@ QString SageMallSalesTableModel::displayText(const SageMallSalesBoardRow& row, S
     case SageMallSalesColumn::Previous:
         return SageSalesFormatter::formatValue(salesMetric, entry.m_previousValue);
     case SageMallSalesColumn::Delta:
-        return SageSalesFormatter::formatDelta(salesMetric, entry.m_change);
+        return SageSalesFormatter::formatSummaryDelta(*m_summary, entry.m_change);
     case SageMallSalesColumn::Mall:
     case SageMallSalesColumn::State:
     case SageMallSalesColumn::Count:
         break;
     }
     return QString();
+}
+
+QString SageMallSalesTableModel::messageToolTip(const SageMallSalesBoardRow& row)
+{
+    const QString cause = SageSalesFormatter::mallErrorCause(row.m_status);
+    if (cause.isEmpty()) {
+        return QString();
+    }
+    return SAGE_TOOL_TIP_PLAIN_TEXT_FORMAT.arg(cause.toHtmlEscaped());
 }
 
 QString SageMallSalesTableModel::messageCause(const SageMallSalesBoardRow& row)
@@ -214,13 +243,6 @@ QString SageMallSalesTableModel::messageDetail(const SageMallSalesBoardRow& row)
 {
     const SageMall mall = row.m_status.m_mall;
     switch (row.m_status.m_state) {
-    case SageMallSalesState::Error:
-        if (!row.m_status.m_lastSuccess.has_value()) {
-            return SAGE_UI_SALES_RETRY_HINT;
-        }
-        return SAGE_UI_SALES_PAIR_FORMAT.arg(SAGE_UI_SALES_LAST_SUCCESS_FORMAT.arg(row.m_status.m_lastSuccess->toString(
-                                                 SAGE_UI_SALES_LAST_SUCCESS_TIME_FORMAT)),
-                                             SAGE_UI_SALES_RETRY_HINT);
     case SageMallSalesState::Unlinked:
         return SAGE_UI_SALES_UNLINKED_DETAIL_FORMAT.arg(QDir::toNativeSeparators(m_settingsFilePath),
                                                         mallSectionName(mall));
@@ -228,6 +250,7 @@ QString SageMallSalesTableModel::messageDetail(const SageMallSalesBoardRow& row)
         return (metric() == SageSalesMetric::Visitors ? SAGE_UI_SALES_NOT_PROVIDED_VISITORS_FORMAT
                                                       : SAGE_UI_SALES_NOT_PROVIDED_RATE_FORMAT)
             .arg(SageSalesFormatter::mallShortName(mall));
+    case SageMallSalesState::Error:
     case SageMallSalesState::Normal:
     case SageMallSalesState::Loading:
     case SageMallSalesState::Refreshing:
@@ -235,6 +258,52 @@ QString SageMallSalesTableModel::messageDetail(const SageMallSalesBoardRow& row)
         break;
     }
     return QString();
+}
+
+QStringList SageMallSalesTableModel::messageDetailForms(const SageMallSalesBoardRow& row) const
+{
+    const SageMallSalesStatusDto& status = row.m_status;
+    if (status.m_state != SageMallSalesState::Error) {
+        return {messageDetail(row)};
+    }
+    if (status.m_errorKind == SageMallErrorKind::RocketGrowth) {
+        return rocketGrowthErrorDetailForms(status);
+    }
+    return connectionErrorDetailForms(status);
+}
+
+QStringList SageMallSalesTableModel::connectionErrorDetailForms(const SageMallSalesStatusDto& status)
+{
+    if (!status.m_lastSuccess.has_value()) {
+        return {SAGE_UI_SALES_RETRY_HINT};
+    }
+    const QString lastSuccess =
+        SAGE_UI_SALES_LAST_SUCCESS_FORMAT.arg(SageSalesFormatter::shortDateTimeLabel(*status.m_lastSuccess));
+    return {SAGE_UI_SALES_PAIR_FORMAT.arg(lastSuccess, SAGE_UI_SALES_RETRY_HINT), lastSuccess};
+}
+
+QStringList SageMallSalesTableModel::rocketGrowthErrorDetailForms(const SageMallSalesStatusDto& status)
+{
+    if (!status.m_lastSuccess.has_value()) {
+        return {SAGE_UI_SALES_PAIR_FORMAT.arg(SAGE_UI_SALES_ROCKET_GROWTH_EXCLUDED, SAGE_UI_SALES_RETRY_HINT),
+                SAGE_UI_SALES_ROCKET_GROWTH_EXCLUDED};
+    }
+    const QString excludedSinceLastSuccess = SAGE_UI_SALES_PAIR_FORMAT.arg(
+        SAGE_UI_SALES_ROCKET_GROWTH_EXCLUDED,
+        SAGE_UI_SALES_LAST_SUCCESS_FORMAT.arg(SageSalesFormatter::shortDateTimeLabel(*status.m_lastSuccess)));
+    return {SAGE_UI_SALES_PAIR_FORMAT.arg(excludedSinceLastSuccess, SAGE_UI_SALES_RETRY_HINT), excludedSinceLastSuccess,
+            SAGE_UI_SALES_ROCKET_GROWTH_EXCLUDED};
+}
+
+bool SageMallSalesTableModel::hasRefundUndeductedData() const
+{
+    if (!m_summary.has_value() || !m_summary->isRefundDeducted()) {
+        return false;
+    }
+    const QList<SageMallSalesBoardRow>& rows = m_board.mallRows();
+    return std::any_of(rows.cbegin(), rows.cend(), [](const SageMallSalesBoardRow& row) {
+        return row.m_hasData && !row.m_status.m_canDeductAllRefunds;
+    });
 }
 
 bool SageMallSalesTableModel::isMessageRow(const SageMallSalesBoardRow& row)
@@ -272,6 +341,10 @@ SageResultTotalRole SageMallSalesTableModel::totalDeltaRole() const
     if (m_board.isRefreshing()) {
         return SageResultTotalRole::Muted;
     }
-    const SageSalesDeltaDirection direction = SageSalesFormatter::deltaDirection(metric(), m_summary->totalChange());
+    const SageSalesDeltaDirection direction =
+        SageSalesFormatter::summaryDeltaDirection(*m_summary, m_summary->totalChange());
+    if (direction == SageSalesDeltaDirection::NotCompared) {
+        return SageResultTotalRole::Muted;
+    }
     return direction == SageSalesDeltaDirection::Down ? SageResultTotalRole::Decrease : SageResultTotalRole::Amount;
 }

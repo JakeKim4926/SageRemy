@@ -21,6 +21,9 @@ class SageDashboardPanel : public QWidget
 public:
     explicit SageDashboardPanel(SageDashboardController& controller, QWidget* parent = nullptr);
 
+public slots:
+    void showErrorDetail(SageMall mall);
+
 private slots:
     void onPeriodBarPeriodChanged(SageSalesPeriod period, const SageSalesPeriodRange& range);
     void onRefreshButtonClicked();

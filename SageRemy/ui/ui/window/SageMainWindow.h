@@ -12,9 +12,9 @@ class QFrame;
 class QThreadPool;
 class SageDashboardController;
 class SageDashboardPanel;
-class SageElidedLabel;
 class SageHeaderPanel;
 class SageSidebarPanel;
+class SageStatusBarPanel;
 
 class SageMainWindow : public QMainWindow
 {
@@ -48,5 +48,5 @@ private:
     QWidget* m_contentArea = nullptr;
     SageHeaderPanel* m_headerPanel = nullptr;
     SageDashboardPanel* m_dashboardPanel = nullptr;
-    SageElidedLabel* m_statusLabel = nullptr;
+    SageStatusBarPanel* m_statusBarPanel = nullptr;
 };

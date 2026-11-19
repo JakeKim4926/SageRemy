@@ -25,7 +25,8 @@ SageSalesBasisPopup::SageSalesBasisPopup(QWidget* parent)
     connectSignals();
 }
 
-void SageSalesBasisPopup::openBasis(SageSalesMetric metric, const SageSalesBasis& basis)
+void SageSalesBasisPopup::openBasis(SageSalesMetric metric, const SageSalesBasis& basis,
+                                    bool isRefundUndeductedNoteVisible)
 {
     m_basis = basis;
     const bool isRefundDeductible = SageSalesSummary::isRefundDeductibleMetric(metric);
@@ -35,6 +36,7 @@ void SageSalesBasisPopup::openBasis(SageSalesMetric metric, const SageSalesBasis
     m_shippingFeeCheck->setEnabled(isShippingFeeIncludable);
     m_shippingFeeCheck->setChecked(isShippingFeeIncludable && basis.m_isShippingFeeIncluded);
     m_shippingFeeNoteLabel->setText(SageSalesFormatter::shippingFeeBasisNote(metric));
+    m_refundUndeductedNoteLabel->setVisible(isRefundUndeductedNoteVisible);
     adjustSize();
 }
 
@@ -51,6 +53,11 @@ SageCheckBox& SageSalesBasisPopup::shippingFeeCheck()
 SageLabel& SageSalesBasisPopup::shippingFeeNoteLabel()
 {
     return *m_shippingFeeNoteLabel;
+}
+
+SageLabel& SageSalesBasisPopup::refundUndeductedNoteLabel()
+{
+    return *m_refundUndeductedNoteLabel;
 }
 
 void SageSalesBasisPopup::paintEvent(QPaintEvent* event)
@@ -96,6 +103,15 @@ void SageSalesBasisPopup::createWidgets()
         new SageLabel(SageLabel::SageLabelVariant::SecondaryCaption, SAGE_UI_SALES_BASIS_REFUND_NOTE, this);
     m_refundNoteLabel->setFixedHeight(SAGE_BASIS_NOTE_HEIGHT);
     m_refundNoteLabel->setContentsMargins(SAGE_BASIS_NOTE_INDENT, SAGE_NO_MARGIN, SAGE_NO_MARGIN, SAGE_NO_MARGIN);
+    m_refundUndeductedNoteLabel =
+        new SageLabel(SageLabel::SageLabelVariant::SecondaryCaption, SAGE_UI_SALES_BASIS_REFUND_UNDEDUCTED_NOTE, this);
+    m_refundUndeductedNoteLabel->setWordWrap(true);
+    m_refundUndeductedNoteLabel->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    m_refundUndeductedNoteLabel->setFixedHeight(SAGE_BASIS_UNDEDUCTED_NOTE_GAP +
+                                                SAGE_BASIS_NOTE_HEIGHT * SAGE_BASIS_UNDEDUCTED_NOTE_LINE_COUNT);
+    m_refundUndeductedNoteLabel->setContentsMargins(SAGE_BASIS_NOTE_INDENT, SAGE_BASIS_UNDEDUCTED_NOTE_GAP,
+                                                    SAGE_NO_MARGIN, SAGE_NO_MARGIN);
+    m_refundUndeductedNoteLabel->hide();
     m_shippingFeeCheck =
         new SageCheckBox(SageCheckBox::SageCheckBoxVariant::Popup, SAGE_UI_SALES_BASIS_SHIPPING_FEE_OPTION, this);
     m_shippingFeeCheck->setFixedHeight(SAGE_BASIS_OPTION_HEIGHT);
@@ -113,6 +129,7 @@ void SageSalesBasisPopup::createLayout()
     layout->setSpacing(SAGE_NO_MARGIN);
     layout->addWidget(m_refundCheck);
     layout->addWidget(m_refundNoteLabel);
+    layout->addWidget(m_refundUndeductedNoteLabel);
     layout->addSpacing(SAGE_BASIS_OPTION_GAP);
     layout->addWidget(m_shippingFeeCheck);
     layout->addWidget(m_shippingFeeNoteLabel);

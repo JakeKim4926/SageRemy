@@ -5,6 +5,7 @@
 #include "core/dashboard/SageMallSalesStatusDto.h"
 #include "core/dashboard/SageSalesBasis.h"
 #include "core/dashboard/SageSalesBinDto.h"
+#include "core/dashboard/SageSalesPeriodRange.h"
 #include "core/dashboard/SageSalesSummary.h"
 
 #include <QDate>
@@ -40,7 +41,7 @@ SageMallSalesStatusDto makeStatus(SageMall mall, SageMallSalesState state)
 
 SageSalesSummary revenueSummary(const QList<SageMallSalesDto>& salesList)
 {
-    return SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, salesList);
+    return SageSalesSummary(SageSalesMetric::Revenue, SageSalesBasis{}, salesList, SageSalesPeriodRange());
 }
 
 }

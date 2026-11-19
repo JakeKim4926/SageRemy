@@ -8,8 +8,12 @@ qt_add_library(sage_core STATIC
     core/auth/SageUserService.h
     core/dashboard/ISageMallConnectionChecker.h
     core/dashboard/ISageMallSalesSource.h
+    core/dashboard/ISageMallSalesStore.h
     core/dashboard/ISageMallSettingsRepository.h
+    core/dashboard/SageCafe24OrderPlaceSettingDto.h
+    core/dashboard/SageCafe24OrderPlaces.h
     core/dashboard/SageDashboardDefine.h
+    core/dashboard/SageMallFetchErrorDto.h
     core/dashboard/SageMallSalesBoard.cpp
     core/dashboard/SageMallSalesBoard.h
     core/dashboard/SageMallSalesDto.h

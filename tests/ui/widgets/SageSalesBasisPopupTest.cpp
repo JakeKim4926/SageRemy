@@ -9,6 +9,7 @@
 
 #include <QApplication>
 #include <QColor>
+#include <QFontMetrics>
 #include <QImage>
 #include <QList>
 #include <QObject>
@@ -17,6 +18,7 @@
 #include <QRect>
 #include <QSignalSpy>
 #include <QString>
+#include <QStringList>
 #include <QTest>
 #include <QWidget>
 
@@ -52,6 +54,8 @@ class SageSalesBasisPopupTest : public QObject
 private slots:
     void initTestCase();
     void layoutFollowsDesign();
+    void refundUndeductedNoteSitsBelowRefundNoteInTwoLines();
+    void refundUndeductedNoteStaysWhenRefundIsTurnedOff();
     void checksFollowMetric_data();
     void checksFollowMetric();
     void clickingCheckEmitsChangedBasisAndKeepsOtherValue();
@@ -72,7 +76,7 @@ void SageSalesBasisPopupTest::layoutFollowsDesign()
 {
     QWidget host;
     SageSalesBasisPopup popup(&host);
-    popup.openBasis(SageSalesMetric::Revenue, SageSalesBasis{});
+    popup.openBasis(SageSalesMetric::Revenue, SageSalesBasis{}, false);
     popup.show();
     QVERIFY(QTest::qWaitForWindowExposed(&popup));
 
@@ -85,10 +89,68 @@ void SageSalesBasisPopupTest::layoutFollowsDesign()
     QCOMPARE(popup.refundCheck().text(), QStringLiteral("취소 · 반품 차감"));
     QCOMPARE(popup.shippingFeeCheck().text(), QStringLiteral("배송비 포함"));
     const QList<SageLabel*> notes = popup.findChildren<SageLabel*>();
-    QCOMPARE(notes.size(), 2);
+    QCOMPARE(notes.size(), 3);
     QCOMPARE(notes.at(0)->text(), QStringLiteral("끄면 취소 · 반품된 주문도 매출에 넣습니다"));
     QCOMPARE(notes.at(0)->geometry(), QRect(17, 41, 266, 16));
-    QCOMPARE(notes.at(1)->text(), QStringLiteral("결제 금액에 배송비를 더합니다"));
+    QVERIFY(!popup.refundUndeductedNoteLabel().isVisible());
+    QCOMPARE(notes.at(2)->text(), QStringLiteral("결제 금액에 배송비를 더합니다"));
+    popup.close();
+}
+
+void SageSalesBasisPopupTest::refundUndeductedNoteSitsBelowRefundNoteInTwoLines()
+{
+    QWidget host;
+    SageSalesBasisPopup popup(&host);
+    popup.openBasis(SageSalesMetric::Revenue, SageSalesBasis{}, true);
+    popup.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&popup));
+    const SageLabel& note = popup.refundUndeductedNoteLabel();
+
+    QVERIFY(note.isVisible());
+    QCOMPARE(note.text(), QStringLiteral("쿠팡 로켓그로스 주문은 취소 · 반품을 알 수 없어\n결제 금액 그대로 넣습니다"));
+    QCOMPARE(note.variant(), SageLabel::SageLabelVariant::SecondaryCaption);
+    QCOMPARE(note.geometry(), QRect(17, 57, 266, 36));
+    QCOMPARE(note.contentsRect(), QRect(24, 4, 242, 32));
+    QVERIFY(note.wordWrap());
+    QCOMPARE(note.alignment(), Qt::AlignLeft | Qt::AlignTop);
+    const QFontMetrics metrics(note.font());
+    const QStringList noteLines = note.text().split(QChar::LineFeed);
+    QCOMPARE(noteLines.size(), 2);
+    for (const QString& noteLine : noteLines) {
+        QVERIFY(metrics.horizontalAdvance(noteLine) <= note.contentsRect().width());
+    }
+    const QRect noteTextRect =
+        metrics.boundingRect(QRect(0, 0, note.contentsRect().width(), 1000), Qt::TextWordWrap, note.text());
+    QVERIFY2(
+        noteTextRect.height() <= note.contentsRect().height(),
+        qPrintable(QStringLiteral("text height %1, contents height %2, line spacing %3, font height %4, leading %5")
+                       .arg(noteTextRect.height())
+                       .arg(note.contentsRect().height())
+                       .arg(metrics.lineSpacing())
+                       .arg(metrics.height())
+                       .arg(metrics.leading())));
+    QCOMPARE(popup.shippingFeeCheck().geometry(), QRect(17, 101, 266, 32));
+    QCOMPARE(popup.height(), 162);
+    popup.close();
+
+    popup.openBasis(SageSalesMetric::Revenue, SageSalesBasis{}, false);
+    QVERIFY(!note.isVisibleTo(&popup));
+    QCOMPARE(popup.height(), 126);
+}
+
+void SageSalesBasisPopupTest::refundUndeductedNoteStaysWhenRefundIsTurnedOff()
+{
+    QWidget host;
+    SageSalesBasisPopup popup(&host);
+    popup.openBasis(SageSalesMetric::Revenue, makeBasis(true, false), true);
+    popup.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&popup));
+
+    QTest::mouseClick(&popup.refundCheck(), Qt::LeftButton, Qt::NoModifier, QPoint(8, 16));
+
+    QVERIFY(!popup.refundCheck().isChecked());
+    QVERIFY(popup.refundUndeductedNoteLabel().isVisible());
+    QCOMPARE(popup.height(), 162);
     popup.close();
 }
 
@@ -116,7 +178,7 @@ void SageSalesBasisPopupTest::checksFollowMetric()
     QWidget host;
     SageSalesBasisPopup popup(&host);
 
-    popup.openBasis(static_cast<SageSalesMetric>(metric), makeBasis(true, true));
+    popup.openBasis(static_cast<SageSalesMetric>(metric), makeBasis(true, true), false);
 
     QVERIFY(popup.refundCheck().isEnabled());
     QVERIFY(popup.refundCheck().isChecked());
@@ -124,7 +186,7 @@ void SageSalesBasisPopupTest::checksFollowMetric()
     QCOMPARE(popup.shippingFeeCheck().isChecked(), isShippingFeeChecked);
     QCOMPARE(popup.shippingFeeNoteLabel().text(), shippingFeeNote);
 
-    popup.openBasis(static_cast<SageSalesMetric>(metric), makeBasis(false, false));
+    popup.openBasis(static_cast<SageSalesMetric>(metric), makeBasis(false, false), false);
     QVERIFY(!popup.refundCheck().isChecked());
     QVERIFY(!popup.shippingFeeCheck().isChecked());
 }
@@ -134,7 +196,7 @@ void SageSalesBasisPopupTest::clickingCheckEmitsChangedBasisAndKeepsOtherValue()
     QWidget host;
     SageSalesBasisPopup popup(&host);
     QSignalSpy changedSpy(&popup, &SageSalesBasisPopup::basisChanged);
-    popup.openBasis(SageSalesMetric::AverageOrderValue, makeBasis(true, true));
+    popup.openBasis(SageSalesMetric::AverageOrderValue, makeBasis(true, true), false);
     popup.show();
     QVERIFY(QTest::qWaitForWindowExposed(&popup));
 
@@ -149,7 +211,7 @@ void SageSalesBasisPopupTest::clickingCheckEmitsChangedBasisAndKeepsOtherValue()
     QTest::mouseClick(&popup.shippingFeeCheck(), Qt::LeftButton, Qt::NoModifier, QPoint(8, 16));
     QCOMPARE(changedSpy.count(), 1);
 
-    popup.openBasis(SageSalesMetric::Revenue, afterRefund);
+    popup.openBasis(SageSalesMetric::Revenue, afterRefund, false);
     QTest::mouseClick(&popup.shippingFeeCheck(), Qt::LeftButton, Qt::NoModifier, QPoint(8, 16));
     QCOMPARE(changedSpy.count(), 2);
     const SageSalesBasis afterShippingFee = changedSpy.at(1).at(0).value<SageSalesBasis>();
@@ -163,7 +225,7 @@ void SageSalesBasisPopupTest::escapeClosesPopup()
     QWidget host;
     SageSalesBasisPopup popup(&host);
     QSignalSpy closedSpy(&popup, &SageSalesBasisPopup::closed);
-    popup.openBasis(SageSalesMetric::Revenue, SageSalesBasis{});
+    popup.openBasis(SageSalesMetric::Revenue, SageSalesBasis{}, false);
     popup.show();
     QVERIFY(QTest::qWaitForWindowExposed(&popup));
 
@@ -179,7 +241,7 @@ void SageSalesBasisPopupTest::outsideClickClosesPopup()
     SageSalesBasisPopup popup(&host);
     QSignalSpy closedSpy(&popup, &SageSalesBasisPopup::closed);
     QSignalSpy changedSpy(&popup, &SageSalesBasisPopup::basisChanged);
-    popup.openBasis(SageSalesMetric::Revenue, SageSalesBasis{});
+    popup.openBasis(SageSalesMetric::Revenue, SageSalesBasis{}, false);
     popup.show();
     QVERIFY(QTest::qWaitForWindowExposed(&popup));
 
@@ -194,7 +256,7 @@ void SageSalesBasisPopupTest::drawsSixteenPixelBoxesAndPlaceholderBlockedText()
 {
     QWidget host;
     SageSalesBasisPopup popup(&host);
-    popup.openBasis(SageSalesMetric::AverageOrderValue, makeBasis(true, true));
+    popup.openBasis(SageSalesMetric::AverageOrderValue, makeBasis(true, true), false);
     popup.show();
     QVERIFY(QTest::qWaitForWindowExposed(&popup));
 
@@ -221,7 +283,7 @@ void SageSalesBasisPopupTest::drawsSixteenPixelBoxesAndPlaceholderBlockedText()
     popup.close();
 
     SageSalesBasisPopup referencePopup(&host);
-    referencePopup.openBasis(SageSalesMetric::Revenue, makeBasis(true, false));
+    referencePopup.openBasis(SageSalesMetric::Revenue, makeBasis(true, false), false);
     QPalette referencePalette = referencePopup.shippingFeeCheck().palette();
     referencePalette.setColor(QPalette::Active, QPalette::WindowText, placeholder);
     referencePalette.setColor(QPalette::Inactive, QPalette::WindowText, placeholder);

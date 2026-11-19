@@ -1,6 +1,8 @@
 #include "infra/mall/SageDemoMallSalesSource.h"
 
+#include "SageTestMallFile.h"
 #include "core/dashboard/SageDashboardDefine.h"
+#include "core/dashboard/SageMallFetchErrorDto.h"
 #include "core/dashboard/SageMallSalesDto.h"
 #include "core/dashboard/SageSalesBasis.h"
 #include "core/dashboard/SageSalesBinDto.h"
@@ -23,13 +25,15 @@
 #include <QTest>
 #include <QTime>
 
+using SageTestMallFile::writeIni;
+
 namespace {
 
 const QDate SAGE_TEST_DESIGN_REFERENCE_DATE(2026, 10, 7);
 
 QDateTime designNow()
 {
-    return QDateTime(SAGE_TEST_DESIGN_REFERENCE_DATE, QTime(14, 32));
+    return QDateTime(SAGE_TEST_DESIGN_REFERENCE_DATE, QTime(14, 32), kstTimeZone());
 }
 
 SageSalesPeriodRange designRange(SageSalesPeriod period)
@@ -66,15 +70,6 @@ QList<SageMallSalesDto> designSales(const SageDemoMallSalesSource& source, SageS
 const QByteArray SAGE_TEST_ALL_NORMAL_INI = "[naver]\ndemo_state=normal\n\n[coupang]\ndemo_state=normal\n\n"
                                             "[cafe24]\ndemo_state=normal\n\n[kurly]\ndemo_state=normal\n";
 
-bool writeIni(const QString& filePath, const QByteArray& content)
-{
-    QFile file(filePath);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        return false;
-    }
-    return file.write(content) == content.size();
-}
-
 }
 
 class SageDemoMallSalesSourceTest : public QObject
@@ -104,6 +99,7 @@ private slots:
     void unlinkedStateFailsWithoutWaiting();
     void cancelStopsWaiting();
     void fetchUsesDateAtRequestTime();
+    void everyMallDeductsAllRefunds();
 
 private:
     QString iniPath() const;
@@ -188,7 +184,7 @@ void SageDemoMallSalesSourceTest::designTotalsMatch()
     const SageDemoMallSalesSource source(settingsRepository, designNow);
     const SageSalesMetric salesMetric = static_cast<SageSalesMetric>(metric);
     const SageSalesSummary summary(salesMetric, SageSalesBasis{},
-                                   designSales(source, static_cast<SageSalesPeriod>(period)));
+                                   designSales(source, static_cast<SageSalesPeriod>(period)), SageSalesPeriodRange());
 
     QCOMPARE(SageSalesFormatter::formatValue(salesMetric, summary.total()), expectedTotal);
     QCOMPARE(SageSalesFormatter::formatValue(salesMetric, summary.previousTotal()), expectedPreviousTotal);
@@ -481,7 +477,7 @@ void SageDemoMallSalesSourceTest::designMallValuesMatch()
     const SageDemoMallSalesSource source(settingsRepository, designNow);
     const SageSalesMetric salesMetric = static_cast<SageSalesMetric>(metric);
     const SageSalesSummary summary(salesMetric, SageSalesBasis{},
-                                   designSales(source, static_cast<SageSalesPeriod>(period)));
+                                   designSales(source, static_cast<SageSalesPeriod>(period)), SageSalesPeriodRange());
     const SageSalesSummaryEntry& entry = summary.rankedEntries().at(rankIndex);
     const QString share = SageSalesSummary::isAdditiveMetric(salesMetric)
                               ? SageSalesFormatter::formatSharePercent(entry.m_sharePercent)
@@ -670,13 +666,13 @@ void SageDemoMallSalesSourceTest::demoValuesDoNotDependOnBasis()
             }
         }
         for (const SageSalesMetric metric : SAGE_SALES_METRICS) {
-            const SageSalesSummary initialSummary(metric, SageSalesBasis{}, salesList);
+            const SageSalesSummary initialSummary(metric, SageSalesBasis{}, salesList, SageSalesPeriodRange());
             for (const bool isRefundDeducted : {true, false}) {
                 for (const bool isShippingFeeIncluded : {true, false}) {
                     SageSalesBasis basis;
                     basis.m_isRefundDeducted = isRefundDeducted;
                     basis.m_isShippingFeeIncluded = isShippingFeeIncluded;
-                    const SageSalesSummary summary(metric, basis, salesList);
+                    const SageSalesSummary summary(metric, basis, salesList, SageSalesPeriodRange());
                     QCOMPARE(summary.total(), initialSummary.total());
                     QCOMPARE(summary.previousTotal(), initialSummary.previousTotal());
                 }
@@ -715,7 +711,7 @@ void SageDemoMallSalesSourceTest::normalStateRespondsAfterDelay()
     const SageMallSettingsRepository settingsRepository(iniPath());
     const SageDemoMallSalesSource source(settingsRepository, designNow);
     SageMallSalesDto sales;
-    QString error;
+    SageMallFetchErrorDto error;
     QElapsedTimer timer;
     timer.start();
 
@@ -726,7 +722,7 @@ void SageDemoMallSalesSourceTest::normalStateRespondsAfterDelay()
     QVERIFY(timer.elapsed() >= 600);
     QCOMPARE(sales.m_mall, SageMall::Naver);
     QCOMPARE(sales.m_currentBins.size(), 7);
-    QVERIFY(error.isEmpty());
+    QVERIFY(error.m_cause.isEmpty());
 }
 
 void SageDemoMallSalesSourceTest::errorStateFailsWithCause()
@@ -735,13 +731,15 @@ void SageDemoMallSalesSourceTest::errorStateFailsWithCause()
     const SageMallSettingsRepository settingsRepository(iniPath());
     const SageDemoMallSalesSource source(settingsRepository, designNow);
     SageMallSalesDto sales;
-    QString error;
+    SageMallFetchErrorDto error;
 
     const bool isFetched = source.fetchMallSales(
         makeRequest(SageMall::Naver, designRange(SageSalesPeriod::RecentWeek)), []() { return false; }, sales, error);
 
     QCOMPARE(isFetched, false);
-    QCOMPARE(error, QStringLiteral("인증 만료 (HTTP 401)"));
+    QCOMPARE(error.m_cause, QStringLiteral("인증 만료 (HTTP 401)"));
+    QVERIFY(error.m_serverResponse.isEmpty());
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::Missing);
 }
 
 void SageDemoMallSalesSourceTest::loadingStateWaitsUntilCanceled()
@@ -750,7 +748,7 @@ void SageDemoMallSalesSourceTest::loadingStateWaitsUntilCanceled()
     const SageMallSettingsRepository settingsRepository(iniPath());
     const SageDemoMallSalesSource source(settingsRepository, designNow);
     SageMallSalesDto sales;
-    QString error;
+    SageMallFetchErrorDto error;
     QElapsedTimer timer;
     timer.start();
 
@@ -760,7 +758,7 @@ void SageDemoMallSalesSourceTest::loadingStateWaitsUntilCanceled()
 
     QCOMPARE(isFetched, false);
     QVERIFY(timer.elapsed() >= 2000);
-    QVERIFY(!error.isEmpty());
+    QVERIFY(!error.m_cause.isEmpty());
 }
 
 void SageDemoMallSalesSourceTest::unlinkedStateFailsWithoutWaiting()
@@ -769,7 +767,7 @@ void SageDemoMallSalesSourceTest::unlinkedStateFailsWithoutWaiting()
     const SageMallSettingsRepository settingsRepository(iniPath());
     const SageDemoMallSalesSource source(settingsRepository, designNow);
     SageMallSalesDto sales;
-    QString error;
+    SageMallFetchErrorDto error;
     QElapsedTimer timer;
     timer.start();
 
@@ -778,7 +776,9 @@ void SageDemoMallSalesSourceTest::unlinkedStateFailsWithoutWaiting()
 
     QCOMPARE(isFetched, false);
     QVERIFY(timer.elapsed() < 600);
-    QVERIFY(!error.isEmpty());
+    QCOMPARE(error.m_cause, QStringLiteral("연동 정보가 없는 쇼핑몰입니다."));
+    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::NotApplicable);
+    QCOMPARE(error.m_detail, QStringLiteral("Mall=naver"));
 }
 
 void SageDemoMallSalesSourceTest::cancelStopsWaiting()
@@ -787,7 +787,7 @@ void SageDemoMallSalesSourceTest::cancelStopsWaiting()
     const SageMallSettingsRepository settingsRepository(iniPath());
     const SageDemoMallSalesSource source(settingsRepository, designNow);
     SageMallSalesDto sales;
-    QString error;
+    SageMallFetchErrorDto error;
     QElapsedTimer timer;
     timer.start();
 
@@ -797,7 +797,7 @@ void SageDemoMallSalesSourceTest::cancelStopsWaiting()
 
     QCOMPARE(isFetched, false);
     QVERIFY(timer.elapsed() < 1650);
-    QVERIFY(!error.isEmpty());
+    QVERIFY(!error.m_cause.isEmpty());
 }
 
 void SageDemoMallSalesSourceTest::fetchUsesDateAtRequestTime()
@@ -809,19 +809,29 @@ void SageDemoMallSalesSourceTest::fetchUsesDateAtRequestTime()
     const SageSalesPeriodRange nextDayRange =
         SageSalesPeriodRange::fromToday(QDate(2026, 10, 8), QTime(0, 0), QTime(0, 30));
     SageMallSalesDto sales;
-    QString error;
+    SageMallFetchErrorDto error;
 
     const bool isFetchedBeforeMidnight =
         source.fetchMallSales(makeRequest(SageMall::Naver, nextDayRange), []() { return false; }, sales, error);
-    now = QDateTime(QDate(2026, 10, 8), QTime(0, 30));
-    error.clear();
+    now = QDateTime(QDate(2026, 10, 8), QTime(0, 30), kstTimeZone());
+    error.m_cause.clear();
     const bool isFetchedAfterMidnight =
         source.fetchMallSales(makeRequest(SageMall::Naver, nextDayRange), []() { return false; }, sales, error);
 
     QCOMPARE(isFetchedBeforeMidnight, false);
     QCOMPARE(isFetchedAfterMidnight, true);
-    QVERIFY(error.isEmpty());
+    QVERIFY(error.m_cause.isEmpty());
     QCOMPARE(sales.m_currentBins.size(), 1);
+}
+
+void SageDemoMallSalesSourceTest::everyMallDeductsAllRefunds()
+{
+    const SageMallSettingsRepository settingsRepository(iniPath());
+    const SageDemoMallSalesSource source(settingsRepository, designNow);
+
+    for (const SageMall mall : SAGE_MALLS) {
+        QVERIFY(source.canDeductAllRefunds(mall));
+    }
 }
 
 QString SageDemoMallSalesSourceTest::iniPath() const

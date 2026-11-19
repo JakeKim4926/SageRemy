@@ -17,8 +17,8 @@ constexpr int SAGE_RESULT_PAGE_MAX_ROWS = 12;
 
 **0 · 1 · 2 · -1도 예외가 아니다** (사용자 결정 2026-10-03). 앱 코드(`SageRemy/`)의 모든 숫자 리터럴은 이름 붙은 상수다.
 - **같은 뜻은 공통 상수 하나**를 쓴다. 기하 값은 `SageDesignDefine.h`, 나머지는 `SageDefine.h`에 둔다
-  - 기하: `SAGE_NO_MARGIN`(여백 · 간격 0), `SAGE_CENTER_DIVISOR`(가운데 맞춤 2), `SAGE_RECT_EDGE_OFFSET`(`QRect`의 `right() + 1` 보정 1), `SAGE_LAYOUT_STRETCH`(레이아웃 늘림 비율 1) · `SAGE_LAYOUT_NO_STRETCH`(늘리지 않음 0), `SAGE_GRID_SINGLE_ROW_SPAN`(`QGridLayout::addWidget`의 한 행 1, T22), `SAGE_TABLE_STRIPE_PERIOD`(표 줄무늬 주기 2) · `SAGE_TABLE_STRIPED_REMAINDER`(줄무늬 행의 나머지 1)
-  - 그 밖: `SAGE_INDEX_NONE`(없음 -1), `SAGE_FIRST_INDEX`(첫 번째 0), `SAGE_LAST_INDEX_OFFSET`(개수에서 마지막 인덱스로 바꿀 때 빼는 1), `SAGE_MODEL_CHILD_COUNT_NONE`(표 model 항목의 자식 수 0), `SAGE_TABLE_SINGLE_ROW_SPAN`(`setSpan`의 한 행 1)
+  - 기하: `SAGE_NO_MARGIN`(여백 · 간격 0), `SAGE_CENTER_DIVISOR`(가운데 맞춤 2), `SAGE_RECT_EDGE_OFFSET`(`QRect`의 `right() + 1` 보정 1), `SAGE_LAYOUT_STRETCH`(레이아웃 늘림 비율 1) · `SAGE_LAYOUT_NO_STRETCH`(늘리지 않음 0), `SAGE_GRID_SINGLE_ROW_SPAN`(`QGridLayout::addWidget`의 한 행 1, T22), `SAGE_TABLE_STRIPE_PERIOD`(표 줄무늬 주기 2) · `SAGE_TABLE_STRIPED_REMAINDER`(줄무늬 행의 나머지 1), `SAGE_NO_MINIMUM_SIZE`(위젯 최소 크기 없음 0 — `setMinimumSize`의 한 축을 풀 때, T23)
+  - 그 밖: `SAGE_INDEX_NONE`(없음 -1), `SAGE_FIRST_INDEX`(첫 번째 0), `SAGE_LAST_INDEX_OFFSET`(개수에서 마지막 인덱스로 바꿀 때 빼는 1), `SAGE_MODEL_CHILD_COUNT_NONE`(표 model 항목의 자식 수 0 · 표가 보일 행 수 0 — `SageTableView::contentHeightForRows`), `SAGE_TABLE_SINGLE_ROW_SPAN`(`setSpan`의 한 행 1)
   - 같은 뜻의 상수가 이미 있으면 새로 만들지 않는다 (`SAGE_SALES_RANK_NONE`처럼 도메인 이름이 붙은 것은 그 도메인에서 쓴다)
 - **화면마다 뜻이 다른 값은 그 자리의 이름**을 준다
   - 그리드 행 · 열 번호 → 그 화면 클래스 안의 `enum class` (`SageMallConnectionDlgGridColumn::Edit`)

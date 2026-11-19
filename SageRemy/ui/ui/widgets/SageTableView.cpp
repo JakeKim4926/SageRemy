@@ -1,5 +1,6 @@
 #include "ui/widgets/SageTableView.h"
 
+#include "SageDefine.h"
 #include "ui/style/SageDesignDefine.h"
 
 #include <QAbstractItemDelegate>
@@ -10,6 +11,8 @@
 #include <QMouseEvent>
 #include <QScrollBar>
 #include <QStyleOptionViewItem>
+
+#include <utility>
 
 SageTableView::SageTableView(QWidget* parent)
     : QTableView(parent)
@@ -60,25 +63,29 @@ bool SageTableView::hasRowBottomLine(int row) const
     return row != model()->rowCount() - SAGE_LAST_INDEX_OFFSET;
 }
 
-int SageTableView::rowAreaHeight(int rowCount) const
+int SageTableView::contentHeightForRows(int rowCount) const
 {
     const int footerOverlap =
-        m_hasFooterLineOverlap && rowCount > SAGE_FIRST_INDEX ? SAGE_BORDER_THICKNESS : SAGE_NO_MARGIN;
+        m_hasFooterLineOverlap && rowCount > SAGE_MODEL_CHILD_COUNT_NONE ? SAGE_BORDER_THICKNESS : SAGE_NO_MARGIN;
     return SAGE_LIST_HEADER_HEIGHT + SAGE_LIST_ROW_HEIGHT * rowCount - footerOverlap;
 }
 
 void SageTableView::setModel(QAbstractItemModel* model)
 {
+    disconnectModel();
     QTableView::setModel(model);
     if (model == nullptr) {
         return;
     }
-    connect(model, &QAbstractItemModel::modelReset, this, [this]() { setHoveredRow(-1); });
-    connect(model, &QAbstractItemModel::rowsInserted, this, [this]() { setHoveredRow(-1); });
-    connect(model, &QAbstractItemModel::rowsRemoved, this, [this]() { setHoveredRow(-1); });
-    connect(model, &QAbstractItemModel::modelReset, this, &SageTableView::onModelRowsChanged);
-    connect(model, &QAbstractItemModel::rowsInserted, this, &SageTableView::onModelRowsChanged);
-    connect(model, &QAbstractItemModel::rowsRemoved, this, &SageTableView::onModelRowsChanged);
+    m_modelConnections = {
+        connect(model, &QAbstractItemModel::modelReset, this, [this]() { setHoveredRow(SAGE_INDEX_NONE); }),
+        connect(model, &QAbstractItemModel::rowsInserted, this, [this]() { setHoveredRow(SAGE_INDEX_NONE); }),
+        connect(model, &QAbstractItemModel::rowsRemoved, this, [this]() { setHoveredRow(SAGE_INDEX_NONE); }),
+        connect(model, &QAbstractItemModel::modelReset, this, &SageTableView::onModelRowsChanged),
+        connect(model, &QAbstractItemModel::rowsInserted, this, &SageTableView::onModelRowsChanged),
+        connect(model, &QAbstractItemModel::rowsRemoved, this, &SageTableView::onModelRowsChanged),
+        connect(model, &QAbstractItemModel::layoutChanged, this, &SageTableView::onModelRowsChanged),
+    };
     if (m_hasFooterLineOverlap) {
         applyRowHeights();
     }
@@ -169,4 +176,12 @@ void SageTableView::setHoveredRow(int row)
 {
     m_hoveredRow = row;
     viewport()->update();
+}
+
+void SageTableView::disconnectModel()
+{
+    for (const QMetaObject::Connection& connection : std::as_const(m_modelConnections)) {
+        disconnect(connection);
+    }
+    m_modelConnections.clear();
 }

@@ -3,6 +3,7 @@
 `sageremy-ui`의 상세 규격이다. `ui/style/SageDesignDefine.h`에 둘 값의 **전체 목록**이다. 파일에는 **쓰는 주제에서** 해당 값을 옮긴다 (T08은 팔레트 · 폰트 값부터 — 쓰이지 않는 상수를 미리 넣지 않는다). 스타일 · 위젯 · delegate를 그릴 때 값은 여기서 찾는다.
 
 - 출처: SageSDI `SageSDI/SageDefine.h` — 값 · 줄 번호는 원문 그대로 (2026-09-27, 커밋 `2a6c179`). 분류 근거는 `docs/decisions/sageremy-ui/constants-classification.md`
+- 관리 방식: T07에서 처음 한 번만 스크립트로 만들었고, 그 뒤 추가 · 변경(T08 ~ T23)은 이 표에 **직접** 적는다. 생성 스크립트는 저장소에 두지 않는다 — 다시 만들면 직접 적은 값이 사라진다(2026-11-17 확인: 생성 결과 216행, 이 표 345행). 새 값을 넣을 때는 이 표와 `SageDesignDefine.h`를 함께 고친다 (사용자 결정 2026-11-17)
 - 이름은 SageSDI 이름을 그대로 쓴다 — 원본과 대조하기 쉽게. 단위는 **96 DPI 기준 논리 픽셀**이다 (SKILL.md *레이아웃 정책*)
 - "쓰는 곳"은 SageSDI에서 그 이름을 쓰는 파일 수다. 이 목록에 없는 SageSDI 디자인 상수는 옮기지 않는다 (호출 0곳 · Win32 전용 — 분류표 참고)
 - "쓰는 방식" 열: **고정**(그 값 그대로) · **최소값**(글자 폭 — 레이아웃 · `QFontMetrics`가 더 넓힐 수 있다) · 표 열 최소 폭(`QHeaderView`) · 최대값 · 옮기지 않음(값이 효과 없음). 기준은 SKILL.md *레이아웃 정책*
@@ -312,8 +313,8 @@ T21(매출 대시보드)에서 Claude Design 디자인을 옮긴 값이다. 위 
 
 - 근거의 줄 번호(:NNN)는 디자인 사본 기준이다 — 따로 적지 않으면 2026-10-07 사본 `DashboardScreenB3.dc.html`, 「10-08」 ~ 「10-08f」는 그날 사본이다(`sageremy-plan` T21 주제 파일 *시작 전에* 3). 「규격표 2 · 3」은 `SageRemy Dashboard B v3.dc.html`의 규격표이고, 원문은 T21 주제 파일 *디자인 새 값* · *시리즈*에 있다
 - 「PR2」 · 「4차」 · 「PR3」 · 「PR4」 · 「PR5」는 T21 주제 파일 *확인한 사실*의 「… 디자인에서 읽은 값」 항목, 「답 규격 17 · 18 · 19」는 *Claude Design 답*, 「사용자 결정」은 *결정 기록*이다
-- 0 · 1 · 2 같은 기하 공통 상수(`SAGE_NO_MARGIN` · `SAGE_CENTER_DIVISOR` · `SAGE_RECT_EDGE_OFFSET` · `SAGE_LAYOUT_STRETCH` · `SAGE_LAYOUT_NO_STRETCH` · `SAGE_GRID_SINGLE_ROW_SPAN` · `SAGE_TABLE_STRIPE_PERIOD` · `SAGE_TABLE_STRIPED_REMAINDER`)도 `SageDesignDefine.h`에 있지만 디자인 값이 아니다 — 목록은 `coding-rules/references/values-and-platform.md` *숫자 리터럴*
-- 몰 연결 확인 창 폭 `SAGE_MALL_CONNECT_DLG_WIDTH`(T22)는 Claude Design 답 대기라 이 목록에 넣지 않는다 — 답을 받은 뒤 적는다 (T22 주제 파일 *시작 전에*, 사용자 결정 2026-11-06)
+- 0 · 1 · 2 같은 기하 공통 상수(`SAGE_NO_MARGIN` · `SAGE_CENTER_DIVISOR` · `SAGE_RECT_EDGE_OFFSET` · `SAGE_LAYOUT_STRETCH` · `SAGE_LAYOUT_NO_STRETCH` · `SAGE_GRID_SINGLE_ROW_SPAN` · `SAGE_TABLE_STRIPE_PERIOD` · `SAGE_TABLE_STRIPED_REMAINDER` · `SAGE_NO_MINIMUM_SIZE`)도 `SageDesignDefine.h`에 있지만 디자인 값이 아니다 — 목록은 `coding-rules/references/values-and-platform.md` *숫자 리터럴*
+- 몰 연결 확인 창 폭 `SAGE_MALL_CONNECT_DLG_WIDTH`(T22, 480)는 아래 *T23 CAFE24 주문 경로 구역 값*에 적었다 — 최소값이고, 창은 내용 크기로 고정한다 (T23 리뷰 결정 2026-11-17. T22 때는 Claude Design 답 대기라 이 목록에 넣지 않았다)
 - `SAGE_TIME_POPUP_WIDTH` · `SAGE_HOUR_COMBO_WIDTH` · `SAGE_COMBO_FIELD_PAD_X` · `SAGE_COMBO_ARROW_BOX_WIDTH` · `SAGE_COMBO_ARROW_BOX_HEIGHT` · `SAGE_BUTTON_PAD_X` · `SAGE_MAIN_WINDOW_*`는 위 *SageRemy에서 정한 값*에 있다
 
 ### 색 (9개)
@@ -377,7 +378,7 @@ T21(매출 대시보드)에서 Claude Design 디자인을 옮긴 값이다. 위 
 | `SAGE_COMPARE_VALUE_WIDTH` | `64` | 최소값 | 한 줄 배치 값 칸 — 네 줄 공통 폭 = 가장 넓은 값(`QFontMetrics`), 오른쪽 정렬, 자르지 않음. 규격표 3, 답 규격 17 4 (104에서 변경) |
 | `SAGE_COMPARE_BAR_MIN_WIDTH` | `40` | 최소값 | 한 줄 배치 막대 칸 — 이보다 좁으면 네 줄 모두 막대와 기준선 안내 줄을 숨김. 규격표 3, 답 규격 17 4 · 추가 2 |
 
-### 몰별 상세 표 (7개)
+### 몰별 상세 표 (8개)
 
 | 이름 | 값 | 쓰는 방식 | 근거 |
 |---|---|---|---|
@@ -388,6 +389,7 @@ T21(매출 대시보드)에서 Claude Design 디자인을 옮긴 값이다. 위 
 | `SAGE_DASH_DELTA_WIDTH` | `110` | 표 열 최소 폭 | 증감 · 상태 열 — 규격표 3 |
 | `SAGE_DASH_TABLE_HEADER_GAP` | `12` | 고정 | 표 제목과 안내 사이 — PR2 :295 `gap:12px` |
 | `SAGE_DASH_MESSAGE_GAP` | `8` | 고정 | 오류 · 미연동 안내 칸 안의 항목 사이 — PR2 :316 `gap:8px` |
+| `SAGE_DASH_MESSAGE_CAUSE_MAX_WIDTH` | `160` | 최대값 | 오류 · 미연동 안내 칸의 원인 — 넘치면 오른쪽 말줄임, 설명 줄이는 판정도 원인 폭을 「실제 폭과 160 중 작은 값」으로 잡는다(설명 자리 550 − 칸 여백 12(`SAGE_LIST_CELL_LEFT_PAD` + `SAGE_LIST_CELL_RIGHT_PAD`) − 160 − `SAGE_DASH_MESSAGE_GAP` 8 = 370 이상) — T23 Claude Design 7차 답 2026-11-18 — 규격 23 |
 
 ### 추이 차트 · 범례 · 툴팁 (42개)
 
@@ -478,4 +480,79 @@ T23 PR3(계산 기준 버튼 · 펼친 창)에서 Claude Design 5차 디자인�
 | `SAGE_BASIS_NOTE_HEIGHT` | `16` | 고정 | 설명 줄 (캡션 12) — 11-10 v3 :66 「설명 12(줄 16」 · 11-10 :59 `line-height:16px` |
 | `SAGE_BASIS_NOTE_INDENT` | `= SAGE_POPUP_CHECK_BOX_SIZE + SAGE_POPUP_CHECK_TEXT_GAP` (24) | 고정 | 설명 왼쪽 들여 씀 — 11-10 v3 :66 「왼쪽 24 들여 씀」 · 11-10 :59 `padding-left:24px` |
 | `SAGE_BASIS_OPTION_GAP` | `8` | 고정 | 칸 사이 — 11-10 v3 :66 「칸 사이 8」 · 11-10 :52 `gap:8px` |
+| `SAGE_BASIS_UNDEDUCTED_NOTE_GAP` | `4` | 고정 | 「취소 · 반품 차감」 설명 줄과 로켓그로스 안내 줄 사이 — T23 Claude Design 답 2026-11-17 — 로켓그로스 6차 규격 23 · 24 (「설명 아래 4 띄우고 안내」). 안내 줄 위 안쪽 여백으로 넣어 안내 줄이 숨으면 함께 사라진다 |
+| `SAGE_BASIS_UNDEDUCTED_NOTE_LINE_COUNT` | `2` | 고정 | 로켓그로스 안내 줄 줄 수 — 같은 답(규격 24). 안내 줄 높이 = `SAGE_BASIS_UNDEDUCTED_NOTE_GAP` + `SAGE_BASIS_NOTE_HEIGHT` × 2 = 36, 펼친 창 126 → 162, 안쪽 폭 242 — Claude Design 재답 2026-11-17이 「242 · 126 → 162가 맞다(처음 답 244 · 약 164는 테두리 1px을 빼먹은 셈)」로 확정. 줄 간격은 칸 높이 36 고정 + 글꼴 줄 간격(Pretendard 12px 약 14 ~ 15, 줄 높이 16을 위한 별도 그리기 위젯은 만들지 않음 — 같은 재답), 글은 칸 위쪽 맞춤(`Qt::AlignTop`, 남는 공간은 아래). 줄 바꾸는 위치는 문구에 줄바꿈 문자로 「…알 수 없어」 / 「결제 금액 그대로 넣습니다」에 고정 — 「…없어 결제」는 글꼴 파일 기준 약 248로 242를 넘어 환경(힌팅 · 배율)에 따라 「결제」가 줄을 오갈 수 있어서(같은 재답, 첫 줄 약 224). 글자색 · 들여 씀은 위 설명 줄과 같은 `SAGE_COLOR_SECONDARY_TEXT`(#7A7064, `SecondaryCaption`) · `SAGE_BASIS_NOTE_INDENT` 24 |
 
+
+## T23 CAFE24 주문 경로 구역 값
+
+CAFE24 연결 확인 창(`SageMallConnectionDlg`)의 주문 경로 구역 값이다 — 구분선 · 라벨 「주문 경로」는 창이, 오른쪽 열(자사몰 줄 · 소제목 · 체크 3개 · 설명 · 안내 줄)은 `SageOrderPlacePanel`이 그린다. 표의 값 근거는 모두 「T23 Claude Design 답 2026-11-17 — CAFE24 주문 경로 구역」(사용자 전달)이고, 창 크기 정책(아래 둘째 줄)만 근거가 다르다. 위 합계에 들지 않는다.
+
+- 구분선 두께는 `SAGE_LIST_GRID_THICKNESS`(1), 색은 `SAGE_COLOR_LIST_GRID`(#EDE8E0) — 다른 구분선과 같은 `QFrame::HLine`을 `SageStyle`이 팔레트 `Mid`로 그리고, 색은 감싼 `SageSurface` `DialogBody` 변형이 정한다 (`style-scope.md` *팔레트 역할*). 라벨 「주문 경로」는 입력칸 라벨과 같은 `SageLabel` `FormLabel` · 최소 폭 `SAGE_PASSWORD_DLG_LABEL_WIDTH`, 체크 상자는 `SageCheckBox` `List`(상자 `SAGE_LIST_CHECK_BOX_SIZE` 14 · 사이 6), 구역 → 버튼 줄은 기존 `SAGE_ROW_GAP`
+- 창 크기 — 폭 `SAGE_MALL_CONNECT_DLG_WIDTH` 480은 **최소값**이고, 창은 내용 크기(`sizeHint`)로 `setFixedSize`한다. 안내 줄이 보이고 숨을 때 다시 맞춘다. 근거: 기존 CAFE24 창이 인증 안내 줄 때문에 이미 499px(offscreen 측정)이다 — 글자 폭은 최소값 규칙(SKILL.md *레이아웃 정책*). 창 위치는 Qt 기본 처리에 맡기고 창이 스스로 옮기지 않는다
+
+| 이름 | 값 | 쓰는 방식 | 근거 |
+|---|---|---|---|
+| `SAGE_ORDER_PLACE_DIVIDER_GAP` | `16` | 고정 | 구분선 위 · 아래 |
+| `SAGE_ORDER_PLACE_LEAD_HEIGHT` | `20` | 고정 | 「자사몰 주문은 항상 넣습니다」(본문 14) 줄 · 라벨 「주문 경로」 줄 |
+| `SAGE_ORDER_PLACE_NOTE_HEIGHT` | `16` | 고정 | 캡션(`SecondaryCaption`) 줄 — 자사몰 설명 · 소제목 · 항목 설명 · 안내 줄. 안내 줄 높이 16은 디자인 답의 높이 식 「(+8+16)」의 16 |
+| `SAGE_ORDER_PLACE_GROUP_GAP` | `12` | 고정 | 자사몰 → 소제목 「마켓플러스로 들어온 주문」 |
+| `SAGE_ORDER_PLACE_TITLE_GAP` | `4` | 고정 | 소제목 아래 |
+| `SAGE_ORDER_PLACE_OPTION_HEIGHT` | `24` | 고정 | 체크 상자 줄 |
+| `SAGE_ORDER_PLACE_NOTE_INDENT` | `= SAGE_SELECTION_CHECK_GLYPH_WIDTH` (20) | 고정 | 항목 설명 왼쪽 들여 씀 = 상자 14 + 사이 6 |
+| `SAGE_ORDER_PLACE_OPTION_GAP` | `8` | 고정 | 항목 사이 |
+| `SAGE_ORDER_PLACE_HINT_GAP` | `8` | 고정 | 마지막 항목 → 안내 줄 — 디자인 답의 높이 식 「(+8+16)」의 8 (안내 줄이 숨으면 함께 빠짐) |
+
+## T23 연결 확인 창 저장 값 미리 채우기 값
+
+연결 확인 창(`SageMallConnectionDlg`)이 저장된 연동 정보로 칸을 채울 때 더하는 안내 줄 · CAFE24 인증 줄의 값이다. 근거는 모두 「T23 Claude Design 답 2026-11-18 — 연결 확인 저장 값」(사용자 전달, 그림 없음 — 글이 규격, `feature/t23-connection-check-saved-values`)이다.
+
+- 이미 있는 값을 그대로 쓰는 곳: 안내 줄 글 12px #7A7064 = `SageLabel` `SecondaryCaption`(`SAGE_COLOR_SECONDARY_TEXT`) · 채운 값 글자색 #2F2A24 = 입력칸 그대로(`SAGE_COLOR_TEXT`) · 인증 상태 글 12 #6E655B = `SageLabel` `MutedCaption`(`SAGE_COLOR_TEXT_MUTED`) · 「다시 인증」 = `SageButton` `Ghost` · 라벨 「인증」 = 입력칸 라벨과 같은 `FormLabel` · 최소 폭 `SAGE_PASSWORD_DLG_LABEL_WIDTH`
+- 인증 줄(상태 글 + 「다시 인증」)의 높이는 그 자리 입력칸과 같은 `SAGE_EDIT_HEIGHT`(32) — 디자인 「칸 위치가 바뀌지 않도록」. 상태 글과 버튼 사이 간격은 버튼 줄과 같은 `SAGE_ROW_GAP`(10)이고 그 사이는 늘어나는 빈칸이라 글이 버튼에 닿을 때만 쓰인다(디자인 답에 값 없음 — 구현 때 기존 값). 「다시 인증」 폭은 `SageStyle`이 `Ghost`에 정하는 기본 크기(디자인 답에 값 없음)
+- 가림 칸 「••••••••」 8자는 화면 값이 아니라 `SageDefine.h`의 `SAGE_MALL_CONNECT_SAVED_SECRET_MASK_CHAR`(U+2022) · `SAGE_MALL_CONNECT_SAVED_SECRET_MASK_LENGTH`(8)에 둔다 — 칸은 비밀번호 표시라 글자 모양은 `SageStyle`의 비밀번호 문자다
+
+| 이름 | 값 | 쓰는 방식 | 근거 |
+|---|---|---|---|
+| `SAGE_MALL_CONNECT_SAVED_NOTE_HEIGHT` | `20` | 고정 | 입력칸 격자 위 안내 줄 「저장된 연동 정보로 채웠습니다 · 마지막 확인 MM.dd HH:mm」 — 「줄 높이 20」 |
+| `SAGE_MALL_CONNECT_SAVED_NOTE_GAP` | `12` | 고정 | 안내 줄 아래 → 첫 입력칸 — 「아래 간격 12」 |
+| `SAGE_MALL_CONNECT_HINT_LINE_HEIGHT` | `18` | 고정 | 인증 안내 줄(`SageWrappedText` `Hint`, 12px · `SAGE_COLOR_SECONDARY_TEXT`) 한 줄 — Claude Design 답 2026-11-18 2차 「줄 높이 18」 |
+| `SAGE_MALL_CONNECT_HINT_PAD_Y` | `3` | 고정 | 인증 안내 줄 위아래 여백 — 같은 답 「위아래 여백 3 → 한 줄 24 · 두 줄 42 · 세 줄 60」 |
+
+## T23 오류 상세 창 · 들어가는 곳 값
+
+대시보드 「오류 상세」 창(`SageMallErrorDetailDlg`)과 그 창을 여는 곳(상세 표 오류 행 「자세히」 · 상태 표시줄 「오류 자세히」)의 값이다. 근거는 모두 T23 Claude Design 8차 규격 25 · 26과 9차 「세부 (9차, 8e)」(저장소 밖 사본 `D:\ClaudeWork\SageRemy\scratch\design9\project\` — 「v3」 = `SageRemy Dashboard B v3.dc.html`, 「마크업」 = `DashboardScreenB3.dc.html`의 오류 상세 창 · 표 행 · 상태 표시줄 마크업)이다. 위 합계에 들지 않는다. 화면 규격은 `screens.md` *오류 상세 창*.
+
+- 이미 있는 값을 그대로 쓰는 곳: 목록 면 `SAGE_COLOR_LIST_ROW_ALT`(#FAF8F4) · 목록 오른쪽 선 · 아래 줄 위 선 `SAGE_COLOR_LIST_GRID`(#EDE8E0) · 고른 줄 면 `SAGE_COLOR_LIST_HEADER`(#F2EEE7) · 고른 줄 왼쪽 막대 `SAGE_SELECTION_ACCENT_WIDTH` 3 `SAGE_COLOR_PRIMARY` · 오류 종류 글자 `SAGE_COLOR_ERROR`(#B85C4A) · 마커 칸 `SAGE_MALL_MARKER_BOX_SIZE` 12 · 마커와 이름 사이 `SAGE_MALL_MARKER_TEXT_GAP` 8 · 마커 지름 `SAGE_CHART_MARKER_SIZE` 8(마크업 `markerPath(…, 6, 6, 4)`) · 라벨 · 「발생」 글자 `SAGE_COLOR_SECONDARY_TEXT`(#7A7064, `SageLabel` `SecondaryCaption`) · 세부 · 요청 · 마지막 성공 글자 `SAGE_COLOR_TEXT_MUTED`(#6E655B) · 서버 응답 상자 면 `SAGE_COLOR_APP_BACKGROUND`(#F8F6F1) · 테두리 `SAGE_COLOR_BORDER`(#DCD6CD) · 버튼 최소 폭 `SAGE_LOGIN_DLG_BTN_WIDTH` 96 · 버튼 높이 `SAGE_BUTTON_HEIGHT` 32 · 「자세히」 최소 폭 `SAGE_STATUS_CARD_ACTION_WIDTH` 80(「폴더 열기」와 같은 자리 · 모양) · 「자세히」 · 「폴더 열기」 글자 `SAGE_COLOR_PRIMARY`(#9A6B3F — 마크업 `color:#9A6B3F`, 사용자 결정 2026-11-18. `Ghost` 위젯 버튼의 #6E655B는 그대로) · 오류 배지 `SageBadge`(요약 칸 배지와 같다 — 규격 25. 마크업의 `border-radius:10px`는 따르지 않는다) · 캡션 바 `SageDialogCaptionBar`(연결 확인 창과 같은 캡션 바 — 규격 25. 그림의 높이 36 · 제목 13 대신 `SAGE_DLG_CAPTION_HEIGHT` 40 · *본문 강조* 14, 사용자 결정 2026-11-18) · 창 테두리 · 그림자는 다른 프레임리스 창과 같다(1px `SAGE_COLOR_BORDER`, 그림자 없음 — 마크업의 #C9BFB1 · 그림자는 따르지 않음, 사용자 결정 2026-11-18)
+- 「오류 내용 복사」 뒤 「복사했습니다」를 보이는 시간 2초는 화면 값이 아니라 `SageDefine.h`의 `SAGE_ERROR_DETAIL_COPIED_FEEDBACK_MS`(2000)에 둔다
+
+| 이름 | 값 | 쓰는 방식 | 근거 |
+|---|---|---|---|
+| `SAGE_ERROR_DETAIL_DLG_WIDTH` · `SAGE_ERROR_DETAIL_DLG_HEIGHT` | `640` · `440` | 고정 | 창 크기 — v3 규격 25 「640 × 440 고정」 · 마크업 `width:640px;height:440px` |
+| `SAGE_ERROR_DETAIL_LIST_WIDTH` | `176` | 고정 (오른쪽 선 포함, 몰 이름은 말줄임 — 사이드바 폭과 같은 방식) | 왼쪽 목록 — v3 규격 25 「왼쪽 목록 (176)」 · 마크업 `width:176px;box-sizing:border-box;border-right:1px` |
+| `SAGE_ERROR_DETAIL_LIST_PAD_Y` | `8` | 고정 | 목록 위아래 여백 — v3 「위아래 여백 8」 · 마크업 `padding:8px 0` |
+| `SAGE_ERROR_DETAIL_ITEM_HEIGHT` | `48` | 고정 | 목록 줄 — v3 「줄 48」 |
+| `SAGE_ERROR_DETAIL_ITEM_PAD_LEFT` · `SAGE_ERROR_DETAIL_ITEM_PAD_RIGHT` | `16` · `12` | 고정 | 목록 줄 안쪽 왼쪽(고른 줄 막대 3 포함) · 오른쪽 — 마크업 `border-left:3px` + `padding:0 12px 0 13px` |
+| `SAGE_ERROR_DETAIL_NAME_LINE_HEIGHT` | `18` | 고정 | 목록 몰 짧은 이름 줄(본문 14, 고른 줄은 *본문 강조*) — v3 「몰 이름 14(줄 18)」 · 마크업 `line-height:18px` |
+| `SAGE_ERROR_DETAIL_ITEM_LINE_GAP` | `2` | 고정 | 목록 이름 줄과 오류 종류 줄 사이 — 마크업 `gap:2px` |
+| `SAGE_ERROR_DETAIL_KIND_LINE_HEIGHT` | `16` | 고정 | 목록 오류 종류 줄(캡션 12) — 마크업 `font-size:12px;line-height:16px` |
+| `SAGE_ERROR_DETAIL_PAD_X` · `SAGE_ERROR_DETAIL_PAD_Y` | `20` · `16` | 고정 | 오른쪽 상세 여백 좌우 · 위아래 — v3 「여백 위아래 16 · 좌우 20」 · 마크업 `padding:16px 20px`. 11차 배치(design11 v3 「세부가 길 때 — 배치」 「제목 줄 위 16 · 좌우 20, 스크롤 덩어리 좌우 20 · 아래 16」 · 마크업 오른쪽 상세 `padding-top:16px`, 제목 줄 `padding:0 20px`, 스크롤 덩어리 `padding:0 20px 16px`)부터는 제목 줄의 위 · 좌우와 스크롤 덩어리 안쪽의 좌우 · 아래에 나눠 쓴다 — 스크롤 영역 자체는 패널 좌우 끝까지라 스크롤바가 여백 밖에 선다 |
+| `SAGE_ERROR_DETAIL_BLOCK_GAP` | `12` | 고정 | 제목 줄 · 항목 표 · 서버 응답 사이 — v3 「덩어리 사이 12」 · 마크업 `gap:12px`. 11차부터 제목 줄과 스크롤 덩어리 사이, 덩어리 안 항목 표와 서버 응답 사이 (design11 마크업 오른쪽 상세 · 스크롤 덩어리 둘 다 `gap:12px`) |
+| `SAGE_ERROR_DETAIL_TITLE_HEIGHT` | `24` | 고정 | 제목 줄(몰 이름 15 SemiBold · 오류 배지 · 「발생 MM.dd HH:mm」) — v3 「제목 줄 24」 |
+| `SAGE_ERROR_DETAIL_TITLE_GAP` | `8` | 고정 | 제목 줄 안 몰 이름 · 배지 · 「발생」 사이 — 마크업 `gap:8px` |
+| `SAGE_ERROR_DETAIL_LABEL_WIDTH` | `72` | **최소값** (글자 폭) | 항목 표 라벨 열 — v3 「라벨 72」 · 마크업 `grid-template-columns:72px` |
+| `SAGE_ERROR_DETAIL_ROW_GAP` | `6` | 고정 | 항목 표 줄 사이 — v3 「줄 사이 6」 · 마크업 `row-gap:6px` |
+| `SAGE_ERROR_DETAIL_CAUSE_LINE_HEIGHT` | `20` | 고정 | 「원인」 라벨 · 짧은 원인(본문 14 `SAGE_COLOR_TEXT`) 줄 — 마크업 원인 `line-height:20px` |
+| `SAGE_ERROR_DETAIL_CAUSE_MAX_LINES` | `2` | 최대값 | 짧은 원인 줄 수 — v3 「두 줄까지 줄바꿈」. 넘치면 둘째 줄 끝을 말줄임(가정 — CSS line-clamp와 같은 뜻으로 읽었다, 디자인에 넘칠 때 처리 없음) |
+| `SAGE_ERROR_DETAIL_LINE_HEIGHT` | `18` | 고정 | 세부 · 요청(고정폭 12) · 마지막 성공(캡션 12) · 그 라벨 줄 — 9차 「값 고정폭 글꼴 12 · 줄 18」 · 마크업 표 `font-size:12px;line-height:18px` |
+| `SAGE_ERROR_DETAIL_SERVER_LABEL_HEIGHT` | `16` | 고정 | 「서버 응답」 라벨 줄 — 마크업 `font-size:12px;line-height:16px` |
+| `SAGE_ERROR_DETAIL_SERVER_GAP` | `6` | 고정 | 「서버 응답」 라벨과 상자 사이 — v3 「아래 6에」 · 마크업 `gap:6px` |
+| `SAGE_RAW_TEXT_PAD_X` · `SAGE_RAW_TEXT_PAD_Y` | `10` · `8` | 고정 | 서버 응답 상자 안쪽 여백 좌우 · 위아래 (`SageRawTextView`) — v3 「여백 8 / 10」 · 마크업 `padding:8px 10px` |
+| `SAGE_RAW_TEXT_LINE_HEIGHT` | `= SAGE_ERROR_DETAIL_LINE_HEIGHT` (18) | 고정 | 서버 응답 상자 줄 — v3 「고정폭 글꼴 12 · 줄 18」 |
+| `SAGE_RAW_TEXT_MIN_HEIGHT` | `72` | 최소값 (높이 — 내용 높이만큼 늘어나고 남는 높이를 채운다) | 서버 응답 상자 최소 높이 — 11차 「세부가 길 때 — 배치」 「최소 72」 · 마크업(design11) 서버 응답 상자 `min-height:72px` (`fix/t23-server-response-states`) |
+| `SAGE_ERROR_DETAIL_FOOTER_HEIGHT` | `56` | 고정 | 아래 줄(안내 · 「오류 내용 복사」 · 「닫기」) — v3 「아래 줄 56」 |
+| `SAGE_ERROR_DETAIL_FOOTER_PAD_X` | `16` | 고정 | 아래 줄 좌우 여백 — 마크업 `padding:0 16px` |
+| `SAGE_ERROR_DETAIL_FOOTER_GAP` | `8` | 고정 | 아래 줄 안내 · 버튼 사이 — v3 「사이 8」 · 마크업 `gap:8px` |
+| `SAGE_STATUS_LINK_GAP` | `12` | 고정 | 상태 표시줄 글과 「오류 자세히」 사이 — 마크업 상태 표시줄 `gap:12px` |
+| `SAGE_LINK_BUTTON_PAD_X` | `4` | 고정 | `SageButton` `Link` 좌우 여백(「오류 자세히」) — 마크업 `padding:0 4px` |
+| `SAGE_LINK_BUTTON_HEIGHT` | `22` | 고정 | 「오류 자세히」 높이(캡션 12 `SAGE_COLOR_PRIMARY` 밑줄) — 마크업 `height:22px;font-size:12px;color:#9A6B3F;text-decoration:underline` |
+| `SAGE_FONT_FAMILY_MENLO` · `SAGE_FONT_FAMILY_CONSOLAS` · `SAGE_FONT_FAMILY_D2CODING` | `"Menlo"` · `"Consolas"` · `"D2Coding"` | 패밀리 이름 (OS 글꼴, 앱에 넣지 않음) | 고정폭 역할 `Mono`(SKILL.md *폰트*) — 마크업 서버 응답 `serverFont` `Menlo, Consolas, "D2Coding", monospace` · 세부 · 요청 `Menlo, Consolas, monospace`(D2Coding은 사용자 결정 2026-11-18) |

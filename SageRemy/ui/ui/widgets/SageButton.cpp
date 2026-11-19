@@ -16,6 +16,7 @@ void SageButton::setVariant(SageButtonVariant variant)
         return;
     }
     m_variant = variant;
+    updateGeometry();
     update();
     emit variantChanged();
 }

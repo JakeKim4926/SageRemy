@@ -3,6 +3,7 @@
 #include "SageDefine.h"
 
 #include <QList>
+#include <QMetaObject>
 #include <QPersistentModelIndex>
 #include <QTableView>
 
@@ -27,7 +28,7 @@ public:
     void setFooterLineOverlap(bool enabled);
     int hoveredRow() const;
     bool hasRowBottomLine(int row) const;
-    int rowAreaHeight(int rowCount) const;
+    int contentHeightForRows(int rowCount) const;
     void setModel(QAbstractItemModel* model) override;
 
 signals:
@@ -45,10 +46,12 @@ private:
     void applyColumnWidths();
     void applyRowHeights();
     void setHoveredRow(int row);
+    void disconnectModel();
 
 private:
     QList<SageTableColumnSpec> m_columnSpecs;
     int m_hoveredRow = SAGE_INDEX_NONE;
     bool m_hasFooterLineOverlap = false;
     QPersistentModelIndex m_pressedIndex{};
+    QList<QMetaObject::Connection> m_modelConnections{};
 };
