@@ -40,6 +40,8 @@ qt_add_library(sage_infra STATIC
     infra/mall/SageDemoMallSalesSource.cpp
     infra/mall/SageDemoMallSalesSource.h
     infra/mall/SageHourlySalesRequest.h
+    infra/mall/SageMallDataCheckLog.cpp
+    infra/mall/SageMallDataCheckLog.h
     infra/mall/SageMallDefine.h
     infra/mall/SageMallErrorDetail.h
     infra/mall/SageMallHttp.cpp

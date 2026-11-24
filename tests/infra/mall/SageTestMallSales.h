@@ -3,17 +3,21 @@
 #include "core/dashboard/SageDashboardDefine.h"
 #include "core/dashboard/SageMallFetchErrorDto.h"
 #include "core/dashboard/SageSalesBinDto.h"
+#include "infra/mall/SageMallDataCheckLog.h"
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallErrorDetail.h"
 #include "infra/mall/SageSalesDayDto.h"
 
 #include <QDate>
 #include <QDateTime>
+#include <QFile>
+#include <QIODevice>
 #include <QJsonObject>
 #include <QJsonValue>
 #include <QList>
 #include <QRegularExpression>
 #include <QString>
+#include <QStringList>
 #include <QTime>
 
 #include <functional>
@@ -67,6 +71,29 @@ inline QList<SageSalesDayDto> requestedDays(const QDate& firstDate, const QDate&
         days.append(day);
     }
     return days;
+}
+
+inline QStringList dataCheckNoteTexts(const QList<SageMallDataCheckNoteDto>& notes)
+{
+    QStringList texts;
+    for (const SageMallDataCheckNoteDto& note : notes) {
+        texts.append(note.m_subject + QStringLiteral(" | ") + note.m_message + QStringLiteral(" | ") + note.m_values);
+    }
+    return texts;
+}
+
+inline QStringList dataCheckLogLinesWithoutTime(const SageMallDataCheckLog& log)
+{
+    QFile file(log.filePath());
+    if (!file.open(QIODevice::ReadOnly)) {
+        return QStringList();
+    }
+    QStringList lines;
+    const QStringList fileLines = QString::fromUtf8(file.readAll()).split(QStringLiteral("\n"), Qt::SkipEmptyParts);
+    for (const QString& line : fileLines) {
+        lines.append(line.section(QStringLiteral(" | "), 1));
+    }
+    return lines;
 }
 
 }

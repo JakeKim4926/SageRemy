@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(SageRemy VERSION 1.1.0 LANGUAGES CXX)
+project(SageRemy VERSION 1.2.0 LANGUAGES CXX)
 
 set(SAGE_ORGANIZATION_NAME "Sage")
 set(SAGE_APPLICATION_NAME "SageRemy")

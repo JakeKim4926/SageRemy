@@ -7,6 +7,7 @@
 #include "core/dashboard/SageMallFetchErrorDto.h"
 #include "core/dashboard/SageSalesBinDto.h"
 #include "infra/mall/SageHourlySalesRequest.h"
+#include "infra/mall/SageMallDataCheckLog.h"
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallRequestLimiter.h"
 #include "infra/mall/SageMallSettingsRepository.h"
@@ -25,6 +26,7 @@
 #include <QObject>
 #include <QSet>
 #include <QString>
+#include <QStringList>
 #include <QTcpServer>
 #include <QTemporaryDir>
 #include <QTest>
@@ -33,8 +35,11 @@
 #include <QtTypes>
 
 #include <optional>
+#include <utility>
 
 using SageTestMallSales::causeThenDetail;
+using SageTestMallSales::dataCheckLogLinesWithoutTime;
+using SageTestMallSales::dataCheckNoteTexts;
 using SageTestMallSales::kstDateTime;
 using SageTestMallSales::notCanceled;
 using SageTestMallSales::testUntil;
@@ -159,8 +164,8 @@ private slots:
     void addProductOrdersPutsOrderInKstPaymentHour();
     void addProductOrdersFailsWhenPaymentDateCannotBeRead();
     void addProductOrdersFailsWhenPaymentDateHasNoOffset();
-    void addProductOrdersFailsWhenPaymentDateIsOutsideWindow_data();
-    void addProductOrdersFailsWhenPaymentDateIsOutsideWindow();
+    void addProductOrdersSkipsPaymentDateOutsideWindow_data();
+    void addProductOrdersSkipsPaymentDateOutsideWindow();
     void addProductOrdersAcceptsPaymentDateOnWindowEdges();
     void addProductOrdersFailsWhenBodyIsNotJson();
     void addProductOrdersFailsWhenDataIsMissing_data();
@@ -181,6 +186,7 @@ private slots:
     void fetchHourlySalesReportsHttpFailure();
     void fetchHourlySalesReportsEmptyHttpFailureBodyAsMissing();
     void fetchHourlySalesMarksBadValueInLongPageAsTooLongWithReceivedBodySize();
+    void fetchHourlySalesSkipsPaymentDateOutsideWindowAndWritesDataCheckLog();
     void fetchHourlySalesEndsWhenCanceled();
     void fetchHourlySalesFailsWithoutKeys();
     void fetchHourlySalesFailsWithoutUntil();
@@ -208,10 +214,11 @@ void SageNaverMallSalesSourceTest::addProductOrdersCountsPackageShippingFeeOnce(
     QSet<QString> seenPackageNumbers;
     QList<SageSalesBinDto> hourBins = emptyHourBins();
     bool hasNext = false;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
     QVERIFY2(SageNaverMallSalesSource::addProductOrders(body, testDayStart(), testDayEnd(), seenPackageNumbers,
-                                                        hourBins, hasNext, error),
+                                                        hourBins, hasNext, dataCheckNotes, error),
              qPrintable(causeThenDetail(error)));
 
     QVERIFY(hasNext);
@@ -228,13 +235,14 @@ void SageNaverMallSalesSourceTest::addProductOrdersSkipsShippingFeeOfPackageSeen
     QSet<QString> seenPackageNumbers{QStringLiteral("P1")};
     QList<SageSalesBinDto> hourBins = emptyHourBins();
     bool hasNext = true;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
     QVERIFY2(SageNaverMallSalesSource::addProductOrders(
                  ordersPage({paidOrder(QStringLiteral("2026-10-20T11:00:00.000+09:00"), 7000.0, QStringLiteral("P1")),
                              paidOrder(QStringLiteral("2026-10-20T11:00:00.000+09:00"), 8000.0, QStringLiteral("P2"))},
                             false),
-                 testDayStart(), testDayEnd(), seenPackageNumbers, hourBins, hasNext, error),
+                 testDayStart(), testDayEnd(), seenPackageNumbers, hourBins, hasNext, dataCheckNotes, error),
              qPrintable(causeThenDetail(error)));
 
     QVERIFY(!hasNext);
@@ -248,13 +256,14 @@ void SageNaverMallSalesSourceTest::addProductOrdersCountsShippingFeeOfEachOrderW
     QSet<QString> seenPackageNumbers;
     QList<SageSalesBinDto> hourBins = emptyHourBins();
     bool hasNext = false;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
     QVERIFY2(SageNaverMallSalesSource::addProductOrders(
                  ordersPage({paidOrder(QStringLiteral("2026-10-20T15:00:00.000+09:00"), 6000.0, QString()),
                              paidOrder(QStringLiteral("2026-10-20T15:00:00.000+09:00"), 4000.0, QString())},
                             false),
-                 testDayStart(), testDayEnd(), seenPackageNumbers, hourBins, hasNext, error),
+                 testDayStart(), testDayEnd(), seenPackageNumbers, hourBins, hasNext, dataCheckNotes, error),
              qPrintable(causeThenDetail(error)));
 
     QCOMPARE(hourBins.at(15).m_productOrders, 2.0);
@@ -268,13 +277,14 @@ void SageNaverMallSalesSourceTest::addProductOrdersSkipsCollectOnDeliveryShippin
     QSet<QString> seenPackageNumbers;
     QList<SageSalesBinDto> hourBins = emptyHourBins();
     bool hasNext = false;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
     QVERIFY2(SageNaverMallSalesSource::addProductOrders(
                  ordersPage({productOrderContent(QStringLiteral("2026-10-20T12:00:00.000+09:00"), 9000.0, 9000.0,
                                                  QStringLiteral("P1"), QStringLiteral("착불"))},
                             false),
-                 testDayStart(), testDayEnd(), seenPackageNumbers, hourBins, hasNext, error),
+                 testDayStart(), testDayEnd(), seenPackageNumbers, hourBins, hasNext, dataCheckNotes, error),
              qPrintable(causeThenDetail(error)));
 
     QCOMPARE(hourBins.at(12).m_productOrders, 1.0);
@@ -287,13 +297,14 @@ void SageNaverMallSalesSourceTest::addProductOrdersDeductsPartialRefundWithoutCo
     QSet<QString> seenPackageNumbers;
     QList<SageSalesBinDto> hourBins = emptyHourBins();
     bool hasNext = false;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
     QVERIFY2(SageNaverMallSalesSource::addProductOrders(
                  ordersPage({productOrderContent(QStringLiteral("2026-10-20T13:00:00.000+09:00"), 10000.0, 4000.0,
                                                  QStringLiteral("P1"), QStringLiteral("선결제"))},
                             false),
-                 testDayStart(), testDayEnd(), seenPackageNumbers, hourBins, hasNext, error),
+                 testDayStart(), testDayEnd(), seenPackageNumbers, hourBins, hasNext, dataCheckNotes, error),
              qPrintable(causeThenDetail(error)));
 
     QCOMPARE(hourBins.at(13).m_productOrders, 1.0);
@@ -307,6 +318,7 @@ void SageNaverMallSalesSourceTest::addProductOrdersCountsFullyRefundedOrder()
     QSet<QString> seenPackageNumbers;
     QList<SageSalesBinDto> hourBins = emptyHourBins();
     bool hasNext = false;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
     QVERIFY2(SageNaverMallSalesSource::addProductOrders(
@@ -315,7 +327,7 @@ void SageNaverMallSalesSourceTest::addProductOrdersCountsFullyRefundedOrder()
                              productOrderContent(QStringLiteral("2026-10-20T14:10:00.000+09:00"), 0.0, 0.0,
                                                  QStringLiteral("P2"), QStringLiteral("선결제"))},
                             false),
-                 testDayStart(), testDayEnd(), seenPackageNumbers, hourBins, hasNext, error),
+                 testDayStart(), testDayEnd(), seenPackageNumbers, hourBins, hasNext, dataCheckNotes, error),
              qPrintable(causeThenDetail(error)));
 
     QCOMPARE(hourBins.at(14).m_productOrders, 2.0);
@@ -328,6 +340,7 @@ void SageNaverMallSalesSourceTest::addProductOrdersPutsOrderInKstPaymentHour()
     QSet<QString> seenPackageNumbers;
     QList<SageSalesBinDto> hourBins = emptyHourBins();
     bool hasNext = false;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
     QVERIFY2(SageNaverMallSalesSource::addProductOrders(
@@ -335,7 +348,7 @@ void SageNaverMallSalesSourceTest::addProductOrdersPutsOrderInKstPaymentHour()
                              paidOrder(QStringLiteral("2026-10-20T01:30:00.000Z"), 2000.0, QStringLiteral("P2")),
                              paidOrder(QStringLiteral("2026-10-20T23:59:59.999+09:00"), 3000.0, QStringLiteral("P3"))},
                             false),
-                 testDayStart(), testDayEnd(), seenPackageNumbers, hourBins, hasNext, error),
+                 testDayStart(), testDayEnd(), seenPackageNumbers, hourBins, hasNext, dataCheckNotes, error),
              qPrintable(causeThenDetail(error)));
 
     QCOMPARE(hourBins.at(0).m_paidProductAmount, 1000.0);
@@ -349,13 +362,14 @@ void SageNaverMallSalesSourceTest::addProductOrdersFailsWhenPaymentDateCannotBeR
     QSet<QString> seenPackageNumbers;
     QList<SageSalesBinDto> hourBins = emptyHourBins();
     bool hasNext = false;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
     QVERIFY(!SageNaverMallSalesSource::addProductOrders(
         ordersPage({paidOrder(QStringLiteral("2026-10-20T10:00:00.000+09:00"), 1000.0, QStringLiteral("P1")),
                     paidOrder(QStringLiteral("not-a-date"), 2000.0, QStringLiteral("P2"))},
                    false),
-        testDayStart(), testDayEnd(), seenPackageNumbers, hourBins, hasNext, error));
+        testDayStart(), testDayEnd(), seenPackageNumbers, hourBins, hasNext, dataCheckNotes, error));
 
     QCOMPARE(error.m_cause, QStringLiteral("네이버 상품주문의 결제 시각을 읽을 수 없습니다."));
     QCOMPARE(error.m_detail, QStringLiteral("Value=not-a-date"));
@@ -368,37 +382,85 @@ void SageNaverMallSalesSourceTest::addProductOrdersFailsWhenPaymentDateHasNoOffs
     QSet<QString> seenPackageNumbers;
     QList<SageSalesBinDto> hourBins = emptyHourBins();
     bool hasNext = false;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
     QVERIFY(!SageNaverMallSalesSource::addProductOrders(
         ordersPage({paidOrder(QStringLiteral("2026-10-20T10:00:00.000"), 1000.0, QStringLiteral("P1"))}, false),
-        testDayStart(), testDayEnd(), seenPackageNumbers, hourBins, hasNext, error));
+        testDayStart(), testDayEnd(), seenPackageNumbers, hourBins, hasNext, dataCheckNotes, error));
 
     QCOMPARE(causeThenDetail(error),
              QStringLiteral("네이버 상품주문의 결제 시각을 읽을 수 없습니다. Value=2026-10-20T10:00:00.000"));
 }
 
-void SageNaverMallSalesSourceTest::addProductOrdersFailsWhenPaymentDateIsOutsideWindow_data()
+void SageNaverMallSalesSourceTest::addProductOrdersSkipsPaymentDateOutsideWindow_data()
 {
     QTest::addColumn<QString>("paymentDate");
     QTest::newRow("before window") << QStringLiteral("2026-10-19T23:59:59.999+09:00");
     QTest::newRow("after window") << QStringLiteral("2026-10-20T14:32:05.001+09:00");
 }
 
-void SageNaverMallSalesSourceTest::addProductOrdersFailsWhenPaymentDateIsOutsideWindow()
+void SageNaverMallSalesSourceTest::addProductOrdersSkipsPaymentDateOutsideWindow()
 {
     QFETCH(QString, paymentDate);
     QSet<QString> seenPackageNumbers;
     QList<SageSalesBinDto> hourBins = emptyHourBins();
     bool hasNext = false;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
-    QVERIFY(!SageNaverMallSalesSource::addProductOrders(
-        ordersPage({paidOrder(paymentDate, 1000.0, QStringLiteral("P1"))}, false), testDayStart(),
-        kstDateTime(QDate(2026, 10, 20), QTime(14, 32, 5)), seenPackageNumbers, hourBins, hasNext, error));
+    QVERIFY2(SageNaverMallSalesSource::addProductOrders(
+                 ordersPage({withProductOrderValue(paidOrder(paymentDate, 1000.0, QStringLiteral("P1")),
+                                                   QStringLiteral("productOrderId"), QStringLiteral("2026102012345")),
+                             paidOrder(QStringLiteral("2026-10-20T10:00:00.000+09:00"), 2000.0, QStringLiteral("P2"))},
+                            false),
+                 testDayStart(), kstDateTime(QDate(2026, 10, 20), QTime(14, 32, 5)), seenPackageNumbers, hourBins,
+                 hasNext, dataCheckNotes, error),
+             qPrintable(causeThenDetail(error)));
 
-    QCOMPARE(causeThenDetail(error),
-             QStringLiteral("네이버 상품주문의 결제 시각을 읽을 수 없습니다. Value=%1").arg(paymentDate));
+    double productOrders = 0.0;
+    for (const SageSalesBinDto& bin : std::as_const(hourBins)) {
+        productOrders += bin.m_productOrders;
+    }
+    QCOMPARE(productOrders, 1.0);
+    QCOMPARE(hourBins.at(10).m_paidProductAmount, 2000.0);
+    QCOMPARE(dataCheckNoteTexts(dataCheckNotes),
+             QStringList({QStringLiteral("ProductOrderId=2026102012345 | 결제 시각이 조회 구간 밖 — 넣을 칸이 없어 이 "
+                                         "상품주문을 건너뜀 | paymentDate=%1")
+                              .arg(paymentDate)}));
+}
+
+void SageNaverMallSalesSourceTest::fetchHourlySalesSkipsPaymentDateOutsideWindowAndWritesDataCheckLog()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
+    QVERIFY(saveNaverKeys(settings));
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    const QByteArray page = ordersPage(
+        {paidOrder(QStringLiteral("2026-10-18T10:15:00.000+09:00"), 10000.0, QStringLiteral("P1")),
+         withProductOrderValue(paidOrder(QStringLiteral("2026-10-17T23:00:00.000+09:00"), 2000.0, QStringLiteral("P2")),
+                               QStringLiteral("productOrderId"), QStringLiteral("2026101798765"))},
+        false);
+    serveResponses(server, {okResponse(SAGE_TEST_TOKEN_BODY), okResponse(page)}, served);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
+    const SageNaverMallSalesSource source(localHost(server), limiter, settings, dataCheckLog);
+    QList<SageSalesDayDto> days;
+    SageMallFetchErrorDto error;
+
+    QVERIFY2(source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 18), QDate(2026, 10, 18), testUntil()),
+                                     notCanceled(), days, error),
+             qPrintable(causeThenDetail(error)));
+
+    QCOMPARE(days.size(), 1);
+    QCOMPARE(daySum(days.at(0)).m_productOrders, 1.0);
+    QCOMPARE(days.at(0).m_hourBins.at(10).m_paidProductAmount, 10000.0);
+    QCOMPARE(dataCheckLogLinesWithoutTime(dataCheckLog),
+             QStringList({QStringLiteral("NAVER | ProductOrderId=2026101798765 | 결제 시각이 조회 구간 밖 — 넣을 칸이 "
+                                         "없어 이 상품주문을 건너뜀 | paymentDate=2026-10-17T23:00:00.000+09:00")}));
 }
 
 void SageNaverMallSalesSourceTest::addProductOrdersAcceptsPaymentDateOnWindowEdges()
@@ -406,6 +468,7 @@ void SageNaverMallSalesSourceTest::addProductOrdersAcceptsPaymentDateOnWindowEdg
     QSet<QString> seenPackageNumbers;
     QList<SageSalesBinDto> hourBins = emptyHourBins();
     bool hasNext = false;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
     QVERIFY2(SageNaverMallSalesSource::addProductOrders(
@@ -413,7 +476,7 @@ void SageNaverMallSalesSourceTest::addProductOrdersAcceptsPaymentDateOnWindowEdg
                              paidOrder(QStringLiteral("2026-10-20T14:32:05.000+09:00"), 2000.0, QStringLiteral("P2"))},
                             false),
                  testDayStart(), kstDateTime(QDate(2026, 10, 20), QTime(14, 32, 5)), seenPackageNumbers, hourBins,
-                 hasNext, error),
+                 hasNext, dataCheckNotes, error),
              qPrintable(causeThenDetail(error)));
 
     QCOMPARE(hourBins.at(0).m_paidProductAmount, 1000.0);
@@ -425,10 +488,11 @@ void SageNaverMallSalesSourceTest::addProductOrdersFailsWhenBodyIsNotJson()
     QSet<QString> seenPackageNumbers;
     QList<SageSalesBinDto> hourBins = emptyHourBins();
     bool hasNext = false;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
     QVERIFY(!SageNaverMallSalesSource::addProductOrders(QByteArray("<html>busy</html>"), testDayStart(), testDayEnd(),
-                                                        seenPackageNumbers, hourBins, hasNext, error));
+                                                        seenPackageNumbers, hourBins, hasNext, dataCheckNotes, error));
 
     QCOMPARE(error.m_cause, QStringLiteral("네이버 주문 응답을 읽을 수 없습니다."));
     QVERIFY(error.m_detail.isEmpty());
@@ -450,10 +514,11 @@ void SageNaverMallSalesSourceTest::addProductOrdersFailsWhenDataIsMissing()
     QSet<QString> seenPackageNumbers;
     QList<SageSalesBinDto> hourBins = emptyHourBins();
     bool hasNext = false;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
     QVERIFY(!SageNaverMallSalesSource::addProductOrders(body, testDayStart(), testDayEnd(), seenPackageNumbers,
-                                                        hourBins, hasNext, error));
+                                                        hourBins, hasNext, dataCheckNotes, error));
 
     QCOMPARE(error.m_cause, QStringLiteral("네이버 주문 응답을 읽을 수 없습니다."));
     QCOMPARE(error.m_serverResponse, QString::fromUtf8(body));
@@ -484,11 +549,12 @@ void SageNaverMallSalesSourceTest::addProductOrdersFailsWhenAmountIsNotNumber()
     QSet<QString> seenPackageNumbers;
     QList<SageSalesBinDto> hourBins = emptyHourBins();
     bool hasNext = false;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
     QVERIFY(!SageNaverMallSalesSource::addProductOrders(ordersPage({withProductOrderValue(order, key, value)}, false),
                                                         testDayStart(), testDayEnd(), seenPackageNumbers, hourBins,
-                                                        hasNext, error));
+                                                        hasNext, dataCheckNotes, error));
 
     QCOMPARE(causeThenDetail(error),
              QStringLiteral("네이버 상품주문의 금액을 읽을 수 없습니다. Key=%1 Value=%2").arg(key, shownValue));
@@ -504,10 +570,11 @@ void SageNaverMallSalesSourceTest::addProductOrdersReadsNoShippingFeeFieldsOfCol
     QSet<QString> seenPackageNumbers;
     QList<SageSalesBinDto> hourBins = emptyHourBins();
     bool hasNext = false;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
     QVERIFY2(SageNaverMallSalesSource::addProductOrders(ordersPage({collectOrder}, false), testDayStart(), testDayEnd(),
-                                                        seenPackageNumbers, hourBins, hasNext, error),
+                                                        seenPackageNumbers, hourBins, hasNext, dataCheckNotes, error),
              qPrintable(causeThenDetail(error)));
 
     QCOMPARE(hourBins.at(12).m_paidProductAmount, 9000.0);
@@ -598,7 +665,8 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesRequestsPagesUntilHasNextIsFa
          okResponse(ordersPage({}, false))},
         served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageNaverMallSalesSource source(localHost(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
+    const SageNaverMallSalesSource source(localHost(server), limiter, settings, dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -647,7 +715,8 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesAsksUntilAsLastDayWindowEnd()
                         false))},
         served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageNaverMallSalesSource source(localHost(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
+    const SageNaverMallSalesSource source(localHost(server), limiter, settings, dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -682,7 +751,8 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesReportsHttpFailure()
         {okResponse(SAGE_TEST_TOKEN_BODY), httpResponse(QByteArray("500 Internal Server Error"), QByteArray("oops"))},
         served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageNaverMallSalesSource source(localHost(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
+    const SageNaverMallSalesSource source(localHost(server), limiter, settings, dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -707,7 +777,8 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesReportsEmptyHttpFailureBodyAs
     serveResponses(server, {okResponse(SAGE_TEST_TOKEN_BODY), httpResponse(QByteArray("403 Forbidden"), QByteArray())},
                    served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageNaverMallSalesSource source(localHost(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
+    const SageNaverMallSalesSource source(localHost(server), limiter, settings, dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -735,7 +806,8 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesMarksBadValueInLongPageAsTooL
     QVERIFY(QString::fromUtf8(badPage).size() > 300);
     serveResponses(server, {okResponse(SAGE_TEST_TOKEN_BODY), okResponse(badPage)}, served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageNaverMallSalesSource source(localHost(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
+    const SageNaverMallSalesSource source(localHost(server), limiter, settings, dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -759,7 +831,8 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesEndsWhenCanceled()
     SageTestServedRequests served;
     serveResponses(server, {okResponse(SAGE_TEST_TOKEN_BODY), okResponse(ordersPage({}, true))}, served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageNaverMallSalesSource source(localHost(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
+    const SageNaverMallSalesSource source(localHost(server), limiter, settings, dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -782,7 +855,8 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesFailsWithoutKeys()
     SageTestServedRequests served;
     serveResponses(server, {okResponse(SAGE_TEST_TOKEN_BODY)}, served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageNaverMallSalesSource source(localHost(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
+    const SageNaverMallSalesSource source(localHost(server), limiter, settings, dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -805,7 +879,8 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesFailsWithoutUntil()
     SageTestServedRequests served;
     serveResponses(server, {okResponse(SAGE_TEST_TOKEN_BODY)}, served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageNaverMallSalesSource source(localHost(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
+    const SageNaverMallSalesSource source(localHost(server), limiter, settings, dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -887,7 +962,8 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesReusesAccessTokenOnNextCall()
     serveResponses(
         server, {okResponse(tokenBody), okResponse(ordersPage({}, false)), okResponse(ordersPage({}, false))}, served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageNaverMallSalesSource source(localHost(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
+    const SageNaverMallSalesSource source(localHost(server), limiter, settings, dataCheckLog);
     SageMallFetchErrorDto error;
 
     QVERIFY2(fetchPastDay(source, error), qPrintable(causeThenDetail(error)));
@@ -913,7 +989,8 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesRequestsAccessTokenEachCallWi
                     okResponse(tokenBodyWithoutExpiresIn), okResponse(ordersPage({}, false))},
                    served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageNaverMallSalesSource source(localHost(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
+    const SageNaverMallSalesSource source(localHost(server), limiter, settings, dataCheckLog);
     SageMallFetchErrorDto error;
 
     QVERIFY2(fetchPastDay(source, error), qPrintable(causeThenDetail(error)));
@@ -939,7 +1016,8 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesRequestsAccessTokenAgainAfter
                     okResponse(SAGE_TEST_SECOND_TOKEN_BODY), okResponse(ordersPage({}, false))},
                    served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageNaverMallSalesSource source(localHost(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
+    const SageNaverMallSalesSource source(localHost(server), limiter, settings, dataCheckLog);
     SageMallFetchErrorDto error;
 
     QVERIFY2(fetchPastDay(source, error), qPrintable(causeThenDetail(error)));
@@ -965,7 +1043,8 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesRequestsAccessTokenAgainWhenK
                     okResponse(SAGE_TEST_SECOND_TOKEN_BODY), okResponse(ordersPage({}, false))},
                    served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageNaverMallSalesSource source(localHost(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
+    const SageNaverMallSalesSource source(localHost(server), limiter, settings, dataCheckLog);
     SageMallFetchErrorDto error;
 
     QVERIFY2(fetchPastDay(source, error), qPrintable(causeThenDetail(error)));
@@ -993,7 +1072,8 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesRenewsRememberedAccessTokenOn
                     okResponse(SAGE_TEST_SECOND_TOKEN_BODY), okResponse(ordersPage({}, false))},
                    served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageNaverMallSalesSource source(localHost(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
+    const SageNaverMallSalesSource source(localHost(server), limiter, settings, dataCheckLog);
     SageMallFetchErrorDto error;
 
     QVERIFY2(fetchPastDay(source, error), qPrintable(causeThenDetail(error)));
@@ -1022,7 +1102,8 @@ void SageNaverMallSalesSourceTest::fetchHourlySalesFailsWhenRenewedAccessTokenIs
                     okResponse(SAGE_TEST_SECOND_TOKEN_BODY), unauthorized, okResponse(SAGE_TEST_TOKEN_BODY)},
                    served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageNaverMallSalesSource source(localHost(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
+    const SageNaverMallSalesSource source(localHost(server), limiter, settings, dataCheckLog);
     SageMallFetchErrorDto error;
 
     QVERIFY2(fetchPastDay(source, error), qPrintable(causeThenDetail(error)));
@@ -1040,7 +1121,8 @@ void SageNaverMallSalesSourceTest::visitorsCannotBeProvided()
     QVERIFY(directory.isValid());
     const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageNaverMallSalesSource source(SAGE_TEST_UNUSED_HOST, limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
+    const SageNaverMallSalesSource source(SAGE_TEST_UNUSED_HOST, limiter, settings, dataCheckLog);
 
     QVERIFY(!source.canProvideVisitors());
 }
@@ -1051,7 +1133,8 @@ void SageNaverMallSalesSourceTest::allRefundsCanBeDeducted()
     QVERIFY(directory.isValid());
     const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
-    const SageNaverMallSalesSource source(SAGE_TEST_UNUSED_HOST, limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
+    const SageNaverMallSalesSource source(SAGE_TEST_UNUSED_HOST, limiter, settings, dataCheckLog);
 
     QVERIFY(source.canDeductAllRefunds());
 }

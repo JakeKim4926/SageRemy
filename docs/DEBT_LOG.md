@@ -5,6 +5,24 @@
 
 ## 열린 항목
 
+### [2026-11-24] 구조불일치 — 데이터 확인 기록 정리 거리 — 안 쓰게 된 상수 · Combined 상태, 방문자 실패 때 남는 기록, 줄바꿈 든 값, shownValue 중복
+- 위치: SageRemy/infra/infra/mall/SageMallDefine.h (SAGE_MALL_ERROR_KEY_DETAIL_FORMAT · SAGE_MALL_ERROR_KEY_VALUE_FIELD_DETAIL_FORMAT · SAGE_CAFE24_ERROR_VISITORS_HOUR_DETAIL_FORMAT), core SageMallServerResponseState::Combined, SageCafe24MallSalesSource.cpp (fetchVisitors · shownValue), SageCoupangMallSalesSource.cpp (shownValue), SageMallDataCheckLog.cpp
+- 설명: 고객 CAFE24 멈춤을 급히 고치느라 리뷰 Minor를 미뤘다(R1 · R2 · R4 · R6, S1). 방문자를 받다 중간에 실패하면 화면은 방문자 미제공인데 그 전 날의 방문자 기록은 「받은 그대로」로 남는다. 서버 문자열에 줄바꿈 · 「 | 」가 있으면 기록 한 줄 형식이 깨진다
+- 위험도: 낮음
+- 후속: 다음 브랜치에서 상수 · Combined 정리, 방문자 기록은 성공할 때만 합치기, 기록 전 줄바꿈을 공백으로, shownValue를 SageMallJsonValue.h로
+
+### [2026-11-24] 가정 — CAFE24 취소 완료인데 claim_quantity 0인 품주를 받은 그대로(차감 0) 센다
+- 위치: SageRemy/infra/infra/mall/SageCafe24MallSalesSource.cpp (readClaimQuantity · addItem)
+- 설명: 사용자 지시(2026-11-24 「걍 온대로 보여줘」)대로 claim 0을 따른다. 상태는 취소 완료라 결제액이 0이 아니면 취소된 줄이 매출 · 주문 수에 들어간다. 지난 실제 응답에서는 이런 줄의 결제액이 0.00이었다(T23 측정). 상품주문 수에는 1로 들어간다
+- 위험도: 중
+- 후속: 고객 data-check.log의 해당 줄과 결제액을 보고 「상태 기준 전량 차감」으로 바꿀지 정한다
+
+### [2026-11-24] 구조불일치 — CAFE24 offset 15000 한도는 아직 받기를 멈춘다
+- 위치: SageRemy/infra/infra/mall/SageCafe24MallSalesSource.cpp (fetchRangePages)
+- 설명: 「주문 수보다 적게 받음」은 이제 기록만 하는데, 한 조회 구간에 주문이 15000건을 넘으면 같은 「다 받지 못함」인데도 멈춘다(리뷰 R5)
+- 위험도: 낮음
+- 후속: 한도에 닿는 일이 생기면 구간을 더 잘게 나누거나 받은 만큼 보이고 기록하게 바꾼다
+
 ### [2026-11-18] 임시구현 — 「오늘」 방문자 비교가 새로고침 중 잠깐 맞지 않는다
 - 위치: SageRemy/core/core/dashboard/SageSalesSummary.cpp (`comparedBins` — 받은 칸 목록의 마지막 칸을 뺌)
 - 설명: 시작 시 안(00시대 또는 정한 시작 시)에서 받은 1칸 데이터가 남은 채 다음 시 이후 새로고침하면 새 값이 올 때까지 방문자가 0으로 보이고, 새로고침 중에는 캡션 · 열 이름이 새 시각(예: 15:00)을 말하지만 남은 값은 옛 데이터의 다 지난 시간(14:00까지)이다. 둘 다 「갱신 중」 회색으로 보이는 동안뿐이다 (리뷰 1 · 2회차)
@@ -144,7 +162,7 @@
 - 후속: 같은 키 저장이 겹치는 경로가 늘면 설정 저장소에 파일 단위 잠금을 둔다
 
 ### [2026-11-17] 검증누락 — CI(macOS) 없이 반영한 브랜치 (2026-11-16 이후)
-- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` · `refactor/period-bar-renew` · `refactor/table-view-overlap` · `fix/settings-save-failure-cache` · `test/connection-check-cancel` · `feature/t23-cafe24-order-place-setting` · `fix/table-view-model-connections` · `test/mall-test-http-helpers` · `test/mall-test-shared-helpers` · `test/mall-test-more-helpers` · `feature/t23-coupang-rocket-growth` · `fix/t23-mall-response-guards` · `fix/t23-error-cause-split` · `feature/t23-error-detail-dialog` · `fix/t23-server-response-states` · `feature/t23-connection-check-saved-values` · `fix/t23-period-kst` · `fix/t23-today-visitor-comparison` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
+- 위치: `fix/t23-coupang-check-date` · `fix/t23-cafe24-real-response`(앞 세 커밋은 작업 브랜치 임시 CI 43822816138 · 43825740559에서 macOS 빌드 · 테스트 통과, 뒤 커밋은 미실행) · `fix/t23-cafe24-token-overwrite` · `fix/naver-token-expiry-overflow` · `fix/db-reject-newer-schema` · `refactor/empty-sales-days` · `fix/naver-reuse-duration-name` · `refactor/period-bar-renew` · `refactor/table-view-overlap` · `fix/settings-save-failure-cache` · `test/connection-check-cancel` · `feature/t23-cafe24-order-place-setting` · `fix/table-view-model-connections` · `test/mall-test-http-helpers` · `test/mall-test-shared-helpers` · `test/mall-test-more-helpers` · `feature/t23-coupang-rocket-growth` · `fix/t23-mall-response-guards` · `fix/t23-error-cause-split` · `feature/t23-error-detail-dialog` · `fix/t23-server-response-states` · `feature/t23-connection-check-saved-values` · `fix/t23-period-kst` · `fix/t23-today-visitor-comparison` · `fix/t23-show-received-values` — `fix/t23-macos-deployment-target`은 작업 브랜치 CI 43807896681 통과
 - 설명: push와 CI는 사용자가 지시할 때만 한다(사용자 지시 2026-11-17 「push도 하지마」). 위 브랜치는 Windows 로컬 검증(전체 빌드 경고 0 · ctest 전체 · `check_rules.py` · clang-format · 바뀐 cpp clang-tidy)과 리뷰만으로 로컬 develop에 반영했다. clazy · macOS 빌드 · 정적 분석 job은 돌지 않았다
 - 위험도: 낮음 ~ 중 — macOS 컴파일러 경고 · clazy 위반이 다음 CI에서 드러날 수 있다
 - 후속: 다음 push · CI 지시 때 develop HEAD의 macOS CI가 모두 통과하면 해결로 옮긴다. 결과물 저장 공간(artifact quota)이 차 있으니 그 전에 정리가 필요하다

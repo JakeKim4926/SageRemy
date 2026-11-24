@@ -47,6 +47,10 @@ qt_add_executable(SageNaverConnectionCheckerTest SageNaverConnectionCheckerTest.
 target_link_libraries(SageNaverConnectionCheckerTest PRIVATE sage_infra Qt::Network Qt::Test)
 add_test(NAME SageNaverConnectionCheckerTest COMMAND SageNaverConnectionCheckerTest)
 
+qt_add_executable(SageMallDataCheckLogTest SageMallDataCheckLogTest.cpp SageTestMallFile.h)
+target_link_libraries(SageMallDataCheckLogTest PRIVATE sage_infra Qt::Test)
+add_test(NAME SageMallDataCheckLogTest COMMAND SageMallDataCheckLogTest)
+
 qt_add_executable(SageMallProbeReportTest SageMallProbeReportTest.cpp)
 target_link_libraries(SageMallProbeReportTest PRIVATE sage_infra Qt::Test)
 add_test(NAME SageMallProbeReportTest COMMAND SageMallProbeReportTest)
