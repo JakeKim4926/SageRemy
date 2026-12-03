@@ -56,3 +56,11 @@ inline qsizetype salesDayIndex(const QList<SageSalesDayDto>& days, const QDate& 
     }
     return index;
 }
+
+inline double refundedQuantityRatio(double refundedQuantity, double quantity)
+{
+    if (quantity == SAGE_MALL_NO_QUANTITY) {
+        return refundedQuantity > quantity ? SAGE_MALL_FULL_REFUND_RATIO : SAGE_MALL_NO_REFUND_RATIO;
+    }
+    return refundedQuantity / quantity;
+}

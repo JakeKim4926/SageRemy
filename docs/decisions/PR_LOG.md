@@ -13,6 +13,13 @@ PR을 생성하거나 머지할 때마다 아래 형식으로 기록한다. 형�
 
 ---
 
+## [2026-11-24] fix/t23-show-received-values
+- **목적**: 고객 맥 v1.1에서 CAFE24 「취소 완료인데 클레임 수량 0」 주문 하나로 CAFE24 받기 전체가 멈춘 문제. 사용자 지시 「니 멋대로 멈추게 하지마 걍 온대로 보여줘 일단은. 걍 어따가 로그로 남기던가」
+- **변경 내용**: 네이버 · 쿠팡 · CAFE24 응답의 읽을 수 있는 예상 밖 값은 받은 그대로 쓰고 AppDataLocation/logs/data-check.log에 기록(KST · 몰 · 대상 · 문구 · 값, 1 MB에서 .1로, 키 · 토큰 안 씀), 멈춤은 필드 없음 · 형 깨짐 · HTTP 실패 · 쿠팡 결과 code 실패 · offset 한도만. v1.2 버전 · 릴리스 노트
+- **PR 링크**: 없음
+- **규칙 점검**: Blocker 0 · Major 0 · Minor 6 (리뷰 1회 — 고객 상황이 급해 Minor는 DEBT [2026-11-24] 3건으로 미룸). 로컬 경고 0 · ctest 67/67 · 반복 12/12 · tidy 0 · format 0 · rule-check 0
+- **결과**: merged (develop, 2026-11-24)
+
 ## [2026-11-19] fix/t23-macos-ci
 - **목적**: develop push 뒤 macOS CI(run 44442339244 · 44442344408)에서 난 실패 두 가지를 고친다 — clazy range-loop-detach 4곳(테스트), SageSalesBasisPopupTest::refundUndeductedNoteSitsBelowRefundNoteInTwoLines(macOS에서 「두 줄 높이 <= 줄 간격 x 2」 실패, 줄마다 폭 검사는 통과)
 - **변경 내용**: 테스트만 — 임시 Qt 목록을 const 지역 변수 · std::as_const로, 기준 팝업 안내는 「글자 높이 <= 칸 높이」로 확인하고 실패하면 줄 간격 · 글꼴 높이 · leading을 출력

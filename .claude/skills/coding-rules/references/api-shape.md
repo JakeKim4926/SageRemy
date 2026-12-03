@@ -124,7 +124,7 @@ void setRunning(bool isRunning);
   - `qC*` 매크로와 `QLoggingCategory`는 스레드 안전하다 (Qt 문서) — 백그라운드 작업 안에서도 같은 카테고리로 쓴다
 - 출력은 `qCDebug` · `qCInfo` · `qCWarning` · `qCCritical`만 쓴다. 카테고리 없는 `qDebug()` 등과 `std::cout` · `printf`는 쓰지 않는다
 - 이 로그 규칙은 앱 코드(`SageRemy/`)에만 적용한다. 테스트 · 도구의 개발자용 출력은 `qInfo()` 등을 쓸 수 있다 (사용자 결정 2026-10-03)
-- 출력 위치는 Qt 기본 메시지 처리기다. 로그 파일은 만들지 않는다
+- 출력 위치는 Qt 기본 메시지 처리기다. 로그 파일은 만들지 않는다 — 예외: 몰 응답에서 예상과 다른 값을 남기는 데이터 확인 기록 `logs/data-check.log`(`SageMallDataCheckLog`, `qC*` 로그가 아니라 사용자 · 담당자가 열어 보는 파일, 사용자 지시 2026-11-24 — `coding-design/references/threads-and-db.md` *데이터 확인 기록*)
 - 비밀번호 · 초기 비밀번호 · 개인정보를 로그에 쓰지 않는다
 - 사용자가 알아야 하는 오류는 화면(메시지 상자)으로 알린다. 로그는 개발자를 위한 것이다
 

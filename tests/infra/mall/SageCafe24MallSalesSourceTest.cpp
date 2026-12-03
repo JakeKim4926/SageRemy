@@ -9,6 +9,7 @@
 #include "core/dashboard/SageSalesBinDto.h"
 #include "infra/mall/SageCafe24AccessTokenSource.h"
 #include "infra/mall/SageHourlySalesRequest.h"
+#include "infra/mall/SageMallDataCheckLog.h"
 #include "infra/mall/SageMallDefine.h"
 #include "infra/mall/SageMallRequestLimiter.h"
 #include "infra/mall/SageMallSettingsRepository.h"
@@ -18,7 +19,9 @@
 #include <QDate>
 #include <QDateTime>
 #include <QFile>
+#include <QFileInfo>
 #include <QHostAddress>
+#include <QIODevice>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -46,6 +49,8 @@
 using SageTestMallFile::SAGE_TEST_READ_ONLY_PERMISSIONS;
 using SageTestMallFile::SAGE_TEST_WRITE_PERMISSIONS;
 using SageTestMallSales::causeThenDetail;
+using SageTestMallSales::dataCheckLogLinesWithoutTime;
+using SageTestMallSales::dataCheckNoteTexts;
 using SageTestMallSales::kstDateTime;
 using SageTestMallSales::notCanceled;
 using SageTestMallSales::pastUntil;
@@ -154,13 +159,20 @@ QByteArray otherDayOrdersPage(int orderCount)
     return ordersPage(orders);
 }
 
-bool addOrdersOfDay(const QByteArray& body, QList<SageSalesDayDto>& days, SageMallFetchErrorDto& error)
+bool addOrdersOfDay(const QByteArray& body, QList<SageSalesDayDto>& days,
+                    QList<SageMallDataCheckNoteDto>& dataCheckNotes, SageMallFetchErrorDto& error)
 {
     QSet<QString> seenOrderIds;
     QSet<QString> receivedOrderIds;
     qsizetype orderCount = 0;
     return SageCafe24MallSalesSource::addOrders(body, testUntil(), SageCafe24OrderPlaces{}, seenOrderIds,
-                                                receivedOrderIds, days, orderCount, error);
+                                                receivedOrderIds, days, orderCount, dataCheckNotes, error);
+}
+
+bool addOrdersOfDay(const QByteArray& body, QList<SageSalesDayDto>& days, SageMallFetchErrorDto& error)
+{
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
+    return addOrdersOfDay(body, days, dataCheckNotes, error);
 }
 
 QByteArray tokenBody(const QString& accessToken, const QString& refreshToken)
@@ -226,9 +238,16 @@ QByteArray visitorsPage(const QList<QJsonObject>& items)
     return QJsonDocument(QJsonObject{{QStringLiteral("view"), itemArray}}).toJson(QJsonDocument::Compact);
 }
 
+bool addVisitorsOfDays(const QByteArray& body, QList<SageSalesDayDto>& days,
+                       QList<SageMallDataCheckNoteDto>& dataCheckNotes, SageMallFetchErrorDto& error)
+{
+    return SageCafe24MallSalesSource::addVisitors(body, days.constFirst().m_date, days, dataCheckNotes, error);
+}
+
 bool addVisitorsOfDays(const QByteArray& body, QList<SageSalesDayDto>& days, SageMallFetchErrorDto& error)
 {
-    return SageCafe24MallSalesSource::addVisitors(body, days.constFirst().m_date, days, error);
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
+    return addVisitorsOfDays(body, days, dataCheckNotes, error);
 }
 
 SageHourlySalesRequest hourlyRequest(const QDate& firstDate, const QDate& lastDate, const QDateTime& until)
@@ -297,24 +316,26 @@ private slots:
     void addOrdersComputesItemAmountWhenPaymentAmountIsEmpty();
     void addOrdersTreatsEmptyOptionAndDiscountsAsZero();
     void addOrdersKeepsZeroPaymentAmountOfCanceledLine();
-    void addOrdersFailsWhenComputedItemAmountIsBelowZero();
+    void addOrdersKeepsComputedItemAmountBelowZero();
     void addOrdersFailsWhenNullPaymentAmountCannotBeComputed();
     void addOrdersSubtractsShippingFeeDiscounts_data();
     void addOrdersSubtractsShippingFeeDiscounts();
-    void addOrdersFailsWhenShippingFeeIsBelowZero();
-    void addOrdersFailsWhenOrderHasNoItems();
+    void addOrdersKeepsShippingFeeBelowZero();
+    void addOrdersSkipsOrderWithoutItems();
     void addOrdersSkipsCanceledBeforePaymentItemLines_data();
     void addOrdersSkipsCanceledBeforePaymentItemLines();
-    void addOrdersFailsWhenItemIsBeforePayment_data();
-    void addOrdersFailsWhenItemIsBeforePayment();
+    void addOrdersCountsItemBeforePayment_data();
+    void addOrdersCountsItemBeforePayment();
     void addOrdersKeepsShippingFeeWhenOneLineIsPaid();
     void addOrdersAcceptsEveryDocumentedStatusAfterPayment();
-    void addOrdersFailsWhenOrderStatusIsUnknown_data();
-    void addOrdersFailsWhenOrderStatusIsUnknown();
-    void addOrdersFailsWhenCompletedLineHasZeroClaim_data();
-    void addOrdersFailsWhenCompletedLineHasZeroClaim();
-    void addOrdersFailsWhenAmountIsNegative_data();
-    void addOrdersFailsWhenAmountIsNegative();
+    void addOrdersCountsUnknownOrderStatus_data();
+    void addOrdersCountsUnknownOrderStatus();
+    void addOrdersFailsWhenOrderStatusCannotBeRead_data();
+    void addOrdersFailsWhenOrderStatusCannotBeRead();
+    void addOrdersDeductsNothingFromCompletedLineWithZeroClaim_data();
+    void addOrdersDeductsNothingFromCompletedLineWithZeroClaim();
+    void addOrdersKeepsNegativeAmount_data();
+    void addOrdersKeepsNegativeAmount();
     void addOrdersFailsWhenRowIsNotObject_data();
     void addOrdersFailsWhenRowIsNotObject();
     void addOrdersAddsReceivedOrderIdsOfSkippedOrders();
@@ -326,7 +347,8 @@ private slots:
     void addOrdersDeductsOnlyCompletedClaims();
     void addOrdersReadsEmptyClaimQuantityByStatus_data();
     void addOrdersReadsEmptyClaimQuantityByStatus();
-    void addOrdersFailsWhenClaimQuantityExceedsQuantity();
+    void addOrdersComputesClaimQuantityOverQuantityAsReceived();
+    void addOrdersDeductsWholeCompletedLineWhenQuantityIsZero();
     void addOrdersCountsOrderOnce();
     void addOrdersPutsOrderInKstPaymentHour();
     void addOrdersSkipsPaymentDateOutsideRequestedDays();
@@ -337,6 +359,8 @@ private slots:
     void addOrdersFailsWhenAmountCannotBeRead();
     void addOrdersFailsWhenQuantityCannotBeRead_data();
     void addOrdersFailsWhenQuantityCannotBeRead();
+    void addOrdersKeepsQuantityOutOfRange_data();
+    void addOrdersKeepsQuantityOutOfRange();
     void addOrdersFailsWhenOrderValueCannotBeRead_data();
     void addOrdersFailsWhenOrderValueCannotBeRead();
     void addOrdersFailsWhenItemsIsNotArray_data();
@@ -348,6 +372,7 @@ private slots:
     void ordersQueryAsksPaymentDateRangeItemsAndPage();
     void ordersCountQueryAsksPaymentDateRange();
     void readOrdersCountReadsWholeCount();
+    void readOrdersCountKeepsNegativeCount();
     void qStringToDoubleReadsNanAndInfinityAsNumbers_data();
     void qStringToDoubleReadsNanAndInfinityAsNumbers();
     void readOrdersCountFailsWhenCountCannotBeRead_data();
@@ -361,7 +386,10 @@ private slots:
     void addVisitorsIgnoresDateOutsideDays();
     void addVisitorsFailsWhenValueCannotBeRead_data();
     void addVisitorsFailsWhenValueCannotBeRead();
-    void addVisitorsFailsWhenHourRepeats();
+    void addVisitorsAddsRepeatedHour();
+    void addVisitorsSkipsHourOutsideDay_data();
+    void addVisitorsSkipsHourOutsideDay();
+    void addVisitorsKeepsNegativeVisitCount();
     void addVisitorsFailsWithoutSingleArrayKey_data();
     void addVisitorsFailsWithoutSingleArrayKey();
     void fetchHourlySalesFailsWithoutKeys();
@@ -380,7 +408,9 @@ private slots:
     void fetchHourlySalesKeepsSalesWithoutVisitorsWhenVisitorsAreForbidden();
     void fetchHourlySalesKeepsSalesWithoutVisitorsWhenVisitorsFail_data();
     void fetchHourlySalesKeepsSalesWithoutVisitorsWhenVisitorsFail();
-    void fetchHourlySalesFailsWhenFewerOrdersThanCount();
+    void fetchHourlySalesKeepsReceivedOrdersWhenFewerThanCount();
+    void fetchHourlySalesKeepsCompletedLineWithZeroClaimAndWritesDataCheckLog();
+    void fetchHourlySalesSucceedsWhenDataCheckLogCannotBeWritten();
     void fetchHourlySalesMarksBadOrderValueInLongPageAsTooLongWithReceivedBodySize();
     void fetchHourlySalesAcceptsMoreOrdersThanCount();
     void fetchHourlySalesFailsWhenOrdersCountCannotBeRead();
@@ -406,10 +436,11 @@ void SageCafe24MallSalesSourceTest::addOrdersSumsItemsOfDocsShapedOrder()
     QSet<QString> receivedOrderIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
     qsizetype orderCount = 0;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
     QVERIFY2(SageCafe24MallSalesSource::addOrders(body, testUntil(), SageCafe24OrderPlaces{}, seenOrderIds,
-                                                  receivedOrderIds, days, orderCount, error),
+                                                  receivedOrderIds, days, orderCount, dataCheckNotes, error),
              qPrintable(causeThenDetail(error)));
 
     const SageSalesBinDto& bin = days.at(0).m_hourBins.at(10);
@@ -488,7 +519,7 @@ void SageCafe24MallSalesSourceTest::addOrdersKeepsZeroPaymentAmountOfCanceledLin
     QCOMPARE(bin.m_refundedProductOrders, 1.0);
 }
 
-void SageCafe24MallSalesSourceTest::addOrdersFailsWhenComputedItemAmountIsBelowZero()
+void SageCafe24MallSalesSourceTest::addOrdersKeepsComputedItemAmountBelowZero()
 {
     QJsonObject item =
         withValue(paidItem(QStringLiteral("0.00")), QStringLiteral("payment_amount"), QJsonValue(QJsonValue::Null));
@@ -496,13 +527,16 @@ void SageCafe24MallSalesSourceTest::addOrdersFailsWhenComputedItemAmountIsBelowZ
     const QByteArray body =
         ordersPage({order(SAGE_TEST_ORDER_ID, QStringLiteral("2026-10-20T10:00:00+09:00"), {item})});
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
-    QVERIFY(!addOrdersOfDay(body, days, error));
+    QVERIFY2(addOrdersOfDay(body, days, dataCheckNotes, error), qPrintable(causeThenDetail(error)));
 
-    QCOMPARE(error.m_cause, QStringLiteral("CAFE24 품주의 판매가에서 할인을 뺀 값이 0보다 작습니다."));
-    QCOMPARE(error.m_detail,
-             QStringLiteral("Key=payment_amount Value=-11000 OrderId=20261020-0000001 ItemCode=20261020-0000001-01"));
+    QCOMPARE(days.at(0).m_hourBins.at(10).m_productOrders, 1.0);
+    QCOMPARE(days.at(0).m_hourBins.at(10).m_paidProductAmount, -11000.0);
+    QCOMPARE(dataCheckNoteTexts(dataCheckNotes),
+             QStringList({QStringLiteral("OrderId=20261020-0000001 ItemCode=20261020-0000001-01 | 판매가에서 할인을 "
+                                         "뺀 값이 0보다 작음 — 계산한 값 그대로 | payment_amount=-11000")}));
 }
 
 void SageCafe24MallSalesSourceTest::addOrdersFailsWhenNullPaymentAmountCannotBeComputed()
@@ -555,34 +589,41 @@ void SageCafe24MallSalesSourceTest::addOrdersSubtractsShippingFeeDiscounts()
     QCOMPARE(days.at(0).m_hourBins.at(11).m_paidProductAmount, 9000.0);
 }
 
-void SageCafe24MallSalesSourceTest::addOrdersFailsWhenShippingFeeIsBelowZero()
+void SageCafe24MallSalesSourceTest::addOrdersKeepsShippingFeeBelowZero()
 {
     const QJsonObject discountedOrder =
         withValue(paidOrder(SAGE_TEST_ORDER_ID, QStringLiteral("2026-10-20T11:00:00+09:00"), QStringLiteral("9000.00")),
                   QStringLiteral("initial_order_amount"),
                   orderAmount(QStringLiteral("2500.00"), QStringLiteral("2500.00"), QStringLiteral("500.00")));
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
-    QVERIFY(!addOrdersOfDay(ordersPage({discountedOrder}), days, error));
+    QVERIFY2(addOrdersOfDay(ordersPage({discountedOrder}), days, dataCheckNotes, error),
+             qPrintable(causeThenDetail(error)));
 
-    QCOMPARE(causeThenDetail(error),
-             QStringLiteral("CAFE24 주문의 배송비에서 할인을 뺀 값이 0보다 작습니다. Key=initial_order_amount "
-                            "Value=-500 OrderId=20261020-0000001"));
-    QCOMPARE(daySum(days.at(0)).m_productOrders, 0.0);
+    QCOMPARE(days.at(0).m_hourBins.at(11).m_shippingFee, -500.0);
+    QCOMPARE(days.at(0).m_hourBins.at(11).m_paidProductAmount, 9000.0);
+    QCOMPARE(dataCheckNoteTexts(dataCheckNotes),
+             QStringList({QStringLiteral("OrderId=20261020-0000001 | 배송비에서 할인을 뺀 값이 0보다 작음 — 계산한 값 "
+                                         "그대로 | initial_order_amount=-500")}));
 }
 
-void SageCafe24MallSalesSourceTest::addOrdersFailsWhenOrderHasNoItems()
+void SageCafe24MallSalesSourceTest::addOrdersSkipsOrderWithoutItems()
 {
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
-    QVERIFY(!addOrdersOfDay(ordersPage({order(SAGE_TEST_ORDER_ID, QStringLiteral("2026-10-20T12:00:00+09:00"), {})}),
-                            days, error));
+    QVERIFY2(addOrdersOfDay(ordersPage({order(SAGE_TEST_ORDER_ID, QStringLiteral("2026-10-20T12:00:00+09:00"), {})}),
+                            days, dataCheckNotes, error),
+             qPrintable(causeThenDetail(error)));
 
-    QCOMPARE(causeThenDetail(error),
-             QStringLiteral("CAFE24 주문의 품주 목록이 비어 있습니다. Key=items OrderId=20261020-0000001"));
-    QCOMPARE(days.at(0).m_hourBins.at(12).m_shippingFee, 0.0);
+    QCOMPARE(daySum(days.at(0)).m_shippingFee, 0.0);
+    QCOMPARE(daySum(days.at(0)).m_productOrders, 0.0);
+    QCOMPARE(dataCheckNoteTexts(dataCheckNotes),
+             QStringList({QStringLiteral(
+                 "OrderId=20261020-0000001 | 품주 목록이 비어 있음 — 셀 것이 없어 이 주문을 건너뜀 | items=0")}));
 }
 
 void SageCafe24MallSalesSourceTest::addOrdersSkipsCanceledBeforePaymentItemLines_data()
@@ -612,7 +653,7 @@ void SageCafe24MallSalesSourceTest::addOrdersSkipsCanceledBeforePaymentItemLines
     QCOMPARE(bin.m_shippingFee, 0.0);
 }
 
-void SageCafe24MallSalesSourceTest::addOrdersFailsWhenItemIsBeforePayment_data()
+void SageCafe24MallSalesSourceTest::addOrdersCountsItemBeforePayment_data()
 {
     QTest::addColumn<QString>("orderStatus");
 
@@ -620,22 +661,28 @@ void SageCafe24MallSalesSourceTest::addOrdersFailsWhenItemIsBeforePayment_data()
     QTest::newRow("before deposit N02") << QStringLiteral("N02");
 }
 
-void SageCafe24MallSalesSourceTest::addOrdersFailsWhenItemIsBeforePayment()
+void SageCafe24MallSalesSourceTest::addOrdersCountsItemBeforePayment()
 {
     QFETCH(QString, orderStatus);
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
-    QVERIFY(!addOrdersOfDay(ordersPage({order(SAGE_TEST_ORDER_ID, QStringLiteral("2026-10-20T13:00:00+09:00"),
+    QVERIFY2(addOrdersOfDay(ordersPage({order(SAGE_TEST_ORDER_ID, QStringLiteral("2026-10-20T13:00:00+09:00"),
                                               {paidItem(QStringLiteral("9000.00")),
                                                orderItem(QStringLiteral("30000.00"), 3, orderStatus, 0)})}),
-                            days, error));
+                            days, dataCheckNotes, error),
+             qPrintable(causeThenDetail(error)));
 
-    QCOMPARE(causeThenDetail(error),
-             QStringLiteral("CAFE24 결제일 조회에 결제 전 상태의 품주가 있습니다. Key=order_status Value=%1 (string) "
-                            "OrderId=20261020-0000001 ItemCode=20261020-0000001-01")
-                 .arg(orderStatus));
-    QCOMPARE(days.at(0).m_hourBins.at(13).m_shippingFee, 0.0);
+    const SageSalesBinDto& bin = days.at(0).m_hourBins.at(13);
+    QCOMPARE(bin.m_productOrders, 2.0);
+    QCOMPARE(bin.m_paidProductAmount, 39000.0);
+    QCOMPARE(bin.m_shippingFee, 2500.0);
+    QCOMPARE(
+        dataCheckNoteTexts(dataCheckNotes),
+        QStringList({QStringLiteral("OrderId=20261020-0000001 ItemCode=20261020-0000001-01 | 결제일 조회에 결제 전 "
+                                    "상태 — 받은 그대로 셈 | order_status=%1")
+                         .arg(orderStatus)}));
 }
 
 void SageCafe24MallSalesSourceTest::addOrdersKeepsShippingFeeWhenOneLineIsPaid()
@@ -681,25 +728,51 @@ void SageCafe24MallSalesSourceTest::addOrdersAcceptsEveryDocumentedStatusAfterPa
     }
 }
 
-void SageCafe24MallSalesSourceTest::addOrdersFailsWhenOrderStatusIsUnknown_data()
+void SageCafe24MallSalesSourceTest::addOrdersCountsUnknownOrderStatus_data()
+{
+    QTest::addColumn<QString>("orderStatus");
+    QTest::addColumn<double>("expectedProductOrders");
+
+    QTest::newRow("N99") << QStringLiteral("N99") << 1.0;
+    QTest::newRow("lowercase n40") << QStringLiteral("n40") << 1.0;
+    QTest::newRow("E99 is an exchange line") << QStringLiteral("E99") << 0.0;
+}
+
+void SageCafe24MallSalesSourceTest::addOrdersCountsUnknownOrderStatus()
+{
+    QFETCH(QString, orderStatus);
+    QFETCH(double, expectedProductOrders);
+    QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
+    SageMallFetchErrorDto error;
+
+    QVERIFY2(addOrdersOfDay(ordersPage({order(SAGE_TEST_ORDER_ID, QStringLiteral("2026-10-20T13:00:00+09:00"),
+                                              {withValue(paidItem(QStringLiteral("30000.00")),
+                                                         QStringLiteral("order_status"), orderStatus)})}),
+                            days, dataCheckNotes, error),
+             qPrintable(causeThenDetail(error)));
+
+    QCOMPARE(daySum(days.at(0)).m_productOrders, expectedProductOrders);
+    QCOMPARE(daySum(days.at(0)).m_paidProductAmount, expectedProductOrders * 30000.0);
+    QCOMPARE(
+        dataCheckNoteTexts(dataCheckNotes),
+        QStringList({QStringLiteral("OrderId=20261020-0000001 ItemCode=20261020-0000001-01 | 공식 목록에 없는 품주 "
+                                    "상태 — 다른 품주와 같은 규칙으로 셈 | order_status=%1")
+                         .arg(orderStatus)}));
+}
+
+void SageCafe24MallSalesSourceTest::addOrdersFailsWhenOrderStatusCannotBeRead_data()
 {
     QTest::addColumn<QJsonValue>("orderStatus");
     QTest::addColumn<QString>("expectedError");
 
-    QTest::newRow("N99") << QJsonValue(QStringLiteral("N99"))
-                         << QStringLiteral("CAFE24 품주 상태를 알 수 없습니다. Key=order_status Value=N99 (string)");
-    QTest::newRow("lowercase n40") << QJsonValue(QStringLiteral("n40"))
-                                   << QStringLiteral(
-                                          "CAFE24 품주 상태를 알 수 없습니다. Key=order_status Value=n40 (string)");
-    QTest::newRow("E99") << QJsonValue(QStringLiteral("E99"))
-                         << QStringLiteral("CAFE24 품주 상태를 알 수 없습니다. Key=order_status Value=E99 (string)");
     QTest::newRow("number") << QJsonValue(40)
                             << QStringLiteral("CAFE24 주문 값을 읽을 수 없습니다. Key=order_status Value=40 (number)");
     QTest::newRow("empty") << QJsonValue(QString())
                            << QStringLiteral("CAFE24 주문 값을 읽을 수 없습니다. Key=order_status Value= (string)");
 }
 
-void SageCafe24MallSalesSourceTest::addOrdersFailsWhenOrderStatusIsUnknown()
+void SageCafe24MallSalesSourceTest::addOrdersFailsWhenOrderStatusCannotBeRead()
 {
     QFETCH(QJsonValue, orderStatus);
     QFETCH(QString, expectedError);
@@ -716,7 +789,7 @@ void SageCafe24MallSalesSourceTest::addOrdersFailsWhenOrderStatusIsUnknown()
     QCOMPARE(daySum(days.at(0)).m_productOrders, 0.0);
 }
 
-void SageCafe24MallSalesSourceTest::addOrdersFailsWhenCompletedLineHasZeroClaim_data()
+void SageCafe24MallSalesSourceTest::addOrdersDeductsNothingFromCompletedLineWithZeroClaim_data()
 {
     QTest::addColumn<QString>("orderStatus");
 
@@ -728,50 +801,62 @@ void SageCafe24MallSalesSourceTest::addOrdersFailsWhenCompletedLineHasZeroClaim_
     }
 }
 
-void SageCafe24MallSalesSourceTest::addOrdersFailsWhenCompletedLineHasZeroClaim()
+void SageCafe24MallSalesSourceTest::addOrdersDeductsNothingFromCompletedLineWithZeroClaim()
 {
     QFETCH(QString, orderStatus);
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
-    QVERIFY(!addOrdersOfDay(ordersPage({order(SAGE_TEST_ORDER_ID, QStringLiteral("2026-10-20T13:00:00+09:00"),
+    QVERIFY2(addOrdersOfDay(ordersPage({order(SAGE_TEST_ORDER_ID, QStringLiteral("2026-10-20T13:00:00+09:00"),
                                               {orderItem(QStringLiteral("30000.00"), 3, orderStatus, 0)})}),
-                            days, error));
+                            days, dataCheckNotes, error),
+             qPrintable(causeThenDetail(error)));
 
-    QCOMPARE(causeThenDetail(error),
-             QStringLiteral("CAFE24 품주가 취소 · 반품 완료인데 클레임 수량이 0입니다. Key=claim_quantity Value=0 "
-                            "order_status=%1 OrderId=20261020-0000001 ItemCode=20261020-0000001-01")
-                 .arg(orderStatus));
+    const SageSalesBinDto& bin = days.at(0).m_hourBins.at(13);
+    QCOMPARE(bin.m_productOrders, 1.0);
+    QCOMPARE(bin.m_paidProductAmount, 30000.0);
+    QCOMPARE(bin.m_refundedProductAmount, 0.0);
+    QCOMPARE(bin.m_refundedProductOrders, 0.0);
+    QCOMPARE(dataCheckNoteTexts(dataCheckNotes),
+             QStringList({QStringLiteral("OrderId=20261020-0000001 ItemCode=20261020-0000001-01 | 완료 상태인데 클레임 "
+                                         "수량 0 — 받은 값 그대로(차감 0) | claim_quantity=0 order_status=%1")
+                              .arg(orderStatus)}));
 }
 
-void SageCafe24MallSalesSourceTest::addOrdersFailsWhenAmountIsNegative_data()
+void SageCafe24MallSalesSourceTest::addOrdersKeepsNegativeAmount_data()
 {
     QTest::addColumn<QString>("target");
     QTest::addColumn<QString>("key");
     QTest::addColumn<QString>("shownKey");
+    QTest::addColumn<double>("expectedPaidProductAmount");
+    QTest::addColumn<double>("expectedShippingFee");
 
     QTest::newRow("item payment amount") << QStringLiteral("item") << QStringLiteral("payment_amount")
-                                         << QStringLiteral("payment_amount");
+                                         << QStringLiteral("payment_amount") << -1.0 << 2500.0;
     QTest::newRow("additional discount") << QStringLiteral("computed item")
                                          << QStringLiteral("additional_discount_price")
-                                         << QStringLiteral("additional_discount_price");
+                                         << QStringLiteral("additional_discount_price") << 30001.0 << 2500.0;
     QTest::newRow("coupon discount") << QStringLiteral("computed item") << QStringLiteral("coupon_discount_price")
-                                     << QStringLiteral("coupon_discount_price");
+                                     << QStringLiteral("coupon_discount_price") << 29001.0 << 2500.0;
     QTest::newRow("app item discount") << QStringLiteral("computed item") << QStringLiteral("app_item_discount_amount")
-                                       << QStringLiteral("app_item_discount_amount");
+                                       << QStringLiteral("app_item_discount_amount") << 29001.0 << 2500.0;
     QTest::newRow("shipping fee discount")
         << QStringLiteral("initial amount") << QStringLiteral("shipping_fee_discount_amount")
-        << QStringLiteral("initial_order_amount.shipping_fee_discount_amount");
+        << QStringLiteral("initial_order_amount.shipping_fee_discount_amount") << 29000.0 << 2501.0;
     QTest::newRow("coupon shipping fee") << QStringLiteral("initial amount")
                                          << QStringLiteral("coupon_shipping_fee_amount")
-                                         << QStringLiteral("initial_order_amount.coupon_shipping_fee_amount");
+                                         << QStringLiteral("initial_order_amount.coupon_shipping_fee_amount") << 29000.0
+                                         << 2501.0;
 }
 
-void SageCafe24MallSalesSourceTest::addOrdersFailsWhenAmountIsNegative()
+void SageCafe24MallSalesSourceTest::addOrdersKeepsNegativeAmount()
 {
     QFETCH(QString, target);
     QFETCH(QString, key);
     QFETCH(QString, shownKey);
+    QFETCH(double, expectedPaidProductAmount);
+    QFETCH(double, expectedShippingFee);
     QJsonObject item = paidItem(QStringLiteral("29000.00"));
     if (target == QStringLiteral("computed item")) {
         item = withValue(item, QStringLiteral("payment_amount"), QJsonValue(QJsonValue::Null));
@@ -787,16 +872,20 @@ void SageCafe24MallSalesSourceTest::addOrdersFailsWhenAmountIsNegative()
                                 key, QStringLiteral("-1.00")));
     }
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
-    QVERIFY(!addOrdersOfDay(ordersPage({negativeOrder}), days, error));
+    QVERIFY2(addOrdersOfDay(ordersPage({negativeOrder}), days, dataCheckNotes, error),
+             qPrintable(causeThenDetail(error)));
 
-    const QString suffix = target == QStringLiteral("initial amount")
-                               ? QStringLiteral(" OrderId=20261020-0000001")
-                               : QStringLiteral(" OrderId=20261020-0000001 ItemCode=20261020-0000001-01");
-    QCOMPARE(causeThenDetail(error),
-             QStringLiteral("CAFE24 주문의 금액이 0보다 작습니다. Key=%1 Value=-1.00 (string)").arg(shownKey) + suffix);
-    QCOMPARE(daySum(days.at(0)).m_productOrders, 0.0);
+    const QString subject = target == QStringLiteral("initial amount")
+                                ? QStringLiteral("OrderId=20261020-0000001")
+                                : QStringLiteral("OrderId=20261020-0000001 ItemCode=20261020-0000001-01");
+    QCOMPARE(daySum(days.at(0)).m_productOrders, 1.0);
+    QCOMPARE(daySum(days.at(0)).m_paidProductAmount, expectedPaidProductAmount);
+    QCOMPARE(daySum(days.at(0)).m_shippingFee, expectedShippingFee);
+    QCOMPARE(dataCheckNoteTexts(dataCheckNotes),
+             QStringList({subject + QStringLiteral(" | 금액이 0보다 작음 — 받은 값 그대로 | %1=-1.00").arg(shownKey)}));
 }
 
 void SageCafe24MallSalesSourceTest::addOrdersFailsWhenRowIsNotObject_data()
@@ -856,10 +945,11 @@ void SageCafe24MallSalesSourceTest::addOrdersAddsReceivedOrderIdsOfSkippedOrders
     QSet<QString> receivedOrderIds{QStringLiteral("0")};
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
     qsizetype orderCount = 0;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
     QVERIFY2(SageCafe24MallSalesSource::addOrders(body, pastUntil(), SageCafe24OrderPlaces{}, seenOrderIds,
-                                                  receivedOrderIds, days, orderCount, error),
+                                                  receivedOrderIds, days, orderCount, dataCheckNotes, error),
              qPrintable(causeThenDetail(error)));
 
     QCOMPARE(orderCount, 4);
@@ -944,10 +1034,11 @@ void SageCafe24MallSalesSourceTest::addOrdersFiltersOrderPlacesBySetting()
     QSet<QString> receivedOrderIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
     qsizetype orderCount = 0;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
     QVERIFY2(SageCafe24MallSalesSource::addOrders(body, testUntil(), orderPlaces, seenOrderIds, receivedOrderIds, days,
-                                                  orderCount, error),
+                                                  orderCount, dataCheckNotes, error),
              qPrintable(causeThenDetail(error)));
 
     const SageSalesBinDto& bin = days.at(0).m_hourBins.at(9);
@@ -1058,18 +1149,43 @@ void SageCafe24MallSalesSourceTest::addOrdersReadsEmptyClaimQuantityByStatus()
     QCOMPARE(bin.m_refundedProductOrders, refundedProductOrders);
 }
 
-void SageCafe24MallSalesSourceTest::addOrdersFailsWhenClaimQuantityExceedsQuantity()
+void SageCafe24MallSalesSourceTest::addOrdersComputesClaimQuantityOverQuantityAsReceived()
 {
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
-    QVERIFY(!addOrdersOfDay(ordersPage({order(SAGE_TEST_ORDER_ID, QStringLiteral("2026-10-20T13:00:00+09:00"),
+    QVERIFY2(addOrdersOfDay(ordersPage({order(SAGE_TEST_ORDER_ID, QStringLiteral("2026-10-20T13:00:00+09:00"),
                                               {orderItem(QStringLiteral("30000.00"), 3, QStringLiteral("C40"), 4)})}),
-                            days, error));
+                            days, dataCheckNotes, error),
+             qPrintable(causeThenDetail(error)));
 
-    QCOMPARE(causeThenDetail(error),
-             QStringLiteral("CAFE24 품주의 클레임 수량이 주문 수량보다 많습니다. Key=claim_quantity Value=4 quantity=3"
-                            " OrderId=20261020-0000001 ItemCode=20261020-0000001-01"));
+    const SageSalesBinDto& bin = days.at(0).m_hourBins.at(13);
+    QCOMPARE(bin.m_paidProductAmount, 30000.0);
+    QCOMPARE(bin.m_refundedProductAmount, 40000.0);
+    QCOMPARE(bin.m_refundedProductOrders, 1.0);
+    QCOMPARE(dataCheckNoteTexts(dataCheckNotes),
+             QStringList({QStringLiteral("OrderId=20261020-0000001 ItemCode=20261020-0000001-01 | 클레임 수량이 주문 "
+                                         "수량보다 많음 — 받은 값 그대로 계산 | claim_quantity=4 quantity=3")}));
+}
+
+void SageCafe24MallSalesSourceTest::addOrdersDeductsWholeCompletedLineWhenQuantityIsZero()
+{
+    QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
+    SageMallFetchErrorDto error;
+
+    QVERIFY2(addOrdersOfDay(ordersPage({order(SAGE_TEST_ORDER_ID, QStringLiteral("2026-10-20T13:00:00+09:00"),
+                                              {orderItem(QStringLiteral("5000.00"), 0, QStringLiteral("C40"), 1)})}),
+                            days, dataCheckNotes, error),
+             qPrintable(causeThenDetail(error)));
+
+    const SageSalesBinDto& bin = days.at(0).m_hourBins.at(13);
+    QCOMPARE(bin.m_productOrders, 1.0);
+    QCOMPARE(bin.m_paidProductAmount, 5000.0);
+    QCOMPARE(bin.m_refundedProductAmount, 5000.0);
+    QCOMPARE(bin.m_refundedProductOrders, 1.0);
+    QCOMPARE(dataCheckNotes.size(), 2);
 }
 
 void SageCafe24MallSalesSourceTest::addOrdersCountsOrderOnce()
@@ -1085,10 +1201,11 @@ void SageCafe24MallSalesSourceTest::addOrdersCountsOrderOnce()
     QSet<QString> receivedOrderIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
     qsizetype orderCount = 0;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
     QVERIFY2(SageCafe24MallSalesSource::addOrders(body, testUntil(), SageCafe24OrderPlaces{}, seenOrderIds,
-                                                  receivedOrderIds, days, orderCount, error),
+                                                  receivedOrderIds, days, orderCount, dataCheckNotes, error),
              qPrintable(causeThenDetail(error)));
 
     QCOMPARE(days.at(0).m_hourBins.at(14).m_productOrders, 2.0);
@@ -1110,10 +1227,11 @@ void SageCafe24MallSalesSourceTest::addOrdersPutsOrderInKstPaymentHour()
     QSet<QString> receivedOrderIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 19), QDate(2026, 10, 20));
     qsizetype orderCount = 0;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
     QVERIFY2(SageCafe24MallSalesSource::addOrders(body, pastUntil(), SageCafe24OrderPlaces{}, seenOrderIds,
-                                                  receivedOrderIds, days, orderCount, error),
+                                                  receivedOrderIds, days, orderCount, dataCheckNotes, error),
              qPrintable(causeThenDetail(error)));
 
     QCOMPARE(days.at(1).m_hourBins.at(0).m_paidProductAmount, 3000.0);
@@ -1132,10 +1250,11 @@ void SageCafe24MallSalesSourceTest::addOrdersSkipsPaymentDateOutsideRequestedDay
     QSet<QString> receivedOrderIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
     qsizetype orderCount = 0;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
     QVERIFY2(SageCafe24MallSalesSource::addOrders(body, pastUntil(), SageCafe24OrderPlaces{}, seenOrderIds,
-                                                  receivedOrderIds, days, orderCount, error),
+                                                  receivedOrderIds, days, orderCount, dataCheckNotes, error),
              qPrintable(causeThenDetail(error)));
 
     QCOMPARE(days.size(), 1);
@@ -1154,10 +1273,11 @@ void SageCafe24MallSalesSourceTest::addOrdersSkipsPaymentDateAfterUntil()
     QSet<QString> receivedOrderIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 19), QDate(2026, 10, 20));
     qsizetype orderCount = 0;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
     QVERIFY2(SageCafe24MallSalesSource::addOrders(body, testUntil(), SageCafe24OrderPlaces{}, seenOrderIds,
-                                                  receivedOrderIds, days, orderCount, error),
+                                                  receivedOrderIds, days, orderCount, dataCheckNotes, error),
              qPrintable(causeThenDetail(error)));
 
     QCOMPARE(days.at(0).m_hourBins.at(23).m_paidProductAmount, 1000.0);
@@ -1285,19 +1405,50 @@ void SageCafe24MallSalesSourceTest::addOrdersFailsWhenQuantityCannotBeRead_data(
     QTest::addColumn<QJsonValue>("value");
     QTest::addColumn<QString>("shownValue");
 
-    QTest::newRow("quantity zero") << QStringLiteral("quantity") << QJsonValue(0) << QStringLiteral("0 (number)");
     QTest::newRow("quantity text") << QStringLiteral("quantity") << QJsonValue(QStringLiteral("1"))
                                    << QStringLiteral("1 (string)");
     QTest::newRow("quantity missing") << QStringLiteral("quantity") << QJsonValue(QJsonValue::Undefined)
                                       << QStringLiteral(" (missing)");
-    QTest::newRow("quantity fraction") << QStringLiteral("quantity") << QJsonValue(1.5)
-                                       << QStringLiteral("1.5 (number)");
-    QTest::newRow("claim quantity negative")
-        << QStringLiteral("claim_quantity") << QJsonValue(-1) << QStringLiteral("-1 (number)");
-    QTest::newRow("claim quantity fraction")
-        << QStringLiteral("claim_quantity") << QJsonValue(0.5) << QStringLiteral("0.5 (number)");
     QTest::newRow("claim quantity bool") << QStringLiteral("claim_quantity") << QJsonValue(true)
                                          << QStringLiteral("true (boolean)");
+}
+
+void SageCafe24MallSalesSourceTest::addOrdersKeepsQuantityOutOfRange_data()
+{
+    QTest::addColumn<QString>("key");
+    QTest::addColumn<QJsonValue>("value");
+    QTest::addColumn<QString>("shownValue");
+
+    QTest::newRow("quantity zero") << QStringLiteral("quantity") << QJsonValue(0) << QStringLiteral("0");
+    QTest::newRow("quantity fraction") << QStringLiteral("quantity") << QJsonValue(1.5) << QStringLiteral("1.5");
+    QTest::newRow("claim quantity negative")
+        << QStringLiteral("claim_quantity") << QJsonValue(-1) << QStringLiteral("-1");
+    QTest::newRow("claim quantity fraction")
+        << QStringLiteral("claim_quantity") << QJsonValue(0.5) << QStringLiteral("0.5");
+}
+
+void SageCafe24MallSalesSourceTest::addOrdersKeepsQuantityOutOfRange()
+{
+    QFETCH(QString, key);
+    QFETCH(QJsonValue, value);
+    QFETCH(QString, shownValue);
+    QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
+    SageMallFetchErrorDto error;
+
+    QVERIFY2(addOrdersOfDay(ordersPage({order(SAGE_TEST_ORDER_ID, QStringLiteral("2026-10-20T10:00:00+09:00"),
+                                              {withValue(paidItem(QStringLiteral("29000.00")), key, value)})}),
+                            days, dataCheckNotes, error),
+             qPrintable(causeThenDetail(error)));
+
+    QCOMPARE(daySum(days.at(0)).m_productOrders, 1.0);
+    QCOMPARE(daySum(days.at(0)).m_paidProductAmount, 29000.0);
+    QCOMPARE(daySum(days.at(0)).m_refundedProductAmount, 0.0);
+    QCOMPARE(
+        dataCheckNoteTexts(dataCheckNotes),
+        QStringList({QStringLiteral("OrderId=20261020-0000001 ItemCode=20261020-0000001-01 | 수량이 정수가 아니거나 "
+                                    "최솟값보다 작음 — 받은 값 그대로 | %1=%2")
+                         .arg(key, shownValue)}));
 }
 
 void SageCafe24MallSalesSourceTest::addOrdersFailsWhenQuantityCannotBeRead()
@@ -1349,11 +1500,12 @@ void SageCafe24MallSalesSourceTest::addOrdersFailsWhenOrderValueCannotBeRead()
     QSet<QString> receivedOrderIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
     qsizetype orderCount = 0;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
     QVERIFY(!SageCafe24MallSalesSource::addOrders(ordersPage({isItemValue ? paid : withValue(paid, key, value)}),
                                                   testUntil(), SageCafe24OrderPlaces{}, seenOrderIds, receivedOrderIds,
-                                                  days, orderCount, error));
+                                                  days, orderCount, dataCheckNotes, error));
 
     QCOMPARE(causeThenDetail(error),
              QStringLiteral("CAFE24 주문 값을 읽을 수 없습니다. Key=%1 Value=%2").arg(key, shownValue));
@@ -1417,10 +1569,12 @@ void SageCafe24MallSalesSourceTest::addOrdersAcceptsEmptyOrders()
     QSet<QString> receivedOrderIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
     qsizetype orderCount = 7;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
     QVERIFY2(SageCafe24MallSalesSource::addOrders(QByteArray("{\"orders\":[]}"), testUntil(), SageCafe24OrderPlaces{},
-                                                  seenOrderIds, receivedOrderIds, days, orderCount, error),
+                                                  seenOrderIds, receivedOrderIds, days, orderCount, dataCheckNotes,
+                                                  error),
              qPrintable(causeThenDetail(error)));
 
     QCOMPARE(orderCount, 0);
@@ -1440,10 +1594,11 @@ void SageCafe24MallSalesSourceTest::addOrdersReportsReceivedOrderCount()
     QSet<QString> receivedOrderIds;
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
     qsizetype orderCount = 0;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
     QVERIFY2(SageCafe24MallSalesSource::addOrders(body, pastUntil(), SageCafe24OrderPlaces{}, seenOrderIds,
-                                                  receivedOrderIds, days, orderCount, error),
+                                                  receivedOrderIds, days, orderCount, dataCheckNotes, error),
              qPrintable(causeThenDetail(error)));
 
     QCOMPARE(orderCount, 3);
@@ -1487,12 +1642,28 @@ void SageCafe24MallSalesSourceTest::qStringToDoubleReadsNanAndInfinityAsNumbers(
 void SageCafe24MallSalesSourceTest::readOrdersCountReadsWholeCount()
 {
     qint64 count = -1;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
-    QVERIFY2(SageCafe24MallSalesSource::readOrdersCount(QByteArray("{\"count\":38}"), count, error),
+    QVERIFY2(SageCafe24MallSalesSource::readOrdersCount(QByteArray("{\"count\":38}"), count, dataCheckNotes, error),
              qPrintable(causeThenDetail(error)));
 
     QCOMPARE(count, static_cast<qint64>(38));
+    QVERIFY(dataCheckNotes.isEmpty());
+}
+
+void SageCafe24MallSalesSourceTest::readOrdersCountKeepsNegativeCount()
+{
+    qint64 count = 0;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
+    SageMallFetchErrorDto error;
+
+    QVERIFY2(SageCafe24MallSalesSource::readOrdersCount(QByteArray("{\"count\":-1}"), count, dataCheckNotes, error),
+             qPrintable(causeThenDetail(error)));
+
+    QCOMPARE(count, static_cast<qint64>(-1));
+    QCOMPARE(dataCheckNoteTexts(dataCheckNotes),
+             QStringList({QStringLiteral(" | 주문 수가 0보다 작음 — 받은 값 그대로 비교 | count=-1")}));
 }
 
 void SageCafe24MallSalesSourceTest::readOrdersCountFailsWhenCountCannotBeRead_data()
@@ -1502,7 +1673,6 @@ void SageCafe24MallSalesSourceTest::readOrdersCountFailsWhenCountCannotBeRead_da
 
     QTest::newRow("missing") << QByteArray("{}") << QStringLiteral(" (missing)");
     QTest::newRow("text") << QByteArray("{\"count\":\"38\"}") << QStringLiteral("38 (string)");
-    QTest::newRow("negative") << QByteArray("{\"count\":-1}") << QStringLiteral("-1 (number)");
     QTest::newRow("fraction") << QByteArray("{\"count\":1.5}") << QStringLiteral("1.5 (number)");
     QTest::newRow("null") << QByteArray("{\"count\":null}") << QStringLiteral(" (null)");
     QTest::newRow("not json") << QByteArray("oops") << QStringLiteral(" (missing)");
@@ -1513,9 +1683,10 @@ void SageCafe24MallSalesSourceTest::readOrdersCountFailsWhenCountCannotBeRead()
     QFETCH(QByteArray, body);
     QFETCH(QString, shownValue);
     qint64 count = -1;
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
-    QVERIFY(!SageCafe24MallSalesSource::readOrdersCount(body, count, error));
+    QVERIFY(!SageCafe24MallSalesSource::readOrdersCount(body, count, dataCheckNotes, error));
 
     QCOMPARE(error.m_cause, QStringLiteral("CAFE24 주문 수 응답을 읽을 수 없습니다."));
     QCOMPARE(error.m_detail, QStringLiteral("Key=count Value=%1").arg(shownValue));
@@ -1561,9 +1732,10 @@ void SageCafe24MallSalesSourceTest::addVisitorsPutsVisitCountInDateHour()
 {
     const QByteArray body = visitorsPage({visitorItem(0, 5), visitorItem(23, 7), visitorItem(10, 12)});
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 19), QDate(2026, 10, 20));
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
-    QVERIFY2(SageCafe24MallSalesSource::addVisitors(body, QDate(2026, 10, 20), days, error),
+    QVERIFY2(SageCafe24MallSalesSource::addVisitors(body, QDate(2026, 10, 20), days, dataCheckNotes, error),
              qPrintable(causeThenDetail(error)));
 
     QCOMPARE(days.at(1).m_hourBins.at(0).m_visitors, 5.0);
@@ -1591,9 +1763,10 @@ void SageCafe24MallSalesSourceTest::addVisitorsIgnoresDateOutsideDays()
 {
     const QByteArray body = visitorsPage({visitorItem(10, 3), visitorItem(11, 4)});
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 19), QDate(2026, 10, 20));
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
-    QVERIFY2(SageCafe24MallSalesSource::addVisitors(body, QDate(2026, 10, 21), days, error),
+    QVERIFY2(SageCafe24MallSalesSource::addVisitors(body, QDate(2026, 10, 21), days, dataCheckNotes, error),
              qPrintable(causeThenDetail(error)));
 
     QCOMPARE(daySum(days.at(0)).m_visitors, 0.0);
@@ -1608,21 +1781,12 @@ void SageCafe24MallSalesSourceTest::addVisitorsFailsWhenValueCannotBeRead_data()
     QTest::addColumn<QString>("expectedError");
 
     const QJsonObject item = visitorItem(10, 5);
-    QTest::newRow("hour 24") << withValue(item, QStringLiteral("hour"), 24)
-                             << QStringLiteral("CAFE24 방문자 값을 읽을 수 없습니다. Key=hour Value=24");
-    QTest::newRow("hour below zero") << withValue(item, QStringLiteral("hour"), -1)
-                                     << QStringLiteral("CAFE24 방문자 값을 읽을 수 없습니다. Key=hour Value=-1");
-    QTest::newRow("hour string 24") << withValue(item, QStringLiteral("hour"), QStringLiteral("24"))
-                                    << QStringLiteral("CAFE24 방문자 값을 읽을 수 없습니다. Key=hour Value=24");
     QTest::newRow("hour fraction") << withValue(item, QStringLiteral("hour"), 9.5)
                                    << QStringLiteral("CAFE24 방문자 값을 읽을 수 없습니다. Key=hour Value=9.5");
     QTest::newRow("hour text") << withValue(item, QStringLiteral("hour"), QStringLiteral("ten"))
                                << QStringLiteral("CAFE24 방문자 값을 읽을 수 없습니다. Key=hour Value=ten");
     QTest::newRow("hour missing") << QJsonObject{{QStringLiteral("visit_count"), 5}}
                                   << QStringLiteral("CAFE24 방문자 값을 읽을 수 없습니다. Key=hour Value=");
-    QTest::newRow("visit count below zero")
-        << withValue(item, QStringLiteral("visit_count"), -1)
-        << QStringLiteral("CAFE24 방문자 값을 읽을 수 없습니다. Key=visit_count Value=-1");
     QTest::newRow("visit count text") << withValue(item, QStringLiteral("visit_count"), QStringLiteral("many"))
                                       << QStringLiteral(
                                              "CAFE24 방문자 값을 읽을 수 없습니다. Key=visit_count Value=many");
@@ -1646,15 +1810,65 @@ void SageCafe24MallSalesSourceTest::addVisitorsFailsWhenValueCannotBeRead()
     QCOMPARE(causeThenDetail(error), expectedError);
 }
 
-void SageCafe24MallSalesSourceTest::addVisitorsFailsWhenHourRepeats()
+void SageCafe24MallSalesSourceTest::addVisitorsAddsRepeatedHour()
 {
     QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
     SageMallFetchErrorDto error;
 
-    QVERIFY(!addVisitorsOfDays(visitorsPage({visitorItem(10, 5), visitorItem(QStringLiteral("10"), 6)}), days, error));
+    QVERIFY2(addVisitorsOfDays(visitorsPage({visitorItem(10, 5), visitorItem(QStringLiteral("10"), 6)}), days,
+                               dataCheckNotes, error),
+             qPrintable(causeThenDetail(error)));
 
-    QCOMPARE(causeThenDetail(error),
-             QStringLiteral("CAFE24 방문자 응답에 같은 시간이 두 번 있습니다. Date=2026-10-20 Hour=10"));
+    QCOMPARE(days.at(0).m_hourBins.at(10).m_visitors, 11.0);
+    QVERIFY(days.at(0).m_isVisitorsProvided);
+    QCOMPARE(dataCheckNoteTexts(dataCheckNotes),
+             QStringList({QStringLiteral(
+                 "Date=2026-10-20 | 방문자 응답에 같은 시간이 또 있음 — 두 값을 더함 | hour=10 visit_count=6")}));
+}
+
+void SageCafe24MallSalesSourceTest::addVisitorsSkipsHourOutsideDay_data()
+{
+    QTest::addColumn<QJsonValue>("hour");
+    QTest::addColumn<QString>("shownHour");
+
+    QTest::newRow("hour 24") << QJsonValue(24) << QStringLiteral("24");
+    QTest::newRow("hour below zero") << QJsonValue(-1) << QStringLiteral("-1");
+    QTest::newRow("hour string 24") << QJsonValue(QStringLiteral("24")) << QStringLiteral("24");
+}
+
+void SageCafe24MallSalesSourceTest::addVisitorsSkipsHourOutsideDay()
+{
+    QFETCH(QJsonValue, hour);
+    QFETCH(QString, shownHour);
+    QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
+    SageMallFetchErrorDto error;
+
+    QVERIFY2(addVisitorsOfDays(visitorsPage({visitorItem(9, 3), visitorItem(hour, 5)}), days, dataCheckNotes, error),
+             qPrintable(causeThenDetail(error)));
+
+    QCOMPARE(daySum(days.at(0)).m_visitors, 3.0);
+    QVERIFY(days.at(0).m_isVisitorsProvided);
+    QCOMPARE(dataCheckNoteTexts(dataCheckNotes),
+             QStringList({QStringLiteral("Date=2026-10-20 | 방문자 시간이 하루 범위 밖 — 넣을 칸이 없어 이 항목을 "
+                                         "건너뜀 | hour=%1 visit_count=5")
+                              .arg(shownHour)}));
+}
+
+void SageCafe24MallSalesSourceTest::addVisitorsKeepsNegativeVisitCount()
+{
+    QList<SageSalesDayDto> days = requestedDays(QDate(2026, 10, 20), QDate(2026, 10, 20));
+    QList<SageMallDataCheckNoteDto> dataCheckNotes;
+    SageMallFetchErrorDto error;
+
+    QVERIFY2(addVisitorsOfDays(visitorsPage({visitorItem(10, -1)}), days, dataCheckNotes, error),
+             qPrintable(causeThenDetail(error)));
+
+    QCOMPARE(days.at(0).m_hourBins.at(10).m_visitors, -1.0);
+    QCOMPARE(dataCheckNoteTexts(dataCheckNotes),
+             QStringList({QStringLiteral(
+                 "Date=2026-10-20 | 방문자 수가 0보다 작음 — 받은 값 그대로 | hour=10 visit_count=-1")}));
 }
 
 void SageCafe24MallSalesSourceTest::addVisitorsFailsWithoutSingleArrayKey_data()
@@ -1689,7 +1903,9 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesFailsWithoutKeys()
     const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCafe24AccessTokenSource tokenSource(unusedApiUrl(), limiter, settings);
-    const SageCafe24MallSalesSource source(unusedApiUrl(), unusedAnalyticsApiUrl(), limiter, tokenSource, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
+    const SageCafe24MallSalesSource source(unusedApiUrl(), unusedAnalyticsApiUrl(), limiter, tokenSource, settings,
+                                           dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -1709,7 +1925,9 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesFailsWithoutUntil()
     QVERIFY(saveCafe24Keys(settings));
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCafe24AccessTokenSource tokenSource(unusedApiUrl(), limiter, settings);
-    const SageCafe24MallSalesSource source(unusedApiUrl(), unusedAnalyticsApiUrl(), limiter, tokenSource, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
+    const SageCafe24MallSalesSource source(unusedApiUrl(), unusedAnalyticsApiUrl(), limiter, tokenSource, settings,
+                                           dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -1729,7 +1947,9 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesReturnsEmptyDayWithoutReques
     QVERIFY(saveCafe24Keys(settings));
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCafe24AccessTokenSource tokenSource(unusedApiUrl(), limiter, settings);
-    const SageCafe24MallSalesSource source(unusedApiUrl(), unusedAnalyticsApiUrl(), limiter, tokenSource, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
+    const SageCafe24MallSalesSource source(unusedApiUrl(), unusedAnalyticsApiUrl(), limiter, tokenSource, settings,
+                                           dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -1764,8 +1984,9 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesRequestsOffsetPagesUntilShor
                    served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCafe24AccessTokenSource tokenSource(localApiUrl(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
-                                           settings);
+                                           settings, dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -1835,8 +2056,9 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesFollowsOrderPlacesInSettings
         served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCafe24AccessTokenSource tokenSource(localApiUrl(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
-                                           settings);
+                                           settings, dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -1868,8 +2090,9 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesSplitsLongRangeIntoPaymentDa
     serveResponses(server, responses, served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCafe24AccessTokenSource tokenSource(localApiUrl(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
-                                           settings);
+                                           settings, dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -1908,8 +2131,9 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesRenewsRejectedReusedTokenOnc
                    served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCafe24AccessTokenSource tokenSource(localApiUrl(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
-                                           settings);
+                                           settings, dataCheckLog);
     QList<SageSalesDayDto> firstDays;
     QList<SageSalesDayDto> secondDays;
     SageMallFetchErrorDto error;
@@ -1974,8 +2198,9 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesReportsHttpFailure()
     serveResponses(server, {tokenResponse(QStringLiteral("access-1"), QStringLiteral("refresh-2")), response}, served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCafe24AccessTokenSource tokenSource(localApiUrl(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
-                                           settings);
+                                           settings, dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -2003,8 +2228,9 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesEndsWhenCanceled()
                    served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCafe24AccessTokenSource tokenSource(localApiUrl(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
-                                           settings);
+                                           settings, dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -2032,8 +2258,9 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesFailsWhenOffsetPassesLimit()
                    served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCafe24AccessTokenSource tokenSource(localApiUrl(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
-                                           settings);
+                                           settings, dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -2067,8 +2294,9 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesAddsVisitorsAfterOrders()
                    served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCafe24AccessTokenSource tokenSource(localApiUrl(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
-                                           settings);
+                                           settings, dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -2111,8 +2339,9 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesKeepsSalesWithoutVisitorsWhe
                    served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCafe24AccessTokenSource tokenSource(localApiUrl(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
-                                           settings);
+                                           settings, dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -2153,7 +2382,8 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesKeepsSalesWithoutVisitorsWhe
     QTest::newRow("unreadable body") << QList<QByteArray>{okResponse(QByteArray("{\"view\":{}}"))} << 1
                                      << QStringLiteral("CAFE24 방문자 응답을 읽을 수 없습니다.");
     QTest::newRow("second day fails") << QList<QByteArray>{okResponse(visitorsPage({visitorItem(9, 30)})),
-                                                           okResponse(visitorsPage({visitorItem(25, 1)}))}
+                                                           okResponse(
+                                                               visitorsPage({visitorItem(QStringLiteral("ten"), 1)}))}
                                       << 2 << QStringLiteral("CAFE24 방문자 값을 읽을 수 없습니다.");
 }
 
@@ -2177,8 +2407,9 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesKeepsSalesWithoutVisitorsWhe
     serveResponses(server, responses, served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCafe24AccessTokenSource tokenSource(localApiUrl(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
-                                           settings);
+                                           settings, dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -2197,7 +2428,7 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesKeepsSalesWithoutVisitorsWhe
     }
 }
 
-void SageCafe24MallSalesSourceTest::fetchHourlySalesFailsWhenFewerOrdersThanCount()
+void SageCafe24MallSalesSourceTest::fetchHourlySalesKeepsReceivedOrdersWhenFewerThanCount()
 {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
@@ -2214,21 +2445,105 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesFailsWhenFewerOrdersThanCoun
                    served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCafe24AccessTokenSource tokenSource(localApiUrl(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
-                                           settings);
+                                           settings, dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
-    QVERIFY(!source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
-                                     notCanceled(), days, error));
+    QVERIFY2(source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
+                                     notCanceled(), days, error),
+             qPrintable(causeThenDetail(error)));
 
-    QCOMPARE(error.m_cause, QStringLiteral("CAFE24 주문 수 조회보다 받은 주문이 적습니다."));
-    QCOMPARE(error.m_detail, QStringLiteral("Key=orders/count Expected=2 Received=1 Range=2026-10-20 ~ 2026-10-20"));
-    QCOMPARE(error.m_serverResponseState, SageMallServerResponseState::Combined);
-    QVERIFY(error.m_serverResponse.isEmpty());
-    QVERIFY(!error.m_serverResponseBytes.has_value());
-    QCOMPARE(served.m_connectionCount, 3);
-    QVERIFY(days.isEmpty());
+    QCOMPARE(served.m_connectionCount, 4);
+    QCOMPARE(daySum(days.at(0)).m_paidProductAmount, 8000.0);
+    QCOMPARE(dataCheckLogLinesWithoutTime(dataCheckLog),
+             QStringList({QStringLiteral("CAFE24 | Range=2026-10-20 ~ 2026-10-20 | 주문 수 조회보다 받은 주문이 적음 — "
+                                         "받은 주문만 셈 | orders/count=2 received=1")}));
+}
+
+void SageCafe24MallSalesSourceTest::fetchHourlySalesKeepsCompletedLineWithZeroClaimAndWritesDataCheckLog()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
+    QVERIFY(saveCafe24Keys(settings));
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    const QJsonObject canceledItem =
+        withValue(orderItem(QStringLiteral("30000.00"), 1, QStringLiteral("C40"), 0), QStringLiteral("order_item_code"),
+                  QStringLiteral("20261025-0000245-01"));
+    serveResponses(
+        server,
+        {tokenResponse(QStringLiteral("access-1"), QStringLiteral("refresh-2")), countResponse(2),
+         okResponse(ordersPage(
+             {order(QStringLiteral("20261025-0000245"), QStringLiteral("2026-10-25T08:15:00+09:00"), {canceledItem}),
+              paidOrder(QStringLiteral("20261025-0000246"), QStringLiteral("2026-10-25T08:30:00+09:00"),
+                        QStringLiteral("9000.00"))})),
+         okResponse(visitorsPage({}))},
+        served);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageCafe24AccessTokenSource tokenSource(localApiUrl(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
+    const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
+                                           settings, dataCheckLog);
+    QList<SageSalesDayDto> days;
+    SageMallFetchErrorDto error;
+
+    QVERIFY2(source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 25), QDate(2026, 10, 25), pastUntil()),
+                                     notCanceled(), days, error),
+             qPrintable(causeThenDetail(error)));
+
+    const SageSalesBinDto& bin = days.at(0).m_hourBins.at(8);
+    QCOMPARE(bin.m_productOrders, 2.0);
+    QCOMPARE(bin.m_paidProductAmount, 39000.0);
+    QCOMPARE(bin.m_refundedProductAmount, 0.0);
+    QCOMPARE(bin.m_refundedProductOrders, 0.0);
+    QCOMPARE(bin.m_shippingFee, 5000.0);
+    QCOMPARE(
+        dataCheckLogLinesWithoutTime(dataCheckLog),
+        QStringList({QStringLiteral("CAFE24 | OrderId=20261025-0000245 ItemCode=20261025-0000245-01 | 완료 상태인데 "
+                                    "클레임 수량 0 — 받은 값 그대로(차감 0) | claim_quantity=0 order_status=C40")}));
+}
+
+void SageCafe24MallSalesSourceTest::fetchHourlySalesSucceedsWhenDataCheckLogCannotBeWritten()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
+    QVERIFY(saveCafe24Keys(settings));
+    const QString blockingFilePath = directory.filePath(QStringLiteral("logs"));
+    QFile blockingFile(blockingFilePath);
+    QVERIFY(blockingFile.open(QIODevice::WriteOnly));
+    blockingFile.close();
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    SageTestServedRequests served;
+    serveResponses(
+        server,
+        {tokenResponse(QStringLiteral("access-1"), QStringLiteral("refresh-2")), countResponse(1),
+         okResponse(ordersPage({order(SAGE_TEST_ORDER_ID, QStringLiteral("2026-10-20T10:00:00+09:00"),
+                                      {orderItem(QStringLiteral("30000.00"), 1, QStringLiteral("C40"), 0)})})),
+         okResponse(visitorsPage({}))},
+        served);
+    SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
+    const SageCafe24AccessTokenSource tokenSource(localApiUrl(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(blockingFilePath);
+    const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
+                                           settings, dataCheckLog);
+    QList<SageSalesDayDto> days;
+    SageMallFetchErrorDto error;
+
+    QTest::ignoreMessage(QtWarningMsg,
+                         QRegularExpression(QStringLiteral("^") + QRegularExpression::escape(QStringLiteral(
+                                                                      "데이터 확인 기록을 쓰지 못했습니다. "))));
+    QVERIFY2(source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 20), QDate(2026, 10, 20), testUntil()),
+                                     notCanceled(), days, error),
+             qPrintable(causeThenDetail(error)));
+
+    QCOMPARE(daySum(days.at(0)).m_paidProductAmount, 30000.0);
+    QVERIFY(QFileInfo(blockingFilePath).isFile());
 }
 
 void SageCafe24MallSalesSourceTest::fetchHourlySalesMarksBadOrderValueInLongPageAsTooLongWithReceivedBodySize()
@@ -2248,8 +2563,9 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesMarksBadOrderValueInLongPage
         served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCafe24AccessTokenSource tokenSource(localApiUrl(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
-                                           settings);
+                                           settings, dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -2284,8 +2600,9 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesAcceptsMoreOrdersThanCount()
         served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCafe24AccessTokenSource tokenSource(localApiUrl(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
-                                           settings);
+                                           settings, dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -2311,8 +2628,9 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesFailsWhenOrdersCountCannotBe
                    served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCafe24AccessTokenSource tokenSource(localApiUrl(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
-                                           settings);
+                                           settings, dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -2343,7 +2661,9 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesFailsWhenOrderPlaceSettingIs
     }
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCafe24AccessTokenSource tokenSource(unusedApiUrl(), limiter, settings);
-    const SageCafe24MallSalesSource source(unusedApiUrl(), unusedAnalyticsApiUrl(), limiter, tokenSource, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
+    const SageCafe24MallSalesSource source(unusedApiUrl(), unusedAnalyticsApiUrl(), limiter, tokenSource, settings,
+                                           dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -2375,8 +2695,9 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesRenewsTokenRejectedByVisitor
                    served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCafe24AccessTokenSource tokenSource(localApiUrl(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
-                                           settings);
+                                           settings, dataCheckLog);
     QList<SageSalesDayDto> firstDays;
     QList<SageSalesDayDto> secondDays;
     SageMallFetchErrorDto error;
@@ -2426,13 +2747,14 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesEndsWhenCanceledBeforeSecond
     const SageCafe24AccessTokenSource tokenSource(localApiUrl(server), limiter, settings);
     const std::function<QUrl(const QString& path)> analyticsApiUrl = localAnalyticsApiUrl(server);
     int visitorsUrlCount = 0;
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
     const SageCafe24MallSalesSource source(
         localApiUrl(server),
         [&analyticsApiUrl, &visitorsUrlCount](const QString& path) {
             ++visitorsUrlCount;
             return analyticsApiUrl(path);
         },
-        limiter, tokenSource, settings);
+        limiter, tokenSource, settings, dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -2468,13 +2790,14 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesEndsWhenCanceledBeforeVisito
     const SageCafe24AccessTokenSource tokenSource(localApiUrl(server), limiter, settings);
     const std::function<QUrl(const QString& path)> analyticsApiUrl = localAnalyticsApiUrl(server);
     bool isVisitorsUrlBuilt = false;
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
     const SageCafe24MallSalesSource source(
         localApiUrl(server),
         [&analyticsApiUrl, &isVisitorsUrlBuilt](const QString& path) {
             isVisitorsUrlBuilt = true;
             return analyticsApiUrl(path);
         },
-        limiter, tokenSource, settings);
+        limiter, tokenSource, settings, dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -2507,8 +2830,9 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesKeepsSalesWithoutVisitorsWhe
                    served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCafe24AccessTokenSource tokenSource(localApiUrl(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
-                                           settings);
+                                           settings, dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -2549,8 +2873,9 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesKeepsSalesWithoutVisitorsWhe
                    served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCafe24AccessTokenSource tokenSource(localApiUrl(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
-                                           settings);
+                                           settings, dataCheckLog);
     QList<SageSalesDayDto> days;
     SageMallFetchErrorDto error;
 
@@ -2608,8 +2933,9 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesFailsWhenVisitorsTokenRenewa
                    served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCafe24AccessTokenSource tokenSource(localApiUrl(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
-                                           settings);
+                                           settings, dataCheckLog);
     QList<SageSalesDayDto> firstDays;
     SageMallFetchErrorDto error;
     QVERIFY2(source.fetchHourlySales(hourlyRequest(QDate(2026, 10, 19), QDate(2026, 10, 19), testUntil()),
@@ -2648,8 +2974,9 @@ void SageCafe24MallSalesSourceTest::fetchHourlySalesKeepsSalesWithoutVisitorsWhe
                    served);
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCafe24AccessTokenSource tokenSource(localApiUrl(server), limiter, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
     const SageCafe24MallSalesSource source(localApiUrl(server), localAnalyticsApiUrl(server), limiter, tokenSource,
-                                           settings);
+                                           settings, dataCheckLog);
     QList<SageSalesDayDto> firstDays;
     QList<SageSalesDayDto> secondDays;
     SageMallFetchErrorDto error;
@@ -2676,7 +3003,9 @@ void SageCafe24MallSalesSourceTest::visitorsCanBeProvided()
     const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCafe24AccessTokenSource tokenSource(unusedApiUrl(), limiter, settings);
-    const SageCafe24MallSalesSource source(unusedApiUrl(), unusedAnalyticsApiUrl(), limiter, tokenSource, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
+    const SageCafe24MallSalesSource source(unusedApiUrl(), unusedAnalyticsApiUrl(), limiter, tokenSource, settings,
+                                           dataCheckLog);
 
     QVERIFY(source.canProvideVisitors());
 }
@@ -2688,7 +3017,9 @@ void SageCafe24MallSalesSourceTest::allRefundsCanBeDeducted()
     const SageMallSettingsRepository settings(directory.filePath(QStringLiteral("sageremy.ini")));
     SageMallRequestLimiter limiter{QMap<SageMall, int>(), QMap<SageMall, SageMallErrorHoldRule>()};
     const SageCafe24AccessTokenSource tokenSource(unusedApiUrl(), limiter, settings);
-    const SageCafe24MallSalesSource source(unusedApiUrl(), unusedAnalyticsApiUrl(), limiter, tokenSource, settings);
+    const SageMallDataCheckLog dataCheckLog(directory.filePath(QStringLiteral("logs")));
+    const SageCafe24MallSalesSource source(unusedApiUrl(), unusedAnalyticsApiUrl(), limiter, tokenSource, settings,
+                                           dataCheckLog);
 
     QVERIFY(source.canDeductAllRefunds());
 }

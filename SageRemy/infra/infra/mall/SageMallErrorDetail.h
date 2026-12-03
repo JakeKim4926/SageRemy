@@ -32,11 +32,6 @@ inline SageMallFetchErrorDto mallResponseValueError(const QString& cause, const 
     return mallFetchError(SageMallServerResponseState::TooLong, cause, detail);
 }
 
-inline SageMallFetchErrorDto mallCombinedResponsesError(const QString& cause, const QString& detail)
-{
-    return mallFetchError(SageMallServerResponseState::Combined, cause, detail);
-}
-
 inline void appendMallErrorDetail(SageMallFetchErrorDto& error, const QString& addedDetail)
 {
     error.m_detail = SageSalesFormatter::joinedErrorText(error.m_detail, addedDetail);

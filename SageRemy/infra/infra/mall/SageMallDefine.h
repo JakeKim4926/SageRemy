@@ -79,6 +79,29 @@ inline const QString SAGE_MALL_ERROR_BODY_DETAIL_FORMAT = QStringLiteral("Body=%
 inline const QString SAGE_MALL_ERROR_ORDER_ID_DETAIL_FORMAT = QStringLiteral("OrderId=%1");
 inline const QString SAGE_MALL_ERROR_RUN_DATES_DETAIL_FORMAT = QStringLiteral("Mall=%1, First=%2, Last=%3, Days=%4");
 inline const QString SAGE_MALL_ERROR_DAY_HOUR_BIN_COUNT_DETAIL_FORMAT = QStringLiteral("Mall=%1, Date=%2, Count=%3");
+inline const QString SAGE_MALL_DATA_CHECK_DIRECTORY_NAME = QStringLiteral("logs");
+inline const QString SAGE_MALL_DATA_CHECK_FILE_NAME = QStringLiteral("data-check.log");
+inline const QString SAGE_MALL_DATA_CHECK_ROTATED_FILE_NAME = QStringLiteral("data-check.log.1");
+inline constexpr qint64 SAGE_MALL_DATA_CHECK_MAX_BYTES = 1048576;
+inline const QString SAGE_MALL_DATA_CHECK_TIME_FORMAT = QStringLiteral("yyyy-MM-dd HH:mm:ss 'KST'");
+inline const QString SAGE_MALL_DATA_CHECK_LINE_FORMAT = QStringLiteral("%1 | %2 | %3 | %4 | %5");
+inline const QString SAGE_MALL_DATA_CHECK_LINE_BREAK = QStringLiteral("\n");
+inline const QString SAGE_MALL_DATA_CHECK_NO_SUBJECT = QStringLiteral("-");
+inline const QString SAGE_MALL_DATA_CHECK_VALUE_FORMAT = QStringLiteral("%1=%2");
+inline const QString SAGE_MALL_DATA_CHECK_VALUE_SEPARATOR = QStringLiteral(" ");
+inline const QString SAGE_MALL_ERROR_DATA_CHECK_DIRECTORY_NOT_FOUND =
+    QStringLiteral("데이터 확인 기록 폴더 경로를 찾을 수 없습니다.");
+inline const QString SAGE_MALL_ERROR_DATA_CHECK_CREATE_DIRECTORY = QStringLiteral("폴더를 만들 수 없습니다.");
+inline const QString SAGE_MALL_LOG_DATA_CHECK_WRITE_FAILED =
+    QStringLiteral("데이터 확인 기록을 쓰지 못했습니다. File=%1 Error=%2");
+inline const QString SAGE_MALL_DATA_CHECK_RANGE_SUBJECT_FORMAT = QStringLiteral("Range=%1 ~ %2");
+inline const QString SAGE_MALL_CHECK_NEGATIVE_AMOUNT = QStringLiteral("금액이 0보다 작음 — 받은 값 그대로");
+inline const QString SAGE_MALL_CHECK_QUANTITY =
+    QStringLiteral("수량이 정수가 아니거나 최솟값보다 작음 — 받은 값 그대로");
+inline const QString SAGE_MALL_CHECK_CURRENCY = QStringLiteral("통화가 원화(%1)가 아님 — 받은 금액 그대로");
+inline constexpr double SAGE_MALL_FULL_REFUND_RATIO = 1.0;
+inline constexpr double SAGE_MALL_NO_REFUND_RATIO = 0.0;
+inline constexpr double SAGE_MALL_NO_QUANTITY = 0.0;
 inline const QStringList SAGE_MALL_FLAG_TRUE_TEXTS = {QStringLiteral("true"), QStringLiteral("1")};
 inline const QStringList SAGE_MALL_FLAG_FALSE_TEXTS = {QStringLiteral("false"), QStringLiteral("0")};
 inline const QString SAGE_MALL_FLAG_TEXT_SEPARATOR = QStringLiteral(" · ");
@@ -327,6 +350,10 @@ inline const QString SAGE_NAVER_SHIPPING_FEE_TYPE_COLLECT = QStringLiteral("착�
 inline const QString SAGE_NAVER_ERROR_ORDERS_RESPONSE = QStringLiteral("네이버 주문 응답을 읽을 수 없습니다.");
 inline const QString SAGE_NAVER_ERROR_PAYMENT_DATE = QStringLiteral("네이버 상품주문의 결제 시각을 읽을 수 없습니다.");
 inline const QString SAGE_NAVER_ERROR_AMOUNT = QStringLiteral("네이버 상품주문의 금액을 읽을 수 없습니다.");
+inline const QString SAGE_NAVER_KEY_PRODUCT_ORDER_ID = QStringLiteral("productOrderId");
+inline const QString SAGE_NAVER_DATA_CHECK_SUBJECT_FORMAT = QStringLiteral("ProductOrderId=%1");
+inline const QString SAGE_NAVER_CHECK_PAYMENT_DATE_OUTSIDE_WINDOW =
+    QStringLiteral("결제 시각이 조회 구간 밖 — 넣을 칸이 없어 이 상품주문을 건너뜀");
 inline constexpr double SAGE_MALL_ONE_PRODUCT_ORDER = 1.0;
 
 inline constexpr int SAGE_COUPANG_SINGLE_ROW_PAGE_SIZE = 1;
@@ -358,12 +385,12 @@ inline const QString SAGE_COUPANG_KEY_CURRENCY = QStringLiteral("currency");
 inline const QString SAGE_COUPANG_RG_REQUEST_LABEL_FORMAT = QStringLiteral("로켓그로스 %1=%2 %3=%4 · %5쪽");
 inline const QString SAGE_COUPANG_ERROR_RG_NOT_OBJECT =
     QStringLiteral("쿠팡 로켓그로스 주문 응답의 항목이 객체가 아닙니다.");
-inline const QString SAGE_COUPANG_ERROR_RG_CURRENCY =
-    QStringLiteral("쿠팡 로켓그로스 주문의 통화를 받을 수 없습니다 (%1만 받음).");
 inline const QString SAGE_COUPANG_ERROR_RG_ORDERS_RESPONSE =
     QStringLiteral("쿠팡 로켓그로스 주문 응답을 읽을 수 없습니다.");
 inline const QString SAGE_COUPANG_ERROR_RG_PAID_AT =
     QStringLiteral("쿠팡 로켓그로스 주문의 결제 시각을 읽을 수 없습니다.");
+inline const QString SAGE_COUPANG_CHECK_RG_PAID_AT =
+    QStringLiteral("결제 시각이 날짜로 바꿀 수 있는 범위 밖 — 넣을 날이 없어 이 주문을 건너뜀");
 inline const QString SAGE_COUPANG_ERROR_RG_ORDER_VALUE = QStringLiteral("쿠팡 로켓그로스 주문 값을 읽을 수 없습니다.");
 inline const QString SAGE_COUPANG_ERROR_RG_ORDER_ITEMS =
     QStringLiteral("쿠팡 로켓그로스 주문의 주문 상품 목록을 읽을 수 없습니다.");
@@ -378,6 +405,8 @@ inline const QString SAGE_COUPANG_ERROR_RESPONSE_CODE = QStringLiteral("쿠팡 �
 inline const QString SAGE_COUPANG_ERROR_NEXT_TOKEN = QStringLiteral("쿠팡 응답의 다음 쪽 값을 읽을 수 없습니다.");
 inline const QString SAGE_COUPANG_ERROR_NEXT_TOKEN_REPEATED =
     QStringLiteral("쿠팡 응답의 다음 쪽 값을 이번 조회에서 이미 보냈습니다.");
+inline const QString SAGE_COUPANG_CHECK_NEXT_TOKEN_REPEATED =
+    QStringLiteral("다음 쪽 값을 이번 조회에서 이미 보냄 — 이 조회의 쪽 넘김을 끝내고 받은 것은 그대로");
 inline const QString SAGE_COUPANG_KEY_ORDERED_AT = QStringLiteral("orderedAt");
 inline const QString SAGE_COUPANG_KEY_PAID_AT = QStringLiteral("paidAt");
 inline const QString SAGE_COUPANG_PROBE_LABEL_ORDERS = QStringLiteral("발주서 %1=%2 %3=%4");
@@ -457,16 +486,16 @@ inline const QString SAGE_COUPANG_ORDERS_REQUEST_LABEL_FORMAT = QStringLiteral("
 inline const QString SAGE_COUPANG_PAYMENT_FIELD_FORMAT = QStringLiteral("%1-%2");
 inline const QString SAGE_COUPANG_ERROR_SHIPMENT_BOX_DETAIL_FORMAT = QStringLiteral("ShipmentBoxId=%1");
 inline const QString SAGE_COUPANG_ERROR_NOT_OBJECT = QStringLiteral("쿠팡 발주서 응답의 항목이 객체가 아닙니다.");
-inline const QString SAGE_COUPANG_ERROR_CURRENCY = QStringLiteral("쿠팡 발주서의 통화를 받을 수 없습니다 (%1만 받음).");
-inline const QString SAGE_COUPANG_ERROR_PAYMENT_AMOUNT =
-    QStringLiteral("쿠팡 발주서의 주문 금액에서 할인을 뺀 값이 0보다 작습니다.");
+inline const QString SAGE_COUPANG_CHECK_PAYMENT_AMOUNT =
+    QStringLiteral("주문 금액에서 할인을 뺀 값이 0보다 작음 — 계산한 값 그대로");
+inline const QString SAGE_COUPANG_CHECK_NANOS = QStringLiteral("금액의 nanos가 범위 밖 — 받은 값 그대로 더함");
 inline const QString SAGE_COUPANG_ERROR_ORDERS_RESPONSE = QStringLiteral("쿠팡 발주서 응답을 읽을 수 없습니다.");
 inline const QString SAGE_COUPANG_ERROR_PAID_AT = QStringLiteral("쿠팡 발주서의 결제 시각을 읽을 수 없습니다.");
 inline const QString SAGE_COUPANG_ERROR_AMOUNT = QStringLiteral("쿠팡 발주서의 금액을 읽을 수 없습니다.");
 inline const QString SAGE_COUPANG_ERROR_COUNT = QStringLiteral("쿠팡 발주서의 수량을 읽을 수 없습니다.");
 inline const QString SAGE_COUPANG_CANCELED_COUNT_FIELD_FORMAT = QStringLiteral("%1+%2");
-inline const QString SAGE_COUPANG_ERROR_CANCELED_COUNT =
-    QStringLiteral("쿠팡 발주서의 취소 수량이 주문 수량보다 많습니다.");
+inline const QString SAGE_COUPANG_CHECK_CANCELED_COUNT =
+    QStringLiteral("취소 수량이 주문 수량보다 많음 — 받은 값 그대로 계산");
 inline const QString SAGE_COUPANG_ERROR_SHIPMENT_BOX_ID = QStringLiteral("쿠팡 발주서의 배송번호를 읽을 수 없습니다.");
 inline const QString SAGE_COUPANG_ERROR_ORDER_ITEMS =
     QStringLiteral("쿠팡 발주서의 주문 상품 목록을 읽을 수 없습니다.");
@@ -599,21 +628,23 @@ inline constexpr double SAGE_CAFE24_MIN_ITEM_PAYMENT_AMOUNT = 0.0;
 inline constexpr double SAGE_CAFE24_MIN_SHIPPING_FEE = 0.0;
 inline constexpr double SAGE_CAFE24_MIN_AMOUNT = 0.0;
 inline constexpr qint64 SAGE_CAFE24_MIN_ORDERS_COUNT = 0;
-inline constexpr qint64 SAGE_CAFE24_ORDERS_COUNT_UNREADABLE = -1;
-inline const QString SAGE_CAFE24_ORDERS_COUNT_ERROR_KEY = QStringLiteral("orders/count");
+inline const QString SAGE_CAFE24_ORDERS_COUNT_KEY = QStringLiteral("orders/count");
+inline const QString SAGE_CAFE24_RECEIVED_ORDERS_KEY = QStringLiteral("received");
 inline const QString SAGE_CAFE24_ERROR_ITEM_DETAIL_FORMAT = QStringLiteral("OrderId=%1 ItemCode=%2");
 inline const QString SAGE_CAFE24_ERROR_NOT_OBJECT = QStringLiteral("CAFE24 주문 응답의 항목이 객체가 아닙니다.");
-inline const QString SAGE_CAFE24_ERROR_NEGATIVE_AMOUNT = QStringLiteral("CAFE24 주문의 금액이 0보다 작습니다.");
-inline const QString SAGE_CAFE24_ERROR_ORDER_STATUS = QStringLiteral("CAFE24 품주 상태를 알 수 없습니다.");
-inline const QString SAGE_CAFE24_ERROR_BEFORE_PAYMENT_STATUS =
-    QStringLiteral("CAFE24 결제일 조회에 결제 전 상태의 품주가 있습니다.");
-inline const QString SAGE_CAFE24_ERROR_COMPLETED_WITHOUT_CLAIM =
-    QStringLiteral("CAFE24 품주가 취소 · 반품 완료인데 클레임 수량이 0입니다.");
-inline const QString SAGE_CAFE24_ERROR_ITEMS_EMPTY = QStringLiteral("CAFE24 주문의 품주 목록이 비어 있습니다.");
+inline const QString SAGE_CAFE24_CHECK_UNKNOWN_ORDER_STATUS =
+    QStringLiteral("공식 목록에 없는 품주 상태 — 다른 품주와 같은 규칙으로 셈");
+inline const QString SAGE_CAFE24_CHECK_BEFORE_PAYMENT_STATUS =
+    QStringLiteral("결제일 조회에 결제 전 상태 — 받은 그대로 셈");
+inline const QString SAGE_CAFE24_CHECK_COMPLETED_WITHOUT_CLAIM =
+    QStringLiteral("완료 상태인데 클레임 수량 0 — 받은 값 그대로(차감 0)");
+inline const QString SAGE_CAFE24_CHECK_ITEMS_EMPTY =
+    QStringLiteral("품주 목록이 비어 있음 — 셀 것이 없어 이 주문을 건너뜀");
 inline const QString SAGE_CAFE24_ERROR_ORDERS_COUNT_VALUE = QStringLiteral("CAFE24 주문 수 응답을 읽을 수 없습니다.");
-inline const QString SAGE_CAFE24_ERROR_ORDERS_COUNT = QStringLiteral("CAFE24 주문 수 조회보다 받은 주문이 적습니다.");
-inline const QString SAGE_CAFE24_ERROR_ORDERS_COUNT_DETAIL_FORMAT =
-    QStringLiteral("Key=%1 Expected=%2 Received=%3 Range=%4 ~ %5");
+inline const QString SAGE_CAFE24_CHECK_ORDERS_COUNT =
+    QStringLiteral("주문 수 조회보다 받은 주문이 적음 — 받은 주문만 셈");
+inline const QString SAGE_CAFE24_CHECK_NEGATIVE_ORDERS_COUNT =
+    QStringLiteral("주문 수가 0보다 작음 — 받은 값 그대로 비교");
 inline const QString SAGE_CAFE24_LOG_VISITORS_UNAVAILABLE =
     QStringLiteral("CAFE24 방문자를 받지 못해 이번 받기의 방문자를 미제공으로 둡니다. Date=%1 Cause=%2");
 inline const QString SAGE_CAFE24_LOG_REJECTED_REFRESH_TOKEN_NOT_SAVED =
@@ -625,14 +656,14 @@ inline const QString SAGE_CAFE24_ERROR_ORDERS_RESPONSE = QStringLiteral("CAFE24 
 inline const QString SAGE_CAFE24_ERROR_PAYMENT_DATE = QStringLiteral("CAFE24 주문의 결제 시각을 읽을 수 없습니다.");
 inline const QString SAGE_CAFE24_ERROR_ORDER_VALUE = QStringLiteral("CAFE24 주문 값을 읽을 수 없습니다.");
 inline const QString SAGE_CAFE24_ERROR_AMOUNT = QStringLiteral("CAFE24 주문의 금액을 읽을 수 없습니다.");
-inline const QString SAGE_CAFE24_ERROR_SHIPPING_FEE =
-    QStringLiteral("CAFE24 주문의 배송비에서 할인을 뺀 값이 0보다 작습니다.");
-inline const QString SAGE_CAFE24_ERROR_ITEM_PAYMENT_AMOUNT =
-    QStringLiteral("CAFE24 품주의 판매가에서 할인을 뺀 값이 0보다 작습니다.");
+inline const QString SAGE_CAFE24_CHECK_SHIPPING_FEE =
+    QStringLiteral("배송비에서 할인을 뺀 값이 0보다 작음 — 계산한 값 그대로");
+inline const QString SAGE_CAFE24_CHECK_ITEM_PAYMENT_AMOUNT =
+    QStringLiteral("판매가에서 할인을 뺀 값이 0보다 작음 — 계산한 값 그대로");
 inline const QString SAGE_CAFE24_ERROR_ITEMS = QStringLiteral("CAFE24 주문의 품주 목록을 읽을 수 없습니다.");
 inline const QString SAGE_CAFE24_ERROR_QUANTITY = QStringLiteral("CAFE24 품주의 수량을 읽을 수 없습니다.");
-inline const QString SAGE_CAFE24_ERROR_CLAIM_QUANTITY =
-    QStringLiteral("CAFE24 품주의 클레임 수량이 주문 수량보다 많습니다.");
+inline const QString SAGE_CAFE24_CHECK_CLAIM_OVER_QUANTITY =
+    QStringLiteral("클레임 수량이 주문 수량보다 많음 — 받은 값 그대로 계산");
 inline const QString SAGE_CAFE24_ERROR_ORDERS_OFFSET =
     QStringLiteral("CAFE24 주문이 너무 많아 한 조회 구간에서 다 받을 수 없습니다.");
 inline constexpr int SAGE_CAFE24_VISITORS_LIMIT = 1000;
@@ -641,8 +672,11 @@ inline constexpr double SAGE_CAFE24_MIN_VISIT_COUNT = 0.0;
 inline const QString SAGE_CAFE24_KEY_VISIT_COUNT = QStringLiteral("visit_count");
 inline const QString SAGE_CAFE24_ERROR_VISITORS_RESPONSE = QStringLiteral("CAFE24 방문자 응답을 읽을 수 없습니다.");
 inline const QString SAGE_CAFE24_ERROR_VISITORS_VALUE = QStringLiteral("CAFE24 방문자 값을 읽을 수 없습니다.");
-inline const QString SAGE_CAFE24_ERROR_VISITORS_DUPLICATE_HOUR =
-    QStringLiteral("CAFE24 방문자 응답에 같은 시간이 두 번 있습니다.");
+inline const QString SAGE_CAFE24_CHECK_VISITORS_HOUR =
+    QStringLiteral("방문자 시간이 하루 범위 밖 — 넣을 칸이 없어 이 항목을 건너뜀");
+inline const QString SAGE_CAFE24_CHECK_VISITORS_DUPLICATE_HOUR =
+    QStringLiteral("방문자 응답에 같은 시간이 또 있음 — 두 값을 더함");
+inline const QString SAGE_CAFE24_CHECK_NEGATIVE_VISIT_COUNT = QStringLiteral("방문자 수가 0보다 작음 — 받은 값 그대로");
 inline const QString SAGE_CAFE24_ERROR_VISITORS_HOUR_DETAIL_FORMAT = QStringLiteral("Date=%1 Hour=%2");
 
 inline const QList<double> SAGE_DEMO_HOUR_WEIGHTS = {1.0, 0.6, 0.4, 0.3, 0.3, 0.4, 0.8, 1.4, 2.0, 2.6, 3.0, 3.2,
