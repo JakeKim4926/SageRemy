@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 745" width="1280" height="745" font-family="Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif">
+  <defs>
+    <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" viewBox="0 0 10 10" refX="9" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#111"/>
+    </marker>
+    <marker id="arrowRed" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" viewBox="0 0 10 10" refX="9" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0503a"/>
+    </marker>
+    <style>
+      .human { fill: #fff; stroke: #111; stroke-width: 3; }
+      .main { fill: #fff; stroke: #111; stroke-width: 1.8; }
+      .sub { fill: #fff; stroke: #111; stroke-width: 2; stroke-dasharray: 0.5 4; stroke-linecap: round; }
+      .tool { fill: #fff; stroke: #9a9a9a; stroke-width: 1.8; stroke-dasharray: 6 4; }
+      .flow { fill: none; stroke: #111; stroke-width: 3; marker-end: url(#arrow); }
+      .fail { fill: none; stroke: #c0503a; stroke-width: 1.8; stroke-dasharray: 6 4; marker-end: url(#arrowRed); }
+      .t { font-size: 15px; font-weight: 700; fill: #111; text-anchor: middle; }
+      .s { font-size: 11.5px; fill: #666; text-anchor: middle; }
+      .chip { font-size: 11.5px; fill: #666; text-anchor: middle; }
+      .lbl { font-size: 12px; fill: #555; }
+      .red { font-size: 12px; font-weight: 700; fill: #c0503a; }
+    </style>
+  </defs>
+
+  <rect width="1280" height="745" fill="#fff"/>
+
+  <text x="30" y="54" font-size="34" font-weight="800" fill="#111">Loop Design</text>
+  <text x="30" y="84" font-size="15" font-weight="700" fill="#111">요청 → 계획 → 구현 → 테스트 → 리뷰 → 반영 → 릴리스 → 고객 확인</text>
+
+  <rect class="human" x="560" y="22" width="44" height="22" rx="11"/>
+  <text class="lbl" x="612" y="38">사람</text>
+  <rect class="main" x="670" y="22" width="44" height="22" rx="11"/>
+  <text class="lbl" x="722" y="38">Main</text>
+  <rect class="sub" x="785" y="22" width="44" height="22" rx="11"/>
+  <text class="lbl" x="837" y="38">서브에이전트</text>
+  <rect class="tool" x="935" y="22" width="44" height="22" rx="11"/>
+  <text class="lbl" x="987" y="38">도구 · 자동</text>
+  <path class="fail" d="M1085,33 H1135"/>
+  <text class="red" x="1145" y="38">실패 복귀</text>
+
+  <rect class="human" x="30" y="208" width="100" height="44" rx="22"/>
+  <text class="t" x="80" y="235">요청</text>
+  <path class="flow" d="M130,230 H163"/>
+
+  <rect class="main" x="165" y="204" width="140" height="52" rx="24"/>
+  <text class="t" x="235" y="227">계획 작성</text>
+  <text class="s" x="235" y="245">주제 파일 · 결정 필요</text>
+  <path class="flow" d="M305,230 H338"/>
+
+  <rect class="human" x="340" y="204" width="120" height="52" rx="24"/>
+  <text class="t" x="400" y="227">계획 승인</text>
+  <text class="s" x="400" y="245">유일한 사람 관문</text>
+  <path class="flow" d="M460,230 H493"/>
+
+  <rect class="main" x="495" y="208" width="120" height="44" rx="22"/>
+  <text class="t" x="555" y="235">브랜치 생성</text>
+  <path class="flow" d="M615,230 H673"/>
+
+  <rect x="650" y="118" width="360" height="218" rx="14" fill="#f6f6f4" stroke="#c8c8c8" stroke-width="1.2"/>
+  <text x="666" y="142" font-size="13" font-weight="700" fill="#111">구현 · 테스트 — 브랜치마다 순차 반복</text>
+  <text x="666" y="161" font-size="12" fill="#777">에이전트는 매번 새로 호출 · 커밋은 구현 에이전트</text>
+
+  <rect class="sub" x="675" y="204" width="140" height="52" rx="24"/>
+  <text class="t" x="745" y="227">구현 · 커밋</text>
+  <text class="s" x="745" y="245">구현 에이전트</text>
+  <path class="flow" d="M815,230 H858"/>
+
+  <rect class="sub" x="860" y="204" width="130" height="52" rx="24"/>
+  <text class="t" x="925" y="227">테스트</text>
+  <text class="s" x="925" y="245">테스트 에이전트</text>
+
+  <path class="fail" d="M925,256 V270 H745 V258"/>
+  <text class="red" x="835" y="287" text-anchor="middle">실패 → 다시 구현 · 연속 3회까지</text>
+
+  <rect class="tool" x="680" y="298" width="100" height="24" rx="12"/>
+  <text class="chip" x="730" y="314">Windows 빌드</text>
+  <rect class="tool" x="792" y="298" width="70" height="24" rx="12"/>
+  <text class="chip" x="827" y="314">ctest</text>
+  <rect class="tool" x="874" y="298" width="116" height="24" rx="12"/>
+  <text class="chip" x="932" y="314">check_rules.py</text>
+
+  <path class="flow" d="M990,230 H1088"/>
+  <text class="lbl" x="1040" y="222" text-anchor="middle">통과</text>
+
+  <rect class="sub" x="1090" y="204" width="160" height="52" rx="24"/>
+  <text class="t" x="1170" y="227">리뷰</text>
+  <text class="s" x="1170" y="245">diff 전체 · 읽기 전용</text>
+
+  <path class="fail" d="M1170,204 V100 H745 V116"/>
+  <text class="red" x="760" y="94">반려 · Minor 지적 → 다시 구현 · 테스트 · 리뷰 (3회까지)</text>
+
+  <path class="fail" d="M650,300 H400 V258"/>
+  <text class="red" x="525" y="293" text-anchor="middle">막힘(값 모름 · 규칙 충돌) → 사람 결정</text>
+
+  <path class="flow" d="M1170,256 V412"/>
+  <text class="lbl" x="1180" y="340">통과</text>
+
+  <rect class="main" x="1090" y="414" width="160" height="52" rx="24"/>
+  <text class="t" x="1170" y="437">기록 · 문서 커밋</text>
+  <text class="s" x="1170" y="455">DEBT_LOG · PR_LOG</text>
+  <path class="flow" d="M1090,440 H1042"/>
+
+  <rect class="main" x="880" y="414" width="160" height="52" rx="24"/>
+  <text class="t" x="960" y="437">develop 병합</text>
+  <text class="s" x="960" y="455">로컬 squash merge</text>
+  <path class="flow" d="M880,440 H782"/>
+  <text class="lbl" x="831" y="430" text-anchor="middle">사용자 지시 때</text>
+
+  <rect class="tool" x="580" y="414" width="200" height="52" rx="24"/>
+  <text class="t" x="680" y="437">push · CI</text>
+  <text class="s" x="680" y="455">macOS 빌드 · 테스트 · 정적 분석</text>
+
+  <path class="fail" d="M680,414 V338"/>
+  <text class="red" x="690" y="384">CI 실패 → 수정 브랜치</text>
+
+  <path class="flow" d="M580,440 H110 V562"/>
+  <text class="lbl" x="120" y="505">릴리스 지시</text>
+
+  <rect class="human" x="30" y="564" width="160" height="52" rx="24"/>
+  <text class="t" x="110" y="587">릴리스 결정</text>
+  <text class="s" x="110" y="605">버전을 올릴 때</text>
+  <path class="flow" d="M190,590 H223"/>
+
+  <rect class="main" x="225" y="564" width="160" height="52" rx="24"/>
+  <text class="t" x="305" y="587">버전 · 릴리스 노트</text>
+  <text class="s" x="305" y="605">RELEASE_NOTES</text>
+  <path class="flow" d="M385,590 H418"/>
+
+  <rect class="main" x="420" y="564" width="160" height="52" rx="24"/>
+  <text class="t" x="500" y="587">main 병합 · 태그</text>
+  <text class="s" x="500" y="605">squash 없음 · v1.x</text>
+  <path class="flow" d="M580,590 H613"/>
+
+  <rect class="tool" x="615" y="564" width="170" height="52" rx="24"/>
+  <text class="t" x="700" y="587">.dmg 패키지</text>
+  <text class="s" x="700" y="605">CI · Qt 없이 실행 확인</text>
+  <path class="flow" d="M785,590 H818"/>
+
+  <rect class="human" x="820" y="564" width="140" height="52" rx="24"/>
+  <text class="t" x="890" y="587">고객 설치</text>
+  <text class="s" x="890" y="605">.dmg 전달 · 수동</text>
+  <path class="flow" d="M960,590 H993"/>
+
+  <rect class="human" x="995" y="564" width="160" height="52" rx="24"/>
+  <text class="t" x="1075" y="587">고객 사용 · 확인</text>
+  <text class="s" x="1075" y="605">오류 내용 복사 · 로그</text>
+  <text class="lbl" x="1165" y="594" fill="#888">자동 롤백 없음</text>
+
+  <path class="fail" d="M1075,616 V660 H15 V230 H28"/>
+  <text class="red" x="560" y="654" text-anchor="middle">고객 문제 → 새 요청 (수정 릴리스)</text>
+
+  <text class="red" x="30" y="694">같은 실패 3회 → 중단 · 사람에게 보고</text>
+  <text class="lbl" x="30" y="713">커밋은 구현 에이전트 · merge · push는 Main만</text>
+  <text class="lbl" x="30" y="732">병합 · 릴리스를 막는 강제 게이트는 없음</text>
+</svg>

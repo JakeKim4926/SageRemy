@@ -44,35 +44,7 @@ flowchart LR
 
 ## AI 에이전트 개발 방식
 
-```mermaid
-flowchart LR
-    PLAN("계획 작성<br/>Main")
-    OK(["계획 승인<br/>사람"])
-    IMPL("구현 · 커밋<br/>구현 에이전트")
-    TEST("빌드 · ctest · 규칙 검사<br/>테스트 에이전트")
-    REV("diff 리뷰 · 읽기 전용<br/>리뷰 에이전트")
-    DEV("develop 반영<br/>Main")
-    REL("main · 태그 · .dmg<br/>Main + CI")
-    USE(["고객 설치 · 확인<br/>사람"])
-
-    PLAN --> OK --> IMPL --> TEST -->|통과| REV -->|통과| DEV -->|릴리스 지시| REL --> USE
-
-    TEST -.->|실패| IMPL
-    REV -.->|반려| IMPL
-    IMPL -.->|막힘 · 값 모름| OK
-    USE -.->|오류 내용 복사 · data-check.log| PLAN
-
-    classDef human stroke-width:3px
-    classDef main stroke-width:1.5px
-    classDef sub stroke-width:1.5px,stroke-dasharray:3 3
-    class OK,USE human
-    class PLAN,DEV,REL main
-    class IMPL,TEST,REV sub
-    linkStyle 0,1,2,3,4,5,6 stroke-width:2px
-    linkStyle 7,8,9,10 stroke:#c0503a,stroke-dasharray:6 4
-```
-
-<sub>굵은 테두리: 사람 · 실선: 메인 세션 · 점선: 서브에이전트 · 붉은 파선: 실패 복귀</sub>
+![개발 루프 — 사람 · 메인 세션 · 서브에이전트 · 도구와 실패 복귀](docs/images/loop-design.svg)
 
 - **지침** — 「모르는 값은 추측하지 말고 재거나 물을 것」, 네이밍 · 배치 · UI 규격을 규칙 문서로 둡니다 ([CLAUDE.md](CLAUDE.md), [skills](.claude/skills)).
 - **역할 분리 + 도구 제한** — 테스터는 코드를 고치지 않고, 리뷰어는 읽기 · 검색 도구만 쓰며, 테스트 실패나 반려가 3번이면 멈추고 보고합니다 ([agents](.claude/agents), [작업 루프](.claude/skills/sageremy-deliver/SKILL.md)).
