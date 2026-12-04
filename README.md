@@ -14,6 +14,25 @@
 
 Windows 전용 MFC 앱을 하나의 C++20 / Qt 6 코드베이스로 옮기고, 실제 고객 한 곳의 매출 대시보드로 확장했습니다. 세 쇼핑몰의 주문 · 방문자 데이터를 시간 단위로 로컬에 쌓아 총매출 · 방문고객수 · 상품결제단가 · 구매전환율을 기간별로 비교하며, 고객 macOS 환경에 v1.0부터 v1.2까지 배포했습니다. 1인 프로젝트로 요구사항 · 설계 결정 · 계획 승인 · 결과 검토를 맡았고, 구현은 아래의 AI 에이전트 루프로 진행했습니다.
 
+## 화면
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/T23/12a_1440x860_today_visitors_completed_hours.png" alt="방문고객수 — 오늘 시간대별"><br><sub><b>방문고객수 · 오늘</b> — 지난 시간끼리 어제와 비교</sub></td>
+    <td width="50%"><img src="docs/screenshots/T23/12b_1229x709_today_conversion_completed_hours.png" alt="구매전환율 — 작은 창"><br><sub><b>구매전환율</b> — 작은 창(1229×709)에서의 배치</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/T23/5a_1440x860_revenue_basis_popup_both_on.png" alt="총매출 집계 기준 팝업"><br><sub><b>집계 기준</b> — 취소 · 반품 차감, 배송비 포함 여부 선택</sub></td>
+    <td><img src="docs/screenshots/T21/3b_1440x860_date_popup.png" alt="직접 지정 달력"><br><sub><b>직접 지정</b> — 최대 366일, 고를 수 없는 날은 흐리게</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/T21/2c_1440x860_refreshing.png" alt="새로고침 중"><br><sub><b>새로고침 중</b> — 받은 몰부터 보이고 나머지는 「갱신 중」</sub></td>
+    <td><img src="docs/screenshots/T23/9b_1440x860_error_detail_coupang_request_json.png" alt="오류 상세 창"><br><sub><b>오류 상세</b> — 원인 · 요청 · 서버 응답 원문, 「오류 내용 복사」</sub></td>
+  </tr>
+</table>
+
+<sub>모두 내장 데모 데이터로 그린 앱 화면입니다. 오류 화면의 값은 테스트용 가짜 응답입니다.</sub>
+
 ## 핵심 엔지니어링
 
 ### 필요한 날만 다시 받는 매출 캐시
